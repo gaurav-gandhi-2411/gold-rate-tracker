@@ -222,16 +222,18 @@ def read_facts(repo: str, since: datetime, until: datetime, gh: GhFn = run_gh) -
                     "--limit",
                     "1000",
                     "--json",
-                    "createdAt,mergedAt,closedAt",
+                    "createdAt,mergedAt,closedAt,isCrossRepository",
                 ]
             )
         )
+        # a fork PR that merely carries the branch name is not the repo's own data sync
         data_prs = [
             (
                 _iso(r["createdAt"]),
                 _iso(r["mergedAt"] or r["closedAt"]) if (r["mergedAt"] or r["closedAt"]) else None,
             )
             for r in rows
+            if r.get("isCrossRepository") is False
         ]
     except (RuntimeError, ValueError, KeyError, TypeError, subprocess.SubprocessError):
         data_prs = None

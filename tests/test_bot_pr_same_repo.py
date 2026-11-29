@@ -89,6 +89,11 @@ ALLOWED_LISTINGS = {
         "merged PRs only, read-only: the text of the digest's job summary; a merge needs a human first",
     ),
     "scripts/gg_digest.py": (1, "argparse help text naming the command, not a call"),
+    "scripts/clean_day.py": (
+        1,
+        "read-only report: lists the data-sync PRs to measure how long each stayed open; it keeps only "
+        "PRs with isCrossRepository == false, and merges, closes, labels and comments on nothing",
+    ),
     "scripts/check_pr_boundary_leak.py": (
         3,
         "three read-only comparisons (closed PRs of the last N days, open PRs, open PRs labelled "

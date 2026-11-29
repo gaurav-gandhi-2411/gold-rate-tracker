@@ -164,7 +164,14 @@ def test_run_reads_the_sources_and_reports_without_failing(capsys) -> None:
                 "createdAt": "2026-12-01T09:00:00Z",
                 "mergedAt": "2026-12-01T09:40:00Z",
                 "closedAt": None,
-            }
+                "isCrossRepository": False,
+            },
+            {  # a fork PR that only carries the branch name, open for days: not the repo's sync
+                "createdAt": "2026-11-30T09:00:00Z",
+                "mergedAt": None,
+                "closedAt": None,
+                "isCrossRepository": True,
+            },
         ],
     )
     assert cd.run(D, NOW, "o/r", gh=gh) == 0
