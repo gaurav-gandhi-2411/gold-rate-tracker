@@ -7,7 +7,7 @@ place that says what "clean" means; the plan text and this file must say the sam
 (tests/test_clean_day.py pins the thresholds). The definition is fixed here and is never changed to
 make a day pass.
 
-A UTC day D is CLEAN when all four hold, judged after D has ended:
+A UTC day D is CLEAN when all five hold, judged after D has ended:
 
   C1 fresh   at no instant of D was the newest published forecast (``predicted_at`` in
              data/forecast.json) older than 9 h. 9 h is the live-freshness limit
@@ -17,6 +17,10 @@ A UTC day D is CLEAN when all four hold, judged after D has ended:
              (a cancelled run is not a failure).
   C4 sync    no data-sync PR (head ``bot/data-sync``) was open longer than 2 h at any time that overlaps D
              (open time = created to merged or closed, or to now while still open).
+  C5 master  no required check (REQUIRED_CHECKS) was red on master for more than 1 h at any time that
+             overlaps D (red = from a failed check run on a master commit to the next successful run of
+             the same check on master, or to now while still red). Added 2026-11-29 (GG), before the
+             count started; never backdated.
 
 What a clean day does NOT count against, on purpose: the laptop being off (the page falls back to the
 IBJA-calibrated estimate and says so; a "Tanishq has not updated" page is the designed response), a
@@ -43,7 +47,13 @@ from pathlib import Path
 
 FORECAST_LIMIT_H = 9.0  # = scripts/live_freshness.py LIMITS_H["forecast"]
 DATA_PR_LIMIT_H = 2.0  # docs/CLOSEOUT_PLAN.md section 1, item 1
+MASTER_RED_LIMIT_H = 1.0  # C5
+# the required contexts of master's branch protection (tests pin this to check_required_checks_skippable)
+REQUIRED_CHECKS = ("lint", "pwa-js", "scraper-dependency-guard")
 DAYS_NEEDED = 14
+MASTER_LOOKBACK_D = (
+    7  # extra days of master history read so a red that began before the window closes
+)
 LOOKBACK_H = 48  # how far before the first day the forecast history is read
 CHECK_PRICE_WORKFLOW = "check-price.yml"
 DATA_PR_HEAD = "bot/data-sync"
@@ -59,6 +69,8 @@ class Facts:
     forecasts: list[tuple[datetime, bool]] | None  # (predicted_at, next_fix.active is True)
     runs: list[tuple[datetime, str]] | None  # (created_at, conclusion or "") of check-price
     data_prs: list[tuple[datetime, datetime | None]] | None  # (created, merged-or-closed or None)
+    # (completed_at, context, conclusion) of the required check runs on master commits
+    master_checks: list[tuple[datetime, str, str]] | None = None
 
 
 @dataclass
@@ -97,12 +109,39 @@ def freshness_failures(
     return out
 
 
+def red_periods(
+    checks: list[tuple[datetime, str, str]], now: datetime
+) -> list[tuple[str, datetime, datetime]]:
+    """(context, red_from, red_until) for each stretch in which a required check was red on master.
+
+    A stretch opens at the first failed run after a green (or at the start) and closes at the next
+    successful run of that context; still open means it runs to ``now``. Other conclusions (cancelled,
+    skipped, neutral) neither open nor close a stretch."""
+    out: list[tuple[str, datetime, datetime]] = []
+    for ctx in REQUIRED_CHECKS:
+        red_from: datetime | None = None
+        for t, _c, conclusion in sorted(x for x in checks if x[1] == ctx):
+            if conclusion in ("failure", "timed_out") and red_from is None:
+                red_from = t
+            elif conclusion == "success" and red_from is not None:
+                out.append((ctx, red_from, t))
+                red_from = None
+        if red_from is not None:
+            out.append((ctx, red_from, now))
+    return out
+
+
 def evaluate(day: date, facts: Facts, now: datetime) -> DayResult:
     """The verdict for one UTC day. A day not yet over, or with unreadable facts, is "unknown"."""
     start, end = _bounds(day)
     if now < end:
         return DayResult(day, "unknown", ["the day is not over yet"])
-    if facts.forecasts is None or facts.runs is None or facts.data_prs is None:
+    if (
+        facts.forecasts is None
+        or facts.runs is None
+        or facts.data_prs is None
+        or (facts.master_checks is None)
+    ):
         return DayResult(day, "unknown", ["a source could not be read"])
     reasons = freshness_failures(facts.forecasts, day)
     if not any(t <= start for t, _ in facts.forecasts):
@@ -121,6 +160,12 @@ def evaluate(day: date, facts: Facts, now: datetime) -> DayResult:
         if hours > DATA_PR_LIMIT_H and stop > start and created < end:
             reasons.append(
                 f"C4 data-sync PR open {hours:.1f} h from {created.strftime('%m-%d %H:%MZ')}"
+            )
+    for ctx, red_from, red_until in red_periods(facts.master_checks, now):
+        hours = (red_until - red_from).total_seconds() / 3600
+        if hours > MASTER_RED_LIMIT_H and red_until > start and red_from < end:
+            reasons.append(
+                f"C5 {ctx} red on master {hours:.1f} h from {red_from.strftime('%m-%d %H:%MZ')}"
             )
     return DayResult(day, "not clean" if reasons else "clean", reasons)
 
@@ -238,7 +283,36 @@ def read_facts(repo: str, since: datetime, until: datetime, gh: GhFn = run_gh) -
         ]
     except (RuntimeError, ValueError, KeyError, TypeError, subprocess.SubprocessError):
         data_prs = None
-    return Facts(forecasts, runs, data_prs)
+    master_checks: list[tuple[datetime, str, str]] | None
+    try:
+        master_checks = []
+        since_c5 = since - timedelta(days=MASTER_LOOKBACK_D)
+        shas = gh(
+            [
+                "api",
+                f"repos/{repo}/commits?sha=master&since={since_c5:%Y-%m-%dT%H:%M:%SZ}"
+                f"&until={until:%Y-%m-%dT%H:%M:%SZ}&per_page=100",
+                "--paginate",
+                "--jq",
+                ".[].sha",
+            ]
+        ).split()
+        for sha in shas:
+            lines = gh(
+                [
+                    "api",
+                    f"repos/{repo}/commits/{sha}/check-runs?per_page=100",
+                    "--jq",
+                    '.check_runs[] | [.name, (.conclusion // ""), (.completed_at // "")] | @tsv',
+                ]
+            ).splitlines()
+            for line in lines:
+                name, conclusion, done = [*line.split("\t"), "", ""][:3]
+                if name in REQUIRED_CHECKS and done:
+                    master_checks.append((_iso(done), name, conclusion))
+    except (RuntimeError, ValueError, KeyError, TypeError, subprocess.SubprocessError):
+        master_checks = None
+    return Facts(forecasts, runs, data_prs, master_checks)
 
 
 def report(start: date, results: list[DayResult]) -> str:

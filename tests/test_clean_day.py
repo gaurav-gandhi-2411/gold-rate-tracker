@@ -30,7 +30,12 @@ def _every_3h(first_day: int = 0) -> list[tuple[datetime, bool]]:
 
 
 def _facts(**kw) -> cd.Facts:
-    base = {"forecasts": _every_3h(), "runs": [(_t(1, 3), "success")], "data_prs": []}
+    base = {
+        "forecasts": _every_3h(),
+        "runs": [(_t(1, 3), "success")],
+        "data_prs": [],
+        "master_checks": [],
+    }
     base.update(kw)
     return cd.Facts(**base)
 
@@ -110,6 +115,7 @@ def test_unreadable_sources_and_unfinished_days_are_unknown_never_clean() -> Non
     assert cd.evaluate(D, _facts(runs=None), NOW).state == "unknown"
     assert cd.evaluate(D, _facts(forecasts=None), NOW).state == "unknown"
     assert cd.evaluate(D, _facts(data_prs=None), NOW).state == "unknown"
+    assert cd.evaluate(D, _facts(master_checks=None), NOW).state == "unknown"
     assert cd.evaluate(D, _facts(), _t(1, 20)).state == "unknown"
 
 
@@ -136,10 +142,19 @@ def test_report_says_complete_only_at_14_clean_days() -> None:
     assert "13 of 14" in cd.report(D, days[:13])
 
 
-def _gh(forecast_hours: list[datetime], runs: list[dict], prs: list[dict]):
+def _gh(
+    forecast_hours: list[datetime],
+    runs: list[dict],
+    prs: list[dict],
+    master: dict[str, list[str]] | None = None,
+):
     shas = {f"sha{i}": t for i, t in enumerate(forecast_hours)}
 
     def gh(args: list[str]) -> str:
+        if args[0] == "api" and "commits?sha=master" in args[1]:
+            return "\n".join(master or {})
+        if args[0] == "api" and "/check-runs" in args[1]:
+            return "\n".join(master[args[1].split("/commits/")[1].split("/")[0]])
         if args[0] == "api" and "commits?path=data/forecast.json" in args[1]:
             return "\n".join(shas)
         if args[0] == "api":
@@ -194,6 +209,53 @@ def test_a_forecast_dated_in_the_future_cannot_hide_a_real_gap() -> None:
     real = [t for t, _ in _every_3h() if not (_t(1, 9) < t < _t(2, 3))]
     gh = _gh([*real, NOW + timedelta(days=30)], [], [])
     facts = cd.read_facts("o/r", _t(1, 0) - timedelta(hours=48), NOW, gh)
+    assert cd.evaluate(D, facts, NOW).state == "not clean"
+
+
+def test_c5_a_required_check_red_on_master_over_an_hour_is_not_clean() -> None:
+    red = [(_t(1, 9), "lint", "failure"), (_t(1, 10, 30), "lint", "success")]
+    r = cd.evaluate(D, _facts(master_checks=red), NOW)
+    assert r.state == "not clean" and any(x.startswith("C5 lint") for x in r.reasons)
+    ok = [(_t(1, 9), "lint", "failure"), (_t(1, 9, 59), "lint", "success")]
+    assert cd.evaluate(D, _facts(master_checks=ok), NOW).state == "clean"
+
+
+def test_c5_red_that_is_still_open_runs_to_now_and_spans_days() -> None:
+    open_red = [(_t(1, 22), "pwa-js", "failure")]
+    assert cd.evaluate(D, _facts(master_checks=open_red), NOW).state == "not clean"
+    assert cd.evaluate(date(2026, 12, 2), _facts(master_checks=open_red), NOW).state == "not clean"
+    before = [(_t(-1, 22), "pwa-js", "failure"), (_t(0, 1), "pwa-js", "success")]
+    assert cd.evaluate(D, _facts(master_checks=before), NOW).state == "clean"
+
+
+def test_c5_only_success_closes_a_red_and_a_cancel_does_not_open_one() -> None:
+    cancelled = [(_t(1, 9), "lint", "failure"), (_t(1, 12), "lint", "cancelled")]
+    assert cd.evaluate(D, _facts(master_checks=cancelled), NOW).state == "not clean"
+    only_cancel = [(_t(1, 9), "lint", "cancelled"), (_t(1, 20), "lint", "skipped")]
+    assert cd.evaluate(D, _facts(master_checks=only_cancel), NOW).state == "clean"
+
+
+def test_c5_contexts_are_the_required_ones_and_each_is_tracked_alone() -> None:
+    import check_required_checks_skippable as req
+
+    assert list(cd.REQUIRED_CHECKS) == req.REQUIRED and cd.MASTER_RED_LIMIT_H == 1.0
+    # lint green does not close pwa-js red
+    mix = [(_t(1, 9), "pwa-js", "failure"), (_t(1, 10), "lint", "success")]
+    assert cd.evaluate(D, _facts(master_checks=mix), NOW).state == "not clean"
+
+
+def test_c5_is_read_from_master_commit_check_runs() -> None:
+    hours = [t for t, _ in _every_3h()]
+    runs = {
+        "abc": ["lint\tfailure\t2026-12-01T09:00:00Z", "other\tfailure\t2026-12-01T09:00:00Z"],
+        "def": ["lint\tsuccess\t2026-12-01T11:00:00Z"],
+    }
+    gh = _gh(hours, [], [], master=runs)
+    facts = cd.read_facts("o/r", _t(1, 0) - timedelta(hours=48), NOW, gh)
+    assert sorted(c for _, c, _ in facts.master_checks) == [
+        "lint",
+        "lint",
+    ]  # "other" is not required
     assert cd.evaluate(D, facts, NOW).state == "not clean"
 
 
