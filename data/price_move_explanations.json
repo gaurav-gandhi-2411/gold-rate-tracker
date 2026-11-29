@@ -35,7 +35,7 @@
    "date": "2026-11-25",
    "move_pct": -3.12,
    "cause": "market: international gold fell over two sessions; 11-24 was an IBJA market holiday, so the series steps from 11-23",
-   "evidence": "IBJA's 30-day PDF carries the text "Market 24-Nov-26 Holiday" (backfill run 46261249192, 2026-11-29, which logged it as an unparseable date; read as a holiday, INFERRED). Gold in rupees per ounce (GC=F x USD/INR, yfinance 1.7.0 daily closes, checked 2026-11-29): 338386 (11-23) -> 330955 (11-24, -2.20%) -> 328146 (11-25, -0.85%), -3.03% over the two sessions against -3.12% in the series (11633 -> 11270). On 11-23 the series rose 0.85% against +3.18% in world rupee gold that day; the daily closes are taken at the US close, the IBJA fix at 17:00 IST, so single days differ and the two-day move reconciles."
+   "evidence": "IBJA's 30-day PDF carries the text 'Market 24-Nov-26 Holiday' (backfill run 46261249192, 2026-11-29, which logged it as an unparseable date; read as a holiday, INFERRED). Gold in rupees per ounce (GC=F x USD/INR, yfinance 1.7.0 daily closes, checked 2026-11-29): 338386 (11-23) -> 330955 (11-24, -2.20%) -> 328146 (11-25, -0.85%), -3.03% over the two sessions against -3.12% in the series (11633 -> 11270). On 11-23 the series rose 0.85% against +3.18% in world rupee gold that day; the daily closes are taken at the US close, the IBJA fix at 17:00 IST, so single days differ and the two-day move reconciles."
   }
  ]
 }
