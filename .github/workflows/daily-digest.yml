@@ -53,6 +53,20 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Dated look outcomes since the last note (one plain line each)
+        # Reads the ops log (read only) for "look taken" lines written by the ADR 076/077 look workflows
+        # and turns each one newer than the previous digest run into one sentence for the note. Never
+        # fails the run: an unreadable log means no line (scripts/look_outcomes.py).
+        if: steps.guard.outputs.send == 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          source scripts/ci_retry.sh
+          PREV=$(ci_retry gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/daily-digest.yml/runs?status=success&per_page=20" \
+                   --jq "[.workflow_runs[] | select(.id != ${GITHUB_RUN_ID}) | .created_at] | max // empty") || PREV=""
+          python scripts/look_outcomes.py --since "${PREV}" --out "${RUNNER_TEMP}/looks.txt"
+
       - name: Build the note (system facts go to the job summary)
         if: steps.guard.outputs.send == 'true'
         env:
@@ -64,6 +78,7 @@ jobs:
             --limit 100 --json number,title,headRefName > "${RUNNER_TEMP}/merged.json" || rm -f "${RUNNER_TEMP}/merged.json"
           ARGS=()
           [ -s "${RUNNER_TEMP}/merged.json" ] && ARGS=(--merged "${RUNNER_TEMP}/merged.json")
+          [ -f "${RUNNER_TEMP}/looks.txt" ] && ARGS+=(--looks "${RUNNER_TEMP}/looks.txt")
           python scripts/gg_digest.py daily --out "${RUNNER_TEMP}/digest.txt" "${ARGS[@]}"
 
       - name: Ops-log heartbeat (one alive line a day; says plainly if the log was silent over 48 h)
