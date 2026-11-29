@@ -269,13 +269,21 @@ def test_cli_077_refuses_the_076_options(capsys):
     assert "ADR 077 rule is frozen" in capsys.readouterr().err
 
 
-def test_the_look_workflow_is_manual_read_only_and_runs_the_frozen_defaults():
+def test_the_look_workflow_runs_on_dispatch_and_one_daily_cron_and_runs_the_frozen_defaults():
+    import yaml
+
     t = (_ROOT / ".github" / "workflows" / "adr077-look.yml").read_text(encoding="utf-8")
-    assert re.search(r"^on:\s*\n\s+workflow_dispatch:\s*$", t, re.M)
-    assert "schedule:" not in t and "push:" not in t and "pull_request" not in t
-    assert re.search(r"^permissions:\s*\n\s+contents: read\s*\n\s+actions: read", t, re.M)
-    for forbidden in ("upload-artifact", "git push", "git commit", "gh pr", "write"):
+    wf = yaml.safe_load(t)
+    on = wf.get("on", wf.get(True))
+    # 2026-11-29: scheduled as well as dispatchable; the look day depends on counts alone, so a daily run
+    # is not a second look, and the scheduled run stops once every window's look is announced.
+    assert set(on) == {"workflow_dispatch", "schedule"} and len(on["schedule"]) == 1
+    assert wf["permissions"] == {"contents": "read", "actions": "read"}
+    assert wf["jobs"]["look"]["permissions"] == {"contents": "write", "actions": "read"}
+    assert t.count("contents: write") == 1  # the ops-log branch only (scripts/ops_log.py)
+    for forbidden in ("upload-artifact", "git push", "git commit", "gh pr", "ntfy", "NTFY"):
         assert forbidden not in t, forbidden
+    assert "dated_look_record.py --adr 077 --check-done" in t
     assert "actions/workflows/adr076-look.yml/runs?status=success&branch=master" in t
     cmd = re.search(r"run: (python scripts/check_adr066_promotion\.py[^\n]*)", t)
     flags = re.findall(r"--[a-z0-9-]+", cmd.group(1)) if cmd else []
