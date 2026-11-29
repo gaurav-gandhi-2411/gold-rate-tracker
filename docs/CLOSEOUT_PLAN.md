@@ -18,7 +18,7 @@ Maintenance mode does not mean new features. Model changes happen only through A
 
 ## 1b. What a "clean day" is (written 2026-11-29; fixed, never changed to make a day pass)
 
-`scripts/clean_day.py` is the one place that computes it, from public facts (the forecast history on master, the check-price runs, the data-sync PRs); `tests/test_clean_day.py` pins its thresholds to this text and to `scripts/live_freshness.py`. A UTC day is **clean** when all four hold, judged after the day has ended:
+`scripts/clean_day.py` is the one place that computes it, from public facts (the forecast history on master, the check-price runs, the data-sync PRs); `tests/test_clean_day.py` pins its thresholds to this text and to `scripts/live_freshness.py`. A UTC day is **clean** when all five hold, judged after the day has ended:
 
 | | Condition |
 |---|---|
@@ -26,6 +26,7 @@ Maintenance mode does not mean new features. Model changes happen only through A
 | C2 model | every forecast published that day has `next_fix.active` true |
 | C3 runs | no `Check Gold Price` run created that day finished with failure or timed_out (cancelled is not a failure) |
 | C4 sync | no data-sync PR (`bot/data-sync`) was open longer than 2 h at any time that overlaps the day |
+| C5 master | no required check (`lint`, `pwa-js`, `scraper-dependency-guard`) was red on master for more than 1 h at any time that overlaps the day (red = a failed run on a master commit until the next successful run of the same check). Added 2026-11-29 by GG, before the count starts. Replayed on 2026-11-20..28: no verdict changes (master's `lint` and `pwa-js` had 149 successes each from 11-10 to 11-29 and no failures; `scraper-dependency-guard` has no master-push runs, so no rows) |
 
 Not counted against a day, on purpose: the laptop being off (the page falls back to the IBJA-calibrated estimate and says so; the "Tanishq has not updated" page is the designed response), a recovering ci-health incident, report-only warnings. A day whose facts cannot be read is **unknown**, never clean, and stops the count from completing. A failed day restarts the count at zero. State items (no Dependabot PR older than 7 days, dated checks recorded, `docs/FOR_GG.md` lists only what GG must do) are checked once, at the declaration of maintenance mode, not per day.
 
