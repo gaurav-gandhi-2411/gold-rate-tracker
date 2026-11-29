@@ -72,6 +72,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: python scripts/ops_heartbeat.py
 
+      - name: Clean-day count (closeout; says how many clean UTC days in a row since the count started)
+        # Job summary only; a report, never a gate and never a push. Silent until CLEAN_COUNT_START is set.
+        if: steps.guard.outputs.send == 'true'
+        continue-on-error: true
+        timeout-minutes: 4
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CLEAN_COUNT_START: ""
+        run: python scripts/clean_day.py
+
       - name: Send the gold-price note to GG's private topic
         if: steps.guard.outputs.send == 'true'
         env:
