@@ -16,6 +16,21 @@ The project is in maintenance mode when all of these hold and have held for 14 d
 
 Maintenance mode does not mean new features. Model changes happen only through ADR 072 (frozen rule) at the dated looks.
 
+## 1b. What a "clean day" is (written 2026-11-29; fixed, never changed to make a day pass)
+
+`scripts/clean_day.py` is the one place that computes it, from public facts (the forecast history on master, the check-price runs, the data-sync PRs); `tests/test_clean_day.py` pins its thresholds to this text and to `scripts/live_freshness.py`. A UTC day is **clean** when all four hold, judged after the day has ended:
+
+| | Condition |
+|---|---|
+| C1 fresh | at no instant of the day was the newest published forecast (`predicted_at` in `data/forecast.json`) older than 9 h |
+| C2 model | every forecast published that day has `next_fix.active` true |
+| C3 runs | no `Check Gold Price` run created that day finished with failure or timed_out (cancelled is not a failure) |
+| C4 sync | no data-sync PR (`bot/data-sync`) was open longer than 2 h at any time that overlaps the day |
+
+Not counted against a day, on purpose: the laptop being off (the page falls back to the IBJA-calibrated estimate and says so; the "Tanishq has not updated" page is the designed response), a recovering ci-health incident, report-only warnings. A day whose facts cannot be read is **unknown**, never clean, and stops the count from completing. A failed day restarts the count at zero. State items (no Dependabot PR older than 7 days, dated checks recorded, `docs/FOR_GG.md` lists only what GG must do) are checked once, at the declaration of maintenance mode, not per day.
+
+Tracked in the daily digest job summary ("Clean-day count"), a report only, never a push. The count starts on the day set in `CLEAN_COUNT_START` in `.github/workflows/daily-digest.yml` (empty until engineering is declared closed); 14 clean days in a row completes it.
+
 ## 2. Remaining items
 
 Owner: **CC** (a Claude Code session), **GG**, or **calendar** (nothing to do until the date). Estimate = one session's working time.
@@ -47,7 +62,7 @@ Owner: **CC** (a Claude Code session), **GG**, or **calendar** (nothing to do un
 | 21 | P0: a real market move failed lint on data PRs and froze the live price | CC | done | Found 2026-11-25 reading 11-16..25: #4011 open 16 h and #4058 20.7 h; 7 failed lint runs on `bot/data-sync`; `test_committed_explanations_cover_every_move_in_the_committed_history` asserted every >3% day is explained (-4.59% on 11-20, -3.4% on 11-23). Fixed by #4082 (warns, never blocks; published gaps still fail). Open for GG, optional: a cause and evidence for those two days in `data/price_move_explanations.json`; the published IBJA chart still has no rows for 2026-11-20..24 |
 | 22 | An expired `CI_HEALTH_PAT` says so once, not on every ci-health run | CC | done | #4084: a 401 prints one warning and writes one ops-log entry per 7 days; any other failure still fails closed. Only one ci-health step and `token-expiry.yml` use the token (prices, forecast, bot syncs and the freshness alarm do not). Proved by running the workflow step's own shell text against a stub `gh` returning a 401 / 403 / 500 |
 | 23 | Dependabot floors left | CC | open | pyarrow #3924 (11-26), soupsieve #4062 (11-27) |
-| 24 | A "clean day" definition and where it is tracked | CC | open | not yet written; the 14-clean-day count starts the day after the last open engineering row (23, 24) closes |
+| 24 | A "clean day" definition and where it is tracked | CC | done | section 1b above; `scripts/clean_day.py` plus a daily-digest job-summary step (non-blocking, silent until `CLEAN_COUNT_START` is set). The 14-clean-day count starts the day after the last open engineering row closes |
 
 ## 3. Honest estimate
 

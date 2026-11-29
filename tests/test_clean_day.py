@@ -1,0 +1,203 @@
+"""scripts/clean_day.py: the one definition of a clean day. No network, no ambient clock."""
+
+from __future__ import annotations
+
+import json
+import sys
+from datetime import UTC, date, datetime, timedelta
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+
+import clean_day as cd
+
+D = date(2026, 12, 1)
+NOW = datetime(2026, 12, 3, 6, 0, tzinfo=UTC)
+
+
+def _t(day: int, hh: int, mm: int = 0) -> datetime:
+    """``day`` is the December day number; 0 is 30 Nov and -1 is 29 Nov."""
+    return datetime(2026, 12, 1, hh, mm, tzinfo=UTC) + timedelta(days=day - 1)
+
+
+def _every_3h(first_day: int = 0) -> list[tuple[datetime, bool]]:
+    out, t = [], _t(first_day, 0)
+    while t < _t(3, 0):
+        out.append((t, True))
+        t += timedelta(hours=3)
+    return out
+
+
+def _facts(**kw) -> cd.Facts:
+    base = {"forecasts": _every_3h(), "runs": [(_t(1, 3), "success")], "data_prs": []}
+    base.update(kw)
+    return cd.Facts(**base)
+
+
+def test_the_thresholds_are_the_ones_the_plan_and_live_freshness_state() -> None:
+    import live_freshness
+
+    assert cd.FORECAST_LIMIT_H == live_freshness.LIMITS_H["forecast"] == 9.0
+    assert cd.DATA_PR_LIMIT_H == 2.0 and cd.DAYS_NEEDED == 14
+    plan = (ROOT / "docs" / "CLOSEOUT_PLAN.md").read_text(encoding="utf-8")
+    assert "scripts/clean_day.py" in plan and "9 h" in plan and "2 h" in plan
+
+
+def test_a_normal_day_is_clean() -> None:
+    assert cd.evaluate(D, _facts(), NOW).state == "clean"
+
+
+def test_a_forecast_gap_over_9_hours_inside_the_day_is_not_clean() -> None:
+    fc = [(t, a) for t, a in _every_3h() if not (_t(1, 3) <= t <= _t(1, 12))]
+    r = cd.evaluate(D, _facts(forecasts=fc), NOW)
+    assert r.state == "not clean" and any(x.startswith("C1") for x in r.reasons)
+
+
+def test_a_gap_of_exactly_9_hours_is_still_clean_and_just_over_is_not() -> None:
+    ok = [(_t(0, 0), True), (_t(1, 0), True), (_t(1, 9), True), (_t(1, 18), True), (_t(2, 2), True)]
+    assert cd.evaluate(D, _facts(forecasts=ok), NOW).state == "clean"
+    bad = [
+        (_t(0, 0), True),
+        (_t(1, 0), True),
+        (_t(1, 9, 1), True),
+        (_t(1, 12), True),
+        (_t(2, 0), True),
+    ]
+    assert cd.evaluate(D, _facts(forecasts=bad), NOW).state == "not clean"
+
+
+def test_an_outage_is_charged_to_the_days_in_which_the_age_passed_the_limit() -> None:
+    # last forecast 18:00 on the 1st, next 06:00 on the 2nd: 6 h old at the end of the 1st (clean),
+    # 12 h old when the next one lands on the 2nd (not clean)
+    fc = [(t, a) for t, a in _every_3h() if not (_t(1, 18) < t < _t(2, 6))]
+    assert cd.evaluate(D, _facts(forecasts=fc), NOW).state == "clean"
+    assert cd.evaluate(date(2026, 12, 2), _facts(forecasts=fc), NOW).state == "not clean"
+    # a longer one (last at 12:00 on the 1st, next at 12:00 on the 2nd) spoils both days
+    fc2 = [(t, a) for t, a in _every_3h() if not (_t(1, 12) < t < _t(2, 12))]
+    assert cd.evaluate(D, _facts(forecasts=fc2), NOW).state == "not clean"
+    assert cd.evaluate(date(2026, 12, 2), _facts(forecasts=fc2), NOW).state == "not clean"
+
+
+def test_the_last_forecast_is_judged_up_to_the_end_of_the_day() -> None:
+    fc = [(t, a) for t, a in _every_3h() if t <= _t(1, 12)] + [(_t(2, 3), True)]
+    assert cd.evaluate(D, _facts(forecasts=fc), NOW).state == "not clean"
+
+
+def test_a_paused_model_is_not_clean() -> None:
+    fc = [(t, t != _t(1, 9)) for t, _ in _every_3h()]
+    r = cd.evaluate(D, _facts(forecasts=fc), NOW)
+    assert r.state == "not clean" and any(x.startswith("C2") for x in r.reasons)
+
+
+def test_a_failed_check_price_run_is_not_clean_but_cancelled_is() -> None:
+    r = cd.evaluate(D, _facts(runs=[(_t(1, 3), "success"), (_t(1, 6), "failure")]), NOW)
+    assert r.state == "not clean" and any(x.startswith("C3") for x in r.reasons)
+    assert cd.evaluate(D, _facts(runs=[(_t(1, 6), "cancelled")]), NOW).state == "clean"
+    assert cd.evaluate(D, _facts(runs=[(_t(2, 6), "failure")]), NOW).state == "clean"
+
+
+def test_a_data_pr_open_over_2_hours_is_not_clean() -> None:
+    r = cd.evaluate(D, _facts(data_prs=[(_t(1, 9), _t(1, 11, 30))]), NOW)
+    assert r.state == "not clean" and any(x.startswith("C4") for x in r.reasons)
+    assert cd.evaluate(D, _facts(data_prs=[(_t(1, 9), _t(1, 10, 59))]), NOW).state == "clean"
+    # a PR open across midnight counts for the later day too; one that ended before the day does not
+    assert cd.evaluate(D, _facts(data_prs=[(_t(0, 9), _t(1, 1))]), NOW).state == "not clean"
+    assert cd.evaluate(D, _facts(data_prs=[(_t(-1, 9), _t(0, 1))]), NOW).state == "clean"
+
+
+def test_unreadable_sources_and_unfinished_days_are_unknown_never_clean() -> None:
+    assert cd.evaluate(D, _facts(runs=None), NOW).state == "unknown"
+    assert cd.evaluate(D, _facts(forecasts=None), NOW).state == "unknown"
+    assert cd.evaluate(D, _facts(data_prs=None), NOW).state == "unknown"
+    assert cd.evaluate(D, _facts(), _t(1, 20)).state == "unknown"
+
+
+def test_no_forecast_in_the_lookback_window_is_not_clean() -> None:
+    fc = [(t, a) for t, a in _every_3h() if t >= _t(1, 6)]
+    r = cd.evaluate(D, _facts(forecasts=fc), NOW)
+    assert r.state == "not clean"
+
+
+def test_the_count_is_the_trailing_run_and_a_failed_day_restarts_it() -> None:
+    def R(*states: str) -> list[cd.DayResult]:
+        return [cd.DayResult(D + timedelta(days=i), s) for i, s in enumerate(states)]
+
+    assert cd.count_from(R("clean", "clean", "clean")) == 3
+    assert cd.count_from(R("clean", "not clean", "clean", "clean")) == 2
+    assert cd.count_from(R("clean", "clean", "unknown")) == 0
+    assert cd.count_from([]) == 0
+
+
+def test_report_says_complete_only_at_14_clean_days() -> None:
+    days = [cd.DayResult(D + timedelta(days=i), "clean") for i in range(14)]
+    assert "COUNT COMPLETE" in cd.report(D, days)
+    assert "COUNT COMPLETE" not in cd.report(D, days[:13])
+    assert "13 of 14" in cd.report(D, days[:13])
+
+
+def _gh(forecast_hours: list[datetime], runs: list[dict], prs: list[dict]):
+    shas = {f"sha{i}": t for i, t in enumerate(forecast_hours)}
+
+    def gh(args: list[str]) -> str:
+        if args[0] == "api" and "commits?path=data/forecast.json" in args[1]:
+            return "\n".join(shas)
+        if args[0] == "api":
+            sha = args[-1].split("ref=")[1]
+            return json.dumps({"predicted_at": shas[sha].isoformat(), "next_fix": {"active": True}})
+        if args[:2] == ["run", "list"]:
+            return json.dumps(runs)
+        if args[:2] == ["pr", "list"]:
+            return json.dumps(prs)
+        raise AssertionError(args)
+
+    return gh
+
+
+def test_run_reads_the_sources_and_reports_without_failing(capsys) -> None:
+    hours = [t for t, _ in _every_3h()]
+    gh = _gh(
+        hours,
+        [{"createdAt": "2026-12-01T03:00:00Z", "conclusion": "success"}],
+        [
+            {
+                "createdAt": "2026-12-01T09:00:00Z",
+                "mergedAt": "2026-12-01T09:40:00Z",
+                "closedAt": None,
+                "isCrossRepository": False,
+            },
+            {  # a fork PR that only carries the branch name, open for days: not the repo's sync
+                "createdAt": "2026-11-30T09:00:00Z",
+                "mergedAt": None,
+                "closedAt": None,
+                "isCrossRepository": True,
+            },
+        ],
+    )
+    assert cd.run(D, NOW, "o/r", gh=gh) == 0
+    out = capsys.readouterr().out
+    assert "| 2026-12-01 | clean |" in out and "| 2026-12-02 | clean |" in out
+
+
+def test_run_with_a_failing_source_says_unknown_and_still_exits_zero(capsys) -> None:
+    def gh(args: list[str]) -> str:
+        raise RuntimeError("HTTP 502")
+
+    assert cd.run(D, NOW, "o/r", gh=gh) == 0
+    assert "unknown" in capsys.readouterr().out
+
+
+def test_a_start_date_in_the_future_reports_no_complete_day(capsys) -> None:
+    assert cd.run(date(2026, 12, 9), NOW, "o/r", gh=lambda a: "") == 0
+    assert "no complete day yet" in capsys.readouterr().out
+
+
+def test_the_daily_digest_runs_it_non_blocking_and_never_pushes() -> None:
+    wf = (ROOT / ".github" / "workflows" / "daily-digest.yml").read_text(encoding="utf-8")
+    steps = wf.split("      - name:")
+    mine = [s for s in steps if "scripts/clean_day.py" in s]
+    assert len(mine) == 1
+    assert "continue-on-error: true" in mine[0]  # a report, never a gate
+    assert "ntfy" not in mine[0].lower() and "NTFY_TOPIC" not in mine[0]
+    code = (ROOT / "scripts" / "clean_day.py").read_text(encoding="utf-8")
+    assert "NTFY_TOPIC" not in code and "ntfy.sh" not in code
