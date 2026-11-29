@@ -226,14 +226,15 @@ def read_facts(repo: str, since: datetime, until: datetime, gh: GhFn = run_gh) -
                 ]
             )
         )
-        # a fork PR that merely carries the branch name is not the repo's own data sync
+        # a fork PR that merely carries the branch name is not the repo's own data sync; a row that does
+        # not say (the field missing) is kept, so an unknown PR can make a day unclean but never hide
         data_prs = [
             (
                 _iso(r["createdAt"]),
                 _iso(r["mergedAt"] or r["closedAt"]) if (r["mergedAt"] or r["closedAt"]) else None,
             )
             for r in rows
-            if r.get("isCrossRepository") is False
+            if r.get("isCrossRepository") is not True
         ]
     except (RuntimeError, ValueError, KeyError, TypeError, subprocess.SubprocessError):
         data_prs = None

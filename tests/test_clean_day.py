@@ -179,6 +179,24 @@ def test_run_reads_the_sources_and_reports_without_failing(capsys) -> None:
     assert "| 2026-12-01 | clean |" in out and "| 2026-12-02 | clean |" in out
 
 
+def test_a_data_pr_row_that_does_not_say_where_it_comes_from_still_counts() -> None:
+    hours = [t for t, _ in _every_3h()]
+    pr = {"createdAt": "2026-12-01T09:00:00Z", "mergedAt": "2026-12-01T14:00:00Z", "closedAt": None}
+    gh = _gh(hours, [], [pr])  # no isCrossRepository field: kept, so the 5 h PR spoils the day
+    facts = cd.read_facts("o/r", _t(1, 0) - timedelta(hours=48), NOW, gh)
+    assert len(facts.data_prs) == 1
+    assert cd.evaluate(D, facts, NOW).state == "not clean"
+
+
+def test_a_forecast_dated_in_the_future_cannot_hide_a_real_gap() -> None:
+    # ages are measured between consecutive publications, so a predicted_at far ahead only adds an
+    # interval that starts in the future; the real hole (09:00 -> 03:00 next day) is still charged
+    real = [t for t, _ in _every_3h() if not (_t(1, 9) < t < _t(2, 3))]
+    gh = _gh([*real, NOW + timedelta(days=30)], [], [])
+    facts = cd.read_facts("o/r", _t(1, 0) - timedelta(hours=48), NOW, gh)
+    assert cd.evaluate(D, facts, NOW).state == "not clean"
+
+
 def test_run_with_a_failing_source_says_unknown_and_still_exits_zero(capsys) -> None:
     def gh(args: list[str]) -> str:
         raise RuntimeError("HTTP 502")
