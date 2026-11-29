@@ -529,8 +529,8 @@ jobs:
           fi
 
       # GG's daily digest (after 14:30 UTC) must not depend on GitHub's cron alone (docs/AUTONOMY_SPEC.md
-      # section 3). Start it when it is due and has not run today; the workflow also refuses to send twice in
-      # one UTC day. Never fails the run.
+      # section 3). Start it when it is due and has not run in the last 12 h; the workflow also refuses to send
+      # twice within 12 h. Never fails the run.
       - name: Start GG's daily digest if due
         if: always()
         continue-on-error: true
@@ -540,9 +540,12 @@ jobs:
           source "${GITHUB_WORKSPACE}/scripts/ci_retry.sh"
           TODAY=$(date -u +%Y-%m-%d)
           HM=$(date -u +%H%M)
+          # Same 12 h window as daily-digest.yml's guard (see its comment): a UTC-day count let a late cron
+          # run of the previous day's job count as the new day's digest and skip the real one.
+          SINCE12=$(date -u -d "${DIGEST_NOW:-now} - 12 hours" +%Y-%m-%dT%H:%M:%SZ)
           start_if_not_run_today() {
-            local wf="$1" n
-            n=$(ci_retry gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/${wf}/runs?created=${TODAY}&per_page=50" \
+            local wf="$1" created="${2:-${TODAY}}" n
+            n=$(ci_retry gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/${wf}/runs?created=${created}&per_page=50" \
                   --jq '[.workflow_runs[] | select(.conclusion == "success" or .status != "completed")] | length') || n=""
             if [ -z "$n" ]; then
               echo "${wf}: could not list today's runs; not starting it"
@@ -553,7 +556,7 @@ jobs:
               echo "${wf}: already ran or running today (${n})"
             fi
           }
-          if [ "$HM" -ge 1430 ]; then start_if_not_run_today daily-digest.yml; else echo "daily-digest.yml: not due before 14:30 UTC"; fi
+          if [ "$HM" -ge 1430 ]; then start_if_not_run_today daily-digest.yml ">=${SINCE12}"; else echo "daily-digest.yml: not due before 14:30 UTC"; fi
           # The Monday push: Mondays after 03:30 UTC (09:00 IST), same rule.
           if [ "$(date -u +%u)" = "1" ] && [ "$HM" -ge 0330 ]; then start_if_not_run_today monday-push.yml; else echo "monday-push.yml: not due"; fi
 
