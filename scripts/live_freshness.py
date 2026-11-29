@@ -60,8 +60,10 @@ missed page is not.
 scripts/live_share_card.py reads this state file (--freshness-state) and stays silent about its
 "behind" and "stale" kinds while the incident is open: they are consequences of the same outage.
 
-Exit codes: 0 everything fresh; 1 an incident is open (the step shows red while it lasts, including
-the hysteresis wait) or a page could not be sent.
+Exit codes: 0 everything fresh, or recovering (an incident still open only because it waits out the
+hysteresis while every signal is fresh now: GREEN, with the state in the job summary, GG 2026-11-29);
+1 a signal is bad right now (the step shows red while that lasts), the site cannot be read, or a page
+could not be sent.
 Stdlib only: ci-health runs it on the runner's own python3 with nothing installed.
 """
 
@@ -285,6 +287,41 @@ def decide(
     return msgs, new, inc is None
 
 
+def is_recovering(state: dict[str, Any]) -> bool:
+    """An incident is open, but the latest check found every signal fresh (it is waiting out the
+    RECOVERY_CHECKS / RECOVERY_H hysteresis). A bad signal clears fresh_checks, so this is false then."""
+    inc = state.get("incident")
+    if not isinstance(inc, dict) or not _valid_incident(inc):
+        return False
+    return int(inc.get("fresh_checks", 0)) >= 1
+
+
+def state_line(state: dict[str, Any], healthy: bool) -> str:
+    """One line for the job summary: fresh / recovering / incident open."""
+    if healthy:
+        return "live-freshness: all fresh, no incident open"
+    inc = state.get("incident") or {}
+    opened = inc.get("opened_at", "unknown")
+    signals = ", ".join(inc.get("signals", {})) or "unknown"
+    if is_recovering(state):
+        return (
+            f"live-freshness: RECOVERING (green): every signal fresh for {inc['fresh_checks']} "
+            f"check(s) since {inc.get('fresh_since')}; closes after {RECOVERY_CHECKS} checks over "
+            f"{RECOVERY_H:g} h. Incident opened {opened} ({signals}); already paged."
+        )
+    return f"live-freshness: INCIDENT OPEN (red): opened {opened}, signals {signals}"
+
+
+def write_summary(text: str, path: str) -> None:
+    if not path:
+        return
+    try:
+        with Path(path).open("a", encoding="utf-8") as fh:
+            fh.write(text + "\n\n")
+    except OSError:
+        print("could not write the job summary")
+
+
 def simulated(kind: str, now: datetime) -> tuple[Any, Any]:
     """A payload for proving the alert end to end without touching real state."""
     if kind == "stale":
@@ -382,14 +419,22 @@ def main(argv: list[str] | None = None) -> int:
             sent_ok = False
         elif not send(msg, topic):
             sent_ok = False
+    recovering = is_recovering(new_state)
     if not msgs:
         print("no page: " + ("all fresh" if healthy else "incident already paged, or recovering"))
+    summary = state_line(new_state, healthy)
+    print(summary)
+    write_summary(summary, os.environ.get("GITHUB_STEP_SUMMARY", ""))
     if args.state_out and not args.simulate:
         if not sent_ok:
             new_state = state  # keep the old state so the next run tries the page again
         args.state_out.parent.mkdir(parents=True, exist_ok=True)
         args.state_out.write_text(json.dumps(new_state, sort_keys=True), encoding="utf-8")
-    return 0 if healthy and sent_ok else 1
+    # Recovering (every signal fresh now, the incident only waiting out its hysteresis) is a GREEN run
+    # with the state in the summary: nothing is wrong, and a monitor that is red when nothing is wrong
+    # teaches people to ignore it. Red stays for a signal that is bad right now, an unreadable site, or
+    # a page that could not be sent. Paging is untouched: still one page per incident.
+    return 0 if (healthy or recovering) and sent_ok else 1
 
 
 if __name__ == "__main__":

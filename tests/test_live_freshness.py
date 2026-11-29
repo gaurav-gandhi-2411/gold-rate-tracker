@@ -343,7 +343,8 @@ def test_main_keeps_state_between_runs_and_never_fetches_when_simulating(tmp_pat
     assert list(json.loads(st.read_text())["incident"]["signals"]) == ["forecast"]
     assert _run(st, NOW) == 1 and len(sent) == 1  # same incident: quiet
     site.forecast = _fc(True, predicted_at=_iso(0.5, _later(3)))
-    assert _run(st, _later(3)) == 1 and len(sent) == 1  # fresh once: still open, still quiet
+    # fresh once: the incident is still open and quiet, but nothing is wrong now, so the run is GREEN
+    assert _run(st, _later(3)) == 0 and len(sent) == 1
     site.forecast = _fc(True, predicted_at=_iso(0.5, _later(5)))
     assert _run(st, _later(5)) == 0 and len(sent) == 2 and "fresh again" in sent[-1]["title"]
     assert json.loads(st.read_text()) == {}
@@ -351,6 +352,64 @@ def test_main_keeps_state_between_runs_and_never_fetches_when_simulating(tmp_pat
     monkeypatch.setattr(lf, "fetch_json", lambda url, attempts=3: calls.update(fetch=1))
     lf.main(["--simulate", "stale", "--dry-run", "--now", NOW.isoformat()])
     assert calls["fetch"] == 0
+
+
+def test_recovery_is_green_with_the_state_in_the_summary_and_red_only_for_real_problems(
+    tmp_path, monkeypatch
+):
+    """GG 2026-11-29: the 11-29 13:12Z run was red while forecast and Tanishq were fresh (waiting out
+    the hysteresis). Replayed states: stale (red, page), fresh once (green, recovering, no page), stale
+    again inside the window (red, no second page), fresh twice over an hour (green, ONE recovery page)."""
+    summary = tmp_path / "summary.md"
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(summary))
+    sent: list[dict[str, str]] = []
+    site = _Site(monkeypatch, sent)
+    st = tmp_path / "state.json"
+    site.prices = [{"timestamp": _iso(2)}]
+    site.forecast = _fc(True, predicted_at=_iso(12))
+    assert _run(st, NOW) == 1 and len(sent) == 1  # stale: red, one page
+    site.forecast = _fc(True, predicted_at=_iso(0.5, _later(3)))
+    assert _run(st, _later(3)) == 0 and len(sent) == 1  # fresh once: green, no page
+    text = summary.read_text(encoding="utf-8")
+    assert "INCIDENT OPEN (red)" in text and "RECOVERING (green)" in text
+    assert "already paged" in text
+    site.forecast = _fc(True, predicted_at=_iso(12, _later(4)))
+    assert _run(st, _later(4)) == 1 and len(sent) == 1  # bad again inside the window: red, no page
+    site.forecast = _fc(True, predicted_at=_iso(0.5, _later(6)))
+    assert _run(st, _later(6)) == 0 and len(sent) == 1  # fresh once again (streak restarted): green
+    site.forecast = _fc(True, predicted_at=_iso(0.5, _later(8)))
+    assert _run(st, _later(8)) == 0 and len(sent) == 2  # closes: the one recovery page
+    assert "fresh again" in sent[-1]["title"]
+    assert "all fresh, no incident open" in summary.read_text(encoding="utf-8")
+
+
+def test_an_unreadable_site_and_a_lost_page_stay_red_even_with_fresh_streaks(tmp_path, monkeypatch):
+    sent: list[dict[str, str]] = []
+    site = _Site(monkeypatch, sent)
+    st = tmp_path / "state.json"
+    site.prices = [{"timestamp": _iso(2)}]
+    site.forecast = _fc(True, predicted_at=_iso(12))
+    assert _run(st, NOW) == 1
+    site.forecast = None  # unreadable: fails closed
+    assert _run(st, _later(3)) == 1
+    assert not lf.is_recovering(json.loads(st.read_text()))
+    # a recovery page that cannot be sent keeps the step red
+    site.forecast = _fc(True, predicted_at=_iso(0.5, _later(5)))
+    assert _run(st, _later(5)) == 0
+    monkeypatch.setattr(lf, "send", lambda msg, topic: False)
+    site.forecast = _fc(True, predicted_at=_iso(0.5, _later(7)))
+    assert _run(st, _later(7)) == 1
+
+
+def test_is_recovering_needs_a_valid_open_incident_with_a_fresh_check():
+    assert not lf.is_recovering({})
+    assert not lf.is_recovering({"incident": "junk"})
+    inc = {"opened_at": NOW.isoformat(), "signals": {"forecast": NOW.isoformat()}}
+    assert not lf.is_recovering({"incident": inc})
+    assert lf.is_recovering(
+        {"incident": {**inc, "fresh_checks": 1, "fresh_since": NOW.isoformat()}}
+    )
+    assert not lf.is_recovering({"incident": {**inc, "fresh_checks": "1"}})  # damaged record
 
 
 def test_a_failed_send_keeps_the_old_state_so_the_page_is_retried(tmp_path, monkeypatch):
