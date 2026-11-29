@@ -1,44 +1,44 @@
 {
-  "backtest_run_at": "2026-11-22T09:03:39.643218+00:00",
-  "n_folds": 283,
+  "backtest_run_at": "2026-11-29T09:38:56.120043+00:00",
+  "n_folds": 286,
   "n_folds_sub_30_context": 22,
   "horizon": 5,
   "model_version": "amazon/chronos-bolt-tiny@a0e552de",
-  "mae_5d_avg_chronos": 291.24,
-  "mae_5d_avg_naive": 243.82,
+  "mae_5d_avg_chronos": 295.08,
+  "mae_5d_avg_naive": 247.97,
   "mae_chronos_per_h": [
-    168.37,
-    234.19,
-    295.0,
-    351.86,
-    406.8
+    168.23,
+    235.32,
+    299.48,
+    358.38,
+    413.98
   ],
   "mae_naive_per_h": [
-    123.11,
-    193.91,
-    250.51,
-    301.56,
-    350.0
+    123.31,
+    195.11,
+    255.33,
+    308.58,
+    357.53
   ],
-  "dir_acc_5d_chronos": 0.4735,
+  "dir_acc_5d_chronos": 0.4685,
   "dir_acc_5d_naive": 0.5,
   "pi_coverage_80_per_h": [
-    0.947,
-    0.9117,
-    0.894,
-    0.8693,
-    0.8551
+    0.9476,
+    0.9126,
+    0.8916,
+    0.8636,
+    0.8462
   ],
-  "pi_coverage_80_5d_avg": 0.8954,
+  "pi_coverage_80_5d_avg": 0.8923,
   "decision_acc": {
     "n_chronos_predicted_100_drop": 41,
     "n_actual_100_drop_when_predicted": 16,
     "precision": 0.3902,
-    "n_actual_100_drops_total": 119,
-    "recall": 0.1345
+    "n_actual_100_drops_total": 122,
+    "recall": 0.1311
   },
   "peak_timing_err_days_median": 2.0,
-  "paired_diff_median": 25.47,
+  "paired_diff_median": 24.54,
   "wilcoxon_signed_rank_p": 0.0,
   "insufficient_evidence": false,
   "schema": "scores_only_v1",
@@ -47,18 +47,18 @@
     "pct": 80,
     "n": 30,
     "p_by_h": [
-      178.3,
-      302.8,
-      401.9,
-      398.2,
-      417.1
+      207.3,
+      345.3,
+      478.1,
+      577.4,
+      676.1
     ],
     "mean_by_h": [
-      104.4,
-      173.7,
-      216.5,
-      254.5,
-      277.4
+      116.2,
+      201.8,
+      283.6,
+      348.0,
+      381.8
     ]
   },
   "folds": [
@@ -6570,28 +6570,85 @@
         false
       ],
       "dir_correct_5d": false
+    },
+    {
+      "fold_id": 283,
+      "context_end_date": "2026-11-13",
+      "context_size": 291,
+      "sub_30_context": false,
+      "err_chronos_p50": [
+        113.94,
+        209.05,
+        459.95,
+        591.31,
+        1385.67
+      ],
+      "mae_chronos_5d": 551.98,
+      "mae_naive_5d": 515.54,
+      "in_pi_80": [
+        true,
+        true,
+        true,
+        true,
+        false
+      ],
+      "dir_correct_5d": false
+    },
+    {
+      "fold_id": 284,
+      "context_end_date": "2026-11-16",
+      "context_size": 292,
+      "sub_30_context": false,
+      "err_chronos_p50": [
+        89.56,
+        387.34,
+        509.72,
+        1277.22,
+        1154.55
+      ],
+      "mae_chronos_5d": 683.68,
+      "mae_naive_5d": 664.62,
+      "in_pi_80": [
+        true,
+        true,
+        true,
+        false,
+        false
+      ],
+      "dir_correct_5d": false
+    },
+    {
+      "fold_id": 285,
+      "context_end_date": "2026-11-17",
+      "context_size": 293,
+      "sub_30_context": false,
+      "err_chronos_p50": [
+        261.76,
+        427.26,
+        1198.03,
+        1052.21,
+        734.8
+      ],
+      "mae_chronos_5d": 734.81,
+      "mae_naive_5d": 738.88,
+      "in_pi_80": [
+        true,
+        true,
+        false,
+        false,
+        false
+      ],
+      "dir_correct_5d": false
     }
   ],
   "p3_past_errors": {
     "schema": "p3_past_errors_v1",
     "model_version": "nextfix_p3_v1",
     "n": 30,
-    "n_in_range": 22,
-    "n_retro": 4,
-    "mean_abs_err": 104.2,
+    "n_in_range": 21,
+    "n_retro": 2,
+    "mean_abs_err": 120.6,
     "rows": [
-      {
-        "day": "2026-10-01",
-        "err": 3.2,
-        "in_range": true,
-        "retro": true
-      },
-      {
-        "day": "2026-10-05",
-        "err": 38.9,
-        "in_range": true,
-        "retro": true
-      },
       {
         "day": "2026-10-06",
         "err": 92.4,
@@ -6758,6 +6815,18 @@
         "day": "2026-11-18",
         "err": 29.9,
         "in_range": true,
+        "retro": false
+      },
+      {
+        "day": "2026-11-25",
+        "err": -175.2,
+        "in_range": true,
+        "retro": false
+      },
+      {
+        "day": "2026-11-26",
+        "err": -359.4,
+        "in_range": false,
         "retro": false
       }
     ]
