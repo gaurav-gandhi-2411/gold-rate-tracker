@@ -117,8 +117,10 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import subprocess
 import sys
+import time
 from datetime import UTC, datetime, timedelta
 
 # AA2a (audit 2026-09-10): how far back check_foreign_commits looks for a
@@ -153,11 +155,33 @@ def _run(args: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
     )
 
 
-def _gh_json(args: list[str]) -> object:
+# 2026-11-29: the closed-PR search (up to 1000 PRs through GraphQL) returned HTTP 504 on three of five PR
+# runs in an afternoon, with GitHub reporting no incident, and each one failed this check closed. A gateway
+# timeout is not an answer about the PR, so a transient failure is retried a few times; anything else, and
+# the last transient failure, still raises (fail closed is unchanged: no default is ever returned).
+GH_ATTEMPTS = 4
+GH_BACKOFF_S = 5.0  # pause after attempt N is N * this: 5, 10, 15 s
+_TRANSIENT = re.compile(
+    r"HTTP 5\d\d|Gateway Time-?out|Bad Gateway|Service Unavailable|timed? ?out|rate limit|"
+    r"connection (reset|refused|closed)|TLS handshake|EOF|Could not resolve host",
+    re.IGNORECASE,
+)
+
+
+def _gh_json(args: list[str], sleep=time.sleep) -> object:
     """Run a `gh` CLI command expecting JSON output. Raises on any failure
     (non-zero exit, unparseable output) -- never returns a default value
-    that could be mistaken for a real (empty) result."""
-    result = _run(["gh", *args])
+    that could be mistaken for a real (empty) result. A transient failure
+    (HTTP 5xx, timeout, dropped connection) is retried up to GH_ATTEMPTS times."""
+    for attempt in range(1, GH_ATTEMPTS + 1):
+        result = _run(["gh", *args])
+        if (
+            result.returncode == 0
+            or attempt == GH_ATTEMPTS
+            or not _TRANSIENT.search(result.stderr or "")
+        ):
+            break
+        sleep(GH_BACKOFF_S * attempt)
     if result.returncode != 0:
         raise BoundaryLeakError(
             f"gh {' '.join(args)} failed (exit {result.returncode}): {result.stderr.strip()}"
