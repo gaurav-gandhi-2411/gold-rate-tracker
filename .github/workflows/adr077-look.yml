@@ -1,23 +1,30 @@
 # Runs the pre-registered ADR 077 look at the beta 0.5 challenger (scripts/check_adr066_promotion.py
 # --adr 077) on the runner, where DATA_ENC_KEY is available, because the shadow log is encrypted (ADR 060).
 #
-# Run it ONCE, unmodified, on the first Monday on or after 2026-12-14 on which a window meets both count
-# gates and ADR 076's look of it has been taken: run adr076-look.yml FIRST; this workflow reads the list of
-# its successful runs and keeps the look closed without one on or after ADR 076's look day
-# (docs/adr/077-...). Before that, the script prints COUNTS
-# ONLY and computes no effect size, interval or p-value of beta 0.5; it is safe to dispatch earlier to read
-# the counts. It refuses to compute anything if the frozen rule in ml/hourly_beta05.py no longer hashes to
-# the registered value. Its outcome on the look day is final.
+# One look per window, on the first Monday on or after 2026-12-14 on which a window meets both count gates
+# and ADR 076's look of it has been taken (docs/adr/077-...). This workflow reads the times of the successful
+# adr076-look.yml runs and keeps the look closed without one on or after ADR 076's look day. Before the look
+# day the script prints COUNTS ONLY and computes no effect size, interval or p-value of beta 0.5; after it a
+# run returns the same answer (the look day depends on counts alone). It refuses to compute anything if the
+# frozen rule in ml/hourly_beta05.py no longer hashes to the registered value.
 #
-# What it publishes: the script's console report only (aggregates, never entries). No artifact is
-# uploaded and nothing is committed: the written report stays in the runner's temp dir.
+# A person's dispatch is no longer needed (2026-11-29): this also runs daily, 30 minutes after the ADR 076
+# look workflow, and a scheduled run stops before it decrypts anything once every window's look has been
+# announced (scripts/dated_look_record.py writes ONE ops-log entry, source `dated-looks`, per taken look).
+# Dispatching it by hand still runs the look.
 #
-# Read-only and manual: a pass only makes the challenger eligible for a code PR and a new ADR (ADR 077
+# What it publishes: the script's console report only (aggregates, never entries), the one ops-log line per
+# look, and a job-summary section. No artifact is uploaded and nothing is committed to master. Nothing is
+# pushed to a phone.
+#
+# Read-only for the model: a pass only makes the challenger eligible for a code PR and a new ADR (ADR 077
 # point 5); promotion goes through rule v7 and is GG's decision.
-name: ADR 077 look (manual)
+name: ADR 077 look
 
 on:
   workflow_dispatch:
+  schedule:
+    - cron: "50 7 * * *"
 
 permissions:
   contents: read
@@ -31,13 +38,29 @@ jobs:
   look:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: write # the ops-log line is appended to the ops-log branch only (scripts/ops_log.py)
+      actions: read
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
+      - name: Everything announced already? (a scheduled run then stops here)
+        id: done
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OPS_LOG_TOKEN: ${{ github.token }}
+        run: |
+          if [ "${GITHUB_EVENT_NAME}" = "schedule" ] && python3 scripts/dated_look_record.py --adr 077 --check-done; then
+            printf '%s\n' "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            printf '%s\n' "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Set up Python
+        if: steps.done.outputs.skip != 'true'
         uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
           python-version: "3.12"
@@ -45,6 +68,7 @@ jobs:
           cache-dependency-path: ml/requirements-inference.lock
 
       - name: Install ML dependencies
+        if: steps.done.outputs.skip != 'true'
         run: |
           pip install -q uv
           uv pip install --system \
@@ -53,6 +77,7 @@ jobs:
             -r ml/requirements-inference.lock
 
       - name: Decrypt raw data files (ADR 060)
+        if: steps.done.outputs.skip != 'true'
         uses: ./.github/actions/decrypt-data
         with:
           key: ${{ secrets.DATA_ENC_KEY }}
@@ -60,6 +85,7 @@ jobs:
       # The evidence that ADR 076's look was taken: the times of its successful runs. Without this file
       # the script keeps the ADR 077 look closed.
       - name: List successful ADR 076 look runs
+        if: steps.done.outputs.skip != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -68,5 +94,16 @@ jobs:
             --jq '[.workflow_runs[].created_at]' > "${RUNNER_TEMP}/adr076_runs.json"
 
       - name: Run the ADR 077 look
+        if: steps.done.outputs.skip != 'true'
         # --out-dir is outside the workspace and is never uploaded; only the console report is kept.
         run: python scripts/check_adr066_promotion.py --adr 077 --adr076-runs "${RUNNER_TEMP}/adr076_runs.json" --out-dir "${RUNNER_TEMP}/adr077_report"
+
+      - name: Announce a taken look once (ops log and job summary; counts only before the look day)
+        if: steps.done.outputs.skip != 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OPS_LOG_TOKEN: ${{ github.token }}
+        run: |
+          REPORT=$(ls -t "${RUNNER_TEMP}"/adr077_report/adr077_look_*.json 2>/dev/null | head -1 || true)
+          python scripts/dated_look_record.py --adr 077 --report "${REPORT}"
