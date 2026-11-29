@@ -3,8 +3,8 @@
 #
 # Reads only files already in the repo (scripts/gg_digest.py) and sends the note to the private ntfy topic.
 # System facts (freshness, scrape rate, models, merged PRs, parked items) go to the job summary instead. The schedule is a fallback only: GitHub's cron runs late or skips,
-# so every check-price run after 14:30 UTC starts this when it has not run yet today (the ci-health pattern).
-# A second run on the same UTC day exits at the "already sent today" step, so the triggers cannot double-send.
+# so every check-price run after 14:30 UTC starts this when it has not run in the last 12 h (the ci-health pattern).
+# A second run within 12 h of a sent one exits at the "already sent" guard step, so the triggers cannot double-send.
 name: Daily digest
 
 on:
@@ -32,16 +32,20 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Already sent today?
+      - name: Already sent in the last 12 hours?
+        # A rolling 12 h window, not the UTC day: GitHub's cron can run a day's 14:35Z job many hours late.
+        # On 2026-11-23/24 a run at 22:42Z and a delayed one at 01:48Z (next UTC day) both sent, and the
+        # 11-24 evening digest was then skipped as "already ran today". 12 h blocks that pair (3 h apart)
+        # and still lets the next evening's 14:30Z digest through (15.8 h after a 22:42Z one).
         id: guard
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           source scripts/ci_retry.sh
-          TODAY=$(date -u +%Y-%m-%d)
-          N=$(ci_retry gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/daily-digest.yml/runs?created=${TODAY}&status=success&per_page=50" \
+          SINCE=$(date -u -d "${DIGEST_NOW:-now} - 12 hours" +%Y-%m-%dT%H:%M:%SZ)
+          N=$(ci_retry gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/daily-digest.yml/runs?created=>=${SINCE}&status=success&per_page=50" \
                 --jq "[.workflow_runs[] | select(.id != ${GITHUB_RUN_ID})] | length") || N=0
-          echo "earlier successful runs today: ${N}"
+          echo "earlier successful runs since ${SINCE}: ${N}"
           if [ "${N}" -gt 0 ]; then echo "send=false" >> "$GITHUB_OUTPUT"; else echo "send=true" >> "$GITHUB_OUTPUT"; fi
 
       - uses: actions/setup-python@v5
