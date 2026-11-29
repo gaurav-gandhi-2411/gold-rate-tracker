@@ -1,10 +1,10 @@
 {
  "category": "lo/hi are IBJA level x exp(scale x q): the IBJA rate is exactly recoverable",
  "ciphertext": "data/encrypted/data/weekly_range_shadow_log.json.enc",
- "ciphertext_sha256": "52cb0fb91795870aaa76fa9c65ddde1a8c169f91584607e5145038134be2d136",
+ "ciphertext_sha256": "a31f642e300d667daf98a9acf58064388ac4d709b2aebd803bcfdf5b19417663",
  "format": "GRTENC v1, AES-256-GCM, scrypt",
  "key_id": "88fadeb62be0b8f4",
  "path": "data/weekly_range_shadow_log.json",
- "plaintext_bytes": 40620,
- "plaintext_sha256": "b5857b635bc0083fc556db744ca9d1415eb80c9b8ded1007110746b0ab169593"
+ "plaintext_bytes": 43037,
+ "plaintext_sha256": "b3a02b55087a889e02efa6136b05a61559239b88ffdb62e4155073f72e1a1762"
 }

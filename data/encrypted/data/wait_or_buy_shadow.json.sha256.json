@@ -1,10 +1,10 @@
 {
  "category": "raw IBJA prices per entry",
  "ciphertext": "data/encrypted/data/wait_or_buy_shadow.json.enc",
- "ciphertext_sha256": "5ba758906ebb354f1c630934ec818876cbf6e858cf8479283a75e0492d50c9ac",
+ "ciphertext_sha256": "05102ead5990181cefd2958504ad44fdd3d00289a9b063cc2ed1cabb8b94917b",
  "format": "GRTENC v1, AES-256-GCM, scrypt",
  "key_id": "88fadeb62be0b8f4",
  "path": "data/wait_or_buy_shadow.json",
- "plaintext_bytes": 186546,
- "plaintext_sha256": "a47a96ad37a81206542ddff610b26027f728cd5cee3deb7b07301053b984e004"
+ "plaintext_bytes": 199985,
+ "plaintext_sha256": "898e5eef49a86a9e55a86930c4fc51636213635e5a6943683c76e577c79229d5"
 }

@@ -1,76 +1,76 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-11-22T09:03:59.747213+00:00",
+  "generated_at_utc": "2026-11-29T09:39:17.386018+00:00",
   "band_source": "IBJA-calibrated tier's displayed est_low/est_high (recency-weighted empirical residual quantile, ml.calibration)",
   "nominal_pct": 80,
-  "coverage": 0.7241,
-  "n": 145,
-  "n_in_band": 105,
-  "wilson_ci_low": 0.6463,
-  "wilson_ci_high": 0.7904,
+  "coverage": 0.7114,
+  "n": 149,
+  "n_in_band": 106,
+  "wilson_ci_low": 0.6341,
+  "wilson_ci_high": 0.7781,
   "resolvable_at_n": true,
   "note": "Walk-forward re-score of the band actually shown to users on the IBJA-calibrated tier (est_low/est_high) -- recomputed weekly by weekly-backtest.yml, not a one-time reading. resolvable_at_n is True only when the Wilson 95% CI does not contain nominal_pct, i.e. n is large enough to say observed coverage is statistically distinguishable from nominal, not just numerically different from it. Distinct from data/coverage_metrics.json, which scores the OTHER displayed band (headline.lower/upper).",
   "stratified_shadow": {
     "status": "shadow: NOT the displayed band. Scored weekly so out-of-sample evidence accrues.",
-    "n": 145,
+    "n": 149,
     "pooled_production": {
-      "n": 145,
-      "n_in_band": 105,
-      "coverage": 0.7241,
-      "wilson_ci_low": 0.6463,
-      "wilson_ci_high": 0.7904,
-      "p_vs_nominal": 0.0286
+      "n": 149,
+      "n_in_band": 106,
+      "coverage": 0.7114,
+      "wilson_ci_low": 0.6341,
+      "wilson_ci_high": 0.7781,
+      "p_vs_nominal": 0.0101
     },
     "pooled_stratified": {
-      "n": 145,
-      "n_in_band": 118,
-      "coverage": 0.8138,
-      "wilson_ci_low": 0.7426,
-      "wilson_ci_high": 0.8688,
-      "p_vs_nominal": 0.7557
+      "n": 149,
+      "n_in_band": 120,
+      "coverage": 0.8054,
+      "wilson_ci_low": 0.7345,
+      "wilson_ci_high": 0.8609,
+      "p_vs_nominal": 1.0
     },
     "strata": {
       "same_day": {
-        "n": 97,
+        "n": 100,
         "production": {
-          "n": 97,
-          "n_in_band": 78,
-          "coverage": 0.8041,
-          "wilson_ci_low": 0.7142,
-          "wilson_ci_high": 0.8709,
-          "p_vs_nominal": 1.0
+          "n": 100,
+          "n_in_band": 79,
+          "coverage": 0.79,
+          "wilson_ci_low": 0.7002,
+          "wilson_ci_high": 0.8583,
+          "p_vs_nominal": 0.8026
         },
         "stratified": {
-          "n": 97,
-          "n_in_band": 78,
-          "coverage": 0.8041,
-          "wilson_ci_low": 0.7142,
-          "wilson_ci_high": 0.8709,
-          "p_vs_nominal": 1.0
+          "n": 100,
+          "n_in_band": 79,
+          "coverage": 0.79,
+          "wilson_ci_low": 0.7002,
+          "wilson_ci_high": 0.8583,
+          "p_vs_nominal": 0.8026
         },
-        "mean_half_width_production": 71.4,
-        "mean_half_width_stratified": 71.4
+        "mean_half_width_production": 71.1,
+        "mean_half_width_stratified": 71.1
       },
       "carry_forward": {
-        "n": 48,
+        "n": 49,
         "production": {
-          "n": 48,
+          "n": 49,
           "n_in_band": 27,
-          "coverage": 0.5625,
-          "wilson_ci_low": 0.4227,
-          "wilson_ci_high": 0.693,
-          "p_vs_nominal": 0.0002
+          "coverage": 0.551,
+          "wilson_ci_low": 0.4131,
+          "wilson_ci_high": 0.6815,
+          "p_vs_nominal": 0.0001
         },
         "stratified": {
-          "n": 48,
-          "n_in_band": 40,
-          "coverage": 0.8333,
-          "wilson_ci_low": 0.7042,
-          "wilson_ci_high": 0.913,
-          "p_vs_nominal": 0.7182
+          "n": 49,
+          "n_in_band": 41,
+          "coverage": 0.8367,
+          "wilson_ci_low": 0.7096,
+          "wilson_ci_high": 0.9149,
+          "p_vs_nominal": 0.5964
         },
-        "mean_half_width_production": 73.4,
-        "mean_half_width_stratified": 174.3
+        "mean_half_width_production": 72.8,
+        "mean_half_width_stratified": 176.1
       }
     },
     "carry_forward_fallback_days": 0
