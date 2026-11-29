@@ -50,6 +50,45 @@ def test_gh_json_raises_on_unparseable_output():
         mod._gh_json(["pr", "view", "999"])
 
 
+_G504 = "HTTP 504: 504 Gateway Timeout (https://api.github.com/graphql)"
+
+
+def test_gh_json_retries_a_gateway_timeout_and_returns_the_answer():
+    seq = [_proc(1, stderr=_G504), _proc(1, stderr=_G504), _proc(0, stdout='[{"number": 7}]')]
+    pauses: list[float] = []
+    with patch("subprocess.run", side_effect=seq) as run:
+        assert mod._gh_json(["pr", "list"], sleep=pauses.append) == [{"number": 7}]
+    assert run.call_count == 3 and pauses == [5.0, 10.0]
+
+
+def test_gh_json_still_fails_closed_after_the_last_transient_failure():
+    with (
+        patch("subprocess.run", return_value=_proc(1, stderr=_G504)) as run,
+        pytest.raises(mod.BoundaryLeakError, match="504"),
+    ):
+        mod._gh_json(["pr", "list"], sleep=lambda s: None)
+    assert run.call_count == mod.GH_ATTEMPTS  # bounded: never loops
+
+
+def test_gh_json_does_not_retry_a_non_transient_failure():
+    for stderr in ("HTTP 404: Not Found", "HTTP 401: Bad credentials", "unknown flag"):
+        with (
+            patch("subprocess.run", return_value=_proc(1, stderr=stderr)) as run,
+            pytest.raises(mod.BoundaryLeakError),
+        ):
+            mod._gh_json(["pr", "list"], sleep=lambda s: pytest.fail("slept"))
+        assert run.call_count == 1, stderr
+
+
+def test_a_transient_failure_followed_by_unparseable_output_is_still_an_error():
+    seq = [_proc(1, stderr=_G504), _proc(0, stdout="<html>")]
+    with (
+        patch("subprocess.run", side_effect=seq),
+        pytest.raises(mod.BoundaryLeakError, match="unparseable"),
+    ):
+        mod._gh_json(["pr", "list"], sleep=lambda s: None)
+
+
 def test_git_raises_on_nonzero_exit():
     with (
         patch("subprocess.run", return_value=_proc(returncode=128, stderr="bad ref")),
