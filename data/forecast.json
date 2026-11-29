@@ -1,5 +1,5 @@
 {
-  "predicted_at": "2026-11-29T14:26:33.387073+00:00",
+  "predicted_at": "2026-11-29T18:50:55.307421+00:00",
   "target_window": "5d",
   "headline": {
     "method": "nextfix_p3_v1",
@@ -39,7 +39,7 @@
       11074.38
     ],
     "horizon_p50": [
-      11952.69,
+      11952.68,
       11890.52,
       11852.35,
       11841.42,
@@ -59,7 +59,7 @@
     "direction_consensus": 1.0
   },
   "driver_context": {
-    "computed_at": "2026-11-29T14:26:42.031025+00:00",
+    "computed_at": "2026-11-29T18:51:02.078484+00:00",
     "macro_staleness_days": 0.0,
     "macro_fresh": true,
     "premium_threshold_pct": 15.0,
