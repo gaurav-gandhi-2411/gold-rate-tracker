@@ -512,7 +512,8 @@ def ops_lines(root: Path, now: datetime, merged: list[dict[str, Any]] | None) ->
 # --- the two notes ---------------------------------------------------------------------------------
 
 
-def daily(root: Path, now: datetime) -> str:
+def daily(root: Path, now: datetime, looks: list[str] | None = None) -> str:
+    """``looks``: plain lines for dated model looks taken since the last note (scripts/look_outcomes.py)."""
     return "\n".join(
         [
             *rates_lines(root, now),
@@ -521,8 +522,19 @@ def daily(root: Path, now: datetime) -> str:
             *model_pause_lines(root, now),
             accuracy_line(root),
             challengers_note(root),
+            *(looks or []),
         ]
     )
+
+
+def read_looks(path: Path | None) -> list[str]:
+    """Lines of the look file; missing or unreadable means none (a note is never held back)."""
+    if path is None:
+        return []
+    try:
+        return [ln.strip() for ln in path.read_text(encoding="utf-8").splitlines() if ln.strip()]
+    except OSError:
+        return []
 
 
 def monday(root: Path, now: datetime) -> str:
@@ -555,6 +567,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("mode", choices=("daily", "monday"))
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--merged", type=Path, help="JSON list of PRs merged today (gh pr list --json)")
+    ap.add_argument("--looks", type=Path, help="daily only: file of look-outcome lines to append")
     ap.add_argument("--now", help="ISO time instead of the clock (tests)")
     ap.add_argument("--root", type=Path, default=ROOT)
     args = ap.parse_args(argv)
@@ -565,7 +578,11 @@ def main(argv: list[str] | None = None) -> int:
             merged = _load(args.merged)
         except (OSError, ValueError):
             merged = None
-    text = daily(args.root, now) if args.mode == "daily" else monday(args.root, now)
+    text = (
+        daily(args.root, now, read_looks(args.looks))
+        if args.mode == "daily"
+        else monday(args.root, now)
+    )
     args.out.write_text(text + "\n", encoding="utf-8", newline="\n")
     print(text)  # gold prices, public on the site
     _write_summary(ops_lines(args.root, now, merged), f"{args.mode} note: system facts (not sent)")
