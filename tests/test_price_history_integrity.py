@@ -94,6 +94,26 @@ def test_reference_flags_a_basis_error_and_passes_the_right_basis():
     assert n == 1 and flags and flags[0]["ratio"] > 1.06
 
 
+def test_a_us_market_holiday_before_the_ibja_day_is_not_compared_but_a_weekend_is():
+    """2026-11-27 replay: no COMEX close on Thanksgiving (11-26), so the reference for the 11-27
+    IBJA rate was the 11-25 close, 2.9% below the next close. The published 11759 was right; the
+    check flagged it (ratio 1.0622) on every run. A holiday row is now skipped, not flagged."""
+    gold = {date(2026, 11, 24): 3561.9, date(2026, 11, 25): 3535.8, date(2026, 11, 27): 3639.6}
+    fx = {date(2026, 11, 25): 92.807, date(2026, 11, 26): 92.238, date(2026, 11, 27): 92.45}
+    duty = [{"effective_date": "2026-05-13", "total_duty_pct": 15.0}]
+    thanksgiving = _rows(("2026-11-27", 11759))
+    assert chk.reference_flags(thanksgiving, gold, fx, duty) == ([], 0)
+    # the same rate on an ordinary day IS compared, and a wrong one is still caught
+    landed = 3535.8 / 31.1035 * 92.238 * 1.15 * 0.916
+    wednesday_after_tuesday = {date(2026, 11, 24): 3535.8}
+    row = _rows(("2026-11-25", round(landed * 1.3)))
+    flags, n = chk.reference_flags(row, wednesday_after_tuesday, fx, duty)
+    assert n == 1 and flags
+    # Monday after a normal weekend uses Friday's close
+    monday = _rows(("2026-11-30", round(3639.6 / 31.1035 * 92.32 * 1.15 * 0.916)))
+    assert chk.reference_flags(monday, gold, {date(2026, 11, 30): 92.32}, duty) == ([], 1)
+
+
 def test_sample_spans_the_whole_history_and_ends_at_the_latest_rows():
     rows = _rows(*[(f"2026-01-{d:02d}", 10_000 + d) for d in range(1, 32)]) * 1
     rows = rows + _rows(*[(f"2026-03-{d:02d}", 10_000 + d) for d in range(1, 32)])
