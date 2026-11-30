@@ -76,11 +76,34 @@ def report(s: dict) -> list[str]:
     return lines
 
 
+def null_pm_report(df: pd.DataFrame) -> list[str]:
+    """One line per row whose pm_916 is null: the date, its weekday and how many of its pm cells
+    are null. Dates and counts only; no rate is ever printed. Pure."""
+    if "pm_916" not in df.columns or "date" not in df.columns:
+        return ["IBJA-STORE: null pm dates: cannot list (no date or pm_916 column)"]
+    pm_cols = [c for c in df.columns if c.startswith("pm_")]
+    pm = df[pm_cols].apply(pd.to_numeric, errors="coerce")
+    rows = df[pm["pm_916"].isna()]
+    lines = [f"IBJA-STORE: null pm_916 on {len(rows)} date(s)"]
+    for i, r in rows.iterrows():
+        d = pd.Timestamp(str(r["date"]))
+        lines.append(
+            f"IBJA-STORE: null pm {d.date().isoformat()} {d.day_name()}: "
+            f"{int(pm.loc[i].isna().sum())} of {len(pm_cols)} pm cells null"
+        )
+    return lines
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
     ap.add_argument("--store", default=str(STORE))
     ap.add_argument(
         "--date", default=None, help="ISO date whose pm cells are reported null/present"
+    )
+    ap.add_argument(
+        "--null-pm-dates",
+        action="store_true",
+        help="also list the dates (and weekdays) whose pm_916 cell is null; dates only, no rate",
     )
     args = ap.parse_args(argv)
     path = Path(args.store)
@@ -91,6 +114,8 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     s = summarize(df, args.date)
     print("\n".join(report(s)))
+    if args.null_pm_dates:
+        print("\n".join(null_pm_report(df)))
     if s["zero_cells"] != 0:
         print(
             f"::error title={RULE}::{s['zero_cells']} stored rate cell(s) are 0, negative or not finite"
