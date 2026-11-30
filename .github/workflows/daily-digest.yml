@@ -98,7 +98,7 @@ jobs:
         timeout-minutes: 4
         env:
           GH_TOKEN: ${{ github.token }}
-          CLEAN_COUNT_START: ""
+          CLEAN_COUNT_START: "2026-12-01" # first full UTC day after engineering closed (2026-11-30); never backdated
         run: python scripts/clean_day.py
 
       - name: Send the gold-price note to GG's private topic
