@@ -32,6 +32,9 @@ MODULE_BODY = "<module>"
 # ADR 077: the beta 0.5 challenger. Names and literals that mark a use of it.
 BETA05_MODULE = "ml/hourly_beta05.py"
 BETA05_LITERALS = ("beta_0.5", "hourly_b05")
+# ADR 078: the afternoon-window challenger. Names and literals that mark a use of it.
+AFTERNOON_MODULE = "ml/afternoon_slot.py"
+AFTERNOON_LITERALS = ("hourly_pm",)
 
 # -- the registry: everything the enumeration finds must be here, with a reason -------------------
 
@@ -117,6 +120,16 @@ BETA05_REGISTRY: dict[str, tuple[str, str, tuple[str, ...]]] = {
     f"{_CHECK}::run_adr077": (
         NO_EFFECT,
         "checks the frozen rule hash and loads the log; computes nothing if the hash differs",
+        (),
+    ),
+}
+
+# ADR 078: everything that names the afternoon challenger ``hourly_pm`` or imports ml.afternoon_slot. A
+# scorer of it must be added here by the PR that adds it (as the look), after the frozen ADR 078 rule.
+AFTERNOON_REGISTRY: dict[str, tuple[str, str, tuple[str, ...]]] = {
+    f"{AFTERNOON_MODULE}::{MODULE_BODY}": (
+        NO_EFFECT,
+        "the frozen rule, its hash and the champion file name; computes no error",
         (),
     ),
 }
@@ -242,23 +255,28 @@ class Repo:
     def touches_beta05(self) -> set[str]:
         """ADR 077: functions that name ml.hourly_beta05 (through any import alias) or spell its challenger
         id or the beta 0.5 forecast key as a literal. Docstrings are prose, not uses."""
+        return self._touches(BETA05_MODULE, BETA05_LITERALS)
+
+    def touches_afternoon(self) -> set[str]:
+        """ADR 078: the same for ml.afternoon_slot and its challenger id ``hourly_pm``."""
+        return self._touches(AFTERNOON_MODULE, AFTERNOON_LITERALS)
+
+    def _touches(self, module: str, literals: tuple[str, ...]) -> set[str]:
         found = set()
         for qual, node in self.functions():
             rel = qual.split("::")[0]
-            from_beta05 = {
-                local for local, (m, _) in self.aliases[rel].items() if m == BETA05_MODULE
-            }
+            from_beta05 = {local for local, (m, _) in self.aliases[rel].items() if m == module}
             doc_strings = {
                 id(n.value)
                 for n in ast.walk(node)
                 if isinstance(n, ast.Expr) and isinstance(n.value, ast.Constant)
             }
             for n in self.own_nodes(node):
-                if (isinstance(n, ast.Name) and n.id in from_beta05 and rel != BETA05_MODULE) or (
+                if (isinstance(n, ast.Name) and n.id in from_beta05 and rel != module) or (
                     isinstance(n, ast.Constant)
                     and isinstance(n.value, str)
                     and id(n) not in doc_strings
-                    and any(s in n.value for s in BETA05_LITERALS)
+                    and any(s in n.value for s in literals)
                 ):
                     found.add(qual)
         return found
@@ -484,3 +502,53 @@ def test_a_new_scorer_of_beta05_is_found_by_import_alias_or_by_literal_key():
     assert "ml/sneaky1.py::a" in found and "ml/sneaky2.py::b" in found
     assert "ml/clean.py::c" not in found
     assert r.importers_of(BETA05_MODULE) == {"ml/sneaky1.py"}
+
+
+# -- ADR 078: nothing may score or touch the afternoon challenger before its own registered look ----
+
+
+def test_every_use_of_the_afternoon_challenger_is_classified():
+    found = REPO.touches_afternoon()
+    assert not found - AFTERNOON_REGISTRY.keys(), (
+        "These functions name the ADR 078 challenger (ml.afternoon_slot or 'hourly_pm') and are not "
+        f"classified: {sorted(found - AFTERNOON_REGISTRY.keys())}"
+    )
+    assert not AFTERNOON_REGISTRY.keys() - found, sorted(AFTERNOON_REGISTRY.keys() - found)
+
+
+def test_nothing_in_the_repo_imports_the_afternoon_module_so_the_live_pipeline_cannot_reach_it():
+    # Stage 1 is inert: when a later PR adds the persistence or the live path it must change this
+    # assertion, which makes the first live use of the module a visible, reviewed decision.
+    assert REPO.importers_of(AFTERNOON_MODULE) == set()
+
+
+def test_the_afternoon_module_computes_no_error_and_imports_nothing_numerical():
+    tree = REPO.trees[AFTERNOON_MODULE]
+    imported = set()
+    for n in ast.walk(tree):
+        if isinstance(n, ast.Import):
+            imported |= {a.name for a in n.names}
+        elif isinstance(n, ast.ImportFrom):
+            imported.add(n.module or "")
+    assert imported <= {"__future__", "hashlib", "json", "datetime", "pathlib", "typing"}, imported
+    assert (
+        REPO.callers_of(set(PRIMITIVES))
+        & {f"{AFTERNOON_MODULE}::{k}" for k in REPO.defs[AFTERNOON_MODULE]}
+        == set()
+    )
+
+
+def test_a_new_scorer_of_the_afternoon_challenger_is_found_by_alias_or_by_literal_id():
+    mod = SOURCES[AFTERNOON_MODULE]
+    r = Repo(
+        {
+            AFTERNOON_MODULE: mod,
+            "ml/sneaky1.py": "from ml import afternoon_slot as s\n\ndef a(e):\n    return s.build_folds(e)\n",
+            "ml/sneaky2.py": "def b(rows):\n    return [r for r in rows if r['id'] == 'hourly_pm']\n",
+            "ml/clean.py": "def c(rows):\n    '''hourly_pm is only prose here'''\n    return rows\n",
+        }
+    )
+    found = r.touches_afternoon()
+    assert "ml/sneaky1.py::a" in found and "ml/sneaky2.py::b" in found
+    assert "ml/clean.py::c" not in found
+    assert r.importers_of(AFTERNOON_MODULE) == {"ml/sneaky1.py"}

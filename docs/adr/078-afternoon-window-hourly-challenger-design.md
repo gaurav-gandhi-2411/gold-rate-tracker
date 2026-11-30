@@ -1,8 +1,9 @@
 # ADR 078: the afternoon-window hourly model as a challenger to holding the fix (ADR 072 Amendment 7, design)
 
 **Status:** Proposed 2026-11-29 (CC, under GG's 2026-11-26 brief item "ADR 072 amendment: hourly model, beta 1.0,
-after_afternoon_rate only"). **Design only. Nothing here is implemented, no hash is frozen, nothing live changes.**
-It becomes binding only when the PR that implements it merges with its own frozen hash (the ADR 072 pattern).
+after_afternoon_rate only"); **approved by GG 2026-11-29; stage 1 (frozen rule, hash, record builder) registered 2026-11-30, see
+"Registration" below. Nothing live changes; the live path is a separate PR that goes live only through rule v7.**
+It becomes binding when the PR that implements stage 1 merges with its frozen hash (the ADR 072 pattern).
 
 ## Context
 
@@ -49,6 +50,29 @@ The honest amendment has to add the thing that passed.
    that window is unchanged until GG reviews copy (no new user-facing text in this ADR).
 8. **Demotion and rollback.** The ADR 068 demotion rules apply from the first live day; `python -m ml.promotion rollback --slot afternoon`
    and `unpin --slot afternoon` mirror the daily commands; a rollback pins.
+
+## Registration (stage 1, 2026-11-30): approved by GG on 2026-11-29, numbers frozen with a hash
+
+GG approved this design on 2026-11-29 on two conditions: the numbers (minimum gain, alpha, minimum forward days, calibration sample)
+are frozen with a hash before any forward data of this challenger is scored, none looser than rule v7; and the live path is its own PR
+and goes live only through rule v7. `ml/afternoon_slot.py` carries the frozen `RULE`; its SHA-256 (canonical JSON, checked by
+`tests/test_adr078_afternoon_slot.py`):
+
+`ed4ff33d2862f4c3949d611a00da6bc4533dddc5e66ac5f763d5a612dfff0612`
+
+| Item | Design text above | Frozen in `RULE` | Reason |
+|---|---|---|---|
+| Minimum gain | 5% | 5% | same as v7 |
+| Alpha of this challenger | 0.025 | **0.0125** (0.05 over the 3 daily challengers plus this one) | GG's condition "no looser than v7": v7 gives each challenger 0.05 / 3 = 0.0167, so 0.025 was looser. A test pins every number against `ml.promotion.RULE` |
+| Minimum forward days / horizon | 20 / 180 decision days | 20 / 180 decision days | same as v7 |
+| Variance inflation | calibrated before promotion | floor **3.0** (the largest value in v7); the calibration may only raise it | cannot be looser than v7 |
+| Calibration sample | Amendment 5 procedure | the ADR 066 backtest afternoon decisions up to the ADR 076 cut-off (2026-10-16T17:38Z), allowance 0.0125 | no entry after the cut-off is touched, so the look's evidence is never used to size the test |
+| Registration instant | first base fix after merge | `REGISTERED_FROM` 2026-12-01T00:00Z; a fold counts only if its base fix and its decision are both strictly after it | the 21 look fixes stay spent |
+
+Stage 1 delivers the frozen rule, the afternoon champion loader (missing file means `hold`; unreadable or unknown fails closed to `hold`) and
+the record builder, all inert: no module imports them and `candidate hourly_pm` is listed in `promotion_blocked`. Still to do, each its own
+PR: persist the folds (the shadow log keeps 120 days, the horizon is 180 decision days: before about 2027-03-30), the calibration run,
+and the live path (separate PR, own verifier, goes live only through rule v7).
 
 ## What this does not decide
 
