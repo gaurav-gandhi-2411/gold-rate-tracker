@@ -5,6 +5,18 @@ One entry per task per session. Status: DONE / IN PROGRESS / BLOCKED / WAITING O
 Numbers are VERIFIED (measured in the session, source named) or INFERRED (reasoned).
 Newest session first. Rules: `.claude/CLAUDE.md`; operating model and decision rules: the brief of 2026-11-25.
 
+## Addendum 2026-11-29 evening to 2026-11-30 (UTC): C5, ci-health green on recovery, look outcome line, soupsieve
+
+Merges 11-29 UTC: 10 of 10 (#4185, #4189, #4194, #4195, #4197, #4198, #4199, #4200, #4206, #4207). 11-30 UTC: #4214 (soupsieve floor 4.1.3, merge 513ee479, 00:40Z; Dependabot #4062 closed; verifier PASS, lock changed one line).
+
+| Item | Status | Evidence |
+|---|---|---|
+| C5 in the clean-day definition (GG 1c) | DONE, #4206 | "No required check red on master for more than 1 h" in `scripts/clean_day.py` and CLOSEOUT_PLAN 1b. Replayed on 11-20..28: no verdict changes (VERIFIED: master's lint and pwa-js had 149 successes each 11-10..11-29 and no failures; scraper-dependency-guard has no master-push runs) |
+| ci-health green on recovery (GG 3c) | DONE, #4207 (verifier PASS) | A recovering incident (all signals fresh, at least one fresh check) is exit 0 with the state in the job summary; a bad signal, unreadable site or lost page stays red; one page per incident unchanged |
+| Readers of ci-health's conclusion (GG queue add) | DONE, read-only, re-run on master 513ee479 | Greps: `grep -rn "ci-health\|ci_health" .github scripts`; `grep -rn "CI Health Check" .github scripts tests docs ml` (only the name line, ci-health.yml:1); `grep -rn workflow_run .github/workflows` (no trigger on CI Health Check); `grep -rnE "steps\.live_freshness\|ci-health.yml.*(conclusion\|status\|success\|failure)" .github scripts` (no match). Readers found, all use `created_at` only: check-price.yml:493 (starts ci-health if the last run is old), scripts/win/tanishq_dispatch.ps1 (`createdAt`), docs/WEEKLY_ROUTINE.md (a human reads the last success; green during recovery is the intended change). The other hits are comments, wiring tests, the ops-log source label, and `ci_health_token_rejected.py`, which runs inside ci-health. Nothing reads its conclusion or the step outcome, so #4207 changes no behaviour except green-on-recovery. Scope: `.github`, `scripts`, `tests`, `docs`, `ml`; the `ci-health.yml:314/340` run lists are check-price runs |
+| Look outcomes in the daily summary (GG 3b) | DONE in this PR | `scripts/look_outcomes.py` plus a continue-on-error step in `daily-digest.yml`; one plain line per taken look, verdict only. Proof: a simulated completed look through the real `dated_look_record.process`, then through the note (5 gold lines + 1 look line), 9 tests. Known gap: the previous-digest time can come from a guard-skipped successful run, so a look landing between a real send and a later skipped run could be missed (looks land 07:20Z/07:50Z, the digest around 14:30Z) |
+| Soupsieve floor (GG 1a) | MERGED; real-run proof pending | #4214. A check-price run created after 00:40Z must succeed to prove the parquet round-trip; none had started by 01:06Z (the last was 11-29 20:16Z) |
+
 ## Session 2026-11-29 (UTC), first session after a 3-day gap (11-26 00:11Z to 11-29 11:17Z)
 
 No session ran 11-26..11-28 (VERIFIED: every PR merged on master since 11-26 00:11Z is a `bot/*` PR; no branch or PR of mine was opened). None of the 11-26 brief's items a-g had started. Merges today (UTC 11-29), in order: #4185, #4189, #4194, #4195, #4197, #4198 (6 self-merges of 10), plus bot PR #4191 (the IBJA backfill I dispatched). A verifier agent passed #4185, #4189, #4195 and #4197 before merge; #4194 (data and docs) and #4198 (CI check hardening, tests only) had CI and the gate.
