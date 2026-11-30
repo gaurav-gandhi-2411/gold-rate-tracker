@@ -28,8 +28,12 @@ import ops_log
 SOURCE = "dated-looks"  # = scripts/dated_look_record.py SOURCE
 DEFAULT_WINDOW_H = 36
 MAX_LINES = 3
-TITLE = re.compile(r"^look taken: adr(\d{3}):(after_morning_rate|after_afternoon_rate)$")
-WORD = {"after_morning_rate": "morning", "after_afternoon_rate": "afternoon"}
+TITLE = re.compile(r"^look taken: adr(\d{3}):(after_morning_rate|after_afternoon_rate|w2_range)$")
+WORD = {
+    "after_morning_rate": "morning",
+    "after_afternoon_rate": "afternoon",
+    "w2_range": "W2 range",
+}
 
 
 def _ts(value: str) -> datetime | None:
@@ -62,10 +66,11 @@ def lines_since(ops_text: str, since: datetime | None, now: datetime) -> list[st
         if not m or t is None or t <= floor or t > now + timedelta(minutes=5):
             continue
         adr, window = m.groups()
+        where = f"{WORD[window]} read" if window == "w2_range" else f"{WORD[window]} window"
         out.append(
             (
                 t,
-                f"Model look taken (ADR {adr}, {WORD[window]} window): "
+                f"Model look taken (ADR {adr}, {where}): "
                 f"{verdict_of(str(e.get('body', '')), window)}. Details are in the ops log.",
             )
         )
