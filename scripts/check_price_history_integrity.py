@@ -143,6 +143,14 @@ def duty_on(day: date, duty_rows: list[dict]) -> float:
     return pct
 
 
+def _previous_weekday(d: date) -> date:
+    """The weekday before d (Monday looks back to Friday). Pure."""
+    p = d - timedelta(days=1)
+    while p.weekday() >= 5:
+        p -= timedelta(days=1)
+    return p
+
+
 def reference_flags(
     rows: list[dict], gold_usd: dict[date, float], usd_inr: dict[date, float], duty_rows: list[dict]
 ) -> tuple[list[dict], int]:
@@ -157,6 +165,12 @@ def reference_flags(
         g = [x for x in g_days if x < d]
         f = [x for x in f_days if x <= d]
         if not g or not f or (d - g[-1]).days > 7:
+            continue
+        if g[-1] != _previous_weekday(d):
+            # A US market holiday (Thanksgiving, Good Friday...) sits between the last COMEX close
+            # and this IBJA day, so the reference is a day or more behind a rate that already
+            # priced the holiday's moves. Not comparable, so not compared (2026-11-27: the
+            # reference was the 11-25 close, 2.9% below the next close; the price was right).
             continue
         landed = (
             gold_usd[g[-1]] / TROY_OZ_G * usd_inr[f[-1]] * (1 + duty_on(d, duty_rows) / 100.0)
