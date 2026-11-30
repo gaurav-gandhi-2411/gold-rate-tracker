@@ -47,6 +47,18 @@ def test_missing_day_and_unreadable_store(tmp_path, capsys):
     assert isc.main(["--store", str(tmp_path / "nope.parquet")]) == 2  # never a silent pass
 
 
+def test_null_pm_dates_are_listed_with_weekday_and_no_rate(tmp_path, capsys):
+    p = tmp_path / "s.parquet"
+    _df(
+        am_916=[99999.5, 88888.5], pm_916=[77777.5, float("nan")], pm_999=[1.5, float("nan")]
+    ).to_parquet(p)
+    assert isc.main(["--store", str(p), "--null-pm-dates"]) == 0
+    out = capsys.readouterr().out
+    assert "null pm_916 on 1 date(s)" in out
+    assert "null pm 2026-11-10 Tuesday: 2 of 2 pm cells null" in out
+    assert "99999" not in out and "88888" not in out and "77777" not in out
+
+
 def test_workflow_runs_after_decrypt_and_is_read_only():
     wf = (
         Path(__file__).resolve().parent.parent / ".github/workflows/ibja-store-counts.yml"

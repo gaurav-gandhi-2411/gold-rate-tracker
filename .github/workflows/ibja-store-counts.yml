@@ -56,4 +56,10 @@ jobs:
       - name: Count the IBJA store (aggregates only; zero cells must be 0)
         env:
           DAY: ${{ inputs.date || '2026-11-10' }}
-        run: python scripts/ibja_store_counts.py --date "$DAY"
+        run: python scripts/ibja_store_counts.py --date "$DAY" --null-pm-dates
+
+      # Read-only, aggregates only, and it never fails the run (GG 2026-11-30: recompute P3's live
+      # coverage and Wilson interval from the fold records, not from a copied figure).
+      - name: Recount P3 live coverage from the fold records (aggregates only)
+        continue-on-error: true
+        run: python scripts/p3_coverage_recount.py
