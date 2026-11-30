@@ -1,11 +1,11 @@
 {
-  "predicted_at": "2026-11-29T20:16:58.666855+00:00",
+  "predicted_at": "2026-11-30T01:19:14.818330+00:00",
   "target_window": "5d",
   "headline": {
     "method": "nextfix_p3_v1",
-    "predicted_22k": 11878,
-    "lower": 11582,
-    "upper": 12175,
+    "predicted_22k": 11856,
+    "lower": 11560,
+    "upper": 12153,
     "conformal_pi_half": 207.3,
     "naive_mae_recent_30": 116.2,
     "vol_context": {
@@ -39,7 +39,7 @@
       11074.38
     ],
     "horizon_p50": [
-      11952.69,
+      11952.68,
       11890.52,
       11852.35,
       11841.42,
@@ -59,7 +59,7 @@
     "direction_consensus": 1.0
   },
   "driver_context": {
-    "computed_at": "2026-11-29T20:17:07.412810+00:00",
+    "computed_at": "2026-11-30T01:19:20.409912+00:00",
     "macro_staleness_days": 0.0,
     "macro_fresh": true,
     "premium_threshold_pct": 15.0,
@@ -121,10 +121,10 @@
   "band_half_width": null,
   "band_unavailable_reason": null,
   "model_fallback": false,
-  "predicted_22k": 11878,
-  "lower": 11582,
-  "upper": 12175,
-  "target_time": "2026-11-30T00:00:00+00:00",
+  "predicted_22k": 11856,
+  "lower": 11560,
+  "upper": 12153,
+  "target_time": "2026-12-01T00:00:00+00:00",
   "model_status": "nextfix_headline",
   "model_version": "nextfix_p3_v1",
   "warmup": false,
@@ -228,19 +228,19 @@
     "base_kind": "pm",
     "base_date": "2026-11-27",
     "base_ibja": 11569.0,
-    "predicted_ibja": 11675.62,
+    "predicted_ibja": 11654.0,
     "target_kind": "pm",
     "range_record": {
       "coverage": 0.772,
       "n": 158
     },
-    "predicted_22k": 11878,
-    "lower": 11582,
-    "upper": 12175,
+    "predicted_22k": 11856,
+    "lower": 11560,
+    "upper": 12153,
     "shadow_ensemble": {
       "model_version": "nextfix_ridge_mlp_v1",
-      "predicted_ibja": 11632.48,
-      "p_up": 0.6862,
+      "predicted_ibja": 11602.67,
+      "p_up": 0.603,
       "track_record": {
         "n": 178,
         "mae_model": 112.5,
@@ -249,11 +249,11 @@
         "last_d0": "2026-11-26"
       }
     },
-    "p_up": 0.7558,
+    "p_up": 0.7098,
     "direction": {
       "show": true,
       "side": "up",
-      "probability": 0.7558
+      "probability": 0.7098
     }
   }
 }
