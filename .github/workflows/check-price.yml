@@ -560,6 +560,43 @@ jobs:
           # The Monday push: Mondays after 03:30 UTC (09:00 IST), same rule.
           if [ "$(date -u +%u)" = "1" ] && [ "$HM" -ge 0330 ]; then start_if_not_run_today monday-push.yml; else echo "monday-push.yml: not due"; fi
 
+      # The dated reads (ADR 076 look 07:20Z, ADR 077 look 07:50Z, ADR 074 W2 read 08:20Z) run on their own
+      # daily cron, and GitHub's cron skips runs. This is the second trigger, like the ci-health one above:
+      # after a workflow's slot, a check-price run starts it when it has no run created today (UTC) that
+      # succeeded or is running. All three print counts only until a look or read is due and announce one
+      # at most once (scripts/dated_look_record.py, scripts/w2_read.py), so an extra start is harmless.
+      # Never fails the run.
+      - name: Start the dated look and read workflows if they have not run today
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          source "${GITHUB_WORKSPACE}/scripts/ci_retry.sh"
+          TODAY=$(date -u +%Y-%m-%d)
+          HM=$(date -u +%H%M)
+          start_dated() {
+            local wf="$1" after="$2" n
+            if [ "$HM" -lt "$after" ]; then echo "${wf}: not due before ${after} UTC"; return 0; fi
+            n=$(ci_retry gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/${wf}/runs?created=${TODAY}&per_page=50" \
+                  --jq '[.workflow_runs[] | select(.conclusion == "success" or .status != "completed")] | length') || n=""
+            if [ -z "$n" ]; then
+              echo "${wf}: could not list today's runs; not starting it"
+            elif [ "$n" -eq 0 ]; then
+              # one failed dispatch must not skip the starters after it (bash -e would end the step)
+              if ci_retry gh workflow run "${wf}" --ref master; then
+                echo "${wf}: due and not run today; started it"
+              else
+                echo "${wf}: due and not run today; the dispatch FAILED, a later run retries"
+              fi
+            else
+              echo "${wf}: already ran or running today (${n})"
+            fi
+          }
+          start_dated adr076-look.yml 0750
+          start_dated adr077-look.yml 0820
+          start_dated w2-read.yml 0850
+
       - name: Fail the run if decrypt or re-encrypt failed (ADR 060)
         if: always() && (steps.decrypt.outcome == 'failure' || steps.seal.outcome == 'failure')
         run: |
