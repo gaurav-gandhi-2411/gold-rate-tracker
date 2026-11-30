@@ -583,8 +583,12 @@ jobs:
             if [ -z "$n" ]; then
               echo "${wf}: could not list today's runs; not starting it"
             elif [ "$n" -eq 0 ]; then
-              ci_retry gh workflow run "${wf}" --ref master
-              echo "${wf}: due and not run today; started it"
+              # one failed dispatch must not skip the starters after it (bash -e would end the step)
+              if ci_retry gh workflow run "${wf}" --ref master; then
+                echo "${wf}: due and not run today; started it"
+              else
+                echo "${wf}: due and not run today; the dispatch FAILED, a later run retries"
+              fi
             else
               echo "${wf}: already ran or running today (${n})"
             fi
