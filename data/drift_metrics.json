@@ -1,21 +1,5 @@
 [
   {
-    "ts": "2026-11-04T10:19:04.885230+00:00",
-    "target_time": "2026-11-05T00:00:00+00:00",
-    "actual_ts": "2026-11-04T10:06:34.116Z",
-    "residual": 265.0,
-    "model_version": "hold_latest_fix_am_to_pm",
-    "baseline_mae": 239.76
-  },
-  {
-    "ts": "2026-11-04T14:29:04.312145+00:00",
-    "target_time": "2026-11-05T00:00:00+00:00",
-    "actual_ts": "2026-11-04T14:21:33.722Z",
-    "residual": -52.0,
-    "model_version": "hold_latest_fix_pm_to_am",
-    "baseline_mae": 239.76
-  },
-  {
     "ts": "2026-11-04T20:19:21.769105+00:00",
     "target_time": "2026-11-05T00:00:00+00:00",
     "actual_ts": "2026-11-04T20:11:58.608Z",
@@ -892,6 +876,14 @@
     "target_time": "2026-12-05T00:00:00+00:00",
     "actual_ts": "2026-12-04T10:06:31.005Z",
     "residual": 84.0,
+    "model_version": "hold_latest_fix_am_to_pm",
+    "baseline_mae": 247.97
+  },
+  {
+    "ts": "2026-12-04T14:29:17.483291+00:00",
+    "target_time": "2026-12-05T00:00:00+00:00",
+    "actual_ts": "2026-12-04T14:21:28.362Z",
+    "residual": 0.0,
     "model_version": "hold_latest_fix_am_to_pm",
     "baseline_mae": 247.97
   }
