@@ -498,6 +498,30 @@ function computeVerdict(prices, forecast) {
     icon: "→",
     headline: t("verdictHeadlineFlat"),
     reason: flatReason,
+    weekText: absSlope < 20
+      ? t("weekTextBarely")
+      : t("weekTextMoved", { dirWord: t(dirWordKey), amount: fmtINR(absSlope) }),
+  };
+}
+
+// A flat week next to a large move today must not read as "steady": the hero shows the day's move
+// (Tanishq rows), the verdict describes the week (our estimate series), and 2026-12-05 showed
+// "+Rs.445 today" above "Steady this week". When the verdict is flat and the shop rate moved by
+// at least the verdict's own trend threshold (Rs.100) today, say both. Pure; other verdicts pass
+// through unchanged. dayDelta is computeTodayChange().delta, or null when no change is shown.
+const DAY_MOVE_NOTE_MIN = 100; // the same Rs.100 computeVerdict uses for "a trend"
+function adjustFlatForDayMove(verdict, dayDelta) {
+  if (!verdict || verdict.type !== "flat" || typeof verdict.weekText !== "string") return verdict;
+  if (typeof dayDelta !== "number" || !Number.isFinite(dayDelta)) return verdict;
+  if (Math.abs(dayDelta) < DAY_MOVE_NOTE_MIN) return verdict;
+  return {
+    ...verdict,
+    headline: t("verdictHeadlineFlatDayMove"),
+    reason: t("verdictReasonFlatDayMove", {
+      weekText: verdict.weekText,
+      dayWord: t(dayDelta > 0 ? "dayWordUp" : "dayWordDown"),
+      amount: fmtINR(Math.abs(Math.round(dayDelta))),
+    }),
   };
 }
 
@@ -1367,7 +1391,10 @@ function renderHero(readings, forecast) {
   // Verdict and sparkline read multi-day history, so they use the chart's series (historyRows).
   // The flat-hold forecast is the displayed price: compare it only with a series it belongs to.
   const hist = historyRows(readings);
-  const verdict = computeVerdict(hist.rows, hist.estimate ? null : forecast);
+  const verdict = adjustFlatForDayMove(
+    computeVerdict(hist.rows, hist.estimate ? null : forecast),
+    change === null ? null : change.delta,
+  );
   document.getElementById("verdict-icon").textContent    = verdict.icon;
   document.getElementById("verdict-headline").textContent = verdict.headline;
   // On the estimate series the week/month figures are not moves of the headline shop price: say so.

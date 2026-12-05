@@ -216,7 +216,7 @@ const STRINGS = {
     commentaryAriaLabel: "Market commentary",
     todaysReadEyebrow: "Today's read",
     modelSignalAriaLabel: "How today's price compares to recent history",
-    goodPriceHeading: "Is today a good time to buy?",
+    goodPriceHeading: "How today's price compares",
     driverAriaLabel: "What is driving gold prices",
     driverHeading: "What's moving the price?",
     chartAriaLabel: "Price trend chart",
@@ -284,9 +284,18 @@ const STRINGS = {
       avgDelta != null
         ? `Up ₹${delta} this week, and ₹${avgDelta} above the usual price for the month.`
         : `Up ₹${delta} this week.`,
-    verdictReasonFlatBarely: "Barely moved this week — nothing to react to.",
+    verdictReasonFlatBarely: "Barely moved this week.",
     verdictReasonFlatMoved: ({ dirWord, amount }) =>
-      `Prices ${dirWord} ₹${amount} this week — that's normal movement, nothing to react to.`,
+      `Prices ${dirWord} ₹${amount} this week — within normal weekly movement.`,
+    // Flat week, but the shop rate moved a lot today: say both, so the headline never sits beside
+    // a large day move and reads as "nothing happened" (2026-12-05: +Rs.445 next to "Steady").
+    verdictHeadlineFlatDayMove: "Little changed this week, but a big move today",
+    verdictReasonFlatDayMove: ({ weekText, dayWord, amount }) =>
+      `The week is little changed (${weekText}), but today's shop rate ${dayWord} ₹${amount}.`,
+    weekTextBarely: "barely moved",
+    weekTextMoved: ({ dirWord, amount }) => `${dirWord} ₹${amount}`,
+    dayWordUp: "rose",
+    dayWordDown: "fell",
     dirWordUp: "edged up",
     dirWordDown: "edged down",
     dirWordUnchanged: "unchanged",
@@ -676,7 +685,7 @@ const STRINGS = {
     commentaryAriaLabel: "बाज़ार का हाल",
     todaysReadEyebrow: "आज का हाल",
     modelSignalAriaLabel: "आज का भाव हाल के भाव से कैसा है",
-    goodPriceHeading: "क्या आज ख़रीदने का सही समय है?",
+    goodPriceHeading: "आज का भाव हाल के भाव से कैसा है",
     driverAriaLabel: "सोने का भाव किस वजह से बदल रहा है",
     driverHeading: "भाव किस वजह से बदल रहा है?",
     chartAriaLabel: "भाव का ट्रेंड चार्ट",
@@ -715,9 +724,16 @@ const STRINGS = {
       avgDelta != null
         ? `इस हफ़्ते भाव ₹${delta} बढ़ा है, और महीने के आम भाव से ₹${avgDelta} ज़्यादा है।`
         : `इस हफ़्ते भाव ₹${delta} बढ़ा है।`,
-    verdictReasonFlatBarely: "इस हफ़्ते भाव में मुश्किल से कोई बदलाव हुआ — इसमें कुछ करने की ज़रूरत नहीं।",
+    verdictReasonFlatBarely: "इस हफ़्ते भाव में मुश्किल से कोई बदलाव हुआ।",
     verdictReasonFlatMoved: ({ dirWord, amount }) =>
-      `इस हफ़्ते भाव ${dirWord}, ₹${amount} तक — यह आम उतार-चढ़ाव है, इसमें कुछ करने की ज़रूरत नहीं।`,
+      `इस हफ़्ते भाव ${dirWord}, ₹${amount} तक — यह हफ़्ते के आम उतार-चढ़ाव के दायरे में है।`,
+    verdictHeadlineFlatDayMove: "हफ़्ता लगभग स्थिर, पर आज बड़ा उतार-चढ़ाव",
+    verdictReasonFlatDayMove: ({ weekText, dayWord, amount }) =>
+      `हफ़्ते में भाव ज़्यादा नहीं बदला (${weekText}), पर आज दुकान का भाव ₹${amount} ${dayWord}।`,
+    weekTextBarely: "मुश्किल से बदला",
+    weekTextMoved: ({ dirWord, amount }) => `${dirWord}, ₹${amount} तक`,
+    dayWordUp: "बढ़ा",
+    dayWordDown: "घटा",
     dirWordUp: "थोड़ा ऊपर गया",
     dirWordDown: "थोड़ा नीचे आया",
     dirWordUnchanged: "जस का तस रहा",

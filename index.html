@@ -120,7 +120,7 @@
     <link rel="preload" href="fonts/dmsans-variable-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="fonts/syne-variable-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="fonts/rupee-sign.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="style.css?v=v105-20261114-long-history-on" />
+    <link rel="stylesheet" href="style.css?v=v106-20261205-heading-room" />
   </head>
   <body>
     <div class="grain" aria-hidden="true"></div>
@@ -397,7 +397,7 @@
       <!-- 5b. PRICE CONTEXT — "Is today a good price?" verdict + volatility context -->
       <section class="model-signal-section reveal-on-scroll" id="model-signal-section"
                aria-label="How today's price compares to recent history" data-i18n-attr="aria-label:modelSignalAriaLabel">
-        <h2 data-i18n="goodPriceHeading">Is today a good time to buy?</h2>
+        <h2 data-i18n="goodPriceHeading">How today's price compares</h2>
         <!-- Φ8C'/Ψ3C.3: skeleton shown while signal loads. model-signal-wrap: same
              absolute-overlay CLS fix as commentary-body/history-wrap (2026-08-10) --
              see the .model-signal-wrap rule in style.css for why. Tier 1 CLS fix
@@ -610,14 +610,14 @@
             onload="if (window.__onChartReady) window.__onChartReady()"></script>
     <!-- flags.js must execute before app.js (both deferred; document order preserves this) --
          renderFlaggedFeatures() reads FEATURE_FLAGS/isFeatureOn() from it. -->
-    <script src="flags.js?v=v105-20261114-long-history-on" defer></script>
+    <script src="flags.js?v=v106-20261205-heading-room" defer></script>
     <!-- i18n.js must execute before app.js (both deferred; document order preserves this) --
          app.js calls t()/getLang()/setLang() at its own top level (currentLang = getLang()). -->
-    <script src="i18n.js?v=v105-20261114-long-history-on" defer></script>
-    <script src="app.js?v=v105-20261114-long-history-on" defer></script>
+    <script src="i18n.js?v=v106-20261205-heading-room" defer></script>
+    <script src="app.js?v=v106-20261205-heading-room" defer></script>
     <!-- analytics.js: inert (no request, no DOM, no storage) unless FEATURE_FLAGS.analytics is on
          AND its endpoint is set. After app.js so it can never delay first render. -->
-    <script src="analytics.js?v=v105-20261114-long-history-on" defer></script>
+    <script src="analytics.js?v=v106-20261205-heading-room" defer></script>
     <script>
       if ("serviceWorker" in navigator) {
         window.addEventListener("load", () => {
