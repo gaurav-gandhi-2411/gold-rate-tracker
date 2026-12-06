@@ -29,6 +29,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
 import sys
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -309,6 +310,10 @@ def _pct(x: float | None, d: int = 1) -> str:
     return "n/a" if x is None or not math.isfinite(x) else f"{100 * x:.{d}f}%"
 
 
+def _num(x: float | None, d: int) -> str:
+    return "n/a" if x is None or not math.isfinite(x) else f"{x:.{d}f}"
+
+
 def _grp(g: dict[str, Any]) -> str:
     if g["rate"] is None:
         return f"n = {g['n']} (too few to give a rate)"
@@ -327,31 +332,31 @@ def render_markdown(rep: dict[str, Any], parity: dict[str, Any], run_ref: str) -
     )
     L.append("## 1. Late forecasts (the after-close gap)\n")
     L.append(
-        f"Live folds {late['live_folds']}, of which {late['live_folds_with_cadence']} fall inside the public run log. 'Late' = first check-price run more than {late['late_minutes_threshold']} min after the 22:15 UTC close (or none within 8 h). Median delay {late['median_delay_min']} min, worst {late['worst_delay_min']} min, {late['late_no_run_within_8h']} days with no run within 8 h.\n"
+        f"Live folds {late['live_folds']}, of which {late['live_folds_with_cadence']} fall inside the public run log. 'Late' = first check-price run more than {late['late_minutes_threshold']} min after the 22:15 UTC close (or none within 8 h). Median delay {_num(late['median_delay_min'], 0)} min, worst {_num(late['worst_delay_min'], 0)} min, {late['late_no_run_within_8h']} days with no run within 8 h.\n"
     )
     L.append(
-        f"- timely: {_grp(late['timely'])}\n- late: {_grp(late['late'])}\n- p (equal hit rates, Fisher exact) = {late['p_equal_rates']}\n- late days are {_pct(late['late_share_of_folds'])} of folds and {_pct(late['late_share_of_misses'])} of misses.\n"
+        f"- timely: {_grp(late['timely'])}\n- late: {_grp(late['late'])}\n- p (equal hit rates, Fisher exact) = {_num(late['p_equal_rates'], 3)}\n- late days are {_pct(late['late_share_of_folds'])} of folds and {_pct(late['late_share_of_misses'])} of misses.\n"
     )
     L.append(
         "Mechanism: the stored forecast depends on inputs known at the US close, so run time does not change a fold's error; lateness changes what visitors saw in the gap. This comparison tests that directly.\n"
     )
     L.append("## 2. Width\n")
     L.append(
-        f"Mean half-width {w['mean_half_pct']:.2f}% of price vs mean |error| {w['mean_abs_err_pct']:.2f}%. Conformal q: first {w['q_first']:.2f}, last {w['q_last']:.2f}, mean {w['q_all_mean']:.2f}. Of {b['misses']} misses, {w['misses_within_1_25x']} were within 1.25x the half-width and {w['misses_within_1_5x']} within 1.5x (median miss |err|/half = {w['median_miss_z']}). A multiplier of {w['scale_for_80pct_in_sample']:.2f} on every half-width would have made this period hit exactly 80% (in-sample, descriptive, not a forecast).\n"
+        f"Mean half-width {w['mean_half_pct']:.2f}% of price vs mean |error| {w['mean_abs_err_pct']:.2f}%. Conformal q: first {w['q_first']:.2f}, last {w['q_last']:.2f}, mean {w['q_all_mean']:.2f}. Of {b['misses']} misses, {w['misses_within_1_25x']} were within 1.25x the half-width and {w['misses_within_1_5x']} within 1.5x (median miss |err|/half = {_num(w['median_miss_z'], 2)}). A multiplier of {w['scale_for_80pct_in_sample']:.2f} on every half-width would have made this period hit exactly 80% (in-sample, descriptive, not a forecast).\n"
     )
     L.append("## 3. Bias\n")
     L.append(
-        f"Misses {b['misses']}: above the band {b['above']}, below {b['below']}; exact two-sided binomial p = {b['p_50_50']} for a 50/50 split. Mean signed error {b['mean_signed_err_pct']:.3f}% of price (sd {b['sd_err_pct']:.3f}%); mean |error| {b['mean_abs_err_pct']:.3f}% vs {b['mean_abs_hold_pct']:.3f}% for holding the last fix. If the walk-forward mean error of the previous 60 folds had been subtracted: {_grp(b['hits_if_bias_removed'])}.\n"
+        f"Misses {b['misses']}: above the band {b['above']}, below {b['below']}; exact two-sided binomial p = {_num(b['p_50_50'], 3)} for a 50/50 split. Mean signed error {b['mean_signed_err_pct']:.3f}% of price (sd {b['sd_err_pct']:.3f}%); mean |error| {b['mean_abs_err_pct']:.3f}% vs {b['mean_abs_hold_pct']:.3f}% for holding the last fix. If the walk-forward mean error of the previous 60 folds had been subtracted: {_grp(b['hits_if_bias_removed'])}.\n"
     )
     L.append("## 4. Horizon\n")
     L.append(
-        f"- weekend or holiday gap (>= 3 days): {_grp(h['weekend_or_holiday'])}\n- weekday gap: {_grp(h['weekday'])}\n- p (equal hit rates, Fisher exact) = {h['p_equal_rates']}\n"
+        f"- weekend or holiday gap (>= 3 days): {_grp(h['weekend_or_holiday'])}\n- weekday gap: {_grp(h['weekday'])}\n- p (equal hit rates, Fisher exact) = {_num(h['p_equal_rates'], 3)}\n"
     )
     L.append("## 5. Volatility regime (EWMA vol terciles)\n")
     L.append("| regime | n | held | mean vol | mean abs error |\n|---|---|---|---|---|")
     for k, v in rep["regime"].items():
         L.append(
-            f"| {k} | {v['n']} | {_pct(v['rate'])} | {v['mean_vol_pct']} | {v['mean_abs_err_pct']} |"
+            f"| {k} | {v['n']} | {_pct(v['rate'])} | {_num(v['mean_vol_pct'], 2)}% | {_num(v['mean_abs_err_pct'], 2)}% |"
         )
     L.append("\n## 6. Live vs re-run folds\n")
     L.append(
@@ -407,7 +412,11 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out", type=Path, default=Path("out"))
     ap.add_argument("--since", default="2026-10-07")  # P3_FORWARD_FROM: the first live day
     ap.add_argument("--data-dir", type=Path, default=ROOT / "data")
-    ap.add_argument("--run-ref", default="local run")
+    ap.add_argument(
+        "--run-ref",
+        default=(os.environ.get("GITHUB_RUN_ID") and f"CI run {os.environ['GITHUB_RUN_ID']}")
+        or "local run",
+    )
     args = ap.parse_args(argv)
     if args.list_shards:
         print(json.dumps([SHARD]))
