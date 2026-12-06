@@ -27,6 +27,7 @@ def test_the_rule_hash_is_the_registered_one_and_appears_in_the_adr() -> None:
         (("promotion", "coverage_min"), 0.70),
         (("promotion", "coverage_max"), 0.90),
         (("promotion", "all_required"), False),
+        (("promotion", "width_max_ratio"), 1.0),
         (("demotion_from_day_one", "after_promotion"), "never"),
     ],
 )
@@ -73,12 +74,33 @@ def test_too_few_paired_days_never_promote() -> None:
     assert r["promote"] is False and "only 14 paired days" in r["reasons"][0]
 
 
-def test_a_wider_band_is_blocked_even_with_good_coverage_and_a_better_score() -> None:
-    # B1 wider than the current band (+-0.0108 vs +-0.0100), hits everything the current band misses
+def test_a_band_more_than_ten_percent_wider_is_blocked_even_with_a_better_score() -> None:
+    # B1 1.16x the current band (+-0.0116 vs +-0.0100); both miss 8 of 20 days by a wide margin, B1 by
+    # less, so its Winkler score is lower (penalty slope 10 x 0.0016 x 0.4 days > the 0.0032 extra width)
+    days = [_day(0.0116, 0.0100, 0.03 if i % 5 in (0, 1) else 0.0) for i in range(20)]
+    r = rc.decide_promotion(days)
+    assert r["score_b1"] < r["score_cur"]
+    assert r["promote"] is False and any("mean width" in x for x in r["reasons"])
+
+
+def test_amendment_1_a_band_up_to_ten_percent_wider_passes_the_width_test() -> None:
+    # 1.08x wider: the original rule blocked this; the amended one does not. Coverage 0.80, score lower.
     days = [_day(0.0108, 0.0100, 0.0104 if i % 5 == 0 else 0.0) for i in range(20)]
     r = rc.decide_promotion(days)
-    assert r["promote"] is False and any("mean width" in x for x in r["reasons"])
-    assert r["score_b1"] > r["score_cur"] or r["promote"] is False
+    assert not any("mean width" in x for x in r["reasons"])
+    assert r["coverage"] == pytest.approx(1.0)  # 0.0104 is inside +-0.0108
+    assert r["width_b1"] == pytest.approx(1.08 * r["width_cur"])
+    # exactly at the cap is accepted, just above is not
+    at = [_day(0.0110, 0.0100, 0.0) for _ in range(20)]
+    over = [_day(0.01101, 0.0100, 0.0) for _ in range(20)]
+    assert not any("mean width" in x for x in rc.decide_promotion(at)["reasons"])
+    assert any("mean width" in x for x in rc.decide_promotion(over)["reasons"])
+
+
+def test_the_superseded_hash_is_recorded_and_differs() -> None:
+    assert rc.SUPERSEDED_SHA256 != rc.RULE_SHA256
+    assert rc.SUPERSEDED_SHA256 in ADR.read_text(encoding="utf-8")
+    assert "Amendment 1" in ADR.read_text(encoding="utf-8")
 
 
 def test_a_tie_is_not_an_improvement() -> None:
