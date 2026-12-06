@@ -34,6 +34,7 @@ on:
           - calibrated_floor
           - macro_horizons
           - range_diagnosis
+          - range_methods
 
 permissions:
   contents: read
