@@ -36,6 +36,7 @@ on:
           - range_diagnosis
           - range_methods
           - range_intraday
+          - point_models
 
 permissions:
   contents: read
