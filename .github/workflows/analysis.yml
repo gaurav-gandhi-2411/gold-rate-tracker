@@ -33,6 +33,7 @@ on:
           - pipeline_sensitivity
           - calibrated_floor
           - macro_horizons
+          - range_diagnosis
 
 permissions:
   contents: read
