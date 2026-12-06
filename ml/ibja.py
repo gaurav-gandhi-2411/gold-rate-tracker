@@ -342,6 +342,55 @@ def append_ibja_today(path: Path | None = None) -> bool | None:
     return True
 
 
+REFRESH_LOOKBACK_DAYS = 7  # how far back a null PM cell is looked for each run
+
+
+def _fetch_pdf_frame() -> pd.DataFrame:
+    """The 30-day archive PDF parsed into rows (empty on any failure; each step logs why)."""
+    time.sleep(_POLITE_DELAY)
+    html = _get_with_retry({"User-Agent": _USER_AGENT})
+    pdf_url = _extract_pdf_url(html) if html else None
+    pdf_bytes = _download_pdf_bytes(pdf_url) if pdf_url else None
+    return _parse_ibja_pdf(pdf_bytes) if pdf_bytes else pd.DataFrame()
+
+
+def refresh_recent_null_pm(
+    path: Path | None = None,
+    today: date | None = None,
+    lookback_days: int = REFRESH_LOOKBACK_DAYS,
+    pdf_loader=_fetch_pdf_frame,
+) -> int:
+    """Fill a PM cell that is still null on a row of the last ``lookback_days`` days.
+
+    ``append_ibja_today`` only ever upserts TODAY's row. A row written before the 17:00 IST fix
+    stays null once the day is over unless a run lands after the fix on the same IST date, and
+    the monthly backfill sees a 30-day window only (2026-05-19..29: eight rows stayed null for
+    months). So every run looks back, and only when such a row exists reads the archive PDF.
+    Only NULL cells are filled; a stored value is never overwritten. The PDF is fetched only if a
+    row needs it. Returns the number of rows completed (0 = nothing to do or nothing published).
+    """
+    p = path or IBJA_PARQUET
+    existing = load_ibja_parquet(p)
+    if existing.empty or "date" not in existing.columns or "pm_916" not in existing.columns:
+        return 0
+    day = today or date.today()
+    cutoff = (day - timedelta(days=lookback_days)).isoformat()
+    recent = existing[(existing["date"] >= cutoff) & (existing["date"] < day.isoformat())]
+    stale = recent[~recent["pm_916"].map(is_rate)]
+    if stale.empty:
+        return 0
+    pdf_rows = pdf_loader()
+    if pdf_rows.empty:
+        logger.info("ibja: refresh: %d recent row(s) with a null PM; PDF unavailable", len(stale))
+        return 0
+    pdf_rows = pdf_rows[pdf_rows["date"].isin(set(stale["date"]))]
+    merged, changed = _fill_null_rates(existing, pdf_rows)
+    if changed:
+        merged.to_parquet(p, index=False)
+        logger.info("ibja: refresh: completed %d recent row(s) from the PDF", changed)
+    return changed
+
+
 def _extract_pdf_url(html: str) -> str | None:
     """Extract the absolute 30-day PDF URL from ibjarates.com HTML.
 
@@ -567,4 +616,9 @@ if __name__ == "__main__":
     else:
         # True (appended) and False (already present) are both success — exit 0.
         # None means fetch failed — exit 1.
-        raise SystemExit(0 if append_ibja_today() is not None else 1)
+        appended = append_ibja_today()
+        try:  # a refresh problem must never fail the append step
+            refresh_recent_null_pm()
+        except Exception as exc:
+            logger.warning("ibja: refresh of recent null PM cells failed: %s", exc)
+        raise SystemExit(0 if appended is not None else 1)
