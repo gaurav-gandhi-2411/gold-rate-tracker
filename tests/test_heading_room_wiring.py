@@ -17,6 +17,14 @@ def test_the_headless_check_is_non_blocking_until_five_clean_real_runs() -> None
     assert "node tests/test_heading_room_headless.js" in step
 
 
+def test_the_headless_check_covers_windows_display_scaling_and_pixel_cropping() -> None:
+    # GG 2026-12-06: Edge at 100/125/150%; the pixel check opens every clip and compares screenshots
+    src = (ROOT / "tests" / "test_heading_room_headless.js").read_text(encoding="utf-8")
+    assert "for (const dpr of [1, 1.25, 1.5])" in src
+    assert "clip-path:none" in src and "background-clip:border-box" in src
+    assert "fits on one line at 390 px" in src
+
+
 def test_the_pure_verdict_test_runs_in_the_required_pwa_js_job() -> None:
     assert "tests/test_verdict_day_move.js" in LINT.split("Run PWA pure-function tests")[1]
 
