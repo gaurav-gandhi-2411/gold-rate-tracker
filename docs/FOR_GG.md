@@ -17,6 +17,20 @@ ntfy now carries gold-price information only (2026-11-06): the daily and Monday 
 Short on purpose: nothing is blocked on GG. Dated token renewals are in section 0; one optional check and a few
 optional items follow.
 
+## Overnight forecast trigger: create one token and deploy the Worker (CC wrote the code 2026-12-06; nothing runs until you do this)
+
+Why: GitHub's own cron delivered the first `check-price` run after the US close a median of 168 min late over 2026-11-22..12-05 (worst 475 min; no run within 8 h on 2 of 14 days; VERIFIED, `scripts/after_close_delay.py`). That is what failed the clean days 12-03 and 12-04. The Worker `gold-rate-tracker-deadman` already wakes every 30 min on Cloudflare's clock; it now dispatches `check-price.yml` in three windows (22:45-00:15, 06:40-08:10 and 11:40-13:10 UTC) if no run has started since the window opened or one is not already queued or running. It does nothing without the token below. CC never sees the token.
+
+Exact steps (10 minutes; after the PR carrying this section is merged, so the Worker code exists on master):
+1. Open https://github.com/settings/personal-access-tokens/new (Fine-grained token).
+2. Name: `CHECK_PRICE_DISPATCH`. Expiration: 1 year (note the date; the Worker logs one line and does nothing once it expires). Resource owner: your account.
+3. Repository access: **Only select repositories**, choose only `gaurav-gandhi-2411/gold-rate-tracker`.
+4. Repository permissions: **Actions: Read and write**. Leave everything else "No access" (Metadata read is added automatically). Click **Generate token** and copy it (shown once).
+5. In a terminal at the repo root, run `npx wrangler secret put GITHUB_DISPATCH_TOKEN --config worker-deadman/wrangler.toml` and paste the token at the prompt.
+6. Run `npx wrangler deploy --config worker-deadman/wrangler.toml`. The existing 30-minute cron is reused; no new Cron Trigger is added.
+7. Check, from 22:45 UTC the same day or the next window: `gh run list --workflow check-price.yml --limit 5 --json event,createdAt` shows a `workflow_dispatch` run within 30 min of the window opening when no earlier run did; or tell CC to check. The Worker's last dispatch is also in KV key `deadman:last_dispatch`.
+Until this is done the gap stays open: clean days depend on GitHub's cron and the laptop dispatcher.
+
 ## Decisions waiting for you (2026-11-25; nothing breaks while they wait)
 
 1. ~~**ADR 076 look: the afternoon window passed.**~~ DECIDED 2026-11-29: you approved the ADR 078 design (CC implements it in stages; numbers frozen with a hash before any forward data is scored; live path only via rule v7). Nothing to do. Original note: Run 45653839030 (2026-11-25, unmodified, look day 2026-11-23): `after_afternoon_rate` passes on beta 1.0: change -22.6%, bootstrap 95% CI [-35.7, -6.3], n = 21, DM one-sided p = 0.0045, coverage 0.857 (Wilson 95% [0.654, 0.95]). Per ADR 076 point 4 the window is *eligible for an ADR 072 amendment, which is your decision* (new rule hash; the `after_us_close` question from ADR 066 must be settled there). CC did NOT promote anything and cannot. The morning window has no look yet (17 of 20 fixes). Recommendation: read the run's report (aggregates only) and decide whether to open the ADR 072 amendment; the look is final and cannot be re-run for a different answer. Deviation recorded: the look was due on Monday 2026-11-23 and was dispatched two days late (the workflow is manual); the script scores only entries logged before 00:00Z of that Monday, so the answer is the one a Monday run would have given.

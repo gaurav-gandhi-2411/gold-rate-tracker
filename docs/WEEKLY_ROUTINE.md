@@ -20,6 +20,12 @@ Commands are for bash; replace `$REPO` with `gaurav-gandhi-2411/gold-rate-tracke
 
 ## 1. Sync health and stale periods
 
+After-close forecast delay (the cause of the failed clean days 12-03 and 12-04): report the median
+and the worst delay and the days with no run.
+`gh run list --workflow check-price.yml --limit 400 --json createdAt,event > <scratch>/runs.json`
+then `python scripts/after_close_delay.py <scratch>/runs.json`. It prints UNVERIFIED (exit 1) if the
+list is too short to cover 15 days; raise `--limit`, never report a number from that output.
+
 Data on master (public, no decrypting):
 - `data/cadence_metrics.json`: `price_checks.longest_gap_hours`, `open_gap_hours`,
   `median_gap_hours` over the last 7 days. The page shows "not fresh" past 8 h
