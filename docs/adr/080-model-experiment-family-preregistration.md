@@ -53,6 +53,13 @@ experiment programme; this ADR fixes how it will be judged before any of its dat
 No experiment result existed when this was written (enumeration: the repository has no `analysis_*` script for any of E1-E6 and no
 file in `data/` for them; the backtests are the next PRs). The numbers do not change after the first result exists.
 
+## Notes (not part of the frozen rules; not in the hash)
+
+- 2026-12-06, GG's decision: **^GVZ is approved as a live input, conditional on E3 (or any ADR 080 range variant that uses it) passing
+  its pre-registered promotion rule** (BH rejection, the three gates, then ADR 079 as amended). It comes from the same provider as
+  GC=F, is free and adds no new terms. This replaces the research-only caveat in point 3 for that case; until a variant passes,
+  nothing live reads ^GVZ.
+
 ## What this does not decide
 
 The backtest scripts, their CI runs and report (`docs/analysis/MODEL_EXPERIMENTS_2026-12.md`), the shadow jobs, any live use, and the
