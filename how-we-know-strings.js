@@ -60,7 +60,6 @@ const STRINGS_HWK = {
     methDirectionOnSub: (r) => `${_hwkRecordEn(r)} The re-run days also helped us pick the model, so live results can be a little worse.`,
     methDirectionOnNote: "We show whether the next move is more likely up or down, with its chance, only while it keeps beating \"gold usually rises\" on days it has not seen — we re-check this every few hours. It is not advice to buy or sell; that would need a much stronger record.",
     methDirectionSource: "The chance comes from the same estimate that gives the price range above, not from any other model: it looks at how far world gold and the rupee have moved since India's last official rate was set, and how closely India's rate has followed those moves in the past. Other models we run in the background are never used for this number.",
-    methCoversMoves: "Covers most of the usual day-to-day moves",
     methTargetLine: ({ date }) => `Target: ${date}`,
     // B2 (2026-11-01): "our last 30 test runs" was hand-typed, and it describes only the older flat
     // range (ml/inference.py, _CONFORMAL_FOLDS; backtest.json naive_error_recent.folds_window). While
@@ -180,7 +179,6 @@ const STRINGS_HWK = {
       `भारत का आधिकारिक भाव हर कामकाजी दिन दो बार तय होता है, सुबह और दोपहर में, पर सोना और रुपया देर रात तक दुनिया भर में बिकते-ख़रीदे जाते हैं। दोपहर के भाव के बाद की उस चाल से हम अगली दोपहर के भाव का अनुमान लगाते हैं। ऐसे ${n} दिनों पर जांचा जो इसने पहले नहीं देखे थे: औसतन ₹${modelMae}/ग्राम का फ़र्क़, जबकि "कोई बदलाव नहीं" मानने पर ₹${flatMae}/ग्राम (${pct}% बेहतर)। एक हफ़्ते या उससे आगे के लिए "कोई बदलाव नहीं" ही अभी हमारे पास सबसे अच्छा अंदाज़ा है।`,
     methDirectionOn: "चालू — सिर्फ़ अगली चाल के लिए",
     methDirectionOnNote: "हम यह तभी दिखाते हैं कि अगली चाल ऊपर की ओर होने की संभावना ज़्यादा है या नीचे की, और कितनी — जब तक यह नए दिनों पर \"सोना आम तौर पर बढ़ता है\" वाले अंदाज़े से बेहतर रहता है; इसे हर कुछ घंटों में दोबारा जांचा जाता है। यह ख़रीदने या बेचने की सलाह नहीं है; उसके लिए इससे कहीं मज़बूत रिकॉर्ड चाहिए।",
-    methCoversMoves: "रोज़ की ज़्यादातर आम घट-बढ़ इसमें आ जाती है",
     methTargetLine: ({ date }) => `किस दिन के लिए: ${date}`,
     methNextDayExplainer: ({ n } = {}) => `यह सिर्फ़ अगले भाव के लिए है, कई दिन आगे के लिए नहीं — हमारे ${Number.isInteger(n) && n > 0 ? `पिछले ${n}` : "हाल के"} टेस्ट में अगली जांच तक भाव आम तौर पर कितना बदला, उस पर आधारित है। (मुख्य पेज का "5 दिनों में करीब ₹X" वाला नोट एक अलग, लंबे समय का अनुमान है।)`,
     methNextDayExplainerNextFix: 'यह सिर्फ़ अगले आधिकारिक भाव के लिए है, दुकान के भाव के स्तर पर दिखाया गया (आधिकारिक भाव ख़ुद इससे कम होता है, क्योंकि दुकानें उससे ऊपर भाव रखती हैं), कई दिन आगे के लिए नहीं। रेंज इससे बनती है कि हाल में आधिकारिक भाव हमारे अनुमान से कितना दूर रहा; अभी भाव जितना घट-बढ़ रहा है, उसके हिसाब से रेंज बड़ी या छोटी होती है। (मुख्य पेज का "5 दिनों में करीब ₹X" वाला नोट एक अलग, लंबे समय का अनुमान है।)',
