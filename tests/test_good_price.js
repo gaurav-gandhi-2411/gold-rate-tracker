@@ -515,15 +515,44 @@ test("direction line: says what it is about (the next official rate) and why, an
   // D1 (2026-10-05): the 143 walk-forward days are not calls made live
   assert.ok(!/right \d+ of the last/.test(html), "no 'right N of the last M times' claim");
   assert.ok(!/Our up-or-down call/.test(html));
-  // the range's hit rate is worded as a test on past days
-  assert.match(html, /In a test on past days, the real price stayed inside a range like this about 8 times out of 10/);
+  // GG 2026-12-06: no live record in this fixture, so no hit-rate claim at all (never the re-run's 8 of 10)
+  assert.ok(!/times out of 10|In a test on past days/.test(html), "no re-run hit rate on the page");
+  assert.match(html, /Still building a track record/);
+});
+
+const LIVE = { checked: true, coverage_n_live: 36, coverage_live: 0.667 };
+const nfLive = (lm) => ({ active: true, direction: { show: false, side: "unclear", probability: null },
+  track_record: TRACK, range_record: RANGE, demotion: { live_monitor: lm } });
+
+test("range hit rate: the MEASURED live count (k of n days), in English and Hindi, never an implied rate", () => {
+  const html = renderCard(nfLive(LIVE));
+  assert.match(html, /This range was shown live on 36 days; the real price stayed inside it on 24 of them\./);
+  assert.ok(!/times out of 10|80%|usually|most days/.test(html));
+  const hi = loadApp();
+  hi.run('setLang("hi")');
+  const readings = makeReadings(Array.from({ length: 30 }, (_, i) => 14000 - i * 5));
+  hi.pure("renderModelSignal")({ headline: { lower: 13601, upper: 13872 }, next_fix: nfLive(LIVE), predicted_at: new Date().toISOString() }, readings, null, null, null);
+  const html2 = hi.run('document.getElementById("model-signal-body").innerHTML');
+  assert.match(html2, /यह रेंज 36 दिन लाइव दिखाई गई; इनमें से 24 दिन असली भाव रेंज के अंदर रहा।/);
+});
+
+test("range hit rate: dropped below 10 live days or without a checked monitor", () => {
+  for (const lm of [{ ...LIVE, coverage_n_live: 9 }, { ...LIVE, checked: false }, undefined,
+    { ...LIVE, coverage_live: 1.2 }, { ...LIVE, coverage_live: null }, { ...LIVE, coverage_n_live: 36.5 }]) {
+    const html = renderCard(nfLive(lm));
+    assert.ok(!/shown live on/.test(html), JSON.stringify(lm));
+  }
+  const rec = loadApp().pure("liveRangeRecord");
+  assert.deepEqual(rec({ demotion: { live_monitor: LIVE } }), { k: 24, n: 36 });
+  assert.equal(rec({ demotion: { live_monitor: { ...LIVE, coverage_n_live: 10, coverage_live: 0.6 } } }).k, 6);
+  assert.equal(rec(undefined), null);
 });
 
 test("direction line: hidden once forecast.json is older than 14 days (claims older than 14 days hidden)", () => {
   const old = new Date(Date.now() - 15 * 86400e3).toISOString();
   const html = renderCard({ active: true, direction: { show: true, side: "up", probability: 0.66 }, track_record: TRACK, range_record: RANGE }, old);
   assert.ok(!/good-price-direction/.test(html));
-  assert.ok(!/stayed inside a range like this/.test(html));
+  assert.ok(!/shown live on/.test(html));
 });
 
 test("direction line: a near coin flip reads 'too close to call'", () => {
@@ -542,10 +571,11 @@ test("direction line: hidden unless inference says show, and when the model is i
   }
 });
 
-test("next price update: label, and a held-fix window quotes its own coverage with no direction line", () => {
+test("next price update: label, and a held-fix window states the range as a range with no direction line", () => {
   const html = renderCard({ active: true, mode: "after_morning_rate", direction: { show: false, side: "unclear", probability: null },
     track_record: TRACK, range_record: { coverage: 0.79, n: 148 } });
-  assert.match(html, /Shop-price equivalent of the next official rate: likely <strong>₹13,601<\/strong>/);
+  assert.match(html, /Shop-price equivalent of the next official rate, as a range: <strong>₹13,601<\/strong>/);
+  assert.ok(!/likely/.test(html));
   assert.ok(!/good-price-direction/.test(html));
-  assert.match(html, /about 7 times out of 10/);
+  assert.ok(!/times out of 10/.test(html), "the re-run's 79% is not quoted");
 });

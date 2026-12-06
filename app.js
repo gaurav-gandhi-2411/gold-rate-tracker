@@ -509,6 +509,20 @@ function computeVerdict(prices, forecast) {
 // "+Rs.445 today" above "Steady this week". When the verdict is flat and the shop rate moved by
 // at least the verdict's own trend threshold (Rs.100) today, say both. Pure; other verdicts pass
 // through unchanged. dayDelta is computeTodayChange().delta, or null when no change is shown.
+// The measured live record of the shown range: how many days it was issued live and on how many the
+// real rate stayed inside (forecast.json next_fix.demotion.live_monitor, written by ml.live_monitor).
+// Pure. null (claim dropped) below the monitor's own first look of 10 live days or on any odd shape.
+const LIVE_RANGE_MIN_DAYS = 10;
+function liveRangeRecord(nf) {
+  const lm = nf?.demotion?.live_monitor;
+  if (!lm || lm.checked !== true) return null;
+  const n = lm.coverage_n_live;
+  const c = lm.coverage_live;
+  if (!Number.isInteger(n) || n < LIVE_RANGE_MIN_DAYS) return null;
+  if (typeof c !== "number" || !Number.isFinite(c) || c < 0 || c > 1) return null;
+  return { k: Math.round(c * n), n };
+}
+
 const DAY_MOVE_NOTE_MIN = 100; // the same Rs.100 computeVerdict uses for "a trend"
 function adjustFlatForDayMove(verdict, dayDelta) {
   if (!verdict || verdict.type !== "flat" || typeof verdict.weekText !== "string") return verdict;
@@ -1871,12 +1885,12 @@ function renderModelSignal(fc, readings, bt, coverage, drift) {
     // number asserted as current).
     const hasCoverage = coverage && typeof coverage.coverage === "number" && coverage.n > 0
       && isMeasurementFresh(coverage.generated_at_utc, Date.now());
-    // While next_fix sets the range, quote the hit rate of the range for the current part of the
-    // day (next_fix.range_record, rescored every run), not the old flat-hold band's history.
-    const rr = nf?.range_record;
-    const nfCov = nfOn && typeof rr?.coverage === "number" && rr.n > 0;
-    const coverageNote = nfCov
-      ? t("reliabilityCoverageTested", { pct: Math.round(rr.coverage * 100), n: rr.n })
+    // While next_fix sets the range, quote the MEASURED live record of that range ("held on k of n
+    // days it was shown live", GG 2026-12-06), or nothing: never an implied 80%, never a re-run's
+    // rate, never the old flat-hold band's history (a different range).
+    const live = nfOn ? liveRangeRecord(nf) : null;
+    const coverageNote = nfOn
+      ? (live ? t("reliabilityCoverageLive", live) : t("reliabilityUnknown"))
       : hasCoverage
       ? t("reliabilityCoverage", { pct: Math.round(coverage.coverage * 100), n: coverage.n })
       : t("reliabilityUnknown");

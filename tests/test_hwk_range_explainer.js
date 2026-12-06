@@ -70,12 +70,27 @@ test("model active but no range record: no legacy 'last N test runs' paragraph f
     const fc = { ...FC_MODEL, next_fix: { ...FC_MODEL.next_fix, range_record } };
     const html = render({ fc });
     assert.doesNotMatch(html, /test runs/);
-    assert.match(html, /This is a test on past days, not a live record/);
-    // the flat band's 73% / 63 (COVERAGE) belongs to a different range: never quoted for this one
-    assert.doesNotMatch(html, /73%|checked 63 times|7 times out of 10/);
-    assert.match(html, /still building a track record/);
+    assert.match(html, /This is a plain count of live days, not a forecast/);
+    // the flat band's 73% / 63 (COVERAGE) belongs to a different range: never quoted for this one,
+    // and the re-run's 80.3% (range_record) is not quoted either (GG 2026-12-06)
+    assert.doesNotMatch(html, /73%|checked 63 times|7 times out of 10|8 times out of 10|80\.3|80%/);
+    assert.match(html, /too few live days so far to say how often it holds/);
     assert.match(html, /Range: ₹12,542 – ₹12,788/);
   }
+});
+
+test("model active with a live record: 'held on k of n live days', in English and Hindi, no target", () => {
+  const live = { checked: true, coverage_n_live: 36, coverage_live: 0.667 };
+  const fc = { ...FC_MODEL, next_fix: { ...FC_MODEL.next_fix, demotion: { live_monitor: live } } };
+  const en = render({ fc });
+  assert.match(en, /Held on 24 of 36 live days: ₹12,542 – ₹12,788/);
+  assert.match(en, /the real rate stayed inside it on 24 of 36 days/);
+  assert.doesNotMatch(en, /times out of 10|80%|73%/);
+  const hi = render({ fc, lang: "hi" });
+  assert.match(hi, /36 लाइव दिनों में से 24 बार रेंज के अंदर/);
+  assert.match(hi, /36 में से 24 दिन असली भाव रेंज के अंदर रहा/);
+  const few = { ...fc, next_fix: { ...fc.next_fix, demotion: { live_monitor: { ...live, coverage_n_live: 9 } } } };
+  assert.doesNotMatch(render({ fc: few }), /Held on/);
 });
 
 test("legacy range: the run count comes from backtest.json's naive_error_recent.folds_window", () => {

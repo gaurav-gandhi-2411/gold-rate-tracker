@@ -357,7 +357,8 @@ const STRINGS = {
     // ADR 065: the range is for the next official-rate update (it changes twice each working day).
     // The range is the next official (IBJA) rate translated to the shop-price level, not the
     // official rate itself and not a promise of the shop's next update (GG 2026-11-06).
-    goodPriceTomorrow: ({ low, high }) => `Shop-price equivalent of the next official rate: likely <strong>₹${low}</strong> – <strong>₹${high}</strong>.`,
+    // 2026-12-06 (GG): "likely" implied a hit rate the live record does not support; say what it is.
+    goodPriceTomorrow: ({ low, high }) => `Shop-price equivalent of the next official rate, as a range: <strong>₹${low}</strong> – <strong>₹${high}</strong>.`,
     // ADR 064: the next move's direction, only when inference's next_fix.direction.show is true.
     directionUp: ({ pct }) => `World gold prices have moved since India's last official rate was set, so the next official rate is more likely to be <strong>higher</strong> (about ${pct}% chance).`,
     directionDown: ({ pct }) => `World gold prices have moved since India's last official rate was set, so the next official rate is more likely to be <strong>lower</strong> (about ${pct}% chance).`,
@@ -380,9 +381,9 @@ const STRINGS = {
     // comment above). The exact percentage and n are not lost -- they're on
     // how-we-know.html (methAccurateP2CoveragePct), unrounded.
     reliabilityCoverage: ({ pct }) => `The real price has stayed inside the range we show ${fractionOutOf10Phrase(pct, "en")} so far.`,
-    // Range hit rate from the walk-forward re-run on past days (next_fix.range_record): worded
-    // as a test on past days, never as what the shown ranges did live.
-    reliabilityCoverageTested: ({ pct }) => `In a test on past days, the real price stayed inside a range like this ${fractionOutOf10Phrase(pct, "en")}.`,
+    // 2026-12-06 (GG): the MEASURED live record of the shown range (forecast.json next_fix.demotion.live_monitor,
+    // coverage_n_live days, coverage_live held): a count, never an implied 80% and never a re-run's rate.
+    reliabilityCoverageLive: ({ k, n }) => `This range was shown live on ${n} days; the real price stayed inside it on ${k} of them.`,
     reliabilityUnknown: "Still building a track record for this — check back later.",
     reliabilityDriftOnTrack: "Recent accuracy has stayed in line with the historical average.",
     reliabilityDriftWatch: "Recent accuracy has drifted a bit from the historical average — we're keeping an eye on it.",
@@ -783,7 +784,7 @@ const STRINGS = {
     supportLine2Above: ({ amount }) => `इस महीने के आम भाव से ₹${amount} ज़्यादा।`,
     supportLine2At: "इस महीने के आम भाव के बराबर।",
     divergenceNote: "(इन दोनों में पूरी तरह मेल नहीं है — एक दिन गिनता है, दूसरा रुपये का असली फ़र्क़ नापता है। ऊपर की हेडलाइन के लिए हम दिनों की गिनती वाला तरीक़ा लेते हैं।)",
-    goodPriceTomorrow: ({ low, high }) => `अगले आधिकारिक भाव के अनुरूप दुकान का भाव: शायद <strong>₹${low}</strong> – <strong>₹${high}</strong> के बीच।`,
+    goodPriceTomorrow: ({ low, high }) => `अगले आधिकारिक भाव के अनुरूप दुकान का भाव, एक रेंज के रूप में: <strong>₹${low}</strong> – <strong>₹${high}</strong>।`,
     // 2026-11-03, LLM consensus (docs/HINDI_CONTESTED.md round 4); these fell back to English before
     directionUp: ({ pct }) => `भारत का पिछला आधिकारिक भाव तय होने के बाद दुनिया के बाज़ार में सोने का भाव बदला है, इसलिए अगले आधिकारिक भाव के <strong>बढ़ने</strong> की संभावना ज़्यादा है (करीब ${pct}% संभावना)।`,
     directionDown: ({ pct }) => `भारत का पिछला आधिकारिक भाव तय होने के बाद दुनिया के बाज़ार में सोने का भाव बदला है, इसलिए अगले आधिकारिक भाव के <strong>घटने</strong> की संभावना ज़्यादा है (करीब ${pct}% संभावना)।`,
@@ -798,6 +799,8 @@ const STRINGS = {
 
     // ── Reliability (promoted from methodology accordion) ──────────────────────
     // reliabilityCoverage / calibrationConfidenceAppend have no hi entry on purpose (#2400 rule: Hindi falls back to English until reviewed).
+    // reliabilityCoverageLive has one (GG 2026-12-06: the range claim must read in Hindi): plain counts, no jargon.
+    reliabilityCoverageLive: ({ k, n }) => `यह रेंज ${n} दिन लाइव दिखाई गई; इनमें से ${k} दिन असली भाव रेंज के अंदर रहा।`,
     reliabilityUnknown: "अभी इसका रिकॉर्ड बन रहा है — कुछ समय बाद फिर देखें।",
     reliabilityDriftRetrain: "हाल के हमारे अनुमान आम से ज़्यादा ग़लत रहे हैं — हम उन्हें सुधार रहे हैं।",
 
