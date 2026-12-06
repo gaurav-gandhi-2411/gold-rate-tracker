@@ -43,6 +43,20 @@ RULE: dict[str, Any] = {
         "calm": "otherwise",
         "horizons_range_backtest_business_days": [1, 2, 3, 5],
     },
+    "range_backtest_spec": {
+        "unit": "target y = ln P(t+h) - ln P(t) for parity P = GC=F x USDINR=X; forecast centre 0 (random walk); "
+        "interval [-w, +w]; h in business days; decision origin t uses data known at t only",
+        "common": "every method: w = q x sigma_t x sqrt(h), q = 80% quantile of |y|/(sigma x sqrt(h)) over the last "
+        "60 RESOLVED origins (origin t' with t' + h <= t, which is the embargo), at least 20 required; the same "
+        "sample of origins for every method (those where all methods and GVZ exist)",
+        "current": "sigma = EWMA daily-return volatility, half-life 10 days",
+        "B1": "sigma = max(EWMA half-life 10, EWMA half-life 3)",
+        "E3": "sigma = max(EWMA half-life 10, EWMA half-life 3, GVZ/100/sqrt(252)); GVZ of date d known at d 22:00Z",
+        "E5": "quantile regression, tau 0.80, of z = |y|/(sigma_slow x sqrt(h)) on [1, ln(sigma_fast/sigma_slow), "
+        "ln(sigma_gvz/sigma_slow)] fitted on the last 500 resolved origins (at least 250), w = fitted quantile x "
+        "sigma_slow x sqrt(h), floored at 0",
+        "volatility": "EWMA of squared daily log returns with the stated half-life, recursion seeded with the first 20 returns' variance",
+    },
     "range_metrics": {
         "primary": "mean Winkler interval score at alpha 0.2, paired by fold, pooled over all folds and horizons",
         "reported": [
@@ -90,7 +104,7 @@ def rule_hash(rule: dict[str, Any] | None = None) -> str:
     return hashlib.sha256(blob.encode("utf-8")).hexdigest()
 
 
-RULE_SHA256 = "ca2b74b05c414f6161e1ef8116af5176437d9fbbe4388db80f9920d5f48ca6ec"
+RULE_SHA256 = "21f5ab01881c9d27a6276d700ce26910fd1beb1c2bc3a16b38ddfbd8bb5a276e"
 
 
 def benjamini_hochberg(pvalues: list[float], q: float = 0.05) -> list[bool]:

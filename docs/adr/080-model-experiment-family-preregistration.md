@@ -48,7 +48,13 @@ experiment programme; this ADR fixes how it will be judged before any of its dat
 
 `ml/experiment_family.py` carries the frozen `RULE`; its SHA-256 (canonical JSON, checked by `tests/test_adr080_experiment_family.py`):
 
-`ca2b74b05c414f6161e1ef8116af5176437d9fbbe4388db80f9920d5f48ca6ec`
+`21f5ab01881c9d27a6276d700ce26910fd1beb1c2bc3a16b38ddfbd8bb5a276e`
+
+(Revised before merge, still before any scoring: the first draft's hash `ca2b74b0...a6ec` left the exact sigma formulas of E3 and E5
+open; `RULE["range_backtest_spec"]` now fixes them: every range method is `w = q x sigma x sqrt(h)` with q the 80% quantile of the
+standardised absolute error over the last 60 resolved origins; current sigma = EWMA half-life 10 days; B1 = max of half-lives 10 and 3;
+E3 = max(half-life 10, half-life 3, GVZ/100/sqrt(252)); E5 = quantile regression, tau 0.80, on log volatility ratios over the last 500
+resolved origins.)
 
 No experiment result existed when this was written (enumeration: the repository has no `analysis_*` script for any of E1-E6 and no
 file in `data/` for them; the backtests are the next PRs). The numbers do not change after the first result exists.
