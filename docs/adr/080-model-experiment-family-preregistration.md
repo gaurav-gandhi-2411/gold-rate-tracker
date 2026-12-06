@@ -48,16 +48,29 @@ experiment programme; this ADR fixes how it will be judged before any of its dat
 
 `ml/experiment_family.py` carries the frozen `RULE`; its SHA-256 (canonical JSON, checked by `tests/test_adr080_experiment_family.py`):
 
-`21f5ab01881c9d27a6276d700ce26910fd1beb1c2bc3a16b38ddfbd8bb5a276e`
+`74bf4872f384e6f50fbeea9d3f6fc58859768bb8c9c834e6dd1e1772e249086f`
 
-(Revised before merge, still before any scoring: the first draft's hash `ca2b74b0...a6ec` left the exact sigma formulas of E3 and E5
-open; `RULE["range_backtest_spec"]` now fixes them: every range method is `w = q x sigma x sqrt(h)` with q the 80% quantile of the
-standardised absolute error over the last 60 resolved origins; current sigma = EWMA half-life 10 days; B1 = max of half-lives 10 and 3;
-E3 = max(half-life 10, half-life 3, GVZ/100/sqrt(252)); E5 = quantile regression, tau 0.80, on log volatility ratios over the last 500
-resolved origins.)
+### Amendment log (all dated before any experiment was scored; none was scored at any of these times)
+
+| # | Date (UTC) | Hash | Reason |
+|---|---|---|---|
+| draft | 2026-12-06 18:30Z | `ca2b74b05c414f6161e1ef8116af5176437d9fbbe4388db80f9920d5f48ca6ec` | First draft. It named E3 and E5 but left their exact sigma formulas open. |
+| 1 | 2026-12-06 ~18:35Z | `21f5ab01881c9d27a6276d700ce26910fd1beb1c2bc3a16b38ddfbd8bb5a276e` | Found while writing the range backtest: without exact formulas the backtest author (me) would choose them, which is a forking path. `RULE["range_backtest_spec"]` now fixes them: every range method is `w = q x sigma x sqrt(h)`, q the 80% quantile of the standardised absolute error over the last 60 resolved origins; current sigma = EWMA half-life 10 days; B1 = max of half-lives 10 and 3; E3 = max(10, 3, GVZ/100/sqrt(252)); E5 = quantile regression, tau 0.80, over the last 500 resolved origins. |
+| 2 | 2026-12-06 ~19:00Z | `74bf4872f384e6f50fbeea9d3f6fc58859768bb8c9c834e6dd1e1772e249086f` | GG's instruction: the daily 2000-2026 run tests 1, 2, 3, 5 business days, but the product question is hours to the fix (overnight forecasts are 10-14 h ahead). Adds `RULE["intraday_arm"]`: hourly GC=F and USDINR=X from Yahoo (about 2 years), forecasts issued at E2's issue times for each AM/PM fix, coverage, mean width and Winkler by hours-to-fix bucket ([1,3], (3,6], (6,10], (10,14]). Exploratory: the family stays at 8 tests. |
+
+`ml/experiment_family.py` keeps the two superseded hashes in `SUPERSEDED_SHA256`; a test pins them and checks they appear here.
 
 No experiment result existed when this was written (enumeration: the repository has no `analysis_*` script for any of E1-E6 and no
 file in `data/` for them; the backtests are the next PRs). The numbers do not change after the first result exists.
+
+### Intraday arm (amendment 2)
+
+Hourly GC=F and USDINR=X bars (yfinance, about 2 years; real first/last bar reported). Targets: `ln P(fix) - ln P(issue)` for AM fix
+06:30Z and PM fix 11:30Z. Issue times (UTC): AM 22:15 previous day, 01:00, 03:30, 05:30; PM 22:15 previous day, 06:30, 08:30,
+10:30 (E2's IST times converted); origins over 14 h (weekend gaps) are dropped. Methods as in the daily arm with `w = q x
+sigma_hourly x sqrt(hours)`, half-lives 240 and 72 hourly bars, q from the last 60 resolved origins of the same bucket. Reported by
+hours-to-fix bucket [1,3], (3,6], (6,10], (10,14] and by AM/PM: coverage, Wilson, mean width, Winkler. Exploratory: it does not enter the
+family of 8 and can only mark a variant as not reliable at a horizon.
 
 ## Notes (not part of the frozen rules; not in the hash)
 

@@ -16,6 +16,7 @@ REGISTERED_AT = "2026-12-06T18:30:00Z"
 
 RULE: dict[str, Any] = {
     "adr": "080",
+    "amendment": 2,
     "data": {
         "range_backtest": "daily world gold (GC=F) x USD/INR (USDINR=X) parity, log moves, from the first date both "
         "exist on Yahoo (via the existing yfinance path) to the last complete day; the actual start date is "
@@ -56,6 +57,34 @@ RULE: dict[str, Any] = {
         "ln(sigma_gvz/sigma_slow)] fitted on the last 500 resolved origins (at least 250), w = fitted quantile x "
         "sigma_slow x sqrt(h), floored at 0",
         "volatility": "EWMA of squared daily log returns with the stated half-life, recursion seeded with the first 20 returns' variance",
+    },
+    "intraday_arm": {
+        "why": "the product question is HOURS to the fix (overnight forecasts are 10-14 h ahead), not business days; "
+        "E2 and E3 depend on sigma x sqrt(hours), which the daily arm cannot test",
+        "data": "hourly GC=F and USDINR=X bars from Yahoo (yfinance interval 1h, about 2 years available; the real "
+        "first and last bar are reported); a bar stamped t is known at t + 1h; the value 'at time T' is the last "
+        "bar known at T; ^GVZ daily value of date d known at d 22:00Z",
+        "targets": "y = ln P(fix time) - ln P(issue time) for parity P = GC=F x USDINR=X, centre 0, interval [-w, +w]; "
+        "AM fix time 06:30Z, PM fix time 11:30Z (the IBJA publish times in ml/nextfix.py)",
+        "issue_times_utc": {
+            "AM": ["22:15 previous day", "01:00", "03:30", "05:30"],
+            "PM": ["22:15 previous day", "06:30", "08:30", "10:30"],
+            "note": "E2's issue times converted from IST (06:30, 09:00, 11:00 IST for the AM fix; 14:00, 16:00 IST for the PM fix) "
+            "plus the after-close issue for each fix; an origin whose issue-to-fix wall time exceeds 14 h (a weekend gap) "
+            "is dropped, not scored",
+        },
+        "hours_to_fix_buckets": ["[1,3]", "(3,6]", "(6,10]", "(10,14]"],
+        "methods": "the same four as the daily arm with w = q x sigma_hourly x sqrt(hours to fix): sigma_hourly = EWMA of "
+        "squared hourly log returns, half-lives 240 bars (slow, about 10 days) and 72 bars (fast, about 3 days); "
+        "current = slow; B1 = max(slow, fast); E3 = max(slow, fast, GVZ/100/sqrt(252)/sqrt(23)); E5 = tau 0.80 "
+        "quantile regression as in the daily arm; q = 80% quantile of the standardised absolute error over the last "
+        "60 resolved origins of the SAME hours-to-fix bucket (resolved = fix time at or before the issue time, at "
+        "least 20 required); E5 window 300 resolved origins, at least 150 (about 2 years give fewer origins than the daily arm)",
+        "reported": "coverage, Wilson 95% interval, mean width and mean Winkler (alpha 0.2) per method per hours-to-fix bucket, "
+        "per fix (AM/PM) and pooled; the three gates per bucket",
+        "status": "exploratory: not one of the 8 confirmatory tests and it does not change the family size; it can only "
+        "weaken a case (a variant whose coverage in any bucket falls outside [0.72, 0.88] is reported as not reliable "
+        "at that horizon)",
     },
     "range_metrics": {
         "primary": "mean Winkler interval score at alpha 0.2, paired by fold, pooled over all folds and horizons",
@@ -104,7 +133,12 @@ def rule_hash(rule: dict[str, Any] | None = None) -> str:
     return hashlib.sha256(blob.encode("utf-8")).hexdigest()
 
 
-RULE_SHA256 = "21f5ab01881c9d27a6276d700ce26910fd1beb1c2bc3a16b38ddfbd8bb5a276e"
+# Earlier registrations, kept so the log in the ADR is checkable. Both predate any scoring.
+SUPERSEDED_SHA256 = (
+    "ca2b74b05c414f6161e1ef8116af5176437d9fbbe4388db80f9920d5f48ca6ec",  # draft: sigma formulas open
+    "21f5ab01881c9d27a6276d700ce26910fd1beb1c2bc3a16b38ddfbd8bb5a276e",  # amendment 1: sigma formulas fixed
+)
+RULE_SHA256 = "74bf4872f384e6f50fbeea9d3f6fc58859768bb8c9c834e6dd1e1772e249086f"
 
 
 def benjamini_hochberg(pvalues: list[float], q: float = 0.05) -> list[bool]:

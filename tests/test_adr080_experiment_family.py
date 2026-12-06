@@ -18,9 +18,26 @@ def test_the_rule_hash_is_the_registered_one_and_appears_in_the_adr() -> None:
     assert ef.RULE_SHA256 in ADR.read_text(encoding="utf-8")
 
 
+def test_superseded_hashes_are_logged_in_the_adr_and_differ_from_the_current_one() -> None:
+    text = ADR.read_text(encoding="utf-8")
+    assert len(ef.SUPERSEDED_SHA256) == 2
+    for h in ef.SUPERSEDED_SHA256:
+        assert h in text
+        assert h != ef.RULE_SHA256
+    assert ef.RULE["amendment"] == 2
+
+
+def test_the_intraday_arm_is_registered_exploratory_and_leaves_the_family_at_eight() -> None:
+    arm = ef.RULE["intraday_arm"]
+    assert arm["hours_to_fix_buckets"] == ["[1,3]", "(3,6]", "(6,10]", "(10,14]"]
+    assert arm["status"].startswith("exploratory")
+    assert ef.RULE["family"]["m"] == 8
+
+
 @pytest.mark.parametrize(
     "path, value",
     [
+        (("intraday_arm", "hours_to_fix_buckets"), ["[1,14]"]),
         (("family", "m"), 7),
         (("family", "control"), "none"),
         (("range_metrics", "primary"), "coverage"),
