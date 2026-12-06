@@ -7,7 +7,7 @@ Newest session first. Rules: `.claude/CLAUDE.md`; operating model and decision r
 
 ## Session 2026-12-05 to 2026-12-06 (UTC), brief of 12-05 plus GG's 12-06 correction
 
-Merges 12-05 UTC: 1 of 10 (#4367). 12-06 UTC so far: #4387 (plus bot PR #4389).
+Merges 12-05 UTC: 1 of 10 (#4367). 12-06 UTC so far: #4387, #4390, #4391, #4393, #4400 (5 of 10; plus bot PR #4389).
 
 | Item | Status | Evidence |
 |---|---|---|
@@ -17,6 +17,12 @@ Merges 12-05 UTC: 1 of 10 (#4367). 12-06 UTC so far: #4387 (plus bot PR #4389).
 | A2. Backfill of the 8 May PM cells | DONE | Report run 47616617651, write run 47616704286, bot PR #4389 merged. Source: Wayback capture 20260615044446 (its PDF is the only one still served; the 05-30, 06-10 and 06-23 captures return 404). 8 of 8 dates, 40 PM cells filled; cross-check: the PDF's 40 AM cells for those rows equal the stored AM cells (40 of 40). There is no second PM source. Store counts run 47617078437 (VERIFIED): 314 rows, zero_cells = 0, `pm_999` null cells 1 (2026-11-10, a `-` in IBJA's own PDF). |
 | A2. Calibration before and after | MEASURED, run 47616617651 | IBJA to shop-price fit: n_pairs 136 to 144; slope 0.9814 to 1.0179; intercept 450.7 to 4.8; 80% band half-width 43.7 to 52.6 Rs/g (wider by 20%); out-of-sample residual sd 52.5 to 53.7 (n_oos 106 to 114). The refit itself happens when ten new pairs accrue. |
 | FOR_GG items 3 and 4 | REMOVED | GG decided both on 2026-11-30. |
+| B1. Honest range wording | DONE and live, #4391 (verifier PASS) | Main card and how-we-know now say "shown live on N days; the real price stayed inside it on K"; below 10 live days or without a checked monitor: "Still building a track record". Verifier gap (no test for `checked:false` on how-we-know) closed in the same PR. Verifier-listed leftovers `methBandAccuracyText` and `methCoversMoves` are scheduled (GG 12-06). Live headed-browser check still to do. |
+| B2. Did the coverage alert fire? | NO, by design | e-value 3.534 against the pre-registered threshold 150 (ADR 075; first look at 10 live days, alert only). Not clearly below 80% on that evidence, so nothing was wrong; threshold unchanged on GG's instruction. Source: `data/forecast.json` `next_fix.demotion.live_monitor` of 2026-12-06. |
+| 1. Edge cropping, 100/125/150% | DONE, #4393 (verifier PASS) | Edge 158, 12 configs (scale 1/1.25/1.5 x 390/1280 x EN/HI), pixel check that opens every clip: pre-#4367 the verdict headline was cut at 1.25 (1280 EN) and 1.5 (1280 HI); post-#4367 nothing is cut. The h2 headings ("good", "moving") were not cut in any config before or after: NOT reproduced. Headless test now runs all three scales; EN day-move headline "Flat week, big move today" (1 line at 390 px; was 2). |
+| 2a. After-close measurement | MEASURED | 400 `check-price` runs, 2026-11-22..12-05: first run after 22:15 UTC came median 168 min late, worst 475 (12-03), no run within 8 h on 2 of 14 days; only 2 of 14 days had a run inside the first 105 min. Hourly crons do not help: scheduled runs starting 22:45-00:15 UTC on 0 of 14 days (ci-health), 0 (docs-refresh), 2 (bot-pr-sweep), 3 (check-price). `scripts/after_close_delay.py` reports it weekly. |
+| 2b. Worker trigger | MERGED #4400, INERT | `worker-deadman/src/dispatch_check_price.mjs`: dispatches check-price in three windows (22:45, 06:40, 11:40 UTC, 90 min each) when no run is in flight or started since the window opened; fails quiet. Needs GG's token and deploy (`docs/FOR_GG.md`). Gap stays open until then. Not proven against real GitHub: no token held by CC. |
+| 2c. Token-free trigger | NONE RELIABLE | Every GitHub-hosted starter shares GitHub's cron (numbers in 2a). `GITHUB_TOKEN` could dispatch from another workflow, but nothing reliable starts one. The laptop dispatcher is the only other backup. |
 
 ## Addendum 2026-11-29 evening to 2026-11-30 (UTC): C5, ci-health green on recovery, look outcome line, soupsieve
 
