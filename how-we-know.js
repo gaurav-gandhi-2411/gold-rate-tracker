@@ -191,7 +191,7 @@ function renderFullMethodology(fc, bt, drift, coverage, bandCoverage) {
           <div class="meth-stat">
             <div class="meth-stat-label">${tHwk("methMethodLabel")}</div>
             <div class="meth-stat-value">${tHwk(fc.next_fix?.active !== true ? "methAssumeNoChange" : fc.next_fix.mode === "after_us_close" ? "methNextFixModel" : "methNextFixHold")}</div>
-            <div class="meth-stat-sub">${tHwk(fc.next_fix?.active !== true ? "methCoversMoves" : fc.next_fix.mode === "after_us_close" ? "methNextFixModelSub" : "methNextFixHoldSub")}</div>
+            ${fc.next_fix?.active !== true ? "" : `<div class="meth-stat-sub">${tHwk(fc.next_fix.mode === "after_us_close" ? "methNextFixModelSub" : "methNextFixHoldSub")}</div>`}
           </div>
         </div>
         ${fc.target_time ? `<p class="meth-text" style="margin-top:8px">${tHwk("methTargetLine", { date: fmtISTDate(fc.target_time) })}</p>` : ""}
@@ -349,7 +349,10 @@ function renderFullMethodology(fc, bt, drift, coverage, bandCoverage) {
   // floored plain-language phrase there. band_half_width is only meaningful
   // alongside a real measurement (rule 98a — nominal_coverage's presence alone
   // is not a measured claim, see app.js's own comment on this field).
-  if (fc && typeof fc.band_half_width === "number" && typeof fc.nominal_coverage === "number") {
+  // Not while the next-rate model is active: this is a test of the OLD flat band, and next to the live
+  // range it reads as that range's hit rate; the live k-of-n record above is the only number there
+  // (GG 2026-12-06).
+  if (fc && fc.next_fix?.active !== true && typeof fc.band_half_width === "number" && typeof fc.nominal_coverage === "number") {
     const measured = deriveMeasuredBandCoverage(bandCoverage);
     parts.push(`
       <div class="meth-section">

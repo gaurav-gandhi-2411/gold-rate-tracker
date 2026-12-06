@@ -451,6 +451,38 @@ def alerts_line(root: Path) -> str:
     return _safe(build, "Models")
 
 
+RANGE_LINE_MIN_DAYS = (
+    10  # same floor as the site's liveRangeRecord (app.js); fewer days is no record
+)
+
+
+def range_line(root: Path) -> str:
+    """One plain line: on how many live days the real rate stayed inside the shown range (GG 2026-12-06).
+
+    A count of live days from the monitor, never a forecast; "not enough live days yet" below the
+    floor or when the monitor did not run, so the line never reads as a hit rate it cannot support.
+    """
+
+    def build() -> str:
+        nf = _load(root / "data" / "forecast.json").get("next_fix") or {}
+        lm = (nf.get("demotion") or {}).get("live_monitor") or {}
+        n, c = lm.get("coverage_n_live"), lm.get("coverage_live")
+        ok = (
+            lm.get("checked") is True
+            and isinstance(n, int)
+            and not isinstance(n, bool)
+            and n >= RANGE_LINE_MIN_DAYS
+            and isinstance(c, (int, float))
+            and not isinstance(c, bool)
+            and 0 <= c <= 1
+        )
+        if not ok:
+            return "Range: not enough live days yet to say how often it held."
+        return f"Range: the real rate stayed inside it on {round(c * n)} of {n} live days."
+
+    return _safe(build, "Range")
+
+
 def merged_line(merged: list[dict[str, Any]] | None) -> str:
     if merged is None:
         return "Merged today: not available right now."
@@ -502,6 +534,7 @@ def ops_lines(root: Path, now: datetime, merged: list[dict[str, Any]] | None) ->
         freshness_line(root, now),
         scrape_line(root),
         alerts_line(root),
+        range_line(root),
         challengers_line(root),
         merged_line(merged),
         parked_line(root),
