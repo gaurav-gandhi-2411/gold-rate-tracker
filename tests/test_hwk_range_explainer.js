@@ -91,6 +91,9 @@ test("model active with a live record: 'held on k of n live days', in English an
   assert.match(hi, /36 में से 24 दिन असली भाव रेंज के अंदर रहा/);
   const few = { ...fc, next_fix: { ...fc.next_fix, demotion: { live_monitor: { ...live, coverage_n_live: 9 } } } };
   assert.doesNotMatch(render({ fc: few }), /Held on/);
+  // an unchecked monitor is no record, whatever numbers sit beside it (verifier gap, 2026-12-06)
+  const unchecked = { ...fc, next_fix: { ...fc.next_fix, demotion: { live_monitor: { ...live, checked: false } } } };
+  assert.doesNotMatch(render({ fc: unchecked }), /Held on|stayed inside it on/);
 });
 
 test("legacy range: the run count comes from backtest.json's naive_error_recent.folds_window", () => {
