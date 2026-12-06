@@ -1,5 +1,5 @@
 {
-  "predicted_at": "2026-12-06T05:17:02.326609+00:00",
+  "predicted_at": "2026-12-06T05:47:01.362523+00:00",
   "target_window": "5d",
   "headline": {
     "method": "nextfix_p3_v1",
@@ -59,7 +59,7 @@
     "direction_consensus": 1.0
   },
   "driver_context": {
-    "computed_at": "2026-12-06T05:17:09.819981+00:00",
+    "computed_at": "2026-12-06T05:47:08.600714+00:00",
     "macro_staleness_days": 0.0,
     "macro_fresh": true,
     "premium_threshold_pct": 15.0,
@@ -89,10 +89,10 @@
         "delta_pct_gold_usd": -10.05,
         "delta_pct_usdinr": -1.78,
         "delta_pct_premium": -0.059,
-        "total_move_rs_per_g": -1285.0,
-        "gold_usd_contrib_rs_per_g": -1086.2,
-        "usdinr_contrib_rs_per_g": -192.4,
-        "premium_contrib_rs_per_g": -6.4,
+        "total_move_rs_per_g": -1040.0,
+        "gold_usd_contrib_rs_per_g": -879.1,
+        "usdinr_contrib_rs_per_g": -155.7,
+        "premium_contrib_rs_per_g": -5.2,
         "premium_share_pct": 0.5,
         "attribution_valid": true,
         "attribution_valid_reason": "clean \u2014 premium share within threshold"
@@ -106,9 +106,9 @@
     },
     "alignment": "intraday_at_fix"
   },
-  "real_readings_count": 1014,
+  "real_readings_count": 1015,
   "current_22k": 12150,
-  "scraped_at": "2026-12-06T05:11:06.471Z",
+  "scraped_at": "2026-12-06T05:41:06.091Z",
   "price_source": "tanishq_scrape",
   "est_low": null,
   "est_high": null,
