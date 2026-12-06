@@ -35,6 +35,7 @@ on:
           - macro_horizons
           - range_diagnosis
           - range_methods
+          - range_intraday
 
 permissions:
   contents: read
