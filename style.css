@@ -235,7 +235,11 @@
      Hindi role collapsing onto one flat sans face. --heading/--sans keep Noto
      Sans Devanagari, matching Syne/DM Sans's own sans character. */
   --display: "Fraunces", "Rupee Sign", "Cormorant Garamond", "Noto Serif Devanagari", Georgia, serif;
-  --heading: "Syne", "Rupee Sign", "Noto Sans Devanagari", system-ui, sans-serif;
+  /* Headings (h2 etc.) use DM Sans, not Syne (2026-12-06): Syne's "g" is drawn with a short, flat-footed hook
+     (verified by rendering its outline with fontTools and in real Edge at 100/125/150%: the glyph is whole, not
+     clipped, but it reads as a g with its tail cut off, GG's report). DM Sans is already loaded for body text, has
+     a conventional g and covers the same weights, so this costs no extra download. */
+  --heading: "DM Sans", "Rupee Sign", "Noto Sans Devanagari", system-ui, sans-serif;
   --sans:    "DM Sans", "Rupee Sign", "Noto Sans Devanagari", system-ui, -apple-system, sans-serif;
 
   /* Spacing (8px base) */
