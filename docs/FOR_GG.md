@@ -1,6 +1,6 @@
 # For GG: things only your account or decision can clear
 
-## DO FIRST: renew `CI_HEALTH_PAT` (active since 2026-11-10; it EXPIRES 2026-12-10, 11 days from 2026-11-29; NOT renewed yet)
+## DONE 2026-12-06: `CI_HEALTH_PAT` renewed (token-expiry run 47679119632 at 17:26Z: `CI_HEALTH_PAT: OK, expires 2027-12-05 (364 days left)`; `CI_MERGE_PAT: OK, expires 2027-10-14 (312 days left)`; VERIFIED). Nothing to do until 2027-11-05 (the 30-day page). The steps below are kept for next year.
 
 Last read by `token-expiry.yml` on 2026-11-29 09:26Z: `CI_HEALTH_PAT: OK, expires 2026-12-10 (11 days left)`; `CI_MERGE_PAT: OK, expires 2027-10-14 (319 days left)` (VERIFIED, run 46247406280). You also get a push at 30, 14 and 7 days before expiry. If it lapses nothing user-visible breaks: prices, the forecast, bot syncs and the freshness alarm do not use it. Only `ci-health`'s read of master's required-check list stops; since 2026-11-25 (#4084) that says so once in the ops log ("CI_HEALTH_PAT was rejected", at most one entry per 7 days) instead of failing every run, and `token-expiry.yml` pages your phone at most once a day.
 
@@ -17,7 +17,7 @@ ntfy now carries gold-price information only (2026-11-06): the daily and Monday 
 Short on purpose: nothing is blocked on GG. Dated token renewals are in section 0; one optional check and a few
 optional items follow.
 
-## Overnight forecast trigger: create one token and deploy the Worker (CC wrote the code 2026-12-06; nothing runs until you do this)
+## Overnight forecast trigger: token created and Worker deployed by GG 2026-12-06 (steps kept as the record; CC's proof of the first dispatch is logged in docs/AUTONOMY_LOG.md and is still pending the 22:45Z window)
 
 Why: GitHub's own cron delivered the first `check-price` run after the US close a median of 168 min late over 2026-11-22..12-05 (worst 475 min; no run within 8 h on 2 of 14 days; VERIFIED, `scripts/after_close_delay.py`). That is what failed the clean days 12-03 and 12-04. The Worker `gold-rate-tracker-deadman` already wakes every 30 min on Cloudflare's clock; it now dispatches `check-price.yml` in three windows (22:45-00:15, 06:40-08:10 and 11:40-13:10 UTC) if no run has started since the window opened or one is not already queued or running. It does nothing without the token below. CC never sees the token.
 
