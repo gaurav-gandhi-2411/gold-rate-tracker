@@ -76,6 +76,7 @@ for _wf, _step in (
     ("eval-direction.yml", "Sync eval results via bot PR"),
     ("generate-og-image.yml", "Sync og.png via bot PR"),
     ("lighthouse.yml", "Sync data via bot PR"),
+    ("ibja-may-pm-backfill.yml", "Sync IBJA parquet via bot PR"),
     ("monthly-ibja-backfill.yml", "Sync IBJA parquet via bot PR"),
     ("scrape-tanishq-selfhosted.yml", "Sync Tanishq reading via bot PR"),
     ("shadow-fusion.yml", "Sync data via bot PR"),
