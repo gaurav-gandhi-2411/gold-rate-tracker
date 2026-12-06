@@ -5,6 +5,19 @@ One entry per task per session. Status: DONE / IN PROGRESS / BLOCKED / WAITING O
 Numbers are VERIFIED (measured in the session, source named) or INFERRED (reasoned).
 Newest session first. Rules: `.claude/CLAUDE.md`; operating model and decision rules: the brief of 2026-11-25.
 
+## Session 2026-12-05 to 2026-12-06 (UTC), brief of 12-05 plus GG's 12-06 correction
+
+Merges 12-05 UTC: 1 of 10 (#4367). 12-06 UTC so far: #4387 (plus bot PR #4389).
+
+| Item | Status | Evidence |
+|---|---|---|
+| Phase 0 premise check | DONE | None of the brief's "landed since 11-30" items exist on master; only bot commits and my 11-30 merges (VERIFIED, `git log origin/master`). Full health table still to write. |
+| Phase 1 headings, neutral wording, day-move verdict | DONE and live, #4367 (verifier PASS) | Three boxes shorter than their font line box fixed (hero 57.4 vs 77 px, app title 20 vs 25, verdict headline 18 vs 19); heading-room headless test (EN+HI, 390+1280) fails on master, passes on the branch; "How today's price compares"; flat week next to a day move of at least 100 says both. Live check 12-05: SW v106-20261205-heading-room, Hindi and English strings served. NOT reproduced: a clipped "g" on the h2 headings in desktop Chromium. GG uses Edge: reproduction at 100/125/150% scaling is the next item. |
+| A1. PM-fix refresh bug | DONE, #4387 (verifier PASS) | Root cause: `append_ibja_today` upserts only today's row; the monthly backfill reads a 30-day PDF and the null-filling logic (#2802) arrived after the May rows left that window. Fix: `ml.ibja.refresh_recent_null_pm` (7-day look-back, null cells only, PDF read only when a row needs it, never fails the append step). Replay test of the May shape. A real null cell filling on a live run is still to be seen (needs a day with a null PM row; none today). |
+| A2. Backfill of the 8 May PM cells | DONE | Report run 47616617651, write run 47616704286, bot PR #4389 merged. Source: Wayback capture 20260615044446 (its PDF is the only one still served; the 05-30, 06-10 and 06-23 captures return 404). 8 of 8 dates, 40 PM cells filled; cross-check: the PDF's 40 AM cells for those rows equal the stored AM cells (40 of 40). There is no second PM source. Store counts run 47617078437 (VERIFIED): 314 rows, zero_cells = 0, `pm_999` null cells 1 (2026-11-10, a `-` in IBJA's own PDF). |
+| A2. Calibration before and after | MEASURED, run 47616617651 | IBJA to shop-price fit: n_pairs 136 to 144; slope 0.9814 to 1.0179; intercept 450.7 to 4.8; 80% band half-width 43.7 to 52.6 Rs/g (wider by 20%); out-of-sample residual sd 52.5 to 53.7 (n_oos 106 to 114). The refit itself happens when ten new pairs accrue. |
+| FOR_GG items 3 and 4 | REMOVED | GG decided both on 2026-11-30. |
+
 ## Addendum 2026-11-29 evening to 2026-11-30 (UTC): C5, ci-health green on recovery, look outcome line, soupsieve
 
 Merges 11-29 UTC: 10 of 10 (#4185, #4189, #4194, #4195, #4197, #4198, #4199, #4200, #4206, #4207). 11-30 UTC: #4214 (soupsieve floor 4.1.3, merge 513ee479, 00:40Z; Dependabot #4062 closed; verifier PASS, lock changed one line).
