@@ -20,11 +20,11 @@ def test_the_rule_hash_is_the_registered_one_and_appears_in_the_adr() -> None:
 
 def test_superseded_hashes_are_logged_in_the_adr_and_differ_from_the_current_one() -> None:
     text = ADR.read_text(encoding="utf-8")
-    assert len(ef.SUPERSEDED_SHA256) == 2
+    assert len(ef.SUPERSEDED_SHA256) == 3
     for h in ef.SUPERSEDED_SHA256:
         assert h in text
         assert h != ef.RULE_SHA256
-    assert ef.RULE["amendment"] == 2
+    assert ef.RULE["amendment"] == 3
 
 
 def test_the_intraday_arm_is_registered_exploratory_and_leaves_the_family_at_eight() -> None:

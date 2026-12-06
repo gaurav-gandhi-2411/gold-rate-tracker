@@ -48,7 +48,7 @@ experiment programme; this ADR fixes how it will be judged before any of its dat
 
 `ml/experiment_family.py` carries the frozen `RULE`; its SHA-256 (canonical JSON, checked by `tests/test_adr080_experiment_family.py`):
 
-`74bf4872f384e6f50fbeea9d3f6fc58859768bb8c9c834e6dd1e1772e249086f`
+`6c0f70fa212194b82706fd5bb188d6b27f8963b0b476bb422c67d81de93ffed0`
 
 ### Amendment log (all dated before any experiment was scored; none was scored at any of these times)
 
@@ -57,11 +57,12 @@ experiment programme; this ADR fixes how it will be judged before any of its dat
 | draft | 2026-12-06 18:30Z | `ca2b74b05c414f6161e1ef8116af5176437d9fbbe4388db80f9920d5f48ca6ec` | First draft. It named E3 and E5 but left their exact sigma formulas open. |
 | 1 | 2026-12-06 ~18:35Z | `21f5ab01881c9d27a6276d700ce26910fd1beb1c2bc3a16b38ddfbd8bb5a276e` | Found while writing the range backtest: without exact formulas the backtest author (me) would choose them, which is a forking path. `RULE["range_backtest_spec"]` now fixes them: every range method is `w = q x sigma x sqrt(h)`, q the 80% quantile of the standardised absolute error over the last 60 resolved origins; current sigma = EWMA half-life 10 days; B1 = max of half-lives 10 and 3; E3 = max(10, 3, GVZ/100/sqrt(252)); E5 = quantile regression, tau 0.80, over the last 500 resolved origins. |
 | 2 | 2026-12-06 ~19:00Z | `74bf4872f384e6f50fbeea9d3f6fc58859768bb8c9c834e6dd1e1772e249086f` | GG's instruction: the daily 2000-2026 run tests 1, 2, 3, 5 business days, but the product question is hours to the fix (overnight forecasts are 10-14 h ahead). Adds `RULE["intraday_arm"]`: hourly GC=F and USDINR=X from Yahoo (about 2 years), forecasts issued at E2's issue times for each AM/PM fix, coverage, mean width and Winkler by hours-to-fix bucket ([1,3], (3,6], (6,10], (10,14]). Exploratory: the family stays at 8 tests. |
+| 3 | 2026-12-06 ~19:30Z | `6c0f70fa212194b82706fd5bb188d6b27f8963b0b476bb422c67d81de93ffed0` | Writing the intraday script exposed three data-validity choices amendment 2 left open: drop an origin whose last known bar at issue or fix is older than 3 h; count an hourly return in the volatility only if its bar follows the previous one by at most 3 h; score only origins where every method has a band. Fixed now, before any scoring, so the script does not choose them. |
 
-`ml/experiment_family.py` keeps the two superseded hashes in `SUPERSEDED_SHA256`; a test pins them and checks they appear here.
+`ml/experiment_family.py` keeps the three superseded hashes in `SUPERSEDED_SHA256`; a test pins them and checks they appear here.
 
-No experiment result existed when this was written (enumeration: the repository has no `analysis_*` script for any of E1-E6 and no
-file in `data/` for them; the backtests are the next PRs). The numbers do not change after the first result exists.
+No experiment result existed at any amendment (enumeration: the backtest scripts exist only in open PRs #4420 and later and have never been
+run; no report or file in `data/` holds a result for E1-E6). The numbers do not change after the first result exists.
 
 ### Intraday arm (amendment 2)
 
