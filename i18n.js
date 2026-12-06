@@ -289,7 +289,8 @@ const STRINGS = {
       `Prices ${dirWord} ₹${amount} this week — within normal weekly movement.`,
     // Flat week, but the shop rate moved a lot today: say both, so the headline never sits beside
     // a large day move and reads as "nothing happened" (2026-12-05: +Rs.445 next to "Steady").
-    verdictHeadlineFlatDayMove: "Little changed this week, but a big move today",
+    // Short on purpose: it must fit one line at 390 px (tests/test_heading_room_headless.js); both numbers are in the reason.
+    verdictHeadlineFlatDayMove: "Flat week, big move today",
     verdictReasonFlatDayMove: ({ weekText, dayWord, amount }) =>
       `The week is little changed (${weekText}), but today's shop rate ${dayWord} ₹${amount}.`,
     weekTextBarely: "barely moved",

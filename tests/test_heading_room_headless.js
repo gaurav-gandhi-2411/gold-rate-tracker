@@ -9,6 +9,15 @@
 // canvas.measureText for the element's own computed font, fontBoundingBox*) for its own text.
 // A synthetic element with line-height 0.5 proves the check itself fails when it should.
 //
+// GG 2026-12-06 (Edge on Windows, display scaling 100/125/150%): the same runs repeat at device scale
+// factor 1, 1.25 and 1.5, and a second, pixel-level check opens every clip (overflow, clip-path,
+// background-clip) and compares a screenshot of each heading's region with the as-rendered one: any
+// difference means something cut the glyphs. At 125% and 150% the verdict headline (box 24 px) was cut on
+// desktop width before 2026-12-05 in Edge 158 (reproduced, then fixed by #4367); this catches that class.
+// The gradient hero price is exempt from the pixel check (opening background-clip changes its colour by
+// design; its box is covered by the line-box check). The day-move verdict headline must fit one line at
+// 390 px. SCREENSHOT lines and the exempt list are the only places this check is relaxed.
+//
 // Run: node tests/test_heading_room_headless.js   (repo root; needs scraper/node_modules + Chromium)
 //      SCREENSHOT_DIR=<dir> writes one viewport screenshot per width x language.
 
@@ -67,6 +76,10 @@ function measureHeadings() {
   return { checked, bad };
 }
 
+// Pixel check: every heading-like element except the gradient hero price (see the header comment).
+const PIXEL_SELECTOR = "h1:not(.hero-price),h2,h3,.app-title,#verdict-headline";
+const OPEN_CLIPS = "*{overflow:visible !important;clip-path:none !important;-webkit-background-clip:border-box !important;background-clip:border-box !important;-webkit-text-fill-color:currentColor !important}";
+
 const PASS = "\x1b[32mPASS\x1b[0m";
 const FAIL = "\x1b[31mFAIL\x1b[0m";
 let failures = 0;
@@ -81,10 +94,11 @@ async function run() {
   const shotDir = process.env.SCREENSHOT_DIR;
   if (shotDir) fs.mkdirSync(shotDir, { recursive: true });
   try {
+    for (const dpr of [1, 1.25, 1.5]) {
     for (const lang of ["en", "hi"]) {
       for (const width of [390, 1280]) {
-        console.log(`\n${lang} @ ${width}px`);
-        const ctx = await browser.newContext({ viewport: { width, height: width === 390 ? 844 : 900 }, isMobile: width === 390, deviceScaleFactor: 1, reducedMotion: "reduce" });
+        console.log(`\n${lang} @ ${width}px, device scale ${dpr}`);
+        const ctx = await browser.newContext({ viewport: { width, height: width === 390 ? 844 : 900 }, isMobile: width === 390, deviceScaleFactor: dpr, reducedMotion: "reduce" });
         const page = await ctx.newPage();
         await page.addInitScript((lang) => {
           try { localStorage.setItem("lang", lang); localStorage.setItem("first-visit-dismissed", "1"); } catch {}
@@ -110,9 +124,62 @@ async function run() {
         }, measureHeadings.toString());
         assert("a deliberately short box (line-height 0.5) IS detected", probe === true);
 
-        if (shotDir) await page.screenshot({ path: path.join(shotDir, `headings-${lang}-${width}.png`) });
+        // Pixel check: does anything cut a heading's glyphs? (opens every clip, compares screenshots)
+        const cropped = [];
+        const count = await page.evaluate((sel) => {
+          return [...document.querySelectorAll(sel)].filter((e) => (e.textContent || "").trim() && e.getClientRects().length).length;
+        }, PIXEL_SELECTOR);
+        assert(`${count} headings in the pixel check (at least 5)`, count >= 5, `got ${count}`);
+        for (let i = 0; i < count; i++) {
+          // Scroll instantly (the page may set scroll-behavior: smooth) and let two frames pass, so the
+          // region is measured and photographed at rest; a pair of as-rendered shots that disagree with
+          // each other means the page was still moving, so that attempt is thrown away and retried.
+          const region = () => page.evaluate(async ({ sel, i }) => {
+            const el = [...document.querySelectorAll(sel)].filter((e) => (e.textContent || "").trim() && e.getClientRects().length)[i];
+            el.scrollIntoView({ block: "center", behavior: "instant" });
+            await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+            const r = el.getBoundingClientRect();
+            return { x: Math.max(0, r.left - 16), y: Math.max(0, r.top - 16), width: Math.min(innerWidth, r.width + 32), height: r.height + 32, text: el.textContent.trim().slice(0, 30), cls: String(el.className).slice(0, 30) };
+          }, { sel: PIXEL_SELECTOR, i });
+          const shot = async (r) => page.screenshot({ clip: { x: r.x, y: r.y, width: r.width, height: r.height }, animations: "disabled" });
+          let verdict = null;
+          for (let attempt = 0; attempt < 4 && verdict === null; attempt++) {
+            const a = await region();
+            const shotA = await shot(a);
+            const style = await page.addStyleTag({ content: OPEN_CLIPS });
+            const b = await region();
+            const shotB = await shot(b);
+            await style.evaluate((s) => s.remove());
+            const a2 = await region();
+            const shotA2 = await shot(a2);
+            if (shotA.equals(shotA2)) verdict = shotA.equals(shotB) ? null : { cropped: { text: a.text, cls: a.cls } };
+            if (shotA.equals(shotA2) && shotA.equals(shotB)) verdict = { cropped: null };
+          }
+          assert(`heading ${i} reached a stable as-rendered picture`, verdict !== null);
+          if (verdict && verdict.cropped) cropped.push(verdict.cropped);
+        }
+        assert("no heading's glyphs are cut by an overflow, clip or background-clip", cropped.length === 0, JSON.stringify(cropped));
+
+        // The day-move verdict headline must fit on one line at 390 px (GG 2026-12-06).
+        // Measured in place whatever today's data says: the string is put into the real element, then restored.
+        const oneLine = await page.evaluate(() => {
+          const el = document.getElementById("verdict-headline");
+          if (!el || typeof t !== "function") return { present: false };
+          const before = el.textContent;
+          el.textContent = t("verdictHeadlineFlatDayMove");
+          const lh = parseFloat(getComputedStyle(el).lineHeight);
+          const lines = Math.round(el.getBoundingClientRect().height / lh);
+          el.textContent = before;
+          return { present: true, lines };
+        });
+        if (width === 390) {
+          assert("the day-move verdict headline exists and fits on one line at 390 px", oneLine.present && oneLine.lines === 1, JSON.stringify(oneLine));
+        }
+
+        if (shotDir && dpr === 1) await page.screenshot({ path: path.join(shotDir, `headings-${lang}-${width}.png`) });
         await ctx.close();
       }
+    }
     }
   } finally {
     await browser.close();
