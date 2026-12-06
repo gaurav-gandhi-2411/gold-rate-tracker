@@ -38,6 +38,7 @@ import {
   TANISHQ_ESCALATE_HOURS,
   RUNNER_CONFIRMED_OFFLINE_HOURS,
 } from "./deadman.mjs";
+import { maybeDispatchCheckPrice } from "./dispatch_check_price.mjs";
 import {
   classifyPrTriggerHealth,
   decidePrTriggerHealthAction,
@@ -554,6 +555,8 @@ export async function runCheck(env, fetchImpl, nowMs) {
 
 export default {
   async scheduled(_event, env, ctx) {
+    // Overnight / IBJA trigger (GG 2026-12-06): independent of the dead-man check below, never throws.
+    ctx.waitUntil(maybeDispatchCheckPrice(env, fetch, Date.now()));
     ctx.waitUntil(
       runCheck(env, fetch, Date.now()).then((result) => {
         // ntfy is the only way this Worker can tell anyone anything, so a failed delivery cannot be
