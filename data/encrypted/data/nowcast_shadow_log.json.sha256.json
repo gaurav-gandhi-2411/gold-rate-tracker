@@ -1,10 +1,10 @@
 {
  "category": "raw Tanishq daily truth",
  "ciphertext": "data/encrypted/data/nowcast_shadow_log.json.enc",
- "ciphertext_sha256": "e0f484a321e820d7c5ece20dd3cd97e21aa57d1dc941bb6f48a8da78759e3439",
+ "ciphertext_sha256": "08ebc2e73c3509c45f3f3a59f574080b1a2094efffc35afe8c4ed8c2686ae6a1",
  "format": "GRTENC v1, AES-256-GCM, scrypt",
  "key_id": "88fadeb62be0b8f4",
  "path": "data/nowcast_shadow_log.json",
- "plaintext_bytes": 36785,
- "plaintext_sha256": "f7baaff797159be7a4f797819514106eb1018bf3e3f6e7310df6cf313a3a339d"
+ "plaintext_bytes": 40120,
+ "plaintext_sha256": "da76104f68ad5d5d51e8052de55299204da65dc822a4f31b6620ed7f7484dcdd"
 }

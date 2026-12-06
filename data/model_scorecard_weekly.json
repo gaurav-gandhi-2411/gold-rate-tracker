@@ -1,8 +1,8 @@
 {
  "schema_version": 1,
- "generated_at_utc": "2026-11-29T09:40:05Z",
+ "generated_at_utc": "2026-12-06T09:40:42Z",
  "script": "scripts/build_model_scorecard.py",
- "git_sha": "e3c7b3cc3ffb4c4fe774f77b50e685b376ce0329",
+ "git_sha": "bd7828067564ec3d8ef37698bcfad29eede56461",
  "script_blob_sha": "96919e6b872c34aa0c83b683706ea9ef20228de4",
  "min_forward_n": 20,
  "nominal_coverage": 0.8,
@@ -71,32 +71,32 @@
    "forward_start": "2026-10-07",
    "forward_start_basis": "ADR 069: P3 live from decision day d0 >= 2026-10-07 (ml.nextfix.P3_FORWARD_FROM; folds with retro false)",
    "forward": {
-    "n": 28,
-    "effective_n": 42.7,
+    "n": 36,
+    "effective_n": 34.8,
     "metric": "mean absolute error of the next fix",
     "unit": "Rs/g",
-    "model": 121.74,
-    "baseline": 140.49,
+    "model": 146.59,
+    "baseline": 152.4,
     "baseline_name": "holding the last fix",
-    "diff": -18.74,
+    "diff": -5.81,
     "ci95": [
-     -33.63,
-     -3.85
+     -25.6,
+     13.98
     ],
-    "p_one_sided": 0.0064,
+    "p_one_sided": 0.2825,
     "p_kind": "one-sided HAC Diebold-Mariano (lag 1)",
-    "bh_significant": true,
+    "bh_significant": false,
     "first_date": "2026-10-07",
-    "last_date": "2026-11-26",
+    "last_date": "2026-12-03",
     "marking": "VERIFIED",
     "extras": [
-     "direction right 20/28 moves vs always-up 9/28",
-     "forecast.json reports n_forward=28 (copied, not re-measured here)"
+     "direction right 24/36 moves vs always-up 12/36",
+     "forecast.json reports n_forward=36 (copied, not re-measured here)"
     ]
    },
    "retrospective": {
     "label": "walk-forward over earlier history, NOT forward",
-    "text": "P3 history: re-run on past days, NOT live calls; n=147 (2025-07-17 to 2026-10-14): error 105.7 vs hold 113.4 Rs/g, change -6.8%, diff 95% CI [-13.9, -1.6]",
+    "text": "P3 history: re-run on past days, NOT live calls; n=156 (2025-07-17 to 2026-10-14): error 104.1 vs hold 111.1 Rs/g, change -6.3%, diff 95% CI [-13.0, -1.0]",
     "marking": "VERIFIED"
    },
    "gate": {
@@ -104,9 +104,9 @@
     "passes": true,
     "marking": "INFERRED"
    },
-   "verdict": "green",
+   "verdict": "amber",
    "verdict_kind": "scored",
-   "sentence": "ml.nextfix P3 (live next-fix forecast) is reliably more accurate than holding the last fix.",
+   "sentence": "No reliable difference from holding the last fix yet; the evidence is mixed.",
    "sources": [
     "data/nextfix_p3_oos.json",
     "data/forecast.json",
@@ -127,39 +127,39 @@
    "forward_start": "2026-10-07",
    "forward_start_basis": "ADR 069: P3 live from decision day d0 >= 2026-10-07 (ml.nextfix.P3_FORWARD_FROM; folds with retro false)",
    "forward": {
-    "n": 29,
-    "effective_n": 43.8,
+    "n": 37,
+    "effective_n": 40.3,
     "metric": "mean absolute error of the next fix",
     "unit": "Rs/g",
-    "model": 125.87,
-    "baseline": 136.03,
+    "model": 146.28,
+    "baseline": 148.59,
     "baseline_name": "holding the last fix",
-    "diff": -10.16,
+    "diff": -2.3,
     "ci95": [
-     -23.44,
-     3.13
+     -17.59,
+     12.99
     ],
-    "p_one_sided": 0.0653,
+    "p_one_sided": 0.3838,
     "p_kind": "one-sided HAC Diebold-Mariano (lag 1)",
     "bh_significant": false,
     "first_date": "2026-10-07",
-    "last_date": "2026-11-26",
+    "last_date": "2026-12-03",
     "marking": "VERIFIED",
     "extras": [
-     "direction right 18/29 moves vs always-up 9/29",
-     "P3 vs the ensemble, same days: n=28, eff. n=34.2, error 121.74 vs 128.35 Rs/g, diff -6.61, 95% [-12.58, -0.63], one-sided p=0.015 (V; lower error is better, the first-named model's error is listed first)"
+     "direction right 22/37 moves vs always-up 12/37",
+     "P3 vs the ensemble, same days: n=36, eff. n=41.1, error 146.59 vs 148.78 Rs/g, diff -2.19, 95% [-8.79, +4.41], one-sided p=0.257 (V; lower error is better, the first-named model's error is listed first)"
     ],
     "paired": {
-     "n": 28,
-     "model": 121.74,
-     "baseline": 128.35,
-     "diff": -6.61,
+     "n": 36,
+     "model": 146.59,
+     "baseline": 148.78,
+     "diff": -2.19,
      "ci95": [
-      -12.58,
-      -0.63
+      -8.79,
+      4.41
      ],
-     "p_one_sided": 0.0147,
-     "effective_n": 34.2,
+     "p_one_sided": 0.2574,
+     "effective_n": 41.1,
      "p_kind": "one-sided HAC Diebold-Mariano (lag 1)",
      "label": "P3 vs the ensemble",
      "min_n": 20,
@@ -168,7 +168,7 @@
    },
    "retrospective": {
     "label": "walk-forward over earlier history, NOT forward",
-    "text": "ensemble history: re-run on past days, NOT live calls; n=146 (2025-07-17 to 2026-10-06): error 104.6 vs hold 114.1 Rs/g, change -8.4%, diff 95% CI [-16.2, -3.0]",
+    "text": "ensemble history: re-run on past days, NOT live calls; n=155 (2025-07-17 to 2026-10-06): error 102.8 vs hold 111.7 Rs/g, change -8.0%, diff 95% CI [-15.4, -2.5]",
     "marking": "VERIFIED"
    },
    "gate": {
@@ -195,38 +195,38 @@
    "forward_start": "2026-10-07",
    "forward_start_basis": "ADR 071: forward folds only (retro false), d0 >= 2026-10-07 (ml.nextfix.P3_FORWARD_FROM), compared with P3",
    "forward": {
-    "n": 28,
-    "effective_n": 36.7,
+    "n": 36,
+    "effective_n": 42.9,
     "metric": "mean absolute error of the next fix",
     "unit": "Rs/g",
-    "model": 118.85,
-    "baseline": 121.74,
+    "model": 144.65,
+    "baseline": 146.59,
     "baseline_name": "P3 (the live model)",
-    "diff": -2.89,
+    "diff": -1.94,
     "ci95": [
-     -9.4,
-     3.61
+     -8.49,
+     4.61
     ],
-    "p_one_sided": 0.1905,
+    "p_one_sided": 0.2801,
     "p_kind": "one-sided HAC Diebold-Mariano (lag 1); frozen alpha 0.025 (ADR 071)",
     "bh_significant": null,
     "first_date": "2026-10-07",
-    "last_date": "2026-11-26",
+    "last_date": "2026-12-03",
     "marking": "VERIFIED",
     "extras": [
-     "shadow: P3 on the last 60 days (ADR 071 V1) vs P3, same days: too early (n=28, need 40)"
+     "shadow: P3 on the last 60 days (ADR 071 V1) vs P3, same days: too early (n=36, need 40)"
     ],
     "paired": {
-     "n": 28,
-     "model": 118.85,
-     "baseline": 121.74,
-     "diff": -2.89,
+     "n": 36,
+     "model": 144.65,
+     "baseline": 146.59,
+     "diff": -1.94,
      "ci95": [
-      -9.4,
-      3.61
+      -8.49,
+      4.61
      ],
-     "p_one_sided": 0.1905,
-     "effective_n": 36.7,
+     "p_one_sided": 0.2801,
+     "effective_n": 42.9,
      "p_kind": "one-sided HAC Diebold-Mariano (lag 1)",
      "label": "shadow: P3 on the last 60 days (ADR 071 V1) vs P3",
      "min_n": 40,
@@ -235,7 +235,7 @@
    },
    "retrospective": {
     "label": "walk-forward over earlier history, NOT forward",
-    "text": "re-run on past days, NOT live calls; n=147 re-run days (2025-07-17 to 2026-10-14): variant error 106.8 Rs/g vs P3 105.7 on 147 shared days",
+    "text": "re-run on past days, NOT live calls; n=156 re-run days (2025-07-17 to 2026-10-14): variant error 105.4 Rs/g vs P3 104.1 on 156 shared days",
     "marking": "VERIFIED"
    },
    "gate": {
@@ -245,7 +245,7 @@
    },
    "verdict": "grey",
    "verdict_kind": "too_early",
-   "sentence": "Too early (n=28, need 40 by ADR 071's frozen rule); P3 stays.",
+   "sentence": "Too early (n=36, need 40 by ADR 071's frozen rule); P3 stays.",
    "sources": [
     "data/nextfix_p3_variants_oos.json",
     "data/nextfix_p3_oos.json"
@@ -261,39 +261,39 @@
    "forward_start": "2026-10-07",
    "forward_start_basis": "ADR 071: forward folds only (retro false), d0 >= 2026-10-07 (ml.nextfix.P3_FORWARD_FROM), compared with P3",
    "forward": {
-    "n": 28,
-    "effective_n": 28.4,
+    "n": 36,
+    "effective_n": 38.2,
     "metric": "mean absolute error of the next fix",
     "unit": "Rs/g",
-    "model": 121.01,
-    "baseline": 121.74,
+    "model": 144.31,
+    "baseline": 146.59,
     "baseline_name": "P3 (the live model)",
-    "diff": -0.73,
+    "diff": -2.28,
     "ci95": [
-     -3.1,
-     1.64
+     -5.37,
+     0.81
     ],
-    "p_one_sided": 0.2733,
+    "p_one_sided": 0.0741,
     "p_kind": "one-sided HAC Diebold-Mariano (lag 1); frozen alpha 0.025 (ADR 071)",
     "bh_significant": null,
     "first_date": "2026-10-07",
-    "last_date": "2026-11-26",
+    "last_date": "2026-12-03",
     "marking": "VERIFIED",
     "extras": [
-     "shadow: P3 Monday slope (ADR 071 V2) vs P3, same days: too early (n=28, need 40)",
-     "Monday decisions only (reported, not used for the verdict): n=5, error 64.7 vs P3 68.8 Rs/g"
+     "shadow: P3 Monday slope (ADR 071 V2) vs P3, same days: too early (n=36, need 40)",
+     "Monday decisions only (reported, not used for the verdict): n=7, error 105.0 vs P3 116.7 Rs/g"
     ],
     "paired": {
-     "n": 28,
-     "model": 121.01,
-     "baseline": 121.74,
-     "diff": -0.73,
+     "n": 36,
+     "model": 144.31,
+     "baseline": 146.59,
+     "diff": -2.28,
      "ci95": [
-      -3.1,
-      1.64
+      -5.37,
+      0.81
      ],
-     "p_one_sided": 0.2733,
-     "effective_n": 28.4,
+     "p_one_sided": 0.0741,
+     "effective_n": 38.2,
      "p_kind": "one-sided HAC Diebold-Mariano (lag 1)",
      "label": "shadow: P3 Monday slope (ADR 071 V2) vs P3",
      "min_n": 40,
@@ -302,7 +302,7 @@
    },
    "retrospective": {
     "label": "walk-forward over earlier history, NOT forward",
-    "text": "re-run on past days, NOT live calls; n=147 re-run days (2025-07-17 to 2026-10-14): variant error 104.9 Rs/g vs P3 105.7 on 147 shared days",
+    "text": "re-run on past days, NOT live calls; n=156 re-run days (2025-07-17 to 2026-10-14): variant error 103.3 Rs/g vs P3 104.1 on 156 shared days",
     "marking": "VERIFIED"
    },
    "gate": {
@@ -312,7 +312,7 @@
    },
    "verdict": "grey",
    "verdict_kind": "too_early",
-   "sentence": "Too early (n=28, need 40 by ADR 071's frozen rule); P3 stays.",
+   "sentence": "Too early (n=36, need 40 by ADR 071's frozen rule); P3 stays.",
    "sources": [
     "data/nextfix_p3_variants_oos.json",
     "data/nextfix_p3_oos.json"
@@ -347,7 +347,7 @@
      "demoted: no",
      "since: n/a",
      "reasons recorded: none",
-     "state file last checked: 2026-11-29T09:20:45.731461+00:00",
+     "state file last checked: 2026-12-06T09:25:34.796678+00:00",
      "rules breaching now (forecast.json): none",
      "live record nextfix_p3_v1; re-promotion is never automatic (a person decides)"
     ]
@@ -380,32 +380,32 @@
    "forward_start": "2026-10-01",
    "forward_start_basis": "promoted 2026-10-02 (ADR 064/065); forward from decision day d0 >= 2026-10-01",
    "forward": {
-    "n": 35,
+    "n": 42,
     "effective_n": null,
     "metric": "coverage of the 80% range",
     "unit": "share of days inside",
-    "model": 0.771,
+    "model": 0.738,
     "baseline": 0.8,
     "baseline_name": "the 80% it promises",
-    "diff": -0.029,
+    "diff": -0.062,
     "ci95": [
-     0.6098,
-     0.8793
+     0.5893,
+     0.847
     ],
-    "p_one_sided": 0.4007,
+    "p_one_sided": 0.205,
     "p_kind": "exact one-sided binomial, coverage below 80% (days treated as independent)",
     "bh_significant": null,
     "first_date": "2026-10-01",
-    "last_date": "2026-11-27",
+    "last_date": "2026-12-04",
     "marking": "VERIFIED",
     "extras": [
      "effective n unavailable (hit order not exposed by ml.nextfix.flat_record)",
-     "mean range width Rs 92"
+     "mean range width Rs 94"
     ]
    },
    "retrospective": {
     "label": "walk-forward over earlier history, NOT forward",
-    "text": "n=243: coverage 0.790 (95% 0.735-0.837)",
+    "text": "n=251: coverage 0.797 (95% 0.743-0.842)",
     "marking": "VERIFIED"
    },
    "gate": {
@@ -430,32 +430,32 @@
    "forward_start": "2026-10-01",
    "forward_start_basis": "promoted 2026-10-02 (ADR 064/065); forward from decision day d0 >= 2026-10-01",
    "forward": {
-    "n": 33,
+    "n": 41,
     "effective_n": null,
     "metric": "coverage of the 80% range",
     "unit": "share of days inside",
-    "model": 0.697,
+    "model": 0.732,
     "baseline": 0.8,
     "baseline_name": "the 80% it promises",
-    "diff": -0.103,
+    "diff": -0.068,
     "ci95": [
-     0.5266,
-     0.8262
+     0.5807,
+     0.8431
     ],
-    "p_one_sided": 0.1068,
+    "p_one_sided": 0.1823,
     "p_kind": "exact one-sided binomial, coverage below 80% (days treated as independent)",
     "bh_significant": null,
     "first_date": "2026-10-01",
-    "last_date": "2026-11-26",
+    "last_date": "2026-12-03",
     "marking": "VERIFIED",
     "extras": [
      "effective n unavailable (hit order not exposed by ml.nextfix.flat_record)",
-     "mean range width Rs 316"
+     "mean range width Rs 364"
     ]
    },
    "retrospective": {
     "label": "walk-forward over earlier history, NOT forward",
-    "text": "n=189: coverage 0.804 (95% 0.742-0.855)",
+    "text": "n=197: coverage 0.797 (95% 0.735-0.847)",
     "marking": "VERIFIED"
    },
    "gate": {
@@ -657,17 +657,17 @@
    },
    "retrospective": {
     "label": "walk-forward over earlier history, NOT forward",
-    "text": "n=149: coverage 0.711 (95% 0.634-0.778) vs 0.80 promised; stratified shadow band 0.805",
+    "text": "n=167: coverage 0.749 (95% 0.678-0.808) vs 0.80 promised; stratified shadow band 0.814",
     "marking": "INFERRED"
    },
    "gate": {
-    "text": "resolvable at n: True; below 80% (p vs nominal 0.010)",
+    "text": "resolvable at n: False; below 80% (p vs nominal 0.100)",
     "passes": false,
     "marking": "INFERRED"
    },
    "verdict": "grey",
    "verdict_kind": "no_data",
-   "sentence": "No forward data: this band has no per-day ledger of issued ranges, so only the retrospective miss is known (71% inside vs 80% promised, n=149).",
+   "sentence": "No forward data: this band has no per-day ledger of issued ranges, so only the retrospective miss is known (75% inside vs 80% promised, n=167).",
    "sources": [
     "data/calibration_band_coverage.json"
    ],
@@ -703,11 +703,11 @@
    },
    "retrospective": {
     "label": "walk-forward over earlier history, NOT forward",
-    "text": "n=188 folds to 2026-11-18: logistic 0.489, lightgbm 0.532 vs always-up 0.484, p=1.000",
+    "text": "n=192 folds to 2026-11-27: logistic 0.495, lightgbm 0.526 vs always-up 0.484, p=0.908",
     "marking": "INFERRED"
    },
    "gate": {
-    "text": "probability gate no ship (stays dark): not significant vs always-up: p=1.0000, acc=0.4894 vs baseline=0.4840",
+    "text": "probability gate no ship (stays dark): not significant vs always-up: p=0.9076, acc=0.4948 vs baseline=0.4844",
     "passes": false,
     "marking": "INFERRED"
    },
@@ -749,11 +749,11 @@
    },
    "retrospective": {
     "label": "walk-forward over earlier history, NOT forward",
-    "text": "n=181 folds to 2026-11-17: logistic 0.558, lightgbm 0.586 vs always-up 0.541, p=0.743",
+    "text": "n=185 folds to 2026-11-26: logistic 0.557, lightgbm 0.584 vs always-up 0.541, p=0.743",
     "marking": "INFERRED"
    },
    "gate": {
-    "text": "probability gate no ship (stays dark): not significant vs always-up: p=0.7428, acc=0.5580 vs baseline=0.5414",
+    "text": "probability gate no ship (stays dark): not significant vs always-up: p=0.7428, acc=0.5568 vs baseline=0.5405",
     "passes": false,
     "marking": "INFERRED"
    },
@@ -774,16 +774,16 @@
    "forward_start": "2026-09-24",
    "forward_start_basis": "ADR 038/042 confirmatory_after_as_of in the h2 shadow results; as_of > this date",
    "forward": {
-    "n": 32,
-    "effective_n": 25.738532110091743,
+    "n": 39,
+    "effective_n": 29.183999999999997,
     "metric": "accuracy",
     "unit": "share correct",
-    "model": 0.40625,
-    "baseline": 0.375,
+    "model": 0.46153846153846156,
+    "baseline": 0.38461538461538464,
     "baseline_name": "always predict up",
     "diff": null,
     "ci95": null,
-    "p_one_sided": 0.41382488065261785,
+    "p_one_sided": 0.2497496680060241,
     "p_kind": "as reported by the job (HAC DM)",
     "bh_significant": false,
     "first_date": null,
@@ -820,17 +820,17 @@
    "forward_start": "2026-10-05",
    "forward_start_basis": "no promotion date exists; counted from this scorecard's first run (2026-10-05)",
    "forward": {
-    "n": 29,
-    "effective_n": 17.9,
+    "n": 36,
+    "effective_n": 25.9,
     "metric": "mean absolute error over 5 days",
     "unit": "Rs/g",
-    "model": 346.61,
-    "baseline": 273.84,
+    "model": 340.42,
+    "baseline": 277.74,
     "baseline_name": "holding the last price",
-    "diff": 72.76,
+    "diff": 62.68,
     "ci95": [
-     42.87,
-     102.66
+     35.65,
+     89.7
     ],
     "p_one_sided": 1.0,
     "p_kind": "one-sided HAC Diebold-Mariano (lag 1)",
@@ -844,7 +844,7 @@
    },
    "retrospective": {
     "label": "walk-forward over earlier history, NOT forward",
-    "text": "n=257 folds: Chronos 289.3 vs hold 245.1 Rs/g, diff 95% CI [+17, +71] (lag 4)",
+    "text": "n=265 folds: Chronos 286.4 vs hold 239.2 Rs/g, diff 95% CI [+22, +73] (lag 4)",
     "marking": "VERIFIED"
    },
    "gate": {
@@ -869,23 +869,23 @@
    "forward_start": "2026-09-24",
    "forward_start_basis": "ADR 043 shadow_after in data/weekly_range_shadow_log.json; as_of > this date",
    "forward": {
-    "n": 38,
-    "effective_n": 26.2,
+    "n": 46,
+    "effective_n": 46.0,
     "metric": "coverage of the 80% range",
     "unit": "share of days inside",
-    "model": 0.816,
+    "model": 0.783,
     "baseline": 0.8,
     "baseline_name": "the 80% it promises",
-    "diff": 0.016,
+    "diff": -0.017,
     "ci95": [
-     0.6658,
-     0.9078
+     0.6443,
+     0.8774
     ],
-    "p_one_sided": 0.6596,
+    "p_one_sided": 0.4415,
     "p_kind": "exact one-sided binomial, coverage below 80% (days treated as independent)",
     "bh_significant": null,
     "first_date": "2026-09-25",
-    "last_date": "2026-11-26",
+    "last_date": "2026-12-03",
     "marking": "VERIFIED",
     "extras": []
    },
@@ -916,23 +916,23 @@
    "forward_start": "2026-09-24",
    "forward_start_basis": "ADR 043 shadow_after in data/weekly_range_shadow_log.json; as_of > this date",
    "forward": {
-    "n": 29,
-    "effective_n": 4.2,
+    "n": 39,
+    "effective_n": 3.0,
     "metric": "coverage of the 80% range",
     "unit": "share of days inside",
-    "model": 0.862,
+    "model": 0.744,
     "baseline": 0.8,
     "baseline_name": "the 80% it promises",
-    "diff": 0.062,
+    "diff": -0.056,
     "ci95": [
-     0.6944,
-     0.945
+     0.5892,
+     0.8543
     ],
-    "p_one_sided": 0.8596,
+    "p_one_sided": 0.2414,
     "p_kind": "exact one-sided binomial, coverage below 80% (days treated as independent)",
     "bh_significant": null,
     "first_date": "2026-09-25",
-    "last_date": "2026-11-11",
+    "last_date": "2026-11-26",
     "marking": "VERIFIED",
     "extras": []
    },
@@ -963,34 +963,34 @@
    "forward_start": "2026-09-24",
    "forward_start_basis": "ADR 047 frozen_at in data/next_day_range_shadow.json; decision_date > this date",
    "forward": {
-    "n": 64,
-    "effective_n": 29.0,
+    "n": 71,
+    "effective_n": 35.1,
     "metric": "coverage of the 80% range",
     "unit": "share of days inside",
-    "model": 0.781,
+    "model": 0.789,
     "baseline": 0.8,
     "baseline_name": "the 80% it promises",
-    "diff": -0.019,
+    "diff": -0.011,
     "ci95": [
-     0.6657,
-     0.865
+     0.6803,
+     0.8676
     ],
-    "p_one_sided": 0.4019,
+    "p_one_sided": 0.4528,
     "p_kind": "exact one-sided binomial, coverage below 80% (days treated as independent)",
     "bh_significant": null,
     "first_date": "2026-09-25",
-    "last_date": "2026-11-27",
+    "last_date": "2026-12-04",
     "marking": "VERIFIED",
     "extras": [
-     "mean range width Rs 535",
-     "displayed range (baseline) coverage 43/64",
-     "v2 vs displayed, days only one hit: 11 vs 4 (exact McNemar one-sided p=0.059)",
-     "v2 is +70% wider than the displayed range"
+     "mean range width Rs 523",
+     "displayed range (baseline) coverage 50/71",
+     "v2 vs displayed, days only one hit: 11 vs 5 (exact McNemar one-sided p=0.105)",
+     "v2 is +60% wider than the displayed range"
     ]
    },
    "retrospective": {
     "label": "walk-forward over earlier history, NOT forward",
-    "text": "n=69: v2 0.855 vs displayed 0.754; failed the width bar (ADR 047)",
+    "text": "n=69: v2 0.841 vs displayed 0.754; failed the width bar (ADR 047)",
     "marking": "VERIFIED"
    },
    "gate": {
@@ -1015,8 +1015,8 @@
    "forward_start": "2026-09-24",
    "forward_start_basis": "ADR 049 confirmatory_after in data/wait_or_buy_shadow.json; as_of > this date",
    "forward": {
-    "n": 38,
-    "effective_n": 32.4,
+    "n": 46,
+    "effective_n": 63.9,
     "metric": "Brier score of the lower-price chance (N=1)",
     "unit": "Brier",
     "model": 0.25,
@@ -1027,15 +1027,15 @@
      -0.01,
      0.0
     ],
-    "p_one_sided": 0.1469,
+    "p_one_sided": 0.0899,
     "p_kind": "one-sided HAC Diebold-Mariano (lag 1)",
     "bh_significant": false,
     "first_date": "2026-09-25",
-    "last_date": "2026-11-26",
+    "last_date": "2026-12-03",
     "marking": "VERIFIED",
     "extras": [
-     "N=2: 36 scored so far",
-     "N=7: 29 scored so far"
+     "N=2: 45 scored so far",
+     "N=7: 39 scored so far"
     ]
    },
    "retrospective": {
@@ -1065,26 +1065,26 @@
    "forward_start": "2026-09-24",
    "forward_start_basis": "ADR 061/063 shadow_after in data/nowcast_shadow_log.json; date > this date",
    "forward": {
-    "n": 53,
-    "effective_n": 54.3,
+    "n": 58,
+    "effective_n": 59.4,
     "metric": "mean absolute error of today's rate",
     "unit": "Rs/g",
-    "model": 126.19,
-    "baseline": 314.03,
+    "model": 125.36,
+    "baseline": 296.26,
     "baseline_name": "the live estimate (M0)",
-    "diff": -187.84,
+    "diff": -170.89,
     "ci95": [
-     -543.09,
-     167.41
+     -496.14,
+     154.36
     ],
-    "p_one_sided": 0.15,
+    "p_one_sided": 0.1515,
     "p_kind": "one-sided HAC Diebold-Mariano (lag 1)",
     "bh_significant": false,
     "first_date": "2026-09-25",
-    "last_date": "2026-11-28",
+    "last_date": "2026-12-05",
     "marking": "VERIFIED",
     "extras": [
-     "6 day(s) excluded: an input was published after the target (ADR 063)"
+     "8 day(s) excluded: an input was published after the target (ADR 063)"
     ]
    },
    "retrospective": {
@@ -1114,23 +1114,23 @@
    "forward_start": "2026-07-19",
    "forward_start_basis": "first as_of_date in data/fusion_snapshots.parquet (every snapshot is forward)",
    "forward": {
-    "n": 115,
-    "effective_n": 113.6,
+    "n": 123,
+    "effective_n": 121.5,
     "metric": "mean absolute gap to Tanishq (same day)",
     "unit": "Rs/g",
-    "model": 90.45,
-    "baseline": 100.09,
+    "model": 91.44,
+    "baseline": 102.93,
     "baseline_name": "yesterday's Tanishq rate",
-    "diff": -9.64,
+    "diff": -11.49,
     "ci95": [
-     -105.63,
-     86.35
+     -101.47,
+     78.5
     ],
-    "p_one_sided": 0.422,
+    "p_one_sided": 0.4012,
     "p_kind": "one-sided HAC Diebold-Mariano (lag 1)",
     "bh_significant": false,
     "first_date": "2026-07-19",
-    "last_date": "2026-11-28",
+    "last_date": "2026-12-06",
     "marking": "VERIFIED",
     "extras": [
      "benchmark is the last national snapshot of the day; Tanishq is the day's last reading"
