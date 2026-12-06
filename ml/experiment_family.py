@@ -16,7 +16,7 @@ REGISTERED_AT = "2026-12-06T18:30:00Z"
 
 RULE: dict[str, Any] = {
     "adr": "080",
-    "amendment": 2,
+    "amendment": 3,
     "data": {
         "range_backtest": "daily world gold (GC=F) x USD/INR (USDINR=X) parity, log moves, from the first date both "
         "exist on Yahoo (via the existing yfinance path) to the last complete day; the actual start date is "
@@ -74,6 +74,10 @@ RULE: dict[str, Any] = {
             "is dropped, not scored",
         },
         "hours_to_fix_buckets": ["[1,3]", "(3,6]", "(6,10]", "(10,14]"],
+        "validity": "an origin is dropped if the last bar known at the issue time or at the fix time is older than 3 h "
+        "(market closed); an hourly return enters the volatility only if its bar follows the previous bar by at most 3 h "
+        "(a return across a closure is not an hourly return); volatility needs 20 valid returns; the sample scored is "
+        "the origins where every method has a band",
         "methods": "the same four as the daily arm with w = q x sigma_hourly x sqrt(hours to fix): sigma_hourly = EWMA of "
         "squared hourly log returns, half-lives 240 bars (slow, about 10 days) and 72 bars (fast, about 3 days); "
         "current = slow; B1 = max(slow, fast); E3 = max(slow, fast, GVZ/100/sqrt(252)/sqrt(23)); E5 = tau 0.80 "
@@ -137,8 +141,9 @@ def rule_hash(rule: dict[str, Any] | None = None) -> str:
 SUPERSEDED_SHA256 = (
     "ca2b74b05c414f6161e1ef8116af5176437d9fbbe4388db80f9920d5f48ca6ec",  # draft: sigma formulas open
     "21f5ab01881c9d27a6276d700ce26910fd1beb1c2bc3a16b38ddfbd8bb5a276e",  # amendment 1: sigma formulas fixed
+    "74bf4872f384e6f50fbeea9d3f6fc58859768bb8c9c834e6dd1e1772e249086f",  # amendment 2: intraday arm
 )
-RULE_SHA256 = "74bf4872f384e6f50fbeea9d3f6fc58859768bb8c9c834e6dd1e1772e249086f"
+RULE_SHA256 = "6c0f70fa212194b82706fd5bb188d6b27f8963b0b476bb422c67d81de93ffed0"
 
 
 def benjamini_hochberg(pvalues: list[float], q: float = 0.05) -> list[bool]:
