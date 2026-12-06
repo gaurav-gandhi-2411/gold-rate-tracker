@@ -22,6 +22,18 @@ const fmtINR = (n) =>
     ? n.toLocaleString("en-IN", { maximumFractionDigits: 0 })
     : "—";
 
+// The measured live record of the shown range (copy of app.js liveRangeRecord; GG 2026-12-06):
+// {k, n} = days it was issued live and days the real rate stayed inside; null below 10 live days.
+function liveRangeRecord(nf) {
+  const lm = nf?.demotion?.live_monitor;
+  if (!lm || lm.checked !== true) return null;
+  const n = lm.coverage_n_live;
+  const c = lm.coverage_live;
+  if (!Number.isInteger(n) || n < 10) return null;
+  if (typeof c !== "number" || !Number.isFinite(c) || c < 0 || c > 1) return null;
+  return { k: Math.round(c * n), n };
+}
+
 // Date only: next_fix.target_time is midnight UTC of the target day, which prints as 05:30 am in IST,
 // a time nothing is published or measured at (page audit, 2026-10-09). Show the day, not a clock time.
 function fmtISTDate(iso) {
@@ -156,15 +168,15 @@ function renderFullMethodology(fc, bt, drift, coverage, bandCoverage) {
     // the same coverage figure the "How accurate" section shows unrounded.
     // G4 (2026-09-25): stale coverage (>CLAIM_MAX_AGE_DAYS) falls to methRangeSub's
     // own no-times fallback (plain "Range: ₹X – ₹Y"), same as a missing measurement.
-    // Page audit (2026-10-09): while the next-fix model sets the range, quote the hit rate of THAT
-    // range (next_fix.range_record, a test on past days), as the main page does -- not the retired
-    // flat-hold band's live record, which belongs to a different range.
-    const rr      = fc?.next_fix?.range_record;
-    const nfCov   = fc?.next_fix?.active === true && typeof rr?.coverage === "number" && rr.n > 0;
-    const covSrc  = nfCov ? { coverage: rr.coverage, n: rr.n } : coverage;
-    const covOk   = nfCov || (fc?.next_fix?.active !== true
+    // Page audit (2026-10-09), GG 2026-12-06: while the next-fix model sets the range, quote the
+    // MEASURED live record of THAT range (k of n live days, as the main page does), or none --
+    // never a re-run's rate and not the retired flat-hold band's record (a different range).
+    const nfActive = fc?.next_fix?.active === true;
+    const liveRec = nfActive ? liveRangeRecord(fc.next_fix) : null;
+    const covSrc  = coverage;
+    const covOk   = !nfActive
       && coverage && typeof coverage.coverage === "number" && coverage.n > 0
-      && isMeasurementFresh(coverage.generated_at_utc, Date.now()));
+      && isMeasurementFresh(coverage.generated_at_utc, Date.now());
     const timesN  = covOk ? Math.max(0, Math.min(10, Math.floor(covSrc.coverage * 10 + 1e-9))) : null;
     const times   = covOk ? fractionOutOf10Phrase(covSrc.coverage * 100) : null;
     parts.push(`
@@ -174,7 +186,7 @@ function renderFullMethodology(fc, bt, drift, coverage, bandCoverage) {
           <div class="meth-stat">
             <div class="meth-stat-label">${tHwk("methEstimateLabel")}</div>
             <div class="meth-stat-value">₹${fmtINR(pred22k)}</div>
-            ${hasPI ? `<div class="meth-stat-sub">${tHwk(nfCov ? "methRangeSubTested" : "methRangeSub", { low: fmtINR(lower), high: fmtINR(upper), times, n: timesN })}</div>` : ""}
+            ${hasPI ? `<div class="meth-stat-sub">${nfActive ? tHwk("methRangeSubLive", { low: fmtINR(lower), high: fmtINR(upper), k: liveRec?.k, n: liveRec?.n ?? null }) : tHwk("methRangeSub", { low: fmtINR(lower), high: fmtINR(upper), times, n: timesN })}</div>` : ""}
           </div>
           <div class="meth-stat">
             <div class="meth-stat-label">${tHwk("methMethodLabel")}</div>
@@ -262,14 +274,14 @@ function renderFullMethodology(fc, bt, drift, coverage, bandCoverage) {
     // G4 (2026-09-25): stale coverage (>CLAIM_MAX_AGE_DAYS) falls to the same
     // "still building a track record" wording as a genuinely missing measurement
     // (methAccurateP2CoverageUnknown already covers both -- no new string needed).
-    const rrA       = fc?.next_fix?.range_record;
-    const nfCovA    = fc?.next_fix?.active === true && typeof rrA?.coverage === "number" && rrA.n > 0;
-    const covSrcA   = nfCovA ? { coverage: rrA.coverage, n: rrA.n } : coverage;
-    const hasCoverage = nfCovA || (fc?.next_fix?.active !== true
+    // GG 2026-12-06: while the next-fix model sets the range, the live record (k of n days) or none.
+    const nfActiveA = fc?.next_fix?.active === true;
+    const liveRecA  = nfActiveA ? liveRangeRecord(fc.next_fix) : null;
+    const hasCoverage = !nfActiveA
       && coverage && typeof coverage.coverage === "number" && coverage.n > 0
-      && isMeasurementFresh(coverage.generated_at_utc, Date.now()));
-    const coverPct = hasCoverage ? Math.round(covSrcA.coverage * 100) : null;
-    const coverN   = hasCoverage ? covSrcA.n : null;
+      && isMeasurementFresh(coverage.generated_at_utc, Date.now());
+    const coverPct = hasCoverage ? Math.round(coverage.coverage * 100) : null;
+    const coverN   = hasCoverage ? coverage.n : null;
 
     // G4 (2026-09-25): P1 (naive/AI MAE + p-value) and P3 (direction accuracy)
     // both come from this SAME weekly backtest.json run -- when backtest_run_at
@@ -305,14 +317,21 @@ function renderFullMethodology(fc, bt, drift, coverage, bandCoverage) {
         <h3 class="meth-heading">${tHwk("methHowAccurateHeading")}</h3>
         ${nextFixHtml}
         ${p1Html}
-        <p class="meth-text"><strong>${tHwk("methAccurateP2Strong", {
-          rangeStr,
-          coverageText: hasCoverage
-            ? tHwk(nfCovA ? "methAccurateP2CoverageTested" : "methAccurateP2CoveragePct", { pct: coverPct, n: coverN })
-            : tHwk("methAccurateP2CoverageUnknown"),
-        })}</strong><br>
-        ${fc?.next_fix?.active === true
-          ? tHwk("methAccurateP2Tested")
+        <p class="meth-text"><strong>${nfActiveA
+          ? tHwk("methAccurateP2LiveStrong", {
+              rangeStr,
+              coverageText: liveRecA
+                ? tHwk("methAccurateP2CoverageLive", liveRecA)
+                : tHwk("methAccurateP2LiveUnknown"),
+            })
+          : tHwk("methAccurateP2Strong", {
+              rangeStr,
+              coverageText: hasCoverage
+                ? tHwk("methAccurateP2CoveragePct", { pct: coverPct, n: coverN })
+                : tHwk("methAccurateP2CoverageUnknown"),
+            })}</strong><br>
+        ${nfActiveA
+          ? tHwk("methAccurateP2Live")
           : tHwk("methAccurateP2", { n: bt.naive_error_recent?.folds_window })}</p>
         ${p3Html}
         ${p4Html}

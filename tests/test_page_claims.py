@@ -36,14 +36,17 @@ def test_target_line_shows_a_date_not_a_clock_time() -> None:
 
 
 def test_range_hit_rate_comes_from_the_range_that_is_shown() -> None:
-    """While the next-fix model sets the range, how-we-know quotes ITS range record (a test on past
-    days), not the retired flat-hold band's live record, and says it is a test."""
+    """While the next-fix model sets the range, how-we-know quotes ITS measured live record (k of n
+    live days, GG 2026-12-06), never the re-run's rate and not the retired flat-hold band's record."""
     hwk = _text("how-we-know.js")
-    assert "fc?.next_fix?.range_record" in hwk
-    assert 'nfCov ? "methRangeSubTested" : "methRangeSub"' in hwk
-    assert 'nfCovA ? "methAccurateP2CoverageTested" : "methAccurateP2CoveragePct"' in hwk
+    assert "liveRangeRecord(fc.next_fix)" in hwk
+    assert "fc?.next_fix?.range_record" not in hwk  # the re-run's coverage is no longer quoted
+    assert 'nfActive ? tHwk("methRangeSubLive"' in hwk
+    assert '"methAccurateP2LiveStrong"' in hwk and "methAccurateP2CoverageTested" not in hwk
     strings = _text("how-we-know-strings.js")
-    assert "In a test on past days, right" in strings and "in a test on ${n} past days" in strings
+    assert (
+        "Held on ${k} of ${n} live days" in strings and "in a test on ${n} past days" not in strings
+    )
 
 
 def test_direction_record_admits_the_days_also_picked_the_model() -> None:
