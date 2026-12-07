@@ -11,6 +11,14 @@ t + 1h; the value at time X is the last bar known at X.
 
 from __future__ import annotations
 
+import sys
+
+# analysis.yml's `plan` job runs this with bare Python (no numpy) to list shards: answer before the
+# heavy imports below (see analysis_range_methods.py).
+if "--list-shards" in sys.argv:
+    print('["main"]')
+    raise SystemExit(0)
+
 import argparse
 import json
 import math
@@ -232,6 +240,20 @@ def evaluate(
     return summarise(origins, widths(origins))
 
 
+def epoch_seconds(idx: Any) -> np.ndarray:
+    """Seconds since the epoch of a UTC DatetimeIndex, whatever its unit (pandas 3 defaults to
+    microseconds, so `astype("int64") / 1e9` is wrong there: the first CI run scored 0 origins)."""
+    import pandas as pd
+
+    sec = (idx - pd.Timestamp("1970-01-01", tz="UTC")) / pd.Timedelta(seconds=1)
+    out = np.asarray(sec, dtype=float)
+    if len(out) and not (
+        9e8 < out[0] < 4.2e9
+    ):  # fail closed on a unit mistake (1998..2103; GVZ starts 2008)
+        raise ValueError(f"implausible epoch seconds {out[0]}")
+    return out
+
+
 def load_hourly() -> tuple[
     np.ndarray, np.ndarray, np.ndarray, np.ndarray, dict[str, Any]
 ]:  # pragma: no cover
@@ -256,10 +278,10 @@ def load_hourly() -> tuple[
     fx.index = pd.to_datetime(fx.index, utc=True)
     fx_al = fx.reindex(gc.index, method="ffill", tolerance=pd.Timedelta(hours=6))
     df = pd.concat([gc.rename("gc"), fx_al.rename("fx")], axis=1).dropna()
-    known = (df.index + pd.Timedelta(hours=BAR_KNOWN_LAG_H)).astype("int64").to_numpy() / 1e9
+    known = epoch_seconds(df.index + pd.Timedelta(hours=BAR_KNOWN_LAG_H))
     logp = np.log(df["gc"].to_numpy(float) * df["fx"].to_numpy(float))
     gi = pd.to_datetime(gvz.index).tz_localize(None).normalize() + pd.Timedelta(hours=22)
-    gvz_ts = gi.tz_localize("UTC").astype("int64").to_numpy() / 1e9
+    gvz_ts = epoch_seconds(gi.tz_localize("UTC"))
     meta = {
         "first_bar_utc": str(df.index[0]),
         "last_bar_utc": str(df.index[-1]),
