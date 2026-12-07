@@ -11,6 +11,14 @@ t + 1h; the value at time X is the last bar known at X.
 
 from __future__ import annotations
 
+import sys
+
+# analysis.yml's `plan` job runs this with bare Python (no numpy) to list shards: answer before the
+# heavy imports below (see analysis_range_methods.py).
+if "--list-shards" in sys.argv:
+    print('["main"]')
+    raise SystemExit(0)
+
 import argparse
 import json
 import math

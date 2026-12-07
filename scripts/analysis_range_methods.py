@@ -12,6 +12,14 @@ standardised absolute error over the last 60 RESOLVED origins (t' + h <= t, whic
 
 from __future__ import annotations
 
+import sys
+
+# analysis.yml's `plan` job runs this with bare Python (no numpy) to list shards: answer before the
+# heavy imports below, or the whole run fails before any shard starts (first dispatch, 2026-12-07).
+if "--list-shards" in sys.argv:
+    print('["main"]')
+    raise SystemExit(0)
+
 import argparse
 import json
 import math
