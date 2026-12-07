@@ -1,5 +1,5 @@
 {
-  "predicted_at": "2026-12-07T10:12:01.039841+00:00",
+  "predicted_at": "2026-12-07T10:28:46.965258+00:00",
   "target_window": "5d",
   "headline": {
     "method": "hold_latest_fix_am_to_pm",
@@ -36,7 +36,7 @@
       11269.66,
       11186.86,
       11131.24,
-      11088.86
+      11088.85
     ],
     "horizon_p50": [
       11822.41,
@@ -59,7 +59,7 @@
     "direction_consensus": 1.0
   },
   "driver_context": {
-    "computed_at": "2026-12-07T10:12:01.694476+00:00",
+    "computed_at": "2026-12-07T10:28:47.931342+00:00",
     "macro_staleness_days": 0.0,
     "macro_fresh": true,
     "premium_threshold_pct": 15.0,
