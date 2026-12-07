@@ -9,7 +9,8 @@ promotion). Writes:
 
 Every number is computed here from data/nextfix_p3_oos.json, data/nextfix_oos.json and
 data/nextfix_p3_variants_oos.json (VERIFIED). A model with no forward days shows "no live days yet",
-never a figure. Backtest numbers are never shown here.
+never a figure. Backtest numbers are never shown here, except the labelled EXPERIMENT_FINDINGS block
+(static text copied from the ADR 080 report, not recomputed).
 
 Usage:
     python scripts/build_model_status.py                 # compute -> JSON + markdown
@@ -343,13 +344,34 @@ def _w2_line(s: dict[str, Any]) -> str:
     )
 
 
+# Backtest findings (ADR 080, frozen hash 6c0f70fa...). Static text, each figure copied from
+# docs/analysis/MODEL_EXPERIMENTS_2026-12.md (CI runs 47727757388, 47728831436, 47730440355); they
+# are not recomputed here and they are not forecast days. Update only with a new report.
+EXPERIMENT_FINDINGS = [
+    "- **A better range exists, and its gain is small.** On 4,385 daily origins of world gold in rupees, a band "
+    "sized with the GVZ gold-volatility index (E3) scores 2.0% better than the current band at about the same "
+    "width (441 vs 445 Rs per 10,000 Rs/g; one-sided p 4.9e-11, passes all three range gates). It enters a forward "
+    "shadow; it is not live and the live range is unchanged.",
+    "- **Forecasting the fix from the world price alone lost to doing nothing.** Over 147 days the average miss was "
+    "Rs.163 per gram for the simple parity model (E1) and Rs.156 with calendar effects (E4), against Rs.113 for "
+    "repeating the last rate and Rs.104 for the live model. Hourly updating (E2) also lost to repeating the last rate. "
+    "None of the five point tests rejected.",
+    "- **The live hit rate is not explained by the world-price part.** The current band's rule covers 79.8% of "
+    "backtest origins on world gold in rupees, against 67% on the 36 real days when this was written (2026-12-07), so the shortfall sits in "
+    "what the world price does not capture (the Indian premium and fix noise). ADR 081 (registered, not yet "
+    "scored) splits the two.",
+    "- Source: `docs/analysis/MODEL_EXPERIMENTS_2026-12.md`. These tests use about two years of hourly data for "
+    "the point models and about 23 years of daily data for ranges, and they test the world-price component only.",
+]
+
+
 def render(s: dict[str, Any]) -> str:
     live = s.get("live", {})
     lines = [
         "# Model status",
         "",
         f"Updated {s['generated_at'][:10]}. Computed from real forecast days only; "
-        "no backtest figure appears here. Rule: ADR 072 (frozen, hash "
+        "the one exception is the labelled backtest section near the end. Rule: ADR 072 (frozen, hash "
         f"`{s['rule_sha256'][:12]}`).",
         "",
         "## What is live and how it is doing",
@@ -420,6 +442,12 @@ def render(s: dict[str, Any]) -> str:
     lines += ["", "## Were the inputs on time?", ""]
     lines += _timeliness_lines(s.get("timeliness"))
     lines += _laptop_lines(s.get("laptop_attribution"))
+    lines += [
+        "",
+        "## What the December 2026 backtests found (not live days; nothing here is live)",
+        "",
+    ]
+    lines += EXPERIMENT_FINDINGS
     lines += ["", "## Dates", ""]
     lines += [
         "- 2026-10-16: hourly world-price check (ADR 066) ran once, as written: too early. Final; the next check is fixed in ADR 076 (first look 2026-11-16 or later).",
