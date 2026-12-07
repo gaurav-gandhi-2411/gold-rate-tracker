@@ -85,7 +85,19 @@ def test_a_p_value_order_does_not_change_the_decision() -> None:
 
 def test_the_module_is_inert_nothing_imports_it() -> None:
     out = subprocess.run(
-        ["git", "grep", "-l", "experiment_family", "--", "*.py", "*.js", "*.yml"],
+        # an import or a `-m` run; a docstring that names the module (the backtest scripts cite the
+        # frozen rule they implement, without importing it) is not a use
+        [
+            "git",
+            "grep",
+            "-l",
+            "-E",
+            r"^\s*(from|import)\s+.*experiment_family|-m\s+ml\.experiment_family|require\(.*experiment_family",
+            "--",
+            "*.py",
+            "*.js",
+            "*.yml",
+        ],
         cwd=ROOT,
         capture_output=True,
         text=True,
