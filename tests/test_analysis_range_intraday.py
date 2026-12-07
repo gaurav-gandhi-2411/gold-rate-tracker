@@ -67,6 +67,23 @@ def test_bucket_boundaries(h: float, expected: str) -> None:
     assert ari.bucket_of(h) == expected
 
 
+@pytest.mark.parametrize("unit", ["s", "ms", "us", "ns"])
+def test_epoch_seconds_is_right_in_every_pandas_unit(unit: str) -> None:
+    import pandas as pd
+
+    idx = pd.date_range("2026-01-01", periods=3, freq="h", tz="UTC").as_unit(unit)
+    got = ari.epoch_seconds(idx)
+    assert got[0] == 1767225600.0
+    assert np.diff(got).tolist() == [3600.0, 3600.0]
+
+
+def test_epoch_seconds_fails_closed_on_an_implausible_value() -> None:
+    import pandas as pd
+
+    with pytest.raises(ValueError):
+        ari.epoch_seconds(pd.DatetimeIndex(["1971-01-01"], tz="UTC"))
+
+
 def test_bucket_outside_range_is_none() -> None:
     assert ari.bucket_of(0.99) is None
     assert ari.bucket_of(14.01) is None
