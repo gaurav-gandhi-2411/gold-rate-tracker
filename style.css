@@ -235,7 +235,11 @@
      Hindi role collapsing onto one flat sans face. --heading/--sans keep Noto
      Sans Devanagari, matching Syne/DM Sans's own sans character. */
   --display: "Fraunces", "Rupee Sign", "Cormorant Garamond", "Noto Serif Devanagari", Georgia, serif;
-  --heading: "Syne", "Rupee Sign", "Noto Sans Devanagari", system-ui, sans-serif;
+  /* Headings (h2 etc.) use Fraunces (GG's choice, 2026-12-06), not Syne: Syne's "g" is drawn with a short, flat-footed hook
+     (verified by rendering its outline with fontTools and in real Edge at 100/125/150%: the glyph is whole, not
+     clipped, but it reads as a g with its tail cut off, GG's report). Fraunces is already loaded for display text, has
+     a conventional g and covers the same weights, so this costs no extra download. */
+  --heading: "Fraunces", "Rupee Sign", "Noto Sans Devanagari", Georgia, serif;
   --sans:    "DM Sans", "Rupee Sign", "Noto Sans Devanagari", system-ui, -apple-system, sans-serif;
 
   /* Spacing (8px base) */
@@ -419,7 +423,7 @@ a { color: var(--gold); text-decoration: none; }
 a:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 h1 { margin: 0; font-family: var(--display); font-weight: 400; letter-spacing: -0.02em; }
-h2 { margin: 0; font-family: var(--heading); font-weight: 700; letter-spacing: -0.01em; }
+h2 { margin: 0; font-family: var(--heading); font-weight: 600; letter-spacing: -0.01em; }
 h3 { margin: 0; font-family: var(--display); font-weight: 500; letter-spacing: -0.01em; }
 
 /* ─── Grain overlay ─── */

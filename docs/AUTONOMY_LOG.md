@@ -7,7 +7,7 @@ Newest session first. Rules: `.claude/CLAUDE.md`; operating model and decision r
 
 ## Session 2026-12-05 to 2026-12-06 (UTC), brief of 12-05 plus GG's 12-06 correction
 
-Merges 12-05 UTC: 1 of 10 (#4367). 12-06 UTC so far: #4387, #4390, #4391, #4393, #4400 (5 of 10; plus bot PR #4389).
+Merges 12-05 UTC: 1 of 10 (#4367). 12-06 UTC: #4387, #4390, #4391, #4393, #4400, #4404, #4405, #4408, #4407, #4409 (10 of 10, cap reached; plus bot PR #4389).
 
 | Item | Status | Evidence |
 |---|---|---|
@@ -23,6 +23,14 @@ Merges 12-05 UTC: 1 of 10 (#4367). 12-06 UTC so far: #4387, #4390, #4391, #4393,
 | 2a. After-close measurement | MEASURED | 400 `check-price` runs, 2026-11-22..12-05: first run after 22:15 UTC came median 168 min late, worst 475 (12-03), no run within 8 h on 2 of 14 days; only 2 of 14 days had a run inside the first 105 min. Hourly crons do not help: scheduled runs starting 22:45-00:15 UTC on 0 of 14 days (ci-health), 0 (docs-refresh), 2 (bot-pr-sweep), 3 (check-price). `scripts/after_close_delay.py` reports it weekly. |
 | 2b. Worker trigger | MERGED #4400, INERT | `worker-deadman/src/dispatch_check_price.mjs`: dispatches check-price in three windows (22:45, 06:40, 11:40 UTC, 90 min each) when no run is in flight or started since the window opened; fails quiet. Needs GG's token and deploy (`docs/FOR_GG.md`). Gap stays open until then. Not proven against real GitHub: no token held by CC. |
 | 2c. Token-free trigger | NONE RELIABLE | Every GitHub-hosted starter shares GitHub's cron (numbers in 2a). `GITHUB_TOKEN` could dispatch from another workflow, but nothing reliable starts one. The laptop dispatcher is the only other backup. |
+| B-leftovers. Range claims, daily line | DONE and live, #4405 (verifier PASS) | How-we-know hides the band-accuracy section while the model is active; `methCoversMoves` removed (EN, HI); `gg_digest` says "the real rate stayed inside it on K of N live days" (floor 10 live days). Live check 12-06 about 11:35Z (headed Chrome, window 501 px not 390): SW v109, EN "24 of 36", HI line present. Not yet checked: 1280 px; `setLang` in place does not refresh the live-record line (follow-up). |
+| Phase 2. Range diagnosis | DONE, #4407 + #4408 | CI run 47640795641 (analysis-only, aggregates): held 25 of 37 = 67.6%, Wilson [51.5, 80.4]; late p = 0.292, bias p = 0.388, weekend p = 1.000; width lag best supported (5 of 7 folds 11-17..11-26 missed). `docs/analysis/RANGE_DIAGNOSIS_2026-12.md`. Not reconciled with the monitor's 19 of 31. |
+| Phase 3 stage 1. ADR 079 | MERGED #4409, INERT | B1 frozen, sha256 42c1a517...d122; P4 numbers not frozen. Registration instant 2026-12-07T00:00Z. |
+| Tokens (GG, 12-06) | VERIFIED | token-expiry run 47679119632 (17:26Z): CI_HEALTH_PAT expires 2027-12-05, CI_MERGE_PAT 2027-10-14. GG set GITHUB_DISPATCH_TOKEN and GITHUB_PR_HEALTH_PAT and ran `wrangler deploy`. |
+| Trigger proof | PENDING | At 17:30Z no check-price run on file was started by the Worker (every `workflow_dispatch` run today has triggering actor github-actions[bot], the existing dispatcher). The deploy time is not known to CC; first window to observe is 22:45Z. No version endpoint exists on the Worker and CC holds no Cloudflare credential, so "deployed version" can only be shown by its effects. #4417 (open) adds `GET /status` and the `source=worker` input; it must merge before the Worker is redeployed (an undeclared input is HTTP 422). The Worker's PR-health check has not called GitHub since 2026-11-06 (owner decision in `runCheck`), so there is no PR-health HTTP code to report; `/status` says "retired". |
+| ADR 079 amendment 1 | OPEN #4416 (merge on 12-07) | Width rule "at most 1.10x"; new hash 0ac51a2d...4251 (old 42c1a517...d122 kept). No B1 fold scored: `git grep` of b1_fast_vol / range_challengers = ADR, module, test only (2026-12-06 17:35Z). |
+| Cropped "g" (GG priority 1) | FIX OPEN #4418 | Metrics hypothesis REFUTED (Syne usWinDescent 495 vs deepest glyph 270; every font passes). Real installed Edge 158, headed, real DPR 1.5 (also 1 and 1.25): glyph whole, not clipped; it is Syne's own flat-footed bold "g" (no alternate in GSUB). Headings switched to DM Sans. GG's screenshot not seen; if still cut after #4418, need its zoom and width. 1f: "9.6% this month" was a rolling 30-day dollar change (`gold_usd_30d_pct_change -9.56`); wording now says last 30 days (EN, HI). |
+| Priority 2 experiments | NOT STARTED beyond 2.1 | 2.1 is #4416. 2.2 (one ADR for E1-E6, BH control, hashes), 2.3 (CI backtests), 2.4, 2.5 remain. |
 
 ## Addendum 2026-11-29 evening to 2026-11-30 (UTC): C5, ci-health green on recovery, look outcome line, soupsieve
 

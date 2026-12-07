@@ -79,7 +79,7 @@ test("tick: in a window with no run it lists runs once, POSTs one dispatch to ma
   const posts = f.calls.filter((c) => c.method === "POST");
   assert.equal(posts.length, 1);
   assert.match(posts[0].url, /actions\/workflows\/check-price\.yml\/dispatches$/);
-  assert.deepEqual(JSON.parse(posts[0].body), { ref: "master" });
+  assert.deepEqual(JSON.parse(posts[0].body), { ref: "master", inputs: { source: "worker" } });
   assert.equal(posts[0].auth, "Bearer tok");
   assert.equal(JSON.parse(state.m.get("deadman:last_dispatch")).window, "after_us_close");
 });

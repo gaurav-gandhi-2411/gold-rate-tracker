@@ -34,6 +34,9 @@ on:
           - calibrated_floor
           - macro_horizons
           - range_diagnosis
+          - range_methods
+          - range_intraday
+          - point_models
 
 permissions:
   contents: read
