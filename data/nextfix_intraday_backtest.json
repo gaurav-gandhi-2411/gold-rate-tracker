@@ -1,10 +1,10 @@
 {
- "generated_at": "2026-12-07T05:46:34.685034Z",
+ "generated_at": "2026-12-07T07:31:03.586315Z",
  "ready": true,
  "bars_from": "2026-09-28T05:00:00Z",
- "bars_to": "2026-12-07T06:00:00Z",
+ "bars_to": "2026-12-07T08:00:00Z",
  "n_decisions": 333,
- "n_decisions_after_adr076_cutoff": 788,
+ "n_decisions_after_adr076_cutoff": 809,
  "scored_on_last_decision_per_fix": {
   "after_morning_rate": {
    "n_fixes": 14,
