@@ -532,8 +532,8 @@ const STRINGS = {
     driverGoldUp: ({ pct }) => `Global gold prices (in dollars) are up about ${pct}% over the last 30 days.`,
     driverGoldDown: ({ pct }) => `Global gold prices (in dollars) are down about ${pct}% over the last 30 days.`,
     driverPremiumDominated: "Indian gold has moved more than the global price or rupee explain — likely import costs or festival demand at home.",
-    driverAllFlat: "Nothing much moved this month — global prices, the rupee, and local demand have all been quiet.",
-    driverStateUnavailable: "Global prices and the rupee have been quiet this month — local demand data isn't available to check separately.",
+    driverAllFlat: "Nothing much moved over the last 30 days — global prices, the rupee, and local demand have all been quiet.",
+    driverStateUnavailable: "Global prices and the rupee have been quiet over the last 30 days — local demand data isn't available to check separately.",
 
     // ── Accuracy summary (methodology accordion) ────────────────────────────────
     // U2 (2026-09-23): the full technical methodology (verdict rule, next-day
@@ -936,8 +936,8 @@ const STRINGS = {
     driverGoldUp: ({ pct }) => `दुनिया के बाज़ार में सोने का भाव (डॉलर में) पिछले 30 दिनों में करीब ${pct}% बढ़ा है।`,
     driverGoldDown: ({ pct }) => `दुनिया के बाज़ार में सोने का भाव (डॉलर में) पिछले 30 दिनों में करीब ${pct}% घटा है।`,
     driverPremiumDominated: "भारत में सोने का भाव दुनिया के भाव और रुपये से जितना समझ आता है, उससे ज़्यादा बदला है — शायद आयात के ख़र्च या यहां त्योहारों की मांग की वजह से।",
-    driverAllFlat: "इस महीने कुछ ख़ास नहीं बदला — दुनिया के भाव, रुपया और यहां की मांग, सब शांत रहे।",
-    driverStateUnavailable: "इस महीने दुनिया के भाव और रुपया शांत रहे हैं — यहां की मांग का डेटा अलग से जांचने के लिए उपलब्ध नहीं है।",
+    driverAllFlat: "पिछले 30 दिनों में कुछ ख़ास नहीं बदला — दुनिया के भाव, रुपया और यहां की मांग, सब शांत रहे।",
+    driverStateUnavailable: "पिछले 30 दिनों में दुनिया के भाव और रुपया शांत रहे हैं — यहां की मांग का डेटा अलग से जांचने के लिए उपलब्ध नहीं है।",
 
     // ── Error / degrade paths ────────────────────────────────────────────────────
     errPriceUnavailable: "भाव उपलब्ध नहीं",

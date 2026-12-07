@@ -7,7 +7,15 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 I18N = (ROOT / "i18n.js").read_text(encoding="utf-8")
-KEYS = ("driverRupeeWeakened", "driverRupeeStrengthened", "driverGoldUp", "driverGoldDown")
+# every string rendered from the 30-day driver_state, including the all-flat and unavailable branches
+KEYS = (
+    "driverRupeeWeakened",
+    "driverRupeeStrengthened",
+    "driverGoldUp",
+    "driverGoldDown",
+    "driverAllFlat",
+    "driverStateUnavailable",
+)
 
 
 def _lines(key: str) -> list[str]:
