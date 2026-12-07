@@ -37,6 +37,7 @@ on:
           - range_methods
           - range_intraday
           - point_models
+          - premium_decomposition
 
 permissions:
   contents: read
