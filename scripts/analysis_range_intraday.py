@@ -247,7 +247,9 @@ def epoch_seconds(idx: Any) -> np.ndarray:
 
     sec = (idx - pd.Timestamp("1970-01-01", tz="UTC")) / pd.Timedelta(seconds=1)
     out = np.asarray(sec, dtype=float)
-    if len(out) and not (1.5e9 < out[0] < 4.2e9):  # fail closed on a unit mistake (2017..2103)
+    if len(out) and not (
+        9e8 < out[0] < 4.2e9
+    ):  # fail closed on a unit mistake (1998..2103; GVZ starts 2008)
         raise ValueError(f"implausible epoch seconds {out[0]}")
     return out
 
