@@ -17,6 +17,8 @@ export const WORKFLOW_FILE = "check-price.yml";
 export const GITHUB_REPO = "gaurav-gandhi-2411/gold-rate-tracker";
 export const DISPATCH_REF = "master";
 export const KV_DISPATCH_KEY = "deadman:last_dispatch";
+export const KV_TICK_KEY = "deadman:last_tick";
+export const DISPATCH_SOURCE = "worker"; // the check-price.yml `source` input; names this Worker's runs
 export const WINDOW_LENGTH_MIN = 90; // after its start, a window can still trigger; later it is skipped, not chased
 const MINUTE = 60_000;
 
@@ -84,6 +86,28 @@ function ghHeaders(token) {
  * env.GITHUB_DISPATCH_TOKEN: fine-grained, Actions read+write on this repo only (docs/FOR_GG.md).
  */
 export async function maybeDispatchCheckPrice(env, fetchImpl, nowMs) {
+  const result = await dispatchTick(env, fetchImpl, nowMs);
+  await recordTick(env, nowMs, result);
+  return result;
+}
+
+/** Last tick, for the read-only /status route: only fixed strings and numbers, never a body or a token. */
+async function recordTick(env, nowMs, result) {
+  try {
+    if (!env.DEADMAN_STATE) return;
+    const tick = {
+      atIso: new Date(nowMs).toISOString(),
+      outcome: result.dispatched ? "dispatched" : result.skipped || "not dispatched",
+      window: result.window || null,
+      httpStatus: Number.isInteger(result.status) ? result.status : null,
+    };
+    await env.DEADMAN_STATE.put(KV_TICK_KEY, JSON.stringify(tick));
+  } catch {
+    // a status write must never disturb the tick
+  }
+}
+
+async function dispatchTick(env, fetchImpl, nowMs) {
   try {
     if (!env.GITHUB_DISPATCH_TOKEN) return { dispatched: false, skipped: "no token configured" };
     if (!activeWindow(nowMs)) return { dispatched: false, skipped: "outside every window" };
@@ -95,17 +119,20 @@ export async function maybeDispatchCheckPrice(env, fetchImpl, nowMs) {
       {
         method: "POST",
         headers: { ...ghHeaders(env.GITHUB_DISPATCH_TOKEN), "Content-Type": "application/json" },
-        body: JSON.stringify({ ref: DISPATCH_REF }),
+        // `source` is declared as a workflow_dispatch input in check-price.yml (it must be merged BEFORE
+        // this Worker is deployed: GitHub rejects an undeclared input with HTTP 422). It names the run.
+        body: JSON.stringify({ ref: DISPATCH_REF, inputs: { source: DISPATCH_SOURCE } }),
         signal: AbortSignal.timeout(10_000),
       },
     );
     const ok = resp.status === 204;
-    const record = { atIso: new Date(nowMs).toISOString(), window: decision.window, ok, status: resp.status };
+    const record = { atIso: new Date(nowMs).toISOString(), window: decision.window, ok, status: resp.status, source: DISPATCH_SOURCE };
     if (env.DEADMAN_STATE) await env.DEADMAN_STATE.put(KV_DISPATCH_KEY, JSON.stringify(record));
     if (!ok) console.warn(`dispatch check-price failed: HTTP ${resp.status}`);
     return { dispatched: ok, window: decision.window, status: resp.status };
   } catch (err) {
     console.warn(`dispatch check-price skipped: ${String(err && err.message ? err.message : err)}`);
-    return { dispatched: false, skipped: "error" };
+    const m = /^list runs HTTP (\d{3})$/.exec(String(err && err.message));
+    return m ? { dispatched: false, skipped: "list runs failed", status: Number(m[1]) } : { dispatched: false, skipped: "error" };
   }
 }

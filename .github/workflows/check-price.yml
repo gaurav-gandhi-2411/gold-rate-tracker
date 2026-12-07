@@ -1,4 +1,7 @@
 name: Check Gold Price
+# A run with a `source` input is named after it, e.g. "Check Gold Price [dispatch: worker]"; every other
+# run gets an empty value here, which GitHub replaces with its default title (docs: an empty run-name is ignored).
+run-name: "${{ inputs.source && format('Check Gold Price [dispatch: {0}]', inputs.source) || '' }}"
 
 on:
   schedule:
@@ -41,6 +44,12 @@ on:
     # 19:07 evening), so twice-daily digests are unaffected.
     - cron: "37 1-22/3 * * *"
   workflow_dispatch: # allows manual run from the Actions tab
+    inputs:
+      source:
+        description: "Who dispatched this run: the overnight Worker sends 'worker'; leave empty for a manual run"
+        required: false
+        type: string
+        default: ""
   push:
     branches: [master]
     paths:

@@ -39,6 +39,7 @@ import {
   RUNNER_CONFIRMED_OFFLINE_HOURS,
 } from "./deadman.mjs";
 import { maybeDispatchCheckPrice } from "./dispatch_check_price.mjs";
+import { statusResponse } from "./status.mjs";
 import {
   classifyPrTriggerHealth,
   decidePrTriggerHealthAction,
@@ -584,6 +585,8 @@ export default {
   // or set but wrong -- never falls open on a missing secret.
   async fetch(request, env, _ctx) {
     const url = new URL(request.url);
+    // Read-only, no secrets, no GitHub call (src/status.mjs); the only unauthenticated route.
+    if (url.pathname === "/status" && request.method === "GET") return statusResponse(env, Date.now());
     const supplied = url.searchParams.get("token") || request.headers.get("X-Trigger-Token") || "";
     if (!env.TRIGGER_TOKEN || !(await safeTokenMatch(supplied, env.TRIGGER_TOKEN))) {
       return new Response("Unauthorized", { status: 401 });

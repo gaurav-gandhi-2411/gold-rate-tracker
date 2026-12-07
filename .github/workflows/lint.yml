@@ -390,7 +390,7 @@ jobs:
         # exactly the omission this comment now prevents: this line, before
         # this edit, ran only deadman.test.mjs and would have silently never
         # run pr_trigger_health.test.mjs.)
-        run: node --test worker-deadman/test/deadman.test.mjs worker-deadman/test/pr_trigger_health.test.mjs worker-deadman/test/dispatch_check_price.test.mjs
+        run: node --test worker-deadman/test/deadman.test.mjs worker-deadman/test/pr_trigger_health.test.mjs worker-deadman/test/dispatch_check_price.test.mjs worker-deadman/test/status.test.mjs
 
   # Drives the REAL app.js in headless Chromium (see the scope note on pwa-js above).
   # Deliberately not added to branch protection's required contexts -- changing the
