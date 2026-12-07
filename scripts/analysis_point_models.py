@@ -285,9 +285,16 @@ def evaluate(daily: pd.DataFrame, hourly: pd.DataFrame) -> dict[str, Any]:
     return out
 
 
+def yahoo_hourly_bars() -> pd.Series:  # pragma: no cover - network
+    """G = gold_usd x usd_inr per hourly bar, indexed by bar END (UTC), as ml.nextfix_intraday.value_at expects."""
+    from scripts.analysis_range_intraday import load_hourly
+
+    known, logp, _gvz_ts, _gvz, _meta = load_hourly()
+    return pd.Series(np.exp(logp), index=pd.to_datetime(known, unit="s", utc=True))
+
+
 def shard_main() -> dict[str, Any]:  # pragma: no cover - needs decrypted data
     from ml import nextfix as nf
-    from ml import nextfix_intraday as ni
     from ml.macro import load_macro_features
 
     full = nf.load_ibja_full()
@@ -299,11 +306,14 @@ def shard_main() -> dict[str, Any]:  # pragma: no cover - needs decrypted data
     ).any():  # known-at: a decision-day value from a later row is a leak
         raise SystemExit("leak guard: a world value is dated after its decision day")
     daily = daily_arm(pairs)
-    hourly = hourly_arm(nf.fix_events(full), ni.load_bars())
+    bars = yahoo_hourly_bars()
+    hourly = hourly_arm(nf.fix_events(full), bars)
     res = evaluate(daily, hourly)
     res["data"] = {
         "ibja_days": len(full),
-        "bars_first": None if ni.load_bars().empty else str(ni.load_bars().index[0]),
+        "bars_first": None if bars.empty else str(bars.index[0]),
+        "bars_source": "Yahoo hourly GC=F x USDINR=X (the intraday arm's loader); the repo's own "
+        "macro_intraday.parquet is not in CI and only covers the weeks since the shadow started",
     }
     return res
 
