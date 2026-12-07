@@ -109,5 +109,6 @@ def test_the_module_is_inert_nothing_imports_it() -> None:
         "ml/experiment_family.py",
         "tests/test_adr080_experiment_family.py",
         "scripts/render_model_experiments.py",
+        "tests/test_adr081_experiment_family.py",  # ADR 081 pins ADR 080's hash and imports ADR 080's module
     }
     assert set(out) <= allowed, out
