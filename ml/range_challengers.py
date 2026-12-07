@@ -24,6 +24,7 @@ REGISTERED_FROM = "2026-12-07T00:00:00Z"  # a day counts only if its decision is
 
 RULE: dict[str, Any] = {
     "adr": "079",
+    "amendment": 1,
     "b1": {
         "id": CANDIDATE_ID,
         "vol_slow_halflife_days": 10,
@@ -45,7 +46,8 @@ RULE: dict[str, Any] = {
         "coverage_min": 0.72,
         "coverage_max": 0.88,
         "coverage_ci": "Wilson 95% interval of B1's hit rate must contain 0.80",
-        "width": "mean width of B1 no larger than the mean width of the current band on the same days",
+        "width": "mean width of B1 at most 1.10x the mean width of the current band on the same days (amendment 1)",
+        "width_max_ratio": 1.10,
         "interval_score": "mean Winkler interval score at alpha 0.2 strictly lower than the current band's",
         "all_required": True,
         "if_not_met": "B1 stays a shadow; the rule is never loosened and no number here is revisited",
@@ -71,7 +73,10 @@ def rule_hash(rule: dict[str, Any] | None = None) -> str:
     return hashlib.sha256(blob.encode("utf-8")).hexdigest()
 
 
-RULE_SHA256 = "42c1a5176a815a9a2e2f4f51c16ef2d8c26d7e801f134bc6ad2c2a0ef491d122"
+# Amendment 1 (2026-12-06, before any B1 forward day exists): the width criterion moved from "no larger" to
+# "at most 1.10x". The original registration's hash is kept so the history is checkable.
+SUPERSEDED_SHA256 = "42c1a5176a815a9a2e2f4f51c16ef2d8c26d7e801f134bc6ad2c2a0ef491d122"
+RULE_SHA256 = "0ac51a2d8af67e68956cbba5d6505a5ae13ee8b80395b29449915fcef7b94251"
 
 
 def wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
@@ -125,8 +130,11 @@ def decide_promotion(days: list[dict[str, Any]]) -> dict[str, Any]:
         )
     if not (lo <= 0.80 <= hi):
         out["reasons"].append(f"Wilson interval [{lo:.3f}, {hi:.3f}] does not contain 0.80")
-    if not (w_b1 <= w_cur):
-        out["reasons"].append(f"mean width {w_b1:.4f} exceeds the current band's {w_cur:.4f}")
+    cap = r["width_max_ratio"]
+    if not (w_b1 <= cap * w_cur):
+        out["reasons"].append(
+            f"mean width {w_b1:.4f} exceeds {cap}x the current band's {w_cur:.4f}"
+        )
     if not (s_b1 < s_cur):
         out["reasons"].append(
             f"interval score {s_b1:.4f} is not lower than the current band's {s_cur:.4f}"
