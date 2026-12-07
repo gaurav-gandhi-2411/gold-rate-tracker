@@ -1,10 +1,10 @@
 {
  "category": "raw IBJA history (ADR 059)",
  "ciphertext": "data/encrypted/data/ibja_rates.parquet.enc",
- "ciphertext_sha256": "3eb23766bd42c282b82d5517d7ae701a496e5d78e43932edb24eb6ca25faab57",
+ "ciphertext_sha256": "36223f642e198f93c868386d6f6f82e4e8c218d195efb19d77b2e2d4f0e892c4",
  "format": "GRTENC v1, AES-256-GCM, scrypt",
  "key_id": "88fadeb62be0b8f4",
  "path": "data/ibja_rates.parquet",
- "plaintext_bytes": 32006,
- "plaintext_sha256": "380eed226e18e965934cc0ba1cf5583223cacde47b7c24f3ecd6d62ffab95516"
+ "plaintext_bytes": 32018,
+ "plaintext_sha256": "90eab70f102760fb8a24611b79717da394f4413f3e57549c6c1c8eaec1c1efc0"
 }

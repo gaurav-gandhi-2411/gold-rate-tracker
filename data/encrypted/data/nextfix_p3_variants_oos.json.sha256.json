@@ -1,10 +1,10 @@
 {
  "category": "raw IBJA PM fix series (pm0/pm1 per fold, ADR 071)",
  "ciphertext": "data/encrypted/data/nextfix_p3_variants_oos.json.enc",
- "ciphertext_sha256": "034ac0804e1b195e487d992e38999bfbbb67498837025cc283e27a80ecdef711",
+ "ciphertext_sha256": "7c7e8f5d304f9e1f51f9e7faafd3677d09c6de05fb116e3e39435b6bb74a9fd6",
  "format": "GRTENC v1, AES-256-GCM, scrypt",
  "key_id": "88fadeb62be0b8f4",
  "path": "data/nextfix_p3_variants_oos.json",
- "plaintext_bytes": 115973,
- "plaintext_sha256": "1a50309f402fab178efc014b1d7ae333d917d6a8411be83c34c88ce1e4932bab"
+ "plaintext_bytes": 116716,
+ "plaintext_sha256": "e01e5314d32cfd9befdabc943bcc46e76b6ddb7c1d765bfc08eb0da1af59b741"
 }
