@@ -103,4 +103,11 @@ def test_the_module_is_inert_nothing_imports_it() -> None:
         text=True,
         check=False,
     ).stdout.split()
-    assert set(out) <= {"ml/experiment_family.py", "tests/test_adr080_experiment_family.py"}, out
+    # the report renderer reads the frozen hash and the BH procedure; it is an offline docs tool, not
+    # the live path (nothing under app/ml serving code imports it)
+    allowed = {
+        "ml/experiment_family.py",
+        "tests/test_adr080_experiment_family.py",
+        "scripts/render_model_experiments.py",
+    }
+    assert set(out) <= allowed, out
