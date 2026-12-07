@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
-SCRIPTS = ["analysis_range_methods.py", "analysis_range_intraday.py"]
+SCRIPTS = ["analysis_range_methods.py", "analysis_range_intraday.py", "analysis_point_models.py"]
 
 
 @pytest.mark.parametrize("name", SCRIPTS)
