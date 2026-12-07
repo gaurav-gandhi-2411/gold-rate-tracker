@@ -1,11 +1,11 @@
 {
-  "predicted_at": "2026-12-07T12:00:59.307447+00:00",
+  "predicted_at": "2026-12-07T14:27:28.822589+00:00",
   "target_window": "5d",
   "headline": {
     "method": "hold_latest_fix_pm_to_am",
-    "predicted_22k": 12079,
-    "lower": 11819,
-    "upper": 12338,
+    "predicted_22k": 12045,
+    "lower": 11786,
+    "upper": 12304,
     "conformal_pi_half": 249.5,
     "naive_mae_recent_30": 158.7,
     "vol_context": {
@@ -32,25 +32,25 @@
     "direction_acc_30f": 0.267,
     "direction_prob_basis": "base_rate_fallback",
     "horizon_p10": [
-      11405.77,
-      11269.66,
-      11186.86,
-      11131.24,
-      11088.85
+      11688.69,
+      11529.47,
+      11467.27,
+      11417.17,
+      11355.2
     ],
     "horizon_p50": [
-      11822.41,
-      11764.37,
-      11731.19,
-      11723.16,
-      11732.86
+      12120.68,
+      12037.96,
+      12032.83,
+      12037.18,
+      12028.12
     ],
     "horizon_p90": [
-      12236.42,
-      12259.12,
-      12289.22,
-      12325.49,
-      12386.41
+      12535.21,
+      12536.3,
+      12609.55,
+      12663.06,
+      12701.92
     ],
     "model_version": "amazon/chronos-bolt-tiny@a0e552de",
     "calibration_applied": true,
@@ -59,7 +59,7 @@
     "direction_consensus": 1.0
   },
   "driver_context": {
-    "computed_at": "2026-12-07T12:01:07.963663+00:00",
+    "computed_at": "2026-12-07T14:27:29.843080+00:00",
     "macro_staleness_days": 0.0,
     "macro_fresh": true,
     "premium_threshold_pct": 15.0,
@@ -106,9 +106,9 @@
     },
     "alignment": "intraday_at_fix"
   },
-  "real_readings_count": 1022,
+  "real_readings_count": 1023,
   "current_22k": 12045,
-  "scraped_at": "2026-12-07T10:06:31.792Z",
+  "scraped_at": "2026-12-07T14:21:34.377Z",
   "price_source": "tanishq_scrape",
   "est_low": null,
   "est_high": null,
@@ -121,9 +121,9 @@
   "band_half_width": null,
   "band_unavailable_reason": null,
   "model_fallback": false,
-  "predicted_22k": 12079,
-  "lower": 11819,
-  "upper": 12338,
+  "predicted_22k": 12045,
+  "lower": 11786,
+  "upper": 12304,
   "target_time": "2026-12-08T00:00:00+00:00",
   "model_status": "nextfix_headline",
   "model_version": "hold_latest_fix_pm_to_am",
@@ -234,9 +234,9 @@
       "coverage": 0.768,
       "n": 194
     },
-    "predicted_22k": 12079,
-    "lower": 11819,
-    "upper": 12338,
+    "predicted_22k": 12045,
+    "lower": 11786,
+    "upper": 12304,
     "direction": {
       "show": false,
       "side": "unclear",

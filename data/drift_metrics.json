@@ -918,5 +918,13 @@
     "residual": -265.0,
     "model_version": "hold_latest_fix_am_to_pm",
     "baseline_mae": 243.85
+  },
+  {
+    "ts": "2026-12-07T14:27:25.361676+00:00",
+    "target_time": "2026-12-08T00:00:00+00:00",
+    "actual_ts": "2026-12-07T14:21:34.377Z",
+    "residual": -34.0,
+    "model_version": "hold_latest_fix_pm_to_am",
+    "baseline_mae": 243.85
   }
 ]
