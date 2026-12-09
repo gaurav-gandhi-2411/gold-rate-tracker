@@ -1,11 +1,11 @@
 {
-  "predicted_at": "2026-12-09T13:32:52.450543+00:00",
+  "predicted_at": "2026-12-09T14:27:51.330015+00:00",
   "target_window": "5d",
   "headline": {
     "method": "hold_latest_fix_pm_to_am",
-    "predicted_22k": 12035,
-    "lower": 11794,
-    "upper": 12276,
+    "predicted_22k": 12060,
+    "lower": 11819,
+    "upper": 12301,
     "conformal_pi_half": 249.5,
     "naive_mae_recent_30": 158.7,
     "vol_context": {
@@ -59,7 +59,7 @@
     "direction_consensus": 1.0
   },
   "driver_context": {
-    "computed_at": "2026-12-09T13:32:53.385192+00:00",
+    "computed_at": "2026-12-09T14:27:52.338854+00:00",
     "macro_staleness_days": 0.0,
     "macro_fresh": true,
     "premium_threshold_pct": 15.0,
@@ -73,10 +73,10 @@
         "delta_pct_gold_usd": 3.98,
         "delta_pct_usdinr": -0.496,
         "delta_pct_premium": -0.513,
-        "total_move_rs_per_g": 395.0,
-        "gold_usd_contrib_rs_per_g": 529.2,
-        "usdinr_contrib_rs_per_g": -65.9,
-        "premium_contrib_rs_per_g": -68.3,
+        "total_move_rs_per_g": 255.0,
+        "gold_usd_contrib_rs_per_g": 341.6,
+        "usdinr_contrib_rs_per_g": -42.6,
+        "premium_contrib_rs_per_g": -44.1,
         "premium_share_pct": 17.3,
         "attribution_valid": false,
         "attribution_valid_reason": "premium share 17.3% exceeds 15% threshold"
@@ -106,9 +106,9 @@
     },
     "alignment": "intraday_at_fix"
   },
-  "real_readings_count": 1033,
+  "real_readings_count": 1034,
   "current_22k": 12060,
-  "scraped_at": "2026-12-09T05:41:09.867Z",
+  "scraped_at": "2026-12-09T14:21:29.362Z",
   "price_source": "tanishq_scrape",
   "est_low": null,
   "est_high": null,
@@ -121,9 +121,9 @@
   "band_half_width": null,
   "band_unavailable_reason": null,
   "model_fallback": false,
-  "predicted_22k": 12035,
-  "lower": 11794,
-  "upper": 12276,
+  "predicted_22k": 12060,
+  "lower": 11819,
+  "upper": 12301,
   "target_time": "2026-12-10T00:00:00+00:00",
   "model_status": "nextfix_headline",
   "model_version": "hold_latest_fix_pm_to_am",
@@ -234,9 +234,9 @@
       "coverage": 0.77,
       "n": 196
     },
-    "predicted_22k": 12035,
-    "lower": 11794,
-    "upper": 12276,
+    "predicted_22k": 12060,
+    "lower": 11819,
+    "upper": 12301,
     "direction": {
       "show": false,
       "side": "unclear",
