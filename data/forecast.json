@@ -1,11 +1,11 @@
 {
-  "predicted_at": "2026-12-09T07:00:58.062123+00:00",
+  "predicted_at": "2026-12-09T12:01:12.585543+00:00",
   "target_window": "5d",
   "headline": {
-    "method": "hold_latest_fix_am_to_pm",
-    "predicted_22k": 11977,
-    "lower": 11903,
-    "upper": 12050,
+    "method": "hold_latest_fix_pm_to_am",
+    "predicted_22k": 12035,
+    "lower": 11794,
+    "upper": 12276,
     "conformal_pi_half": 249.5,
     "naive_mae_recent_30": 158.7,
     "vol_context": {
@@ -59,52 +59,52 @@
     "direction_consensus": 1.0
   },
   "driver_context": {
-    "computed_at": "2026-12-09T07:00:58.956774+00:00",
+    "computed_at": "2026-12-09T12:01:21.301423+00:00",
     "macro_staleness_days": 0.0,
     "macro_fresh": true,
     "premium_threshold_pct": 15.0,
     "timing_convention": "IBJA fix (PM 17:00 IST, else AM 12:00 IST) split against GC=F x INR=X 1-hour bars that closed by that fix (ADR 058)",
     "windows": {
       "7d": {
-        "n_obs": 6,
-        "t0_date": "2026-12-02",
-        "t1_date": "2026-12-09",
-        "delta_pct_ibja": 2.484,
-        "delta_pct_gold_usd": 3.324,
-        "delta_pct_usdinr": -0.61,
-        "delta_pct_premium": -0.231,
-        "total_move_rs_per_g": 395.0,
-        "gold_usd_contrib_rs_per_g": 528.6,
-        "usdinr_contrib_rs_per_g": -96.9,
-        "premium_contrib_rs_per_g": -36.7,
-        "premium_share_pct": 9.3,
-        "attribution_valid": true,
-        "attribution_valid_reason": "clean \u2014 premium share within threshold"
+        "n_obs": 0,
+        "t0_date": null,
+        "t1_date": null,
+        "delta_pct_ibja": null,
+        "delta_pct_gold_usd": null,
+        "delta_pct_usdinr": null,
+        "delta_pct_premium": null,
+        "premium_share_pct": null,
+        "attribution_valid": false,
+        "attribution_valid_reason": "intraday gold/USD-INR prices do not cover the IBJA fixes of the last 30d -- the move cannot be split at fix times",
+        "total_move_rs_per_g": null,
+        "gold_usd_contrib_rs_per_g": null,
+        "usdinr_contrib_rs_per_g": null,
+        "premium_contrib_rs_per_g": null
       },
       "30d": {
-        "n_obs": 21,
-        "t0_date": "2026-11-10",
-        "t1_date": "2026-12-09",
-        "delta_pct_ibja": -10.616,
-        "delta_pct_gold_usd": -8.89,
-        "delta_pct_usdinr": -1.613,
-        "delta_pct_premium": -0.113,
-        "total_move_rs_per_g": -1200.0,
-        "gold_usd_contrib_rs_per_g": -1004.9,
-        "usdinr_contrib_rs_per_g": -182.4,
-        "premium_contrib_rs_per_g": -12.8,
-        "premium_share_pct": 1.1,
-        "attribution_valid": true,
-        "attribution_valid_reason": "clean \u2014 premium share within threshold"
+        "n_obs": 0,
+        "t0_date": null,
+        "t1_date": null,
+        "delta_pct_ibja": null,
+        "delta_pct_gold_usd": null,
+        "delta_pct_usdinr": null,
+        "delta_pct_premium": null,
+        "premium_share_pct": null,
+        "attribution_valid": false,
+        "attribution_valid_reason": "intraday gold/USD-INR prices do not cover the IBJA fixes of the last 30d -- the move cannot be split at fix times",
+        "total_move_rs_per_g": null,
+        "gold_usd_contrib_rs_per_g": null,
+        "usdinr_contrib_rs_per_g": null,
+        "premium_contrib_rs_per_g": null
       }
     },
     "driver_state": {
-      "usd_inr_now": 92.415,
-      "gold_usd_now": 3780.6,
-      "usd_inr_30d_pct_change": -1.6,
-      "gold_usd_30d_pct_change": -8.51
+      "usd_inr_now": 92.727,
+      "gold_usd_now": 3797.1,
+      "usd_inr_30d_pct_change": -1.25,
+      "gold_usd_30d_pct_change": -7.71
     },
-    "alignment": "intraday_at_fix"
+    "alignment": "daily_lagged_state_only"
   },
   "real_readings_count": 1033,
   "current_22k": 12060,
@@ -121,48 +121,48 @@
   "band_half_width": null,
   "band_unavailable_reason": null,
   "model_fallback": false,
-  "predicted_22k": 11977,
-  "lower": 11903,
-  "upper": 12050,
+  "predicted_22k": 12035,
+  "lower": 11794,
+  "upper": 12276,
   "target_time": "2026-12-10T00:00:00+00:00",
   "model_status": "nextfix_headline",
-  "model_version": "hold_latest_fix_am_to_pm",
+  "model_version": "hold_latest_fix_pm_to_am",
   "warmup": false,
   "next_fix": {
     "active": true,
     "reason": null,
     "track_record": {
-      "n": 194,
-      "n_forward": 38,
+      "n": 195,
+      "n_forward": 39,
       "first_d0": "2025-07-17",
-      "last_d0": "2026-12-07",
-      "mae_model": 112.6,
-      "mae_flat": 119.1,
+      "last_d0": "2026-12-08",
+      "mae_model": 112.1,
+      "mae_flat": 118.6,
       "mae_change_pct": -5.5,
       "mae_change_ci95": [
-        -10.9,
-        -0.2
+        -10.7,
+        -0.1
       ],
-      "dm_p": 0.0576,
-      "wilcoxon_p": 0.0631,
-      "direction_accuracy": 0.6289,
+      "dm_p": 0.0582,
+      "wilcoxon_p": 0.0636,
+      "direction_accuracy": 0.6256,
       "direction_accuracy_ci95": [
-        0.562,
-        0.701
+        0.554,
+        0.697
       ],
-      "always_up_accuracy": 0.4536,
+      "always_up_accuracy": 0.4513,
       "direction_p_value": 0.0007,
-      "direction_ece": 0.0661,
+      "direction_ece": 0.0632,
       "direction_gate_ship": true,
-      "direction_gate_reason": "logistic beats always-up OOS: acc 0.6289>0.4536, brier 0.2286<0.5464, ECE 0.0661<=0.1, p=0.0007 over 194 folds",
+      "direction_gate_reason": "logistic beats always-up OOS: acc 0.6256>0.4513, brier 0.2288<0.5487, ECE 0.0632<=0.1, p=0.0007 over 195 folds",
       "timing_gate_ship": false,
-      "range_coverage": 0.77,
+      "range_coverage": 0.771,
       "range_coverage_ci95": [
-        0.702,
-        0.826
+        0.704,
+        0.827
       ],
-      "range_n": 174,
-      "range_mean_width_ibja": 352.9
+      "range_n": 175,
+      "range_mean_width_ibja": 353.9
     },
     "demotion": {
       "demoted": false,
@@ -173,11 +173,11 @@
       "live_monitor": {
         "checked": true,
         "rule_sha256": "7326ea844d7e98c597db9a725c27010e9097e9f5fe1accf5dc96bf0f985f42b1",
-        "n_live": 38,
+        "n_live": 39,
         "error_breach": false,
-        "coverage_n_live": 38,
-        "coverage_live": 0.658,
-        "coverage_e_value": 4.885,
+        "coverage_n_live": 39,
+        "coverage_live": 0.667,
+        "coverage_e_value": 3.969,
         "coverage_alert": false
       }
     },
@@ -199,16 +199,16 @@
     },
     "windows": {
       "am_to_pm": {
-        "n": 199,
+        "n": 200,
         "ready": true,
         "first_d0": "2025-07-17",
-        "last_d0": "2026-12-08",
-        "range_coverage": 0.789,
+        "last_d0": "2026-12-09",
+        "range_coverage": 0.79,
         "range_coverage_ci95": [
-          0.727,
-          0.84
+          0.728,
+          0.841
         ],
-        "range_mean_width": 118.8
+        "range_mean_width": 119.0
       },
       "pm_to_am": {
         "n": 196,
@@ -223,20 +223,20 @@
         "range_mean_width": 334.6
       }
     },
-    "mode": "after_morning_rate",
-    "model_version": "hold_latest_fix_am_to_pm",
-    "base_kind": "am",
+    "mode": "after_afternoon_rate",
+    "model_version": "hold_latest_fix_pm_to_am",
+    "base_kind": "pm",
     "base_date": "2026-12-09",
-    "base_ibja": 11731.7,
-    "predicted_ibja": 11731.7,
-    "target_kind": "pm",
+    "base_ibja": 11789.0,
+    "predicted_ibja": 11789.0,
+    "target_kind": "am",
     "range_record": {
-      "coverage": 0.789,
-      "n": 199
+      "coverage": 0.77,
+      "n": 196
     },
-    "predicted_22k": 11977,
-    "lower": 11903,
-    "upper": 12050,
+    "predicted_22k": 12035,
+    "lower": 11794,
+    "upper": 12276,
     "direction": {
       "show": false,
       "side": "unclear",
