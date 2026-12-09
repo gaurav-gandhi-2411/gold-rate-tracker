@@ -1,5 +1,5 @@
 {
-  "predicted_at": "2026-12-09T12:01:12.585543+00:00",
+  "predicted_at": "2026-12-09T13:32:52.450543+00:00",
   "target_window": "5d",
   "headline": {
     "method": "hold_latest_fix_pm_to_am",
@@ -28,29 +28,29 @@
   "chronos_companion": {
     "status": "success",
     "lean_direction": "up",
-    "lean_strength_pct": 0.908,
+    "lean_strength_pct": 0.64,
     "direction_acc_30f": 0.267,
     "direction_prob_basis": "base_rate_fallback",
     "horizon_p10": [
-      11771.38,
-      11622.77,
-      11566.98,
-      11502.9,
-      11431.05
+      11731.2,
+      11610.32,
+      11551.5,
+      11487.29,
+      11413.68
     ],
     "horizon_p50": [
-      12208.9,
-      12142.54,
-      12147.42,
-      12137.5,
-      12121.24
+      12135.85,
+      12092.49,
+      12085.41,
+      12070.9,
+      12049.65
     ],
     "horizon_p90": [
-      12621.63,
-      12642.87,
-      12730.61,
-      12765.67,
-      12799.88
+      12519.95,
+      12562.55,
+      12626.01,
+      12652.3,
+      12679.9
     ],
     "model_version": "amazon/chronos-bolt-tiny@a0e552de",
     "calibration_applied": true,
@@ -59,52 +59,52 @@
     "direction_consensus": 1.0
   },
   "driver_context": {
-    "computed_at": "2026-12-09T12:01:21.301423+00:00",
+    "computed_at": "2026-12-09T13:32:53.385192+00:00",
     "macro_staleness_days": 0.0,
     "macro_fresh": true,
     "premium_threshold_pct": 15.0,
     "timing_convention": "IBJA fix (PM 17:00 IST, else AM 12:00 IST) split against GC=F x INR=X 1-hour bars that closed by that fix (ADR 058)",
     "windows": {
       "7d": {
-        "n_obs": 0,
-        "t0_date": null,
-        "t1_date": null,
-        "delta_pct_ibja": null,
-        "delta_pct_gold_usd": null,
-        "delta_pct_usdinr": null,
-        "delta_pct_premium": null,
-        "premium_share_pct": null,
+        "n_obs": 6,
+        "t0_date": "2026-12-02",
+        "t1_date": "2026-12-09",
+        "delta_pct_ibja": 2.971,
+        "delta_pct_gold_usd": 3.98,
+        "delta_pct_usdinr": -0.496,
+        "delta_pct_premium": -0.513,
+        "total_move_rs_per_g": 395.0,
+        "gold_usd_contrib_rs_per_g": 529.2,
+        "usdinr_contrib_rs_per_g": -65.9,
+        "premium_contrib_rs_per_g": -68.3,
+        "premium_share_pct": 17.3,
         "attribution_valid": false,
-        "attribution_valid_reason": "intraday gold/USD-INR prices do not cover the IBJA fixes of the last 30d -- the move cannot be split at fix times",
-        "total_move_rs_per_g": null,
-        "gold_usd_contrib_rs_per_g": null,
-        "usdinr_contrib_rs_per_g": null,
-        "premium_contrib_rs_per_g": null
+        "attribution_valid_reason": "premium share 17.3% exceeds 15% threshold"
       },
       "30d": {
-        "n_obs": 0,
-        "t0_date": null,
-        "t1_date": null,
-        "delta_pct_ibja": null,
-        "delta_pct_gold_usd": null,
-        "delta_pct_usdinr": null,
-        "delta_pct_premium": null,
-        "premium_share_pct": null,
-        "attribution_valid": false,
-        "attribution_valid_reason": "intraday gold/USD-INR prices do not cover the IBJA fixes of the last 30d -- the move cannot be split at fix times",
-        "total_move_rs_per_g": null,
-        "gold_usd_contrib_rs_per_g": null,
-        "usdinr_contrib_rs_per_g": null,
-        "premium_contrib_rs_per_g": null
+        "n_obs": 21,
+        "t0_date": "2026-11-10",
+        "t1_date": "2026-12-09",
+        "delta_pct_ibja": -10.129,
+        "delta_pct_gold_usd": -8.234,
+        "delta_pct_usdinr": -1.5,
+        "delta_pct_premium": -0.396,
+        "total_move_rs_per_g": -1200.0,
+        "gold_usd_contrib_rs_per_g": -975.5,
+        "usdinr_contrib_rs_per_g": -177.7,
+        "premium_contrib_rs_per_g": -46.9,
+        "premium_share_pct": 3.9,
+        "attribution_valid": true,
+        "attribution_valid_reason": "clean \u2014 premium share within threshold"
       }
     },
     "driver_state": {
-      "usd_inr_now": 92.727,
-      "gold_usd_now": 3797.1,
-      "usd_inr_30d_pct_change": -1.25,
-      "gold_usd_30d_pct_change": -7.71
+      "usd_inr_now": 92.52,
+      "gold_usd_now": 3805.5,
+      "usd_inr_30d_pct_change": -1.49,
+      "gold_usd_30d_pct_change": -7.9
     },
-    "alignment": "daily_lagged_state_only"
+    "alignment": "intraday_at_fix"
   },
   "real_readings_count": 1033,
   "current_22k": 12060,
