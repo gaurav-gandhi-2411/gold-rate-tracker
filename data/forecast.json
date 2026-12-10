@@ -1,5 +1,5 @@
 {
-  "predicted_at": "2026-12-10T20:04:36.166615+00:00",
+  "predicted_at": "2026-12-10T20:17:14.835112+00:00",
   "target_window": "5d",
   "headline": {
     "method": "hold_latest_fix_pm_to_am",
@@ -59,7 +59,7 @@
     "direction_consensus": 1.0
   },
   "driver_context": {
-    "computed_at": "2026-12-10T20:04:37.079786+00:00",
+    "computed_at": "2026-12-10T20:17:15.835044+00:00",
     "macro_staleness_days": 0.0,
     "macro_fresh": true,
     "premium_threshold_pct": 15.0,
@@ -73,10 +73,10 @@
         "delta_pct_gold_usd": 1.045,
         "delta_pct_usdinr": -0.302,
         "delta_pct_premium": 0.395,
-        "total_move_rs_per_g": 115.0,
-        "gold_usd_contrib_rs_per_g": 105.5,
-        "usdinr_contrib_rs_per_g": -30.5,
-        "premium_contrib_rs_per_g": 39.9,
+        "total_move_rs_per_g": 225.0,
+        "gold_usd_contrib_rs_per_g": 206.5,
+        "usdinr_contrib_rs_per_g": -59.6,
+        "premium_contrib_rs_per_g": 78.1,
         "premium_share_pct": 34.7,
         "attribution_valid": false,
         "attribution_valid_reason": "premium share 34.7% exceeds 15% threshold"
@@ -89,10 +89,10 @@
         "delta_pct_gold_usd": -8.344,
         "delta_pct_usdinr": -1.327,
         "delta_pct_premium": -0.104,
-        "total_move_rs_per_g": -1055.0,
-        "gold_usd_contrib_rs_per_g": -900.6,
-        "usdinr_contrib_rs_per_g": -143.2,
-        "premium_contrib_rs_per_g": -11.2,
+        "total_move_rs_per_g": -990.0,
+        "gold_usd_contrib_rs_per_g": -845.1,
+        "usdinr_contrib_rs_per_g": -134.4,
+        "premium_contrib_rs_per_g": -10.5,
         "premium_share_pct": 1.1,
         "attribution_valid": true,
         "attribution_valid_reason": "clean \u2014 premium share within threshold"
@@ -106,9 +106,9 @@
     },
     "alignment": "intraday_at_fix"
   },
-  "real_readings_count": 1040,
+  "real_readings_count": 1041,
   "current_22k": 12075,
-  "scraped_at": "2026-12-10T14:21:28.344Z",
+  "scraped_at": "2026-12-10T20:11:07.535Z",
   "price_source": "tanishq_scrape",
   "est_low": null,
   "est_high": null,
