@@ -1,11 +1,11 @@
 {
-  "probed_at": "2026-12-10T12:01:18.273161+00:00",
+  "probed_at": "2026-12-10T14:27:06.836324+00:00",
   "status": "success",
   "wall_clock_ms": {
-    "pipeline_load": 4708,
-    "forecast": 13,
-    "calibration": 0,
-    "total": 4743
+    "pipeline_load": 10315,
+    "forecast": 16,
+    "calibration": 1,
+    "total": 10355
   },
   "ibja_context_days": 317,
   "ibja_last_date": "2026-12-10",
@@ -70,7 +70,7 @@
       "date": "2026-12-13",
       "p10": 11592.41,
       "p50": 12109.59,
-      "p90": 12631.72
+      "p90": 12631.71
     },
     {
       "day": 4,
