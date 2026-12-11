@@ -1,11 +1,11 @@
 {
-  "predicted_at": "2026-12-11T02:07:47.539197+00:00",
+  "predicted_at": "2026-12-11T05:18:21.130941+00:00",
   "target_window": "5d",
   "headline": {
     "method": "nextfix_p3_v1",
-    "predicted_22k": 11990,
-    "lower": 11737,
-    "upper": 12243,
+    "predicted_22k": 12036,
+    "lower": 11783,
+    "upper": 12289,
     "conformal_pi_half": 249.5,
     "naive_mae_recent_30": 158.7,
     "vol_context": {
@@ -59,7 +59,7 @@
     "direction_consensus": 1.0
   },
   "driver_context": {
-    "computed_at": "2026-12-11T02:07:54.716424+00:00",
+    "computed_at": "2026-12-11T05:18:28.296110+00:00",
     "macro_staleness_days": 0.0,
     "macro_fresh": true,
     "premium_threshold_pct": 15.0,
@@ -106,9 +106,9 @@
     },
     "alignment": "intraday_at_fix"
   },
-  "real_readings_count": 1042,
+  "real_readings_count": 1043,
   "current_22k": 12075,
-  "scraped_at": "2026-12-11T02:01:29.018Z",
+  "scraped_at": "2026-12-11T05:11:09.009Z",
   "price_source": "tanishq_scrape",
   "est_low": null,
   "est_high": null,
@@ -121,9 +121,9 @@
   "band_half_width": null,
   "band_unavailable_reason": null,
   "model_fallback": false,
-  "predicted_22k": 11990,
-  "lower": 11737,
-  "upper": 12243,
+  "predicted_22k": 12036,
+  "lower": 11783,
+  "upper": 12289,
   "target_time": "2026-12-12T00:00:00+00:00",
   "model_status": "nextfix_headline",
   "model_version": "nextfix_p3_v1",
@@ -228,19 +228,19 @@
     "base_kind": "pm",
     "base_date": "2026-12-10",
     "base_ibja": 11830.8,
-    "predicted_ibja": 11747.7,
+    "predicted_ibja": 11792.2,
     "target_kind": "pm",
     "range_record": {
       "coverage": 0.773,
       "n": 176
     },
-    "predicted_22k": 11990,
-    "lower": 11737,
-    "upper": 12243,
+    "predicted_22k": 12036,
+    "lower": 11783,
+    "upper": 12289,
     "shadow_ensemble": {
       "model_version": "nextfix_ridge_mlp_v1",
-      "predicted_ibja": 11727.55,
-      "p_up": 0.2131,
+      "predicted_ibja": 11783.93,
+      "p_up": 0.3522,
       "track_record": {
         "n": 196,
         "mae_model": 110.5,
@@ -249,11 +249,11 @@
         "last_d0": "2026-12-09"
       }
     },
-    "p_up": 0.3052,
+    "p_up": 0.4066,
     "direction": {
       "show": true,
       "side": "down",
-      "probability": 0.6948
+      "probability": 0.5934
     }
   }
 }
