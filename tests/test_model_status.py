@@ -295,3 +295,34 @@ def test_w2_missing_record_and_old_json_both_render(tmp_path, monkeypatch) -> No
     assert "Range test W2" in mod.render(s) and "No record yet." in mod.render(s)
     del s["w2"]
     assert "appears after the next weekly update" in mod.render(s)
+
+
+def test_experiment_findings_block_is_labelled_and_every_figure_is_in_the_report(
+    tmp_path, monkeypatch
+) -> None:
+    mod = _load_module()
+    monkeypatch.setattr(mod, "DATA", tmp_path)
+    _write(tmp_path, [], [])
+    s = mod.compute()
+    s.setdefault("w2", None)
+    out = mod.render(s)
+    assert "not live days; nothing here is live" in out
+    block = "\n".join(mod.EXPERIMENT_FINDINGS)
+    report = (ROOT / "docs" / "analysis" / "MODEL_EXPERIMENTS_2026-12.md").read_text(
+        encoding="utf-8"
+    )
+    # (figure as written in the note, the figure as the generated report prints it)
+    for note, rep in [
+        ("4,385", "4385"),
+        ("2.0% better", "2.0% better"),
+        ("441 vs 445", "441 vs 445"),
+        ("4.9e-11", "4.87e-11"),
+        ("Rs.163", "| E1 | 162.9"),
+        ("Rs.156", "| E4 | 156.2"),
+        ("Rs.113", "| hold | 113.2"),
+        ("Rs.104", "| P3 | 104.1"),
+        ("79.8%", "| current | 79.75%"),
+        ("147 days", "| P2 | E1 vs hold (MAE) | 147"),
+    ]:
+        assert note in block, note
+        assert rep in report, rep
