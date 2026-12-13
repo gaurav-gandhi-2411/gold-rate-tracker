@@ -1,12 +1,12 @@
 {
   "schema_version": 2,
-  "source_sha": "0655b8a9c7346bb345d85871fef638c162a5b8d2",
-  "generated_at_utc": "2026-11-30T14:45:35.486889+00:00",
-  "as_of_date_range": "2025-04-15 to 2026-11-27",
+  "source_sha": "ea6300a9727648ccbd614d3d3404db30ed3fb0a9",
+  "generated_at_utc": "2026-12-07T14:30:40.650028+00:00",
+  "as_of_date_range": "2025-04-15 to 2026-12-04",
   "min_train_size": 20,
   "horizons": {
     "h1": {
-      "n_test_folds": 192,
+      "n_test_folds": 198,
       "n_skipped_folds": 1,
       "min_train_size": 20,
       "embargo": "train on rows with label_date_h1 < test as_of_date",
@@ -14,8 +14,8 @@
         "labels": {
           "name": "direction label_binary_h1 training labels",
           "mode": "raise",
-          "n_checks": 192,
-          "n_inputs_checked": 22186,
+          "n_checks": 198,
+          "n_inputs_checked": 23473,
           "n_unchecked": 0,
           "n_violations": 0,
           "n_checks_with_violation": 0,
@@ -26,8 +26,8 @@
         "features": {
           "name": "direction label_binary_h1 test-row features",
           "mode": "raise",
-          "n_checks": 192,
-          "n_inputs_checked": 2030,
+          "n_checks": 198,
+          "n_inputs_checked": 2095,
           "n_unchecked": 0,
           "n_violations": 0,
           "n_checks_with_violation": 0,
@@ -36,31 +36,31 @@
           "examples": []
         },
         "late_inputs_replaced": {
-          "crude_wti": 101,
+          "crude_wti": 102,
           "dxy": 102,
           "gold_usd": 21,
-          "tips": 101,
+          "tips": 102,
           "us_10y_yield": 102,
           "usd_inr": 102,
           "vix": 102
         }
       },
-      "always_up_baseline_accuracy": 0.484375,
-      "trailing_30_fold_up_fraction": 0.4,
+      "always_up_baseline_accuracy": 0.4898989898989899,
+      "trailing_30_fold_up_fraction": 0.7333333333333333,
       "majority_class_collapse": false,
       "majority_class_collapse_threshold": 0.95,
       "logistic_metrics": {
         "model": "logistic",
-        "n": 192,
-        "accuracy": 0.4947916666666667,
-        "brier": 0.2559564342032545,
-        "log_loss": 0.7050391543076394,
-        "always_up_accuracy": 0.484375,
-        "always_up_brier": 0.515625,
-        "p_value": 0.9075606176124984,
+        "n": 198,
+        "accuracy": 0.48484848484848486,
+        "brier": 0.25621295310021946,
+        "log_loss": 0.7055579946219773,
+        "always_up_accuracy": 0.4898989898989899,
+        "always_up_brier": 0.51010101010101,
+        "p_value": 1.0,
         "significant_at_05": false,
-        "n_discordant": 74,
-        "ece": 0.07505292417192383,
+        "n_discordant": 61,
+        "ece": 0.0680518930993893,
         "reliability": [
           {
             "lo": 0.1,
@@ -79,216 +79,209 @@
           {
             "lo": 0.3,
             "hi": 0.4,
-            "mean_pred": 0.3609,
-            "frac_pos": 0.7273,
-            "count": 11
+            "mean_pred": 0.3398,
+            "frac_pos": 0.8,
+            "count": 5
           },
           {
             "lo": 0.4,
             "hi": 0.5,
-            "mean_pred": 0.4687,
-            "frac_pos": 0.45,
-            "count": 60
+            "mean_pred": 0.4702,
+            "frac_pos": 0.4906,
+            "count": 53
           },
           {
             "lo": 0.5,
             "hi": 0.6,
-            "mean_pred": 0.542,
-            "frac_pos": 0.4673,
-            "count": 107
+            "mean_pred": 0.5419,
+            "frac_pos": 0.48,
+            "count": 125
           },
           {
             "lo": 0.6,
             "hi": 0.7,
-            "mean_pred": 0.6328,
-            "frac_pos": 0.6,
-            "count": 10
-          },
-          {
-            "lo": 0.7,
-            "hi": 0.8,
-            "mean_pred": 0.7418,
-            "frac_pos": 1.0,
-            "count": 1
+            "mean_pred": 0.6397,
+            "frac_pos": 0.5,
+            "count": 12
           }
         ]
       },
       "lightgbm_metrics": {
         "model": "lightgbm",
-        "n": 192,
-        "accuracy": 0.5260416666666666,
-        "brier": 0.28736215660842435,
-        "log_loss": 0.8091053417323036,
-        "always_up_accuracy": 0.484375,
-        "always_up_brier": 0.515625,
-        "p_value": 0.4704921148903706,
+        "n": 198,
+        "accuracy": 0.5,
+        "brier": 0.29953117433736737,
+        "log_loss": 0.8443336356265783,
+        "always_up_accuracy": 0.4898989898989899,
+        "always_up_brier": 0.51010101010101,
+        "p_value": 0.91421163708245,
         "significant_at_05": false,
-        "n_discordant": 94,
-        "ece": 0.18829262768980606,
+        "n_discordant": 86,
+        "ece": 0.22222811800279305,
         "reliability": [
           {
             "lo": 0.0,
             "hi": 0.1,
-            "mean_pred": 0.0618,
-            "frac_pos": 0.4286,
-            "count": 7
+            "mean_pred": 0.0696,
+            "frac_pos": 0.4444,
+            "count": 9
           },
           {
             "lo": 0.1,
             "hi": 0.2,
-            "mean_pred": 0.1423,
-            "frac_pos": 0.381,
-            "count": 21
+            "mean_pred": 0.1482,
+            "frac_pos": 0.4091,
+            "count": 22
           },
           {
             "lo": 0.2,
             "hi": 0.3,
-            "mean_pred": 0.2627,
-            "frac_pos": 0.4762,
-            "count": 21
+            "mean_pred": 0.2541,
+            "frac_pos": 0.5,
+            "count": 20
           },
           {
             "lo": 0.3,
             "hi": 0.4,
-            "mean_pred": 0.3559,
-            "frac_pos": 0.25,
-            "count": 20
+            "mean_pred": 0.3533,
+            "frac_pos": 0.2,
+            "count": 15
           },
           {
             "lo": 0.4,
             "hi": 0.5,
-            "mean_pred": 0.4456,
-            "frac_pos": 0.68,
-            "count": 25
+            "mean_pred": 0.4498,
+            "frac_pos": 0.8,
+            "count": 20
           },
           {
             "lo": 0.5,
             "hi": 0.6,
-            "mean_pred": 0.5435,
-            "frac_pos": 0.525,
-            "count": 40
+            "mean_pred": 0.5456,
+            "frac_pos": 0.5217,
+            "count": 46
           },
           {
             "lo": 0.6,
             "hi": 0.7,
-            "mean_pred": 0.6466,
-            "frac_pos": 0.5294,
-            "count": 17
+            "mean_pred": 0.6456,
+            "frac_pos": 0.4091,
+            "count": 22
           },
           {
             "lo": 0.7,
             "hi": 0.8,
-            "mean_pred": 0.7463,
-            "frac_pos": 0.5,
-            "count": 20
+            "mean_pred": 0.7525,
+            "frac_pos": 0.5556,
+            "count": 18
           },
           {
             "lo": 0.8,
             "hi": 0.9,
-            "mean_pred": 0.8546,
-            "frac_pos": 0.5,
-            "count": 14
+            "mean_pred": 0.8458,
+            "frac_pos": 0.5294,
+            "count": 17
           },
           {
             "lo": 0.9,
             "hi": 1.0,
-            "mean_pred": 0.9268,
-            "frac_pos": 0.4286,
-            "count": 7
+            "mean_pred": 0.9379,
+            "frac_pos": 0.3333,
+            "count": 9
           }
         ]
       },
       "persistence_metrics": {
         "model": "persistence",
-        "n": 192,
-        "accuracy": 0.4583333333333333,
-        "brier": 0.5416666666666666,
-        "log_loss": 8.730635190239498,
-        "always_up_accuracy": 0.484375,
-        "always_up_brier": 0.515625,
-        "p_value": 0.6936859650244834,
+        "n": 198,
+        "accuracy": 0.4696969696969697,
+        "brier": 0.5303030303030303,
+        "log_loss": 8.547475013522567,
+        "always_up_accuracy": 0.4898989898989899,
+        "always_up_brier": 0.51010101010101,
+        "p_value": 0.7687918101386724,
         "significant_at_05": false,
-        "n_discordant": 103,
-        "ece": 0.5416666666666667,
+        "n_discordant": 104,
+        "ece": 0.5303030303030304,
         "reliability": [
           {
             "lo": 0.0,
             "hi": 0.1,
             "mean_pred": 0.0,
-            "frac_pos": 0.5243,
-            "count": 103
+            "frac_pos": 0.5192,
+            "count": 104
           },
           {
             "lo": 0.9,
             "hi": 1.0,
             "mean_pred": 1.0,
-            "frac_pos": 0.4382,
-            "count": 89
+            "frac_pos": 0.4574,
+            "count": 94
           }
         ]
       },
       "significance_vs_always_up": {
-        "p_value": 0.9075606176124984,
+        "p_value": 1.0,
         "significant_at_05": false
       },
       "feature_importances": {
         "logistic": {
-          "ibja_pm_916": 0.5734586570260188,
-          "us_10y_yield": 0.2126236282990983,
-          "tanishq_22k": 0.12277143358308283,
-          "dxy": 0.2888937622947854,
-          "dom": 0.3837028738413428,
-          "is_festival_window": 0.12153278520688349,
-          "days_to_next_festival": 0.19782778308410653,
-          "usd_inr": 0.3839389194672571,
-          "sensex": 0.27373646270439844,
-          "month": 0.23844181500466707,
-          "days_since_last_duty_change": 0.20093105269004316,
-          "gold_usd": 0.4006349960385717,
+          "ibja_pm_916": 0.5668481946148767,
+          "sensex": 0.2795695500797866,
+          "dom": 0.37817990099482957,
+          "vix": 0.26268778463530623,
+          "us_10y_yield": 0.20777543995952605,
+          "usd_inr": 0.394225874427901,
+          "tips": 0.30558796943292904,
+          "is_festival_window": 0.15741113340216017,
+          "month": 0.23889561954150004,
           "duty_change_active": 0.0,
-          "dow": 0.21128874214009177,
-          "ibja_am_916": 0.5210419715702507,
-          "crude_wti": 0.376764917561552,
-          "tips": 0.30640249157912697,
-          "vix": 0.26685561812046465
+          "crude_wti": 0.38565496627652224,
+          "dow": 0.20833985862155427,
+          "days_to_next_festival": 0.1958032465606874,
+          "ibja_am_916": 0.5180643278374882,
+          "gold_usd": 0.40798617176821755,
+          "days_since_last_duty_change": 0.20532849772670222,
+          "dxy": 0.2939127248330181,
+          "tanishq_22k": 0.1300451641120878
         },
         "lightgbm": {
-          "ibja_pm_916": 26.84375,
-          "us_10y_yield": 24.739583333333332,
-          "tanishq_22k": 2.8541666666666665,
-          "dxy": 37.067708333333336,
-          "dom": 52.994791666666664,
+          "ibja_pm_916": 27.651515151515152,
+          "sensex": 26.5,
+          "dom": 52.40909090909091,
+          "vix": 36.98989898989899,
+          "us_10y_yield": 25.838383838383837,
+          "usd_inr": 11.994949494949495,
+          "tips": 21.818181818181817,
           "is_festival_window": 0.0,
-          "days_to_next_festival": 17.421875,
-          "usd_inr": 12.390625,
-          "sensex": 25.052083333333332,
-          "month": 2.8958333333333335,
-          "days_since_last_duty_change": 7.526041666666667,
-          "gold_usd": 30.572916666666668,
+          "month": 2.525252525252525,
           "duty_change_active": 0.0,
-          "dow": 20.5625,
-          "ibja_am_916": 21.1875,
-          "crude_wti": 18.744791666666668,
-          "tips": 17.666666666666668,
-          "vix": 35.463541666666664
+          "crude_wti": 18.762626262626263,
+          "dow": 21.48989898989899,
+          "days_to_next_festival": 18.303030303030305,
+          "ibja_am_916": 22.373737373737374,
+          "gold_usd": 31.045454545454547,
+          "days_since_last_duty_change": 8.05050505050505,
+          "dxy": 38.19191919191919,
+          "tanishq_22k": 3.111111111111111
         }
       },
-      "as_of_date_range": "2025-04-15 to 2026-11-27",
-      "generated_at_utc": "2026-11-30T14:45:35.486889+00:00",
+      "as_of_date_range": "2025-04-15 to 2026-12-04",
+      "generated_at_utc": "2026-12-07T14:30:40.650028+00:00",
       "horizon": "h1",
       "probability_gate": {
         "ship": false,
         "basis": "base_rate_fallback",
-        "reason": "not significant vs always-up: p=0.9076, acc=0.4948 vs baseline=0.4844"
+        "reason": "not significant vs always-up: p=1.0000, acc=0.4848 vs baseline=0.4899"
       },
       "timing_gate": {
         "ship": false,
         "basis": "hold_dark",
-        "reason": "probability gate not passed (not significant vs always-up: p=0.9076, acc=0.4948 vs baseline=0.4844)"
+        "reason": "probability gate not passed (not significant vs always-up: p=1.0000, acc=0.4848 vs baseline=0.4899)"
       }
     },
     "h2": {
-      "n_test_folds": 185,
+      "n_test_folds": 192,
       "n_skipped_folds": 2,
       "min_train_size": 20,
       "embargo": "train on rows with label_date_h2 < test as_of_date",
@@ -296,8 +289,8 @@
         "labels": {
           "name": "direction label_binary_h2 training labels",
           "mode": "raise",
-          "n_checks": 185,
-          "n_inputs_checked": 20747,
+          "n_checks": 192,
+          "n_inputs_checked": 22203,
           "n_unchecked": 0,
           "n_violations": 0,
           "n_checks_with_violation": 0,
@@ -308,8 +301,8 @@
         "features": {
           "name": "direction label_binary_h2 test-row features",
           "mode": "raise",
-          "n_checks": 185,
-          "n_inputs_checked": 1958,
+          "n_checks": 192,
+          "n_inputs_checked": 2033,
           "n_unchecked": 0,
           "n_violations": 0,
           "n_checks_with_violation": 0,
@@ -318,31 +311,31 @@
           "examples": []
         },
         "late_inputs_replaced": {
-          "crude_wti": 97,
+          "crude_wti": 99,
           "dxy": 99,
           "gold_usd": 20,
-          "tips": 97,
+          "tips": 99,
           "us_10y_yield": 99,
           "usd_inr": 99,
           "vix": 99
         }
       },
-      "always_up_baseline_accuracy": 0.5405405405405406,
-      "trailing_30_fold_up_fraction": 0.43333333333333335,
+      "always_up_baseline_accuracy": 0.546875,
+      "trailing_30_fold_up_fraction": 0.9333333333333333,
       "majority_class_collapse": false,
       "majority_class_collapse_threshold": 0.95,
       "logistic_metrics": {
         "model": "logistic",
-        "n": 185,
-        "accuracy": 0.5567567567567567,
-        "brier": 0.2535766931911686,
-        "log_loss": 0.7011514889891118,
-        "always_up_accuracy": 0.5405405405405406,
-        "always_up_brier": 0.4594594594594595,
-        "p_value": 0.7428293587290682,
+        "n": 192,
+        "accuracy": 0.5208333333333334,
+        "brier": 0.25584205409340716,
+        "log_loss": 0.7056265509865093,
+        "always_up_accuracy": 0.546875,
+        "always_up_brier": 0.453125,
+        "p_value": 0.4048728942871094,
         "significant_at_05": false,
-        "n_discordant": 37,
-        "ece": 0.07592062373314344,
+        "n_discordant": 23,
+        "ece": 0.08907425617273984,
         "reliability": [
           {
             "lo": 0.2,
@@ -354,219 +347,219 @@
           {
             "lo": 0.3,
             "hi": 0.4,
-            "mean_pred": 0.3707,
-            "frac_pos": 0.5556,
-            "count": 9
+            "mean_pred": 0.3843,
+            "frac_pos": 0.5,
+            "count": 4
           },
           {
             "lo": 0.4,
             "hi": 0.5,
-            "mean_pred": 0.4615,
-            "frac_pos": 0.3846,
-            "count": 26
+            "mean_pred": 0.4677,
+            "frac_pos": 0.5882,
+            "count": 17
           },
           {
             "lo": 0.5,
             "hi": 0.6,
-            "mean_pred": 0.5569,
-            "frac_pos": 0.5231,
-            "count": 65
+            "mean_pred": 0.5554,
+            "frac_pos": 0.5238,
+            "count": 84
           },
           {
             "lo": 0.6,
             "hi": 0.7,
-            "mean_pred": 0.6465,
-            "frac_pos": 0.5634,
-            "count": 71
+            "mean_pred": 0.6456,
+            "frac_pos": 0.5139,
+            "count": 72
           },
           {
             "lo": 0.7,
             "hi": 0.8,
-            "mean_pred": 0.7452,
-            "frac_pos": 0.7,
+            "mean_pred": 0.7427,
+            "frac_pos": 0.8,
             "count": 10
           },
           {
             "lo": 0.8,
             "hi": 0.9,
-            "mean_pred": 0.8126,
-            "frac_pos": 1.0,
-            "count": 2
+            "mean_pred": 0.8091,
+            "frac_pos": 0.6667,
+            "count": 3
           }
         ]
       },
       "lightgbm_metrics": {
         "model": "lightgbm",
-        "n": 185,
-        "accuracy": 0.5837837837837838,
-        "brier": 0.2660956866772188,
-        "log_loss": 0.7461303731359099,
-        "always_up_accuracy": 0.5405405405405406,
-        "always_up_brier": 0.4594594594594595,
-        "p_value": 0.4282070357175807,
+        "n": 192,
+        "accuracy": 0.5989583333333334,
+        "brier": 0.26559160201751264,
+        "log_loss": 0.7499674811530177,
+        "always_up_accuracy": 0.546875,
+        "always_up_brier": 0.453125,
+        "p_value": 0.29541328065567,
         "significant_at_05": false,
-        "n_discordant": 78,
-        "ece": 0.1474932794360329,
+        "n_discordant": 74,
+        "ece": 0.1665316395273449,
         "reliability": [
           {
             "lo": 0.0,
             "hi": 0.1,
-            "mean_pred": 0.0629,
-            "frac_pos": 0.3333,
-            "count": 9
+            "mean_pred": 0.0558,
+            "frac_pos": 0.4286,
+            "count": 7
           },
           {
             "lo": 0.1,
             "hi": 0.2,
-            "mean_pred": 0.1484,
-            "frac_pos": 0.4,
-            "count": 10
+            "mean_pred": 0.1499,
+            "frac_pos": 0.2857,
+            "count": 14
           },
           {
             "lo": 0.2,
             "hi": 0.3,
-            "mean_pred": 0.2513,
-            "frac_pos": 0.5,
-            "count": 12
+            "mean_pred": 0.2479,
+            "frac_pos": 0.5333,
+            "count": 15
           },
           {
             "lo": 0.3,
             "hi": 0.4,
-            "mean_pred": 0.3438,
-            "frac_pos": 0.4545,
+            "mean_pred": 0.3581,
+            "frac_pos": 0.3636,
             "count": 22
           },
           {
             "lo": 0.4,
             "hi": 0.5,
-            "mean_pred": 0.4437,
-            "frac_pos": 0.48,
-            "count": 25
+            "mean_pred": 0.444,
+            "frac_pos": 0.5625,
+            "count": 16
           },
           {
             "lo": 0.5,
             "hi": 0.6,
-            "mean_pred": 0.5504,
-            "frac_pos": 0.641,
-            "count": 39
+            "mean_pred": 0.5521,
+            "frac_pos": 0.7,
+            "count": 40
           },
           {
             "lo": 0.6,
             "hi": 0.7,
-            "mean_pred": 0.6527,
-            "frac_pos": 0.5789,
-            "count": 19
+            "mean_pred": 0.6501,
+            "frac_pos": 0.5909,
+            "count": 22
           },
           {
             "lo": 0.7,
             "hi": 0.8,
-            "mean_pred": 0.7493,
-            "frac_pos": 0.55,
-            "count": 20
+            "mean_pred": 0.7463,
+            "frac_pos": 0.4783,
+            "count": 23
           },
           {
             "lo": 0.8,
             "hi": 0.9,
-            "mean_pred": 0.8511,
-            "frac_pos": 0.5833,
-            "count": 24
+            "mean_pred": 0.8507,
+            "frac_pos": 0.6,
+            "count": 25
           },
           {
             "lo": 0.9,
             "hi": 1.0,
-            "mean_pred": 0.9316,
-            "frac_pos": 0.8,
-            "count": 5
+            "mean_pred": 0.9391,
+            "frac_pos": 0.75,
+            "count": 8
           }
         ]
       },
       "persistence_metrics": {
         "model": "persistence",
-        "n": 185,
-        "accuracy": 0.4972972972972973,
-        "brier": 0.5027027027027027,
-        "log_loss": 8.102610296009502,
-        "always_up_accuracy": 0.5405405405405406,
-        "always_up_brier": 0.4594594594594595,
-        "p_value": 0.46570744577306245,
+        "n": 192,
+        "accuracy": 0.4791666666666667,
+        "brier": 0.5208333333333334,
+        "log_loss": 8.394841532919644,
+        "always_up_accuracy": 0.546875,
+        "always_up_brier": 0.453125,
+        "p_value": 0.21315300096890785,
         "significant_at_05": false,
-        "n_discordant": 92,
-        "ece": 0.5027027027027027,
+        "n_discordant": 93,
+        "ece": 0.5208333333333333,
         "reliability": [
           {
             "lo": 0.0,
             "hi": 0.1,
             "mean_pred": 0.0,
-            "frac_pos": 0.5435,
-            "count": 92
+            "frac_pos": 0.5699,
+            "count": 93
           },
           {
             "lo": 0.9,
             "hi": 1.0,
             "mean_pred": 1.0,
-            "frac_pos": 0.5376,
-            "count": 93
+            "frac_pos": 0.5253,
+            "count": 99
           }
         ]
       },
       "significance_vs_always_up": {
-        "p_value": 0.7428293587290682,
+        "p_value": 0.4048728942871094,
         "significant_at_05": false
       },
       "feature_importances": {
         "logistic": {
-          "ibja_pm_916": 0.7390270727800083,
-          "us_10y_yield": 0.39163218017307844,
-          "tanishq_22k": 0.1292100611085402,
-          "dxy": 0.4827678106120144,
-          "dom": 0.2197294662511137,
-          "is_festival_window": 0.16871026003103687,
-          "days_to_next_festival": 0.37352824292321635,
-          "usd_inr": 0.4475009715741807,
-          "sensex": 0.26885431573146346,
-          "month": 0.27134403479597646,
-          "days_since_last_duty_change": 0.39591055352483606,
-          "gold_usd": 0.3826386827989042,
+          "ibja_pm_916": 0.7066139954895329,
+          "sensex": 0.2782206365025223,
+          "dom": 0.20977389401121083,
+          "vix": 0.3177447107179923,
+          "us_10y_yield": 0.3649309141558306,
+          "usd_inr": 0.4593434224366284,
+          "tips": 0.3118018265959298,
+          "is_festival_window": 0.18823142883087648,
+          "month": 0.27888491432004553,
           "duty_change_active": 0.0,
-          "dow": 0.1995744429935147,
-          "ibja_am_916": 0.5675548839592209,
-          "crude_wti": 0.3936614732122699,
-          "tips": 0.3339908469009137,
-          "vix": 0.3159312325615095
+          "crude_wti": 0.4205519859326859,
+          "dow": 0.19418867708750553,
+          "days_to_next_festival": 0.3988062017887167,
+          "ibja_am_916": 0.5362264540414439,
+          "gold_usd": 0.3855112058012032,
+          "days_since_last_duty_change": 0.3678443794557656,
+          "dxy": 0.4863488929266009,
+          "tanishq_22k": 0.1228143174705237
         },
         "lightgbm": {
-          "ibja_pm_916": 41.0,
-          "us_10y_yield": 16.43243243243243,
-          "tanishq_22k": 2.4108108108108106,
-          "dxy": 40.90810810810811,
-          "dom": 39.086486486486486,
+          "ibja_pm_916": 43.135416666666664,
+          "sensex": 15.15625,
+          "dom": 40.953125,
+          "vix": 24.953125,
+          "us_10y_yield": 17.807291666666668,
+          "usd_inr": 20.578125,
+          "tips": 20.40625,
           "is_festival_window": 0.0,
-          "days_to_next_festival": 25.243243243243242,
-          "usd_inr": 18.63243243243243,
-          "sensex": 14.643243243243242,
-          "month": 4.254054054054054,
-          "days_since_last_duty_change": 11.21081081081081,
-          "gold_usd": 37.513513513513516,
+          "month": 4.229166666666667,
           "duty_change_active": 0.0,
-          "dow": 11.875675675675677,
-          "ibja_am_916": 12.94054054054054,
-          "crude_wti": 20.232432432432432,
-          "tips": 19.697297297297297,
-          "vix": 26.01081081081081
+          "crude_wti": 21.53125,
+          "dow": 10.989583333333334,
+          "days_to_next_festival": 28.9375,
+          "ibja_am_916": 14.911458333333334,
+          "gold_usd": 38.005208333333336,
+          "days_since_last_duty_change": 12.026041666666666,
+          "dxy": 40.614583333333336,
+          "tanishq_22k": 1.7135416666666667
         }
       },
-      "as_of_date_range": "2025-04-15 to 2026-11-26",
-      "generated_at_utc": "2026-11-30T14:45:46.921624+00:00",
+      "as_of_date_range": "2025-04-15 to 2026-12-03",
+      "generated_at_utc": "2026-12-07T14:30:53.053147+00:00",
       "horizon": "h2",
       "probability_gate": {
         "ship": false,
         "basis": "base_rate_fallback",
-        "reason": "not significant vs always-up: p=0.7428, acc=0.5568 vs baseline=0.5405"
+        "reason": "not significant vs always-up: p=0.4049, acc=0.5208 vs baseline=0.5469"
       },
       "timing_gate": {
         "ship": false,
         "basis": "hold_dark",
-        "reason": "probability gate not passed (not significant vs always-up: p=0.7428, acc=0.5568 vs baseline=0.5405)"
+        "reason": "probability gate not passed (not significant vs always-up: p=0.4049, acc=0.5208 vs baseline=0.5469)"
       }
     }
   }
