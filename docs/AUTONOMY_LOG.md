@@ -5,6 +5,21 @@ One entry per task per session. Status: DONE / IN PROGRESS / BLOCKED / WAITING O
 Numbers are VERIFIED (measured in the session, source named) or INFERRED (reasoned).
 Newest session first. Rules: `.claude/CLAUDE.md`; operating model and decision rules: the brief of 2026-11-25.
 
+## Session 2026-12-07 (UTC), briefs of 12-07: Worker proof, ADR 080 results, ADR 081
+
+### Worker dispatch proof (item 1), IN PROGRESS (2 of 3 checks done)
+
+- 12-06 22:45Z window FAILED. Cause (GG, confirmed by the fix): version `dc02a05d` was deployed from another branch (older Worker code). GG redeployed from master 12-07: version `d31640a4`, build `worker-status-1-20261206`.
+- Check 1 VERIFIED: 07:30:25Z tick dispatched window `ibja_am`, HTTP 204; run 47772345281 created 07:30:27Z, event workflow_dispatch, actor `gaurav-gandhi-2411` (token owner), title "Check Gold Price [dispatch: worker]", conclusion success (`gh api .../check-price.yml/runs`, `GET /status`).
+- Check 2 VERIFIED: the 08:00:25Z tick wrote `outcome: a run already exists since the window opened`, `lastDispatch` unchanged at 07:30:25Z, and the run list at 08:05Z shows no second worker run (`/status` and `gh api` read 08:05Z).
+- Check 3 PENDING: the 22:45Z window tonight must dispatch once; after-close delay (first run minus 22:15Z close) is logged daily for 7 days, target under 90 min. Day 1: pending.
+
+### ADR 080 results and ADR 081 (items 2 and 3)
+
+- ADR 080 report merged (#4433): `docs/analysis/MODEL_EXPERIMENTS_2026-12.md` (runs 47727757388, 47728831436, 47730440355). Only R1 (E3) enters shadow.
+- ADR 081 frozen at `6222db2974beb1bc84ae81aa29fae3d81d46d836da5e1a7b85c16f2a873d8d90` in #4450 (open, merges from 12-08 00:00Z; 10 of 10 merges used 12-07). No ADR 081 result is scored before #4450 merges (GG).
+- claude-config #88 (DRAFT): PreToolUse guard against branch switches over a dirty tree; selftest 614/614; GG merges and installs by `git pull` in `C:\Users\gaura\.claude`.
+
 ## Session 2026-12-05 to 2026-12-06 (UTC), brief of 12-05 plus GG's 12-06 correction
 
 Merges 12-05 UTC: 1 of 10 (#4367). 12-06 UTC: #4387, #4390, #4391, #4393, #4400, #4404, #4405, #4408, #4407, #4409 (10 of 10, cap reached; plus bot PR #4389).
