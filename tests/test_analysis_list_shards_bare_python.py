@@ -15,6 +15,7 @@ SCRIPTS = [
     "analysis_range_intraday.py",
     "analysis_point_models.py",
     "analysis_premium_decomposition.py",
+    "analysis_anchored_p4_r4.py",
 ]
 
 
