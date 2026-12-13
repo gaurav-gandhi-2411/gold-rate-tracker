@@ -1,0 +1,257 @@
+{
+ "interpretation": {
+  "Q1 sample": "PM target, after-close issue (22:15Z of the previous calendar day), where the last fix is the PM fix of the P3 decision day d0 and the bars are fresh; P3 errors come from analysis_point_models.daily_arm (same pairs as ADR 080)",
+  "Q2": "per target fix, the loss differential (hold minus P4, absolute error in Rs/g) is averaged over that fix's scored slots, then one-sided HAC Diebold-Mariano over the fixes in time order",
+  "Q3/Q4 sample": "PM targets that have a live fold band (analysis_range_diagnosis.walk_forward_rows) for their d0; all methods scored on Y = ln(pF/pm0), the live fold's own target; the live band is the fold's own, unchanged for every later slot",
+  "current band in log units": "interval [ln(1 + pred - half), ln(1 + pred + half)] of the fold's simple-return band, asymmetric; Winkler computed on that interval",
+  "s_R per resolved fix": "R of the fix's last issue slot before it (the one with the most information), taken once per fix",
+  "conformal window": "origins of both fixes pooled within the hours-to-fix bucket; each resolved origin enters with the e and scale it had at its own issue time (its own beta, its own s_R)",
+  "scored origins": "those with beta, both bands and s_R defined; the earlier ones are not scored"
+ },
+ "origins_built": 1808,
+ "origins_scored": 1645,
+ "points": {
+  "origins": 1645,
+  "mean_beta": 0.7924931662102258,
+  "all": {
+   "n": 1645,
+   "mae_hold": 84.7677203647417,
+   "mae_P4": 50.34396251815645,
+   "mae_P4_b1": 52.76113208109831,
+   "mae_P4_b05": 56.416501547803215
+  },
+  "[1,3]": {
+   "n": 895,
+   "mae_hold": 78.72234636871515,
+   "mae_P4": 38.27202046287444,
+   "mae_P4_b1": 41.535357247191214,
+   "mae_P4_b05": 46.87918460287155
+  },
+  "(3,6]": {
+   "n": 422,
+   "mae_hold": 74.03483412322281,
+   "mae_P4": 51.14414096899235,
+   "mae_P4_b1": 52.32665185486346,
+   "mae_P4_b05": 54.961519289469436
+  },
+  "(6,10]": {
+   "n": 166,
+   "mae_hold": 112.83915662650611,
+   "mae_P4": 73.4333105239818,
+   "mae_P4_b1": 76.39175872994875,
+   "mae_P4_b05": 78.28241209289313
+  },
+  "(10,14]": {
+   "n": 162,
+   "mae_hold": 117.36049382716052,
+   "mae_P4": 91.293845630858,
+   "mae_P4_b1": 91.69776855090554,
+   "mae_P4_b05": 90.49156345055489
+  }
+ },
+ "tests": {
+  "Q1_P4_vs_P3": {
+   "n": 110,
+   "stat": 2.1754892301707796,
+   "p": 0.015876723823426087,
+   "mean_diff": 14.911977917377293,
+   "lag": 4,
+   "test": "Q1 P4 vs P3 (MAE, PM after-close slot)",
+   "pairs": 110
+  },
+  "Q2_P4_vs_hold": {
+   "n": 454,
+   "stat": 6.929161216103523,
+   "p": 7.305933635848305e-12,
+   "mean_diff": 37.04536728577558,
+   "lag": 5,
+   "test": "Q2 P4 vs hold (MAE, per target fix)"
+  },
+  "Q3_R4_vs_current": {
+   "n": 165,
+   "stat": 6.499653167822894,
+   "p": 4.6256176666759075e-10,
+   "mean_diff": 0.02512194956793793,
+   "lag": 4,
+   "test": "Q3 R4 vs current (Winkler, per target fix)"
+  },
+  "Q4_R4_vs_E3_centered_P4": {
+   "n": 165,
+   "stat": 2.414983123268316,
+   "p": 0.00841774500625525,
+   "mean_diff": 0.000244272863503155,
+   "lag": 4,
+   "test": "Q4 R4 vs E3 centered on P4 (Winkler, per target fix)"
+  }
+ },
+ "bands": {
+  "origins": 625,
+  "tests": {
+   "Q3_R4_vs_current": {
+    "n": 165,
+    "stat": 6.499653167822894,
+    "p": 4.6256176666759075e-10,
+    "mean_diff": 0.02512194956793793,
+    "lag": 4,
+    "test": "Q3 R4 vs current (Winkler, per target fix)"
+   },
+   "Q4_R4_vs_E3_centered_P4": {
+    "n": 165,
+    "stat": 2.414983123268316,
+    "p": 0.00841774500625525,
+    "mean_diff": 0.000244272863503155,
+    "lag": 4,
+    "test": "Q4 R4 vs E3 centered on P4 (Winkler, per target fix)"
+   }
+  },
+  "tables": {
+   "all": {
+    "n": 625,
+    "current": {
+     "coverage": 0.768,
+     "wilson": [
+      0.7333300809849626,
+      0.7993954893335407
+     ],
+     "mean_width_rs_per_10k": 259.1997993457758,
+     "mean_winkler": 0.04383616782595048
+    },
+    "E3_centered_P4": {
+     "coverage": 0.864,
+     "wilson": [
+      0.8348917905078427,
+      0.8886608497754974
+     ],
+     "mean_width_rs_per_10k": 128.96053620707116,
+     "mean_winkler": 0.018976854520216257
+    },
+    "R4": {
+     "coverage": 0.8336,
+     "wilson": [
+      0.8023808668695127,
+      0.8607432012582956
+     ],
+     "mean_width_rs_per_10k": 120.70785025576603,
+     "mean_winkler": 0.018777430590468738
+    }
+   },
+   "[1,3]": {
+    "n": 329,
+    "current": {
+     "coverage": 0.7689969604863222,
+     "wilson": [
+      0.7205057192030724,
+      0.8112787692743293
+     ],
+     "mean_width_rs_per_10k": 259.3348953603495,
+     "mean_winkler": 0.04351648645537199
+    },
+    "E3_centered_P4": {
+     "coverage": 0.8905775075987842,
+     "wilson": [
+      0.8522307392310141,
+      0.9199083203096202
+     ],
+     "mean_width_rs_per_10k": 97.42963321522625,
+     "mean_winkler": 0.012998725667998003
+    },
+    "R4": {
+     "coverage": 0.8449848024316109,
+     "wilson": [
+      0.8019176779832453,
+      0.8800884174086767
+     ],
+     "mean_width_rs_per_10k": 86.42952047809132,
+     "mean_winkler": 0.01266032763077765
+    }
+   },
+   "(3,6]": {
+    "n": 165,
+    "current": {
+     "coverage": 0.7696969696969697,
+     "wilson": [
+      0.6997572189760765,
+      0.8273640591923369
+     ],
+     "mean_width_rs_per_10k": 259.2616890400501,
+     "mean_winkler": 0.04345588401449557
+    },
+    "E3_centered_P4": {
+     "coverage": 0.8848484848484849,
+     "wilson": [
+      0.8271535939110055,
+      0.9250307019023485
+     ],
+     "mean_width_rs_per_10k": 125.80022537627524,
+     "mean_winkler": 0.016835398919602843
+    },
+    "R4": {
+     "coverage": 0.8606060606060606,
+     "wilson": [
+      0.7995164791907186,
+      0.9052861286973848
+     ],
+     "mean_width_rs_per_10k": 117.13398255491843,
+     "mean_winkler": 0.01667886909460655
+    }
+   },
+   "(10,14]": {
+    "n": 131,
+    "current": {
+     "coverage": 0.7633587786259542,
+     "wilson": [
+      0.6837257351126099,
+      0.8279857841811392
+     ],
+     "mean_width_rs_per_10k": 258.7825597400504,
+     "mean_winkler": 0.04511801515274731
+    },
+    "E3_centered_P4": {
+     "coverage": 0.7709923664122137,
+     "wilson": [
+      0.6919287457582938,
+      0.8346149914859987
+     ],
+     "mean_width_rs_per_10k": 212.1293787368291,
+     "mean_winkler": 0.0366878817452622
+    },
+    "R4": {
+     "coverage": 0.7709923664122137,
+     "wilson": [
+      0.6919287457582938,
+      0.8346149914859987
+     ],
+     "mean_width_rs_per_10k": 211.29761107633732,
+     "mean_winkler": 0.03678345746493918
+    }
+   }
+  },
+  "gates": {
+   "E3_centered_P4": {
+    "coverage_in_0.72_0.88": true,
+    "wilson_contains_0.80": false,
+    "width_le_1.10x_current": true
+   },
+   "R4": {
+    "coverage_in_0.72_0.88": true,
+    "wilson_contains_0.80": false,
+    "width_le_1.10x_current": true
+   }
+  }
+ },
+ "data": {
+  "first_bar_utc": "2024-07-23 04:00:00+00:00",
+  "last_bar_utc": "2026-12-11 21:00:00+00:00",
+  "bars": 13349,
+  "note": "world-price parity only (no Indian premium); hourly bars from Yahoo, about 2 years",
+  "ibja_days": 319,
+  "p3_pairs": 147,
+  "live_folds": 197
+ },
+ "provenance": {
+  "run_id": "49162493861",
+  "sha": "467791cb4c67e17fea17e8bd122e51ee18aec542",
+  "adr": "081",
+  "script": "scripts/analysis_anchored_p4_r4.py"
+ }
+}
