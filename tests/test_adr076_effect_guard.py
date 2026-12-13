@@ -105,6 +105,13 @@ BETA05_REGISTRY: dict[str, tuple[str, str, tuple[str, ...]]] = {
         "the frozen rule and the selector of eligible entries; computes no error",
         (),
     ),
+    # ADR 081's frozen registration names "P4_beta_0.5" (an exploratory fixed-beta variant of its own
+    # anchored forecast) in its rule text; the module is inert and scores nothing.
+    "ml/experiment_family_081.py::<module>": (
+        NO_EFFECT,
+        "ADR 081's frozen rule text; its 'P4_beta_0.5' is not the ADR 077 challenger",
+        (),
+    ),
     f"{_CARD}::_intraday_rows": (
         FROZEN,
         "weekly scorecard reads beta_0.5 for entries up to the ADR 076 cut-off only",
