@@ -5,6 +5,25 @@ One entry per task per session. Status: DONE / IN PROGRESS / BLOCKED / WAITING O
 Numbers are VERIFIED (measured in the session, source named) or INFERRED (reasoned).
 Newest session first. Rules: `.claude/CLAUDE.md`; operating model and decision rules: the brief of 2026-11-25.
 
+## Session 2026-12-13 (UTC), brief of 12-13: status since 12-07, ADR 081 runs
+
+Premise corrected: the 12-07 follow-through had NOT merged (#4449, #4450, #4452, #4453 were all open; the 12-07 loop stopped at a no-op wakeup at 11:12Z, a 6-day gap).
+
+| Item | Status | Evidence |
+|---|---|---|
+| #4450 (ADR 081 frozen, hash `6222db29...`) | MERGED 12-13 | It had failed lint and newest-allowed-versions since 12-07 (run 47773542488): `tests/test_adr076_effect_guard.py` BETA05_REGISTRY had no entry for `ml/experiment_family_081.py::<module>` (its text names "P4_beta_0.5"). My mistake: I ran only the new tests, not the guard suites. Fixed in `ecb497cb`; all required checks green; merge gate eligible. |
+| #4452, #4449, #4453 | MERGED 12-13 | #4453 needed a merge of master (only the generated `Updated` line of MODEL_STATUS.md conflicted; regenerated with `--render-only`, no diff). |
+| Premium decomposition run | DONE | run 49161541870 on `ebd23493`. 37 of 160 live folds missed: 21 world move after the forecast, 1 premium alone, 1 both, 14 neither. |
+| Q1-Q4 run | DONE | run 49162493861 on `467791cb` (dispatched from the branch: PR #4663 fails gate 3 because `analysis.yml` is not an analysis-only path and 503 lines exceed 400, so it is DRAFT for GG). All 4 rejected by BH q=0.05: P4 beats P3 (p 0.016, n 110) and hold (p 7e-12); R4 beats the current range (p 5e-10) and E3 centred on P4 (p 0.0084). R4 fails the frozen Wilson gate (lower bound 0.802, needs to contain 0.80), so it does NOT enter the shadow; P4 does. |
+| Results report | MERGED #4664 | `docs/analysis/ADR081_RESULTS_2026-12.md`, run reports under `reports/adr081/`. |
+| Worker | HEALTHY | after-close delay 45 min on each of 12-07..12-12 (target 90), `scripts/after_close_delay.py`; 18 worker-titled runs since 12-07, none failed. 12-13 value pending the 22:15Z close. |
+| ADR 076 / ADR 077 looks | 076 taken 12-07 (ops log: pass on beta 1.0, change -50.3%, n 23); 077 automatic daily, first eligible Monday 12-14 | not re-run by hand |
+| Clean-day count | 8 of 14 (12-05..12-12) | `scripts/clean_day.py --start 2026-12-01` (takes minutes; runs that time out show "unknown"). Not clean: 12-03 (forecast 14.9 h old), 12-04 (11.7 h old): the late after-close forecast the Worker was built to fix. Earliest 14 clean: day 12-18, judged 12-19. |
+| Fraunces headings | LIVE | SW v111; real installed Edge headless screenshots at scale 1, 1.25, 1.5 of the live page: heading "g" whole in "How much would you pay?" and "What's moving the price?" (viewed 1.25 and 1.5; 1.0 taken, not viewed). |
+| E3 and P4 forward shadow | NOT BUILT | needs its own registration instant and at least 15 paired forward days (ADR 079 as amended); next. |
+
+Self-merges 12-13 UTC: 5 of 10 (#4450, #4452, #4449, #4453, #4664).
+
 ## Session 2026-12-07 (UTC), briefs of 12-07: Worker proof, ADR 080 results, ADR 081
 
 ### Worker dispatch proof (item 1), IN PROGRESS (2 of 3 checks done)
