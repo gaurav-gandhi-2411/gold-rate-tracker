@@ -1,5 +1,13 @@
 # For GG: things only your account or decision can clear
 
+## READY 2026-12-14 (DRAFT #4674, ADR 082): merge the forward shadow, as early as you can
+
+Why a draft: it is 1,434 lines and edits `check-price.yml` and `analysis.yml`, so merge-gate 3 fails by design (the same as #4663). Nothing it adds can change the live forecast: the new `check-price` step is `continue-on-error`, writes only an encrypted, gitignored `data/adr082_shadow.json`, and an isolation test shows the live files byte-identical after a run. Verifier report: items 1, 2, 4, 5 passed; the three test gaps it found are fixed in `da5dfa5c`.
+Steps, in order:
+1. Open https://github.com/gaurav-gandhi-2411/gold-rate-tracker/pull/4674 and check the **Files changed** tab: `ml/shadow_082.py` (the writer), `ml/experiment_family_082.py` (the frozen rule and hash), `docs/adr/082-forward-shadow-of-p4-and-premium-aware-bands.md`.
+2. Wait until every required check is green, then **Ready for review**, then **Squash and merge**. Or tell CC and it will run the positive-check script, then hand you the button.
+3. Forward days count from the first issue slot after the merge (the rule says 2026-12-14T18:00Z at the earliest). Every slot you miss before merging is a day the 15-day clock does not run, so earlier is better.
+
 ## DONE 2026-12-06: `CI_HEALTH_PAT` renewed (token-expiry run 47679119632 at 17:26Z: `CI_HEALTH_PAT: OK, expires 2027-12-05 (364 days left)`; `CI_MERGE_PAT: OK, expires 2027-10-14 (312 days left)`; VERIFIED). Nothing to do until 2027-11-05 (the 30-day page). The steps below are kept for next year.
 
 Last read by `token-expiry.yml` on 2026-11-29 09:26Z: `CI_HEALTH_PAT: OK, expires 2026-12-10 (11 days left)`; `CI_MERGE_PAT: OK, expires 2027-10-14 (319 days left)` (VERIFIED, run 46247406280). You also get a push at 30, 14 and 7 days before expiry. If it lapses nothing user-visible breaks: prices, the forecast, bot syncs and the freshness alarm do not use it. Only `ci-health`'s read of master's required-check list stops; since 2026-11-25 (#4084) that says so once in the ops log ("CI_HEALTH_PAT was rejected", at most one entry per 7 days) instead of failing every run, and `token-expiry.yml` pages your phone at most once a day.

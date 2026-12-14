@@ -234,6 +234,14 @@ jobs:
         continue-on-error: true
         run: python -m ml.nextfix_intraday
 
+      - name: ADR 082 forward shadow (P4 and the premium-aware bands)
+        # Shadow only: writes its own encrypted record (data/adr082_shadow.json) and nothing else; it never
+        # reads or writes forecast.json and nothing scores it before its look (ADR 082). Added NON-BLOCKING
+        # per .claude/CLAUDE.md (new checks start non-blocking); tests/test_adr082_effect_guard.py pins it.
+        continue-on-error: true
+        timeout-minutes: 5
+        run: python -m ml.shadow_082
+
       - name: Refit calibration if needed
         continue-on-error: true
         run: python -m ml.calibration
@@ -334,7 +342,7 @@ jobs:
         continue-on-error: true
         env:
           DATA_ENC_KEY: ${{ secrets.DATA_ENC_KEY }}
-        run: python scripts/data_crypt.py encrypt data/ibja_rates.parquet data/feature_store/snapshots.parquet data/nextfix_oos.json data/nextfix_p3_oos.json data/nextfix_p3_variants_oos.json data/nextfix_w2_bandbucket_oos.json data/nextfix_intraday_shadow.json data/metrics_history.json
+        run: python scripts/data_crypt.py encrypt data/ibja_rates.parquet data/feature_store/snapshots.parquet data/nextfix_oos.json data/nextfix_p3_oos.json data/nextfix_p3_variants_oos.json data/nextfix_w2_bandbucket_oos.json data/nextfix_intraday_shadow.json data/adr082_shadow.json data/metrics_history.json
 
       - name: Commit updated data files
         id: commit
@@ -360,6 +368,7 @@ jobs:
           git add data/nextfix_p3_variants_oos.json || true
           git add data/nextfix_w2_bandbucket_oos.json || true
           git add data/nextfix_intraday_shadow.json || true
+          git add data/adr082_shadow.json || true
           # ADR 072: exists only after a promotion. Its own line, because one missing pathspec makes
           # git add stage NOTHING from the whole command (verified), so it cannot join the list above.
           if [ -f data/champion_state.json ]; then git add data/champion_state.json || true; fi

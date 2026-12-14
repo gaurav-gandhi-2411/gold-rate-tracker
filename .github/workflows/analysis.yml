@@ -40,6 +40,7 @@ on:
           - premium_decomposition
           - anchored_p4_r4
           - unexplained_misses
+          - r4c_scale
 
 permissions:
   contents: read

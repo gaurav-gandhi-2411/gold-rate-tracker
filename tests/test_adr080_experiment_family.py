@@ -110,5 +110,9 @@ def test_the_module_is_inert_nothing_imports_it() -> None:
         "tests/test_adr080_experiment_family.py",
         "scripts/render_model_experiments.py",
         "tests/test_adr081_experiment_family.py",  # ADR 081 pins ADR 080's hash and imports ADR 080's module
+        # the next ADR's forward writer imports its OWN frozen module, which the loose pattern above
+        # also matches; that writer is the only non-test importer and has its own effect guard
+        "ml/shadow_082.py",
+        "tests/test_adr082_experiment_family.py",
     }
     assert set(out) <= allowed, out

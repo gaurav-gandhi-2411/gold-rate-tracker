@@ -63,6 +63,18 @@ REGISTRY: dict[str, tuple[str, str, tuple[str, ...]]] = {
         "replayed hourly decisions: scored only when the target fix was published by the cut-off",
         ("test_backtest_scores_only_decisions_resolved_by_the_adr076_cutoff",),
     ),
+    # ADR 082's forward shadow reads the hourly bars to build its own entries; it computes no error,
+    # score or effect of any model (tests/test_adr082_effect_guard.py pins that).
+    "ml/shadow_082.py::<module>": (
+        NO_EFFECT,
+        "ADR 082 writer: reads hourly bars for its own forecasts; scores nothing",
+        (),
+    ),
+    "ml/shadow_082.py::run": (
+        NO_EFFECT,
+        "ADR 082 writer entry point: updates its own record; scores nothing",
+        (),
+    ),
     f"{_INTRA}::load_shadow": (NO_EFFECT, "reads the log", ()),
     f"{_INTRA}::save_shadow": (NO_EFFECT, "writes the log and the summary it is given", ()),
     f"{_CARD}::_intraday_rows": (
