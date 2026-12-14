@@ -39,6 +39,7 @@ on:
           - point_models
           - premium_decomposition
           - anchored_p4_r4
+          - r4c_scale
 
 permissions:
   contents: read
