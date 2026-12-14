@@ -39,7 +39,7 @@ jobs:
         with:
           python-version: "3.12"
       # the version ml/requirements-inference.lock pins
-      - run: pip install -q pyyaml==6.0.3
+      - run: pip install -q pyyaml==6.0.4
       - name: Merge stranded bot PRs, record the rest in the ops log
         env:
           GH_TOKEN: ${{ secrets.CI_MERGE_PAT }}
