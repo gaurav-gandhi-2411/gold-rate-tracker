@@ -43,7 +43,7 @@ The mockup uses only `style.css` custom properties (`--surface`, `--line`, `--cr
 ## Not done, and why
 
 - No build in `app.js` / `i18n.js` and no flag: the data field does not exist, and building the UI before the band is promoted would add dead code to a page whose service-worker version, CRLF line endings and tests are shared with live features.
-- No design-reviewer sign-off from the `design-reviewer` agent or GG: required before a T2 UI wave closes (this is the design, not the wave). The self-review below is by the authoring session and does not replace it.
+- Design-reviewer verdict recorded below (sign off with conditions, six conditions open). It signs off the direction, not a build or the wave.
 - Hindi has had the LLM-consensus check below (label: "LLM consensus", as in `docs/HINDI_GLOSSARY.md`), including a second blind round across different model families; contested strings are listed in `docs/HINDI_CONTESTED.md`. Nothing is waiting on a person for the Hindi.
 - The width list uses backtest means; real days will vary, so the real list should be that day's computed widths.
 
@@ -59,3 +59,22 @@ Self design review, found and fixed in this revision:
 Hindi, blind check, round 1 (LLM consensus; one model family only, so it does not count as the consensus, see round 2): three models (Sonnet, Opus, Haiku) translated the ten English strings from the glossary rules alone, without seeing the existing Hindi. All three agreed with the existing wording on the title, "कम/ज़्यादा", the loading string and the empty/error structure, and on "10 में से 8 दिन". All three differed from the old Hindi in three places, now changed: "सिकुड़ती है" became "छोटी होती जाती है"; the elliptical first note sentence became a full "जितना ... उतना" clause; "नमूना आँकड़े" became "नमूने के आँकड़े". Left as is and flagged for a human reader: "चौड़ी" for "wide" (one model proposed "की रेंज"), "वादा नहीं" versus "पक्का वादा नहीं", and the gender of रेंज (3 of 4 versions, including ours, use feminine).
 
 Hindi, blind check, round 2 (LLM consensus, 2026-12-14): four different families scored the ten mockup strings plus two new how-we-know strings (ADR 083), blind to who wrote them, on the four criteria of `scripts/hindi_audit_judge.py` (natural, correct, glossary, grammar; 1-5, pass at 4). Judges: llama3.1:8b (Meta), qwen2.5:14b (Alibaba), gemma3:4b (Google), and Claude (one blind subagent). Each local judge was calibrated first on the script's constructed cases (32 expected pass or fail cells) and kept at 0.90 accuracy or better (llama 0.906, qwen2.5:14b 0.938, gemma3:4b 0.906); qwen3:8b scored 0.844 and was dropped. gemma2:9b and qwen3:30b-a3b, used in the October audit, are no longer installed, so gemma3:4b stands in for Google. Result (12 strings x 4 criteria = 48 cells x 4 judges): all four judges pass 40 of 48 cells; pass rates llama 100%, gemma3 100%, qwen2.5:14b 96%, Claude 88%. Pairwise kappa is about 0 (-0.07 to 0.00) except llama vs gemma3 (1.00): it is NOT evidence of agreement, because almost every cell passes, so chance agreement is already near 1 (raw agreement 0.83 to 1.00). The local judges are lenient; Claude was the strict one and every flag below except two is Claude's. Changes made from it: "की रेंज" for "wide" in the width rows (two rounds now point away from "चौड़ी"), and "शुरुआती" for "earliest" in the bar caption. Still contested, listed in `docs/HINDI_CONTESTED.md`: the note (stiff "हिलने का समय", "टेस्ट"), the sample line, and the two ADR 083 strings. Evidence: `reports/hindi_audit_2026-12-narrowing/` (items, judgments, calibration).
+
+## Design review, 2026-12-14 (design-reviewer agent, run by the authoring session)
+
+Verdict: **SIGN OFF WITH CONDITIONS.** It signs off the design direction for a later build, not shipping. It rested on the static mockup and screenshots; the reviewer did not open the mockup in a browser or check light theme, 360 px, or native Hindi.
+
+Measured by the reviewer from `style.css` hex values: note text (cream-mute) on the card surface 5.35:1 (passes AA); the same text on the highlighted row 3.93:1 (fails for small text, so the real card must not put muted text on the highlight); cream 14.2:1; gold 6.99:1; the bar track against the surface 1.08:1 (decorative, the gold end ticks carry the shape).
+
+Fixed in the mockup now: the font token (`--sans`, not the non-existent `--body`), and the garbled `aria-label` on the width list.
+
+Conditions to close before a build (all open; none blocks this design PR):
+
+1. Bar geometry when the centre moves between slots or a later range is not inside the earliest one (the mockup is a symmetric toy case). Options: an absolute rupee axis anchored to the current official price, or a stated clamp.
+2. AM-target days: a different slot list and hours-to-fix buckets; specify two layouts or one hours-to-fix layout (the mockup is false on half the days until then).
+3. Live-region scope: announce only the range line, not the whole card; the error state needs a retry control; the loading skeleton must not announce its text twice; the empty state should say when the next estimate is due, and avoid "world price".
+4. Verify at 360 px in English and Hindi (the screenshots are 480 px), with a realistic price (about Rs 14,000, wider than the sample).
+5. Map spacing and radii to `--space-*` / `--radius-*` (colours already use tokens); raise the Hindi note to at least 14 px or use cream-dim.
+6. Replace the "about 8 days in 10" wording with the measured live record once 30 live days exist; do not ship the backtest wording as a constant.
+
+Should-fix, lower priority: show earlier ranges as ghost brackets so the narrowing is visible within one state; split "Updated" from the narrowing claim (it is in the dimmest line); a "SAMPLE" badge at the top of the mockup; specify the day wrap when UTC converts to local (22:15 UTC is 03:45 IST next day); `aria-current="step"` on list items is questionable.

@@ -14,7 +14,7 @@
 <title>Narrowing range card (design, flag off)</title>
 <link rel="stylesheet" href="../../style.css">
 <style>
-  body { background: var(--ink); color: var(--cream); font-family: var(--body, "DM Sans", system-ui, sans-serif); margin: 0; padding: 1.25rem; }
+  body { background: var(--ink); color: var(--cream); font-family: var(--sans); margin: 0; padding: 1.25rem; }
   .bar { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
   .bar button { background: var(--surface); color: var(--cream); border: 1px solid var(--line-strong); border-radius: 8px; padding: .45rem .8rem; font: inherit; cursor: pointer; }
   .bar button[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); }
@@ -115,7 +115,7 @@
       '<div class="track" role="img" aria-label="' + t.range(fmt(SAMPLE_PRICE - half), fmt(SAMPLE_PRICE + half)) + '"><div class="fill" style="left:' + (50 - pct / 2) + '%;right:' + (50 - pct / 2) + '%"></div></div>' +
       '<div class="scale"><span>₹' + fmt(SAMPLE_PRICE - maxHalf) + '</span><span>₹' + fmt(SAMPLE_PRICE + maxHalf) + '</span></div>' +
       '<p class="note">' + t.barNote + '</p>' +
-      '<ul class="steps" aria-label="' + t.when("") + '">' + steps + '</ul>' +
+      '<ul class="steps" aria-label="' + (lang === "hi" ? "अपडेट के समय के हिसाब से रेंज की चौड़ाई" : "Range width by update time") + '">' + steps + '</ul>' +
       '<p class="note">' + t.note + '</p><p class="note">' + t.sample + '</p>';
   }
   document.querySelectorAll(".bar button").forEach(function (b) {
