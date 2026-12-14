@@ -16,6 +16,7 @@ SCRIPTS = [
     "analysis_point_models.py",
     "analysis_premium_decomposition.py",
     "analysis_anchored_p4_r4.py",
+    "analysis_unexplained_misses.py",
     "analysis_r4c_scale.py",
 ]
 

@@ -156,7 +156,7 @@ python-dateutil==2.9.0.post0
     # via pandas
 pytz==2026.2
     # via yfinance
-pyyaml==6.0.3
+pyyaml==6.0.4
     # via
     #   -r ml/requirements.txt
     #   accelerate
