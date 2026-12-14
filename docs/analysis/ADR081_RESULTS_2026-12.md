@@ -76,6 +76,20 @@ What it means in rupees: for a 10,000 Rs/g price, the current range is always ab
 
 Two cautions on reading Q3: (a) the "current" range is the live fold's own band held fixed for every slot, so it does not narrow toward the fix at all; most of R4's 57% lower Winkler loss (0.0188 vs 0.0438 log units, VERIFIED) comes from being hours-aware, which E3 centred on P4 is as well. (b) The fairer comparison is Q4: R4 beats E3 centred on P4 by 1.05% in Winkler loss (0.01878 vs 0.01898), significant but small, and so the premium term is worth keeping only if a range of this family is ever promoted.
 
+## The 14 live misses that were neither world move nor premium (added 2026-12-14; exploratory, run 49220336974, sha a3382a43, `reports/adr081_followup/unexplained_misses.json`)
+
+Of the 160 live folds with a band, 37 missed and 14 were classed "neither". The decomposition tested only `W_post` and `R` against the half-width. The forecast error is `e = y - ret = U + W_post + R`, where `U = W_pre - ret` is the part of the move **before** the decision that P3 did not forecast (its reaction error). The decomposition never tested `U`. For the 14 (VERIFIED, n = 14, no multiplicity correction, post-hoc):
+
+- `U` has the same sign as the error in **14 of 14**; it is the largest component in **12 of 14** and exceeds the half-width alone in **9 of 14** (median largest single component 1.16 half-widths). `U + W_post` exceeds the half-width in **13 of 14**; `W_post + R` (the old test, combined) in only 2.
+- P3's calibration slope (OLS of the realised log move on P3's forecast, through the origin) is **1.21 over all 160 live folds** (1.26 with an intercept) and **2.17 over the 14**. The brief quoted 1.64; I did not reproduce that figure here and do not know which sample it came from. Either way P3 under-reacts to the pre-decision world move.
+- `|U|/half` averages 0.44 on hit folds, 0.58 on explained misses and 0.53 over all folds, so U is large on hits too: it explains the 14, it does not separate misses from hits by itself.
+- Input timing: the last bar known at the 22:15Z decision ended 0.25 h (4 folds) or 1.25 h (10 folds) before it, never close to the 3 h stale limit. This is the hourly-bar grid (the 21:00Z bar ends at 22:00Z; the late-open days end 21:00Z), not stale or late inputs.
+- Thresholds: the 14 have `max single component / half` from 0.74 to 2.94; 5 of them have no single component above 1.0, and for 4 of those `U + W_post` exceeds the half-width (the 5th, 2026-08-10, does not: its largest piece is `U` at 0.97), so the "neither" label mostly reflects testing components one at a time, not a wrongly set threshold.
+
+Reading: the 14 are mostly P3 under-reacting to a world move that had already happened. That is the term P4 (a walk-forward beta on the pre-decision move) is built to correct, which is consistent with Q1, but it is the same data as Q1, not new evidence; only the forward shadow can test it.
+
+**Why the (6,10] hours bucket has no PM-target origins:** it is the issue-time schedule, not a bug. Hours from each slot to its fix are AM [8.25, 5.5, 3.0, 1.0] and PM [13.25, 5.0, 3.0, 1.0] (computed from `ISSUES`, `scripts/analysis_unexplained_misses.py::hours_to_fix_by_slot`). Only the AM target's 22:15 slot (8.25 h) falls in (6,10]; no PM slot does. R4's gate sample was PM-target origins with a live fold, so that bucket was empty by construction. The ADR 082 forward shadow keeps the same schedule, so the PM judged sample again has no (6,10] entries.
+
 ## What the frozen rule says happens next
 
 | Item | Frozen consequence | Status |
