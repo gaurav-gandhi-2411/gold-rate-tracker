@@ -1,0 +1,10 @@
+{
+ "category": "raw IBJA fix levels (last fix, forecast, target) per entry (ADR 082)",
+ "ciphertext": "data/encrypted/data/adr082_shadow.json.enc",
+ "ciphertext_sha256": "5d9c30d0458704021df8340aa9c8586eb71a6f9a3ab58bc4392acc85bc4e50dd",
+ "format": "GRTENC v1, AES-256-GCM, scrypt",
+ "key_id": "88fadeb62be0b8f4",
+ "path": "data/adr082_shadow.json",
+ "plaintext_bytes": 6933,
+ "plaintext_sha256": "83404c91bbf9bcd3e7edbd39f90e1a8fe3b2e377b5e8d65803939c319065bac9"
+}

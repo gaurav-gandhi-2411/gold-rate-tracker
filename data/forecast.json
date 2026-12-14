@@ -1,5 +1,5 @@
 {
-  "predicted_at": "2026-12-14T12:00:56.044341+00:00",
+  "predicted_at": "2026-12-14T13:37:57.768591+00:00",
   "target_window": "5d",
   "headline": {
     "method": "hold_latest_fix_pm_to_am",
@@ -27,39 +27,39 @@
   },
   "chronos_companion": {
     "status": "success",
-    "lean_direction": "neutral",
-    "lean_strength_pct": 0.0,
+    "lean_direction": "down",
+    "lean_strength_pct": 0.165,
     "direction_acc_30f": 0.367,
     "direction_prob_basis": "base_rate_fallback",
     "horizon_p10": [
-      11494.16,
-      11390.23,
-      11318.68,
-      11247.3,
-      11183.78
+      11338.18,
+      11247.47,
+      11166.41,
+      11092.51,
+      11047.96
     ],
     "horizon_p50": [
-      11904.89,
-      11887.58,
-      11865.36,
-      11838.53,
-      11824.14
+      11752.02,
+      11749.29,
+      11716.61,
+      11684.0,
+      11693.06
     ],
     "horizon_p90": [
-      12290.99,
-      12365.12,
-      12405.23,
-      12419.26,
-      12456.88
+      12148.33,
+      12231.56,
+      12253.49,
+      12257.66,
+      12323.67
     ],
     "model_version": "amazon/chronos-bolt-tiny@a0e552de",
     "calibration_applied": true,
     "calibration_just_unlocked": true,
-    "majority_direction": "neutral",
+    "majority_direction": "down",
     "direction_consensus": 1.0
   },
   "driver_context": {
-    "computed_at": "2026-12-14T12:01:04.876582+00:00",
+    "computed_at": "2026-12-14T13:37:58.515513+00:00",
     "macro_staleness_days": 0.0,
     "macro_fresh": true,
     "premium_threshold_pct": 15.0,
