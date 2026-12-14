@@ -28,9 +28,16 @@ numbers are the registered ones.
    directory holding sentinel `forecast.json` and `prices.json`: the only new file is `adr082_shadow.json` and both sentinels are byte-identical.
 3. **Non-blocking step.** The workflow step is `continue-on-error: true` with a 5 minute timeout and sits after the live forecast steps; the guard test pins it.
    A crash of the shadow cannot fail `check-price` or change what the later steps commit.
-4. **Real-run check after merge (to be recorded here by the session that observes it):** the first `check-price` run after the merge must show
+4. **Real-run check after merge.** The first `check-price` run after the merge must show
    `ADR 082 shadow:` lines in its log, `data/adr082_shadow.json` absent from the committed paths (it is gitignored; only `data/encrypted/data/adr082_shadow.json.enc`
    and its manifest are added), and a `forecast.json` produced by the unchanged steps.
+
+   **Recorded 2026-12-14 (VERIFIED, run 49299052469, triggered by the merge push; merge commit 34e76881 at 13:37:22Z, before `registered_from` 18:00Z):**
+   - The step "ADR 082 forward shadow" ran and logged `ADR 082 shadow: 0 entries (0 unresolved), skipped {}`. Zero is correct: no issue slot after `registered_from` had happened. The step logged no error.
+   - "Re-encrypt raw data files (ADR 060)" listed `data/adr082_shadow.json` and logged `encrypted`. `git add data/adr082_shadow.json` was refused as ignored. The bot commit (f80bbcd1, squashed to master as 58ad1ea7) created only `data/encrypted/data/adr082_shadow.json.enc` and `.sha256.json`; `git ls-tree` on master lists those two and no plaintext `adr082_shadow.json`. The run has 0 artifacts (`gh api .../runs/49299052469/artifacts`).
+   - `prices.json` is not in the run's commit, so it is byte-identical to the run before.
+   - `forecast.json` is not byte-identical to the previous run, which cannot be expected (new data every run). Compared field by field with the previous commit (58ad1ea7 against its parent): 8 leaf fields changed (`predicted_at`, `driver_context.computed_at`, and six `chronos_companion` fields), none added, none removed; `headline`, `next_fix` and `predicted_22k` are unchanged. A pre-merge run (2ba4d868) changed 60 fields, so a small change set is not specific to the shadow. This is consistent with a shadow that writes only its own file; the isolation test in item 2 is the proof, and this comparison is a check that nothing new appeared. It is not a byte-identity proof.
+   - **Not yet observed:** entries at a real issue slot (P4, E3c and R4c), and the leak guard passing on them. The first slot after registration is 22:15Z on 12-14; a follow-up entry below records the first run after it.
 
 ## Not scored
 
