@@ -136,6 +136,10 @@ REGISTRY: dict[str, dict[str, str]] = {
     "data/nextfix_w2_bandbucket_oos.json": {
         "category": "raw IBJA PM fix series (pm0/pm1 per fold, ADR 074 W2)"
     },
+    # ADR 082 forward shadow: last fix (pL), the P4 forecast value and the target fix per entry.
+    "data/adr082_shadow.json": {
+        "category": "raw IBJA fix levels (last fix, forecast, target) per entry (ADR 082)"
+    },
     # Added 2026-10-09 (second migration): the decision log carries the Tanishq shop reading
     # (current_22k, actual_next_22k) and the forecast level per decision day. The page does not
     # read it (METRICS_URL is unused); the coverage metrics and four shadows are computed from it in CI.
