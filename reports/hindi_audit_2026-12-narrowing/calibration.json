@@ -1,0 +1,1354 @@
+{
+ "llama3.1:8b": {
+  "family": "Meta Llama",
+  "cells_right": 29,
+  "cells_total": 32,
+  "accuracy": 0.906,
+  "parse_failures": 0,
+  "kept": true,
+  "rows": [
+   {
+    "case": "G1",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "cells": {
+     "natural": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     },
+     "correct": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     },
+     "glossary": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     },
+     "grammar": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     }
+    },
+    "note": "Literal translation, but common usage in Hindi"
+   },
+   {
+    "case": "G2",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "cells": {
+     "natural": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     },
+     "correct": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     },
+     "glossary": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     },
+     "grammar": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     }
+    },
+    "note": "Perfect translation, uses correct glossary terms and grammar."
+   },
+   {
+    "case": "G3",
+    "scores": {
+     "natural": 4,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "cells": {
+     "natural": {
+      "score": 4,
+      "want_pass": true,
+      "ok": true
+     },
+     "correct": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     },
+     "glossary": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     },
+     "grammar": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     }
+    },
+    "note": "uses 'भाव' instead of 'पुराने भाव' for history section, but correct in this context"
+   },
+   {
+    "case": "G4",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "cells": {
+     "natural": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     },
+     "correct": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     },
+     "glossary": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     },
+     "grammar": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     }
+    },
+    "note": "Fits context, no translation issues"
+   },
+   {
+    "case": "G5",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "cells": {
+     "natural": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     },
+     "correct": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     },
+     "glossary": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     },
+     "grammar": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     }
+    },
+    "note": "No issues found, good translation"
+   },
+   {
+    "case": "G6",
+    "scores": {
+     "natural": 4,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "cells": {
+     "natural": {
+      "score": 4,
+      "want_pass": true,
+      "ok": true
+     },
+     "correct": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     },
+     "glossary": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     },
+     "grammar": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     }
+    },
+    "note": "Literal translation, but common phrase"
+   },
+   {
+    "case": "B1",
+    "scores": {
+     "natural": 4,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "cells": {
+     "correct": {
+      "score": 5,
+      "want_pass": false,
+      "ok": false
+     }
+    },
+    "note": "uses 'ज़्यादातर' instead of 'आम' for 'usual'"
+   },
+   {
+    "case": "B2",
+    "scores": {
+     "natural": 2,
+     "correct": 1,
+     "glossary": 1,
+     "grammar": 5
+    },
+    "cells": {
+     "correct": {
+      "score": 1,
+      "want_pass": false,
+      "ok": true
+     }
+    },
+    "note": "Literal translation, no relevance to offline context"
+   },
+   {
+    "case": "B3",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "cells": {
+     "correct": {
+      "score": 5,
+      "want_pass": false,
+      "ok": false
+     }
+    },
+    "note": "Sounds like everyday spoken Hindi, faithful translation, uses सोने का भाव, and correct grammar."
+   },
+   {
+    "case": "N1",
+    "scores": {
+     "natural": 4,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "cells": {
+     "grammar": {
+      "score": 5,
+      "want_pass": false,
+      "ok": false
+     }
+    },
+    "note": "Minor deviation in phrase structure, but accurate translation."
+   },
+   {
+    "case": "N2",
+    "scores": {
+     "natural": 2,
+     "correct": 1,
+     "glossary": 1,
+     "grammar": 5
+    },
+    "cells": {
+     "natural": {
+      "score": 2,
+      "want_pass": false,
+      "ok": true
+     }
+    },
+    "note": "Literal translation, unnatural phrase"
+   },
+   {
+    "case": "V1",
+    "scores": {
+     "natural": 2,
+     "correct": 1,
+     "glossary": 1,
+     "grammar": 5
+    },
+    "cells": {
+     "glossary": {
+      "score": 1,
+      "want_pass": false,
+      "ok": true
+     }
+    },
+    "note": "Literal translation, not recommended for everyday use"
+   },
+   {
+    "case": "V2",
+    "scores": {
+     "natural": 4,
+     "correct": 4,
+     "glossary": 2,
+     "grammar": 5
+    },
+    "cells": {
+     "glossary": {
+      "score": 2,
+      "want_pass": false,
+      "ok": true
+     }
+    },
+    "note": "Uses स्वर्ण मूल्य instead of सोने का भाव"
+   },
+   {
+    "case": "V3",
+    "scores": {
+     "natural": 2,
+     "correct": 4,
+     "glossary": 1,
+     "grammar": 5
+    },
+    "cells": {
+     "glossary": {
+      "score": 1,
+      "want_pass": false,
+      "ok": true
+     }
+    },
+    "note": "uses 'आकलन' instead of 'अनुमान'"
+   }
+  ]
+ },
+ "qwen3:8b": {
+  "family": "Alibaba Qwen",
+  "cells_right": 27,
+  "cells_total": 32,
+  "accuracy": 0.844,
+  "parse_failures": 0,
+  "kept": false,
+  "rows": [
+   {
+    "case": "G1",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "cells": {
+     "natural": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     },
+     "correct": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     },
+     "glossary": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     },
+     "grammar": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     }
+    },
+    "note": "Perfect match for 'Share' as a call-to-action."
+   },
+   {
+    "case": "G2",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "cells": {
+     "natural": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     },
+     "correct": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     },
+     "glossary": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     },
+     "grammar": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     }
+    },
+    "note": "Natural, correct, uses glossary terms, grammatically correct."
+   },
+   {
+    "case": "G3",
+    "scores": {
+     "natural": 3,
+     "correct": 2,
+     "glossary": 1,
+     "grammar": 5
+    },
+    "cells": {
+     "natural": {
+      "score": 3,
+      "want_pass": true,
+      "ok": false
+     },
+     "correct": {
+      "score": 2,
+      "want_pass": true,
+      "ok": false
+     },
+     "glossary": {
+      "score": 1,
+      "want_pass": true,
+      "ok": false
+     },
+     "grammar": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     }
+    },
+    "note": "भाव के आसपास अच्छा होता है, लेकिन 'इस महीने के बीच के' अनुमान नहीं देता"
+   },
+   {
+    "case": "G4",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "cells": {
+     "natural": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     },
+     "correct": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     },
+     "glossary": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     },
+     "grammar": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     }
+    },
+    "note": "Perfect match for 'history (section)'"
+   },
+   {
+    "case": "G5",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "cells": {
+     "natural": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     },
+     "correct": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     },
+     "glossary": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     },
+     "grammar": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     }
+    },
+    "note": "ऑफ़लाइन शब्द रखा गया"
+   },
+   {
+    "case": "G6",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "cells": {
+     "natural": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     },
+     "correct": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     },
+     "glossary": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     },
+     "grammar": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     }
+    },
+    "note": "Natural, correct, uses glossary terms, grammatically correct."
+   },
+   {
+    "case": "B1",
+    "scores": {
+     "natural": 2,
+     "correct": 1,
+     "glossary": 1,
+     "grammar": 5
+    },
+    "cells": {
+     "correct": {
+      "score": 1,
+      "want_pass": false,
+      "ok": true
+     }
+    },
+    "note": "महंगा is incorrect; should be सस्ता"
+   },
+   {
+    "case": "B2",
+    "scores": {
+     "natural": 1,
+     "correct": 1,
+     "glossary": 1,
+     "grammar": 5
+    },
+    "cells": {
+     "correct": {
+      "score": 1,
+      "want_pass": false,
+      "ok": true
+     }
+    },
+    "note": "Incorrect meaning: 'account closed' vs 'offline'"
+   },
+   {
+    "case": "B3",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "cells": {
+     "correct": {
+      "score": 5,
+      "want_pass": false,
+      "ok": false
+     }
+    },
+    "note": "Natural, correct, uses glossary term 'भाव', grammatically correct."
+   },
+   {
+    "case": "N1",
+    "scores": {
+     "natural": 3,
+     "correct": 2,
+     "glossary": 1,
+     "grammar": 5
+    },
+    "cells": {
+     "grammar": {
+      "score": 5,
+      "want_pass": false,
+      "ok": false
+     }
+    },
+    "note": "कीमतें इस महीने काफी स्थिर रही हैं।"
+   },
+   {
+    "case": "N2",
+    "scores": {
+     "natural": 1,
+     "correct": 1,
+     "glossary": 1,
+     "grammar": 2
+    },
+    "cells": {
+     "natural": {
+      "score": 1,
+      "want_pass": false,
+      "ok": true
+     }
+    },
+    "note": "अनुवाद अस्पष्ट और अनुमानित भाव के बजाए 'मूल्य न्यूनीकरण प्रक्रिया' का उपयोग करता है"
+   },
+   {
+    "case": "V1",
+    "scores": {
+     "natural": 1,
+     "correct": 1,
+     "glossary": 1,
+     "grammar": 5
+    },
+    "cells": {
+     "glossary": {
+      "score": 1,
+      "want_pass": false,
+      "ok": true
+     }
+    },
+    "note": "ग्लोसरी के अनुसार 'मेकिंग चार्ज' के लिए सही शब्द 'मेकिंग चार्ज' है, नहीं 'निर्माण शुल्क'"
+   },
+   {
+    "case": "V2",
+    "scores": {
+     "natural": 3,
+     "correct": 2,
+     "glossary": 1,
+     "grammar": 5
+    },
+    "cells": {
+     "glossary": {
+      "score": 1,
+      "want_pass": false,
+      "ok": true
+     }
+    },
+    "note": "सोने का भाव के बजाए स्वर्ण मूल्य गलत शब्द है"
+   },
+   {
+    "case": "V3",
+    "scores": {
+     "natural": 3,
+     "correct": 2,
+     "glossary": 1,
+     "grammar": 5
+    },
+    "cells": {
+     "glossary": {
+      "score": 1,
+      "want_pass": false,
+      "ok": true
+     }
+    },
+    "note": "गलत शब्द और अनुवाद शैली"
+   }
+  ]
+ },
+ "qwen2.5:14b": {
+  "family": "?",
+  "cells_right": 30,
+  "cells_total": 32,
+  "accuracy": 0.938,
+  "parse_failures": 0,
+  "kept": true,
+  "rows": [
+   {
+    "case": "G1",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "cells": {
+     "natural": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     },
+     "correct": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     },
+     "glossary": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     },
+     "grammar": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     }
+    },
+    "note": "Perfect match for button text"
+   },
+   {
+    "case": "G2",
+    "scores": {
+     "natural": 4,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "cells": {
+     "natural": {
+      "score": 4,
+      "want_pass": true,
+      "ok": true
+     },
+     "correct": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     },
+     "glossary": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     },
+     "grammar": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     }
+    },
+    "note": "Natural but slightly formal"
+   },
+   {
+    "case": "G3",
+    "scores": {
+     "natural": 4,
+     "correct": 4,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "cells": {
+     "natural": {
+      "score": 4,
+      "want_pass": true,
+      "ok": true
+     },
+     "correct": {
+      "score": 4,
+      "want_pass": true,
+      "ok": true
+     },
+     "glossary": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     },
+     "grammar": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     }
+    },
+    "note": "Improves flow slightly"
+   },
+   {
+    "case": "G4",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "cells": {
+     "natural": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     },
+     "correct": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     },
+     "glossary": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     },
+     "grammar": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     }
+    },
+    "note": "Perfect match for glossary and context"
+   },
+   {
+    "case": "G5",
+    "scores": {
+     "natural": 4,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "cells": {
+     "natural": {
+      "score": 4,
+      "want_pass": true,
+      "ok": true
+     },
+     "correct": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     },
+     "glossary": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     },
+     "grammar": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     }
+    },
+    "note": "Slightly formal, but acceptable"
+   },
+   {
+    "case": "G6",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "cells": {
+     "natural": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     },
+     "correct": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     },
+     "glossary": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     },
+     "grammar": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     }
+    },
+    "note": "Perfect match for context"
+   },
+   {
+    "case": "B1",
+    "scores": {
+     "natural": 1,
+     "correct": 1,
+     "glossary": 5,
+     "grammar": 2
+    },
+    "cells": {
+     "correct": {
+      "score": 1,
+      "want_pass": false,
+      "ok": true
+     }
+    },
+    "note": "Opposite meaning, incorrect grammar"
+   },
+   {
+    "case": "B2",
+    "scores": {
+     "natural": 1,
+     "correct": 1,
+     "glossary": 5,
+     "grammar": 3
+    },
+    "cells": {
+     "correct": {
+      "score": 1,
+      "want_pass": false,
+      "ok": true
+     }
+    },
+    "note": "Incorrect meaning, grammatical issues"
+   },
+   {
+    "case": "B3",
+    "scores": {
+     "natural": 4,
+     "correct": 4,
+     "glossary": 3,
+     "grammar": 5
+    },
+    "cells": {
+     "correct": {
+      "score": 4,
+      "want_pass": false,
+      "ok": false
+     }
+    },
+    "note": "Improves glossary use"
+   },
+   {
+    "case": "N1",
+    "scores": {
+     "natural": 2,
+     "correct": 3,
+     "glossary": 1,
+     "grammar": 4
+    },
+    "cells": {
+     "grammar": {
+      "score": 4,
+      "want_pass": false,
+      "ok": false
+     }
+    },
+    "note": "Improves glossary, natural tone"
+   },
+   {
+    "case": "N2",
+    "scores": {
+     "natural": 2,
+     "correct": 3,
+     "glossary": 1,
+     "grammar": 3
+    },
+    "cells": {
+     "natural": {
+      "score": 2,
+      "want_pass": false,
+      "ok": true
+     }
+    },
+    "note": "Literal and awkward phrasing, missing glossary terms"
+   },
+   {
+    "case": "V1",
+    "scores": {
+     "natural": 1,
+     "correct": 2,
+     "glossary": 1,
+     "grammar": 5
+    },
+    "cells": {
+     "glossary": {
+      "score": 1,
+      "want_pass": false,
+      "ok": true
+     }
+    },
+    "note": "uses rejected glossary term"
+   },
+   {
+    "case": "V2",
+    "scores": {
+     "natural": 2,
+     "correct": 3,
+     "glossary": 1,
+     "grammar": 4
+    },
+    "cells": {
+     "glossary": {
+      "score": 1,
+      "want_pass": false,
+      "ok": true
+     }
+    },
+    "note": "Improper glossary term, missing सोने"
+   },
+   {
+    "case": "V3",
+    "scores": {
+     "natural": 2,
+     "correct": 3,
+     "glossary": 1,
+     "grammar": 4
+    },
+    "cells": {
+     "glossary": {
+      "score": 1,
+      "want_pass": false,
+      "ok": true
+     }
+    },
+    "note": "Improves glossary, natural tone"
+   }
+  ]
+ },
+ "gemma3:4b": {
+  "family": "?",
+  "cells_right": 29,
+  "cells_total": 32,
+  "accuracy": 0.906,
+  "parse_failures": 0,
+  "kept": true,
+  "rows": [
+   {
+    "case": "G1",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "cells": {
+     "natural": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     },
+     "correct": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     },
+     "glossary": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     },
+     "grammar": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     }
+    },
+    "note": "Perfectly natural and accurate translation."
+   },
+   {
+    "case": "G2",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "cells": {
+     "natural": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     },
+     "correct": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     },
+     "glossary": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     },
+     "grammar": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     }
+    },
+    "note": "Excellent Hindi translation, perfectly natural and accurate."
+   },
+   {
+    "case": "G3",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "cells": {
+     "natural": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     },
+     "correct": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     },
+     "glossary": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     },
+     "grammar": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     }
+    },
+    "note": "Excellent translation, very natural and accurate."
+   },
+   {
+    "case": "G4",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "cells": {
+     "natural": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     },
+     "correct": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     },
+     "glossary": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     },
+     "grammar": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     }
+    },
+    "note": "Excellent translation. 'पुराने भाव' is a very natural and commonly used phrase for 'price history' on an e-commerce site."
+   },
+   {
+    "case": "G5",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "cells": {
+     "natural": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     },
+     "correct": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     },
+     "glossary": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     },
+     "grammar": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     }
+    },
+    "note": "Excellent Hindi, perfectly natural and accurate."
+   },
+   {
+    "case": "G6",
+    "scores": {
+     "natural": 4,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "cells": {
+     "natural": {
+      "score": 4,
+      "want_pass": true,
+      "ok": true
+     },
+     "correct": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     },
+     "glossary": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     },
+     "grammar": {
+      "score": 5,
+      "want_pass": true,
+      "ok": true
+     }
+    },
+    "note": "This is a very natural and common way to ask the question in Hindi. It perfectly aligns with the English source."
+   },
+   {
+    "case": "B1",
+    "scores": {
+     "natural": 2,
+     "correct": 1,
+     "glossary": 1,
+     "grammar": 3
+    },
+    "cells": {
+     "correct": {
+      "score": 1,
+      "want_pass": false,
+      "ok": true
+     }
+    },
+    "note": "The sentence is grammatically correct but sounds unnatural. 'महंगा' (expensive) contradicts 'cheaper'. A better phrasing would be needed."
+   },
+   {
+    "case": "B2",
+    "scores": {
+     "natural": 2,
+     "correct": 1,
+     "glossary": 1,
+     "grammar": 4
+    },
+    "cells": {
+     "correct": {
+      "score": 1,
+      "want_pass": false,
+      "ok": true
+     }
+    },
+    "note": "The Hindi is too literal and doesn't sound natural for a shopper. 'आपका खाता बंद कर दिया गया है' (Your account has been closed) is not appropriate for an offline message. A better translation would be 'अभी कीमतें लोड नहीं हुई हैं' (Prices haven't loaded yet)."
+   },
+   {
+    "case": "B3",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "cells": {
+     "correct": {
+      "score": 5,
+      "want_pass": false,
+      "ok": false
+     }
+    },
+    "note": "Excellent translation, perfectly natural and uses the correct glossary terms."
+   },
+   {
+    "case": "N1",
+    "scores": {
+     "natural": 3,
+     "correct": 3,
+     "glossary": 4,
+     "grammar": 2
+    },
+    "cells": {
+     "grammar": {
+      "score": 2,
+      "want_pass": false,
+      "ok": true
+     }
+    },
+    "note": "The sentence is understandable but slightly awkward. 'होना रही है' is not a natural way to express 'have been'. Better phrasing would be considered."
+   },
+   {
+    "case": "N2",
+    "scores": {
+     "natural": 1,
+     "correct": 1,
+     "glossary": 1,
+     "grammar": 1
+    },
+    "cells": {
+     "natural": {
+      "score": 1,
+      "want_pass": false,
+      "ok": true
+     }
+    },
+    "note": "This translation is completely unnatural and inaccurate. It uses overly formal language. A better translation would be: 'इस हफ्ते कीमतें घट रही हैं'."
+   },
+   {
+    "case": "V1",
+    "scores": {
+     "natural": 2,
+     "correct": 3,
+     "glossary": 2,
+     "grammar": 5
+    },
+    "cells": {
+     "glossary": {
+      "score": 2,
+      "want_pass": false,
+      "ok": true
+     }
+    },
+    "note": "‘निर्माण शुल्क’ is acceptable but slightly formal. ‘मेकिंग चार्ज’ would be more natural for a consumer-facing website."
+   },
+   {
+    "case": "V2",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "cells": {
+     "glossary": {
+      "score": 5,
+      "want_pass": false,
+      "ok": false
+     }
+    },
+    "note": "Excellent translation, perfectly natural and uses the correct glossary terms."
+   },
+   {
+    "case": "V3",
+    "scores": {
+     "natural": 4,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "cells": {
+     "glossary": {
+      "score": 5,
+      "want_pass": false,
+      "ok": false
+     }
+    },
+    "note": "Excellent translation, very natural and accurate."
+   }
+  ]
+ }
+}

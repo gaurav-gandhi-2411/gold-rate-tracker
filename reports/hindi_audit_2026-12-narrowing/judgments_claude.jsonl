@@ -1,0 +1,12 @@
+{"id": "n01", "model": "claude", "scores": {"natural": 4, "correct": 4, "glossary": 5, "grammar": 5}, "note": "Natural; 'land' rendered slightly loosely as 'आ सकता है'.", "raw": null}
+{"id": "n02", "model": "claude", "scores": {"natural": 4, "correct": 4, "glossary": 5, "grammar": 4}, "note": "'के पास आने पर' slightly clumsy but clear.", "raw": null}
+{"id": "n03", "model": "claude", "scores": {"natural": 4, "correct": 5, "glossary": 5, "grammar": 5}, "note": "Accurate, glossary-compliant; slightly formal.", "raw": null}
+{"id": "n04", "model": "claude", "scores": {"natural": 3, "correct": 4, "glossary": 4, "grammar": 4}, "note": "'चौड़ी' elliptical; range noun omitted, reads awkward.", "raw": null}
+{"id": "n05", "model": "claude", "scores": {"natural": 3, "correct": 5, "glossary": 4, "grammar": 4}, "note": "Meaning kept; 'हिलने का समय' and 'टेस्ट' stiff.", "raw": null}
+{"id": "n06", "model": "claude", "scores": {"natural": 3, "correct": 4, "glossary": 5, "grammar": 4}, "note": "'सबसे पहली' awkward; 'earliest' better as 'शुरुआती'.", "raw": null}
+{"id": "n07", "model": "claude", "scores": {"natural": 5, "correct": 5, "glossary": 5, "grammar": 5}, "note": "Natural and correct.", "raw": null}
+{"id": "n08", "model": "claude", "scores": {"natural": 5, "correct": 5, "glossary": 5, "grammar": 5}, "note": "Natural, faithful, uses glossary terms.", "raw": null}
+{"id": "n09", "model": "claude", "scores": {"natural": 5, "correct": 5, "glossary": 5, "grammar": 5}, "note": "Clear, natural, faithful.", "raw": null}
+{"id": "n10", "model": "claude", "scores": {"natural": 3, "correct": 4, "glossary": 5, "grammar": 4}, "note": "'डिज़ाइन समीक्षा के नमूने के आँकड़े' stiff and heavy.", "raw": null}
+{"id": "n11", "model": "claude", "scores": {"natural": 3, "correct": 4, "glossary": 5, "grammar": 4}, "note": "'चाल का आधा हिस्सा' awkward; meaning of 'moved' loose.", "raw": null}
+{"id": "n12", "model": "claude", "scores": {"natural": 3, "correct": 4, "glossary": 4, "grammar": 4}, "note": "Long, stiff; 'लाइव में', 'ज्यों का त्यों' uneven register.", "raw": null}

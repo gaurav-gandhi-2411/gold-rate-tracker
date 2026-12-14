@@ -130,3 +130,19 @@ Not changed on one vote: opus noted (not required) that `directionWhy`'s second 
 as "we do not estimate today's world price", and offered हम यह अंदाज़ा नहीं लगाते कि दुनिया के बाज़ार में
 सोने का भाव आगे बढ़ेगा या घटेगा। The applied string is correct under the glossary (अंदाज़ा लगाना = to
 guess the future); a native speaker may prefer the longer form.
+
+---
+
+## Added 2026-12-14: narrowing-range card (#4682) and ADR 083 strings
+
+LLM consensus, not native review. Four families scored these blind (llama3.1:8b, qwen2.5:14b, gemma3:4b, Claude); details, calibration and the caveat that kappa is uninformative here (nearly every cell passes) are in `docs/design/NARROWING_RANGE_CARD.md` and `reports/hindi_audit_2026-12-narrowing/`. Listed when any judge scored a criterion 3 or lower. None of these blocks anything; they are the strings to look at first if someone ever reviews the Hindi.
+
+| String | Judge flag | Applied or open |
+|---|---|---|
+| width row, "लगभग ₹N की रेंज" | Claude natural 3: "चौड़ी" elliptical (an earlier round also doubted it) | applied: now "की रेंज" |
+| bar caption, "शुरुआती (सबसे चौड़ी) रेंज" | Claude natural 3: "सबसे पहली" awkward | applied: "शुरुआती" |
+| note, "भाव के हिलने का समय उतना कम बचता है" | Claude natural 3: "हिलने का समय", "टेस्ट" stiff | open: kept, meaning is right and glossary-consistent |
+| sample line, "डिज़ाइन समीक्षा के नमूने के आँकड़े" | Claude natural 3 (stiff); qwen2.5 glossary 3 | open: design-review-only text, not shown to users |
+| `methNextFixHourlySub` (ADR 083) | Claude natural 3: "चाल का आधा हिस्सा" awkward | open: kept |
+| `methNextFixHourlyNote` (ADR 083) | Claude natural 3: long, "लाइव में", "ज्यों का त्यों" uneven register; qwen2.5 glossary 3 | open: kept |
+| lead line, "अनुमानित रेंज" | qwen2.5 natural 3: literal but usable | open: kept |
