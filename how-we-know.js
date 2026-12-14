@@ -25,7 +25,8 @@ const fmtINR = (n) =>
 // The measured live record of the shown range (copy of app.js liveRangeRecord; GG 2026-12-06):
 // {k, n} = days it was issued live and days the real rate stayed inside; null below 10 live days.
 function liveRangeRecord(nf) {
-  const lm = nf?.demotion?.live_monitor;
+  // ADR 083: while the hourly model sets the range (next_fix.hourly_live.live), quote its own record.
+  const lm = nf?.hourly_live?.live === true ? nf.hourly_live : nf?.demotion?.live_monitor;
   if (!lm || lm.checked !== true) return null;
   const n = lm.coverage_n_live;
   const c = lm.coverage_live;
@@ -190,14 +191,15 @@ function renderFullMethodology(fc, bt, drift, coverage, bandCoverage) {
           </div>
           <div class="meth-stat">
             <div class="meth-stat-label">${tHwk("methMethodLabel")}</div>
-            <div class="meth-stat-value">${tHwk(fc.next_fix?.active !== true ? "methAssumeNoChange" : fc.next_fix.mode === "after_us_close" ? "methNextFixModel" : "methNextFixHold")}</div>
-            ${fc.next_fix?.active !== true ? "" : `<div class="meth-stat-sub">${tHwk(fc.next_fix.mode === "after_us_close" ? "methNextFixModelSub" : "methNextFixHoldSub")}</div>`}
+            <div class="meth-stat-value">${tHwk(fc.next_fix?.active !== true ? "methAssumeNoChange" : (fc.next_fix.mode === "after_us_close" || fc.next_fix.hourly_live?.live === true) ? "methNextFixModel" : "methNextFixHold")}</div>
+            ${fc.next_fix?.active !== true ? "" : `<div class="meth-stat-sub">${tHwk(fc.next_fix.mode === "after_us_close" ? "methNextFixModelSub" : fc.next_fix.hourly_live?.live === true ? "methNextFixHourlySub" : "methNextFixHoldSub")}</div>`}
           </div>
         </div>
         ${fc.target_time ? `<p class="meth-text" style="margin-top:8px">${tHwk("methTargetLine", { date: fmtISTDate(fc.target_time) })}</p>` : ""}
         <p class="meth-text" style="margin-top:12px">${fc.next_fix?.active === true
           ? tHwk("methNextDayExplainerNextFix")
           : tHwk("methNextDayExplainer", { n: bt?.naive_error_recent?.folds_window })}</p>
+        ${fc.next_fix?.hourly_live?.live === true ? `<p class="meth-text">${tHwk("methNextFixHourlyNote")}</p>` : ""}
       </div>
     `);
   }

@@ -53,6 +53,10 @@ const STRINGS_HWK = {
     methNextFixModelSub: "how gold and the rupee moved since India's rate was last set",
     methNextFixHold: "Latest official rate",
     methNextFixHoldSub: "our best guess until the world prices after it are in",
+    // ADR 083 (GG 2026-12-14): between the official rates the estimate moves with world gold. No test
+    // or look figure here on purpose: a live record appears only through the live-days line, once real.
+    methNextFixHourlySub: "the latest official rate, plus half of how much world gold, in rupees, has moved since",
+    methNextFixHourlyNote: "After the morning rate, and after the afternoon rate until the US market closes, India's next official rate usually follows world gold and the rupee, which keep trading after a rate is set. So the estimate starts from the latest official rate and adds half of how much world gold, in rupees, has moved since then. The \"half\" was chosen before we tested it and is not tuned. If this does worse than simply keeping the latest rate, it switches itself off and the estimate goes back to the latest official rate. How often it has held up live is shown here only once it has run for enough days.",
     methNextFixStrong: "For the next official rate, we use world prices",
     methNextFixP: ({ n, modelMae, flatMae, pct }) =>
       `India's official rate is set twice each working day, in the morning and the afternoon, but gold and the rupee keep trading worldwide until late at night. After the afternoon rate, we use that later move to estimate the next afternoon rate. Tested on ${n} days it had not seen: off by ₹${modelMae}/g on average, against ₹${flatMae}/g for "no change" (${pct}% closer). For a week or more ahead, "no change" is still the best we have.`,
@@ -82,7 +86,7 @@ const STRINGS_HWK = {
     methDirectionOffHold: "Off until the US market closes",
     methDirectionOffPaused: "Off right now",
     methDirectionRecordSub: (r) => _hwkRecordEn(r),
-    methDirectionHoldNote: "Our estimate of the next official rate gives a direction (more likely higher or lower) only from the US market's close until India's next morning rate is set. The rest of the day the estimate is simply India's latest official rate, so there is no direction to show. It comes back after the next US close. It is never advice to buy or sell.",
+    methDirectionHoldNote: "Our estimate of the next official rate gives a direction (more likely higher or lower) only from the US market's close until India's next morning rate is set. The rest of the day the estimate starts from India's latest official rate, so there is no direction to show. It comes back after the next US close. It is never advice to buy or sell.",
     methDirectionPausedNote: "The main page shows the direction only while our latest data is complete and up to date and the model is passing its regular checks. Right now one of these is not the case, so no direction is shown. It is never advice to buy or sell.",
 
     // ── How accurate is this ─────────────────────────────────────────────────────
@@ -174,6 +178,9 @@ const STRINGS_HWK = {
     methNextFixModelSub: "भारत का भाव तय होने के बाद सोना और रुपया कितना बदले",
     methNextFixHold: "सबसे ताज़ा आधिकारिक भाव",
     methNextFixHoldSub: "इसके बाद के दुनिया के भाव आने तक यही हमारा सबसे अच्छा अंदाज़ा है",
+    // ADR 083: LLM-consensus draft, same glossary as the neighbours (docs/HINDI_GLOSSARY.md); not a native review.
+    methNextFixHourlySub: "सबसे ताज़ा आधिकारिक भाव, और तब से रुपये में दुनिया के सोने की चाल का आधा हिस्सा",
+    methNextFixHourlyNote: "सुबह के भाव के बाद, और दोपहर के भाव के बाद अमेरिकी बाज़ार बंद होने तक, भारत का अगला आधिकारिक भाव आमतौर पर दुनिया के सोने और रुपये की चाल के साथ चलता है, जो भाव तय होने के बाद भी चलते रहते हैं। इसलिए हमारा अनुमान सबसे ताज़ा आधिकारिक भाव से शुरू होता है और उसमें तब से रुपये में दुनिया के सोने की चाल का आधा हिस्सा जोड़ता है। यह \"आधा\" परखने से पहले तय किया गया था और इसे बदला नहीं गया है। अगर यह तरीका सबसे ताज़ा भाव को ज्यों का त्यों रखने से बुरा निकले, तो यह अपने आप बंद हो जाता है और अनुमान फिर सबसे ताज़ा आधिकारिक भाव पर लौट आता है। लाइव में यह कितनी बार सही रहा, यह यहाँ तभी दिखेगा जब यह पर्याप्त दिनों तक चल चुका हो।",
     methNextFixStrong: "अगले आधिकारिक भाव के लिए हम दुनिया के भाव देखते हैं",
     methNextFixP: ({ n, modelMae, flatMae, pct }) =>
       `भारत का आधिकारिक भाव हर कामकाजी दिन दो बार तय होता है, सुबह और दोपहर में, पर सोना और रुपया देर रात तक दुनिया भर में बिकते-ख़रीदे जाते हैं। दोपहर के भाव के बाद की उस चाल से हम अगली दोपहर के भाव का अनुमान लगाते हैं। ऐसे ${n} दिनों पर जांचा जो इसने पहले नहीं देखे थे: औसतन ₹${modelMae}/ग्राम का फ़र्क़, जबकि "कोई बदलाव नहीं" मानने पर ₹${flatMae}/ग्राम (${pct}% बेहतर)। एक हफ़्ते या उससे आगे के लिए "कोई बदलाव नहीं" ही अभी हमारे पास सबसे अच्छा अंदाज़ा है।`,
@@ -198,7 +205,7 @@ const STRINGS_HWK = {
     methDirectionOffHold: "अमेरिकी बाज़ार बंद होने तक बंद",
     methDirectionOffPaused: "अभी बंद",
     methDirectionRecordSub: (r) => _hwkRecordHi(r),
-    methDirectionHoldNote: "अगले आधिकारिक भाव का हमारा अनुमान दिशा (ज़्यादा होने या कम होने की संभावना) सिर्फ़ अमेरिकी बाज़ार बंद होने से लेकर भारत का अगला सुबह का भाव तय होने तक बताता है। दिन के बाकी समय यह अनुमान बस भारत का सबसे ताज़ा आधिकारिक भाव होता है, इसलिए दिखाने के लिए कोई दिशा नहीं होती। अगली बार अमेरिकी बाज़ार बंद होने के बाद दिशा फिर दिखेगी। यह कभी ख़रीदने या बेचने की सलाह नहीं है।",
+    methDirectionHoldNote: "अगले आधिकारिक भाव का हमारा अनुमान दिशा (ज़्यादा होने या कम होने की संभावना) सिर्फ़ अमेरिकी बाज़ार बंद होने से लेकर भारत का अगला सुबह का भाव तय होने तक बताता है। दिन के बाकी समय यह अनुमान भारत के सबसे ताज़ा आधिकारिक भाव से शुरू होता है, इसलिए दिखाने के लिए कोई दिशा नहीं होती। अगली बार अमेरिकी बाज़ार बंद होने के बाद दिशा फिर दिखेगी। यह कभी ख़रीदने या बेचने की सलाह नहीं है।",
     methDirectionPausedNote: "मुख्य पेज दिशा तभी दिखाता है जब हमारा ताज़ा डेटा पूरा और अपडेटेड हो और मॉडल अपनी नियमित जांच में पास हो रहा हो। अभी इनमें से कोई एक बात पूरी नहीं है, इसलिए कोई दिशा नहीं दिखाई जा रही। यह कभी ख़रीदने या बेचने की सलाह नहीं है।",
 
     // ── How accurate is this ─────────────────────────────────────────────────────

@@ -548,6 +548,18 @@ test("range hit rate: dropped below 10 live days or without a checked monitor", 
   assert.equal(rec(undefined), null);
 });
 
+test("ADR 083: while the hourly model is live the quoted record is ITS OWN, never P3's", () => {
+  const rec = loadApp().pure("liveRangeRecord");
+  const hourly = { live: true, checked: true, coverage_n_live: 12, coverage_live: 0.75 };
+  // both present: the hourly block wins while live
+  assert.deepEqual(rec({ hourly_live: hourly, demotion: { live_monitor: LIVE } }), { k: 9, n: 12 });
+  // too few live days of its own: nothing is quoted, P3's 36 days are NOT borrowed
+  assert.equal(rec({ hourly_live: { ...hourly, coverage_n_live: 9 }, demotion: { live_monitor: LIVE } }), null);
+  assert.equal(rec({ hourly_live: { ...hourly, checked: false }, demotion: { live_monitor: LIVE } }), null);
+  // fell back to hold (live false): the old source, unchanged
+  assert.deepEqual(rec({ hourly_live: { ...hourly, live: false }, demotion: { live_monitor: LIVE } }), { k: 24, n: 36 });
+});
+
 test("direction line: hidden once forecast.json is older than 14 days (claims older than 14 days hidden)", () => {
   const old = new Date(Date.now() - 15 * 86400e3).toISOString();
   const html = renderCard({ active: true, direction: { show: true, side: "up", probability: 0.66 }, track_record: TRACK, range_record: RANGE }, old);

@@ -514,7 +514,9 @@ function computeVerdict(prices, forecast) {
 // Pure. null (claim dropped) below the monitor's own first look of 10 live days or on any odd shape.
 const LIVE_RANGE_MIN_DAYS = 10;
 function liveRangeRecord(nf) {
-  const lm = nf?.demotion?.live_monitor;
+  // ADR 083: while the hourly model sets the range (next_fix.hourly_live.live), the record quoted is
+  // that model's own, never P3's; the keys are the same ones ml/hourly_live.py publishes.
+  const lm = nf?.hourly_live?.live === true ? nf.hourly_live : nf?.demotion?.live_monitor;
   if (!lm || lm.checked !== true) return null;
   const n = lm.coverage_n_live;
   const c = lm.coverage_live;
