@@ -5,6 +5,12 @@ One entry per task per session. Status: DONE / IN PROGRESS / BLOCKED / WAITING O
 Numbers are VERIFIED (measured in the session, source named) or INFERRED (reasoned).
 Newest session first. Rules: `.claude/CLAUDE.md`; operating model and decision rules: the brief of 2026-11-25.
 
+## Session 2026-12-14 (UTC), brief of 12-14: ADR 082 shadow, R4c, unexplained misses
+
+- Queue vs GitHub at 04:03Z and 04:48Z: matches the resume note (only Dependabot #4254-#4256, #4472-#4476 open; #4663 merged by GG 12-14 04:02Z). The 6-day gap 12-07 to 12-13 (loop died) is already reported.
+- Item 1+2 (ADR 082, DRAFT #4674, branch `feat/adr082-registration`): DONE as code, WAITING ON GG to merge (gate 3 fails by size and `check-price.yml`). Rule hash `ebe26ed3...a682`, `registered_from` 2026-12-14T18:00Z. R4c constants per fix kind from CI run 49213971194 (VERIFIED): PM k 0.9359 (CI 0.875-1.019), AM k 1.0983 (CI 1.012-1.205); pooled k 1.0209 (CI 0.943-1.078) contains 1, so the 83.4% over-coverage of ADR 081's gate sample is a PM-subset effect, not a general one. Full local suite 3,891 passed, 1 failed (`test_tanishq_timed_visits` load flake; 38/38 in isolation). Verifier: PASS on workflow, writer, hash; it planted 4 defects and 3 slipped through; fixed in `da5dfa5c` and re-planted (D3, D4 now fail the new test).
+- Not yet done today: item 3 (14 unexplained misses, the empty 6-10 h bucket), item 4, ADR 077 look verification (the run is ~07:50Z), weekly routine, 12-13 and 12-14 after-close delays, one Dependabot PR, delete of stale `feat/adr081-p4-r4` after a safety check.
+
 ## Session 2026-12-13 (UTC), brief of 12-13: status since 12-07, ADR 081 runs
 
 Premise corrected: the 12-07 follow-through had NOT merged (#4449, #4450, #4452, #4453 were all open; the 12-07 loop stopped at a no-op wakeup at 11:12Z, a 6-day gap).
