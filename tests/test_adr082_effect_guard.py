@@ -23,6 +23,7 @@ ALLOWED = {
     "tests/test_adr082_effect_guard.py",
     "tests/test_data_crypt.py",
     "tests/test_adr076_effect_guard.py",
+    "tests/test_adr080_experiment_family.py",  # its inert-module allow-list names the writer
     "scripts/data_crypt.py",
     ".github/workflows/check-price.yml",
     ".gitignore",
