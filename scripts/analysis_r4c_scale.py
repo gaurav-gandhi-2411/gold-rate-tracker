@@ -98,6 +98,35 @@ def calibrate(rows: list[dict[str, Any]], cutoff: datetime = DATA_CUTOFF) -> dic
             ),
         }
     out["tables"] = tab
+    # Reported, not used for k: k above is the pooled one. The kinds differ in coverage, and the forward
+    # judgement sample (ADR 081 Q3: PM targets) is one kind, so the registration must say which it uses.
+    by_kind: dict[str, Any] = {}
+    for kind in ("AM", "PM"):
+        grp = [o for o in sel if o["fix"] == kind]
+        if len(grp) < 100:
+            continue
+        zk = np.array([abs(o["e"]) / o["wR"] for o in grp])
+        kk = rank_quantile(zk)
+        fx = sorted({o["ft"] for o in grp})
+        ix = {f: i for i, f in enumerate(fx)}
+        cl_k = np.array([ix[o["ft"]] for o in grp])
+        mem_k = [np.flatnonzero(cl_k == i) for i in range(len(fx))]
+        rng_k = np.random.default_rng(SEED)
+        bs = [
+            rank_quantile(
+                zk[np.concatenate([mem_k[c] for c in rng_k.integers(0, len(mem_k), len(mem_k))])]
+            )
+            for _ in range(BOOTSTRAP_B)
+        ]
+        by_kind[kind] = {
+            "origins": len(grp),
+            "fixes": len(fx),
+            "k": kk,
+            "k_bootstrap95_by_fix": [float(v) for v in np.percentile(bs, [2.5, 97.5])],
+            "coverage_R4": float((zk <= 1.0).mean()),
+            "coverage_with_pooled_k": float((zk <= k).mean()),
+        }
+    out["by_fix_kind"] = by_kind
     out["note"] = (
         "R4c coverage on these origins is in-sample by construction (k is their own 80% quantile); "
         "it is not evidence. R4c is judged only on forward days after its registration."
