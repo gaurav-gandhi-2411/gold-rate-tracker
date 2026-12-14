@@ -182,6 +182,38 @@ def test_load_record_refuses_a_record_for_another_hash(tmp_path) -> None:
         sh.load_record(p)
 
 
+def test_gvz_close_is_known_from_2200z_of_its_own_day() -> None:
+    """ADR 081's convention; a slot before 22:00Z must never see the same day's close."""
+    assert sh.gvz_known_at("2026-12-11") == datetime(2026, 12, 11, 22, 0, tzinfo=UTC).timestamp()
+    assert sh.gvz_known_at("2026-12-11") > datetime(2026, 12, 11, 10, 30, tzinfo=UTC).timestamp()
+
+
+def test_a_fix_published_after_the_issue_time_never_enters_beta_or_the_band_window() -> None:
+    """Planted-defect guard: an origin whose target fix is published after S (extreme values) must
+    leave P4, E3c and R4c for the open origin unchanged."""
+    events, known, logp, slow, fast, gts, gv, rows = _setup()
+    r = rows[len(rows) // 2]
+    trunc = [e for e in events if e[0].timestamp() <= r["t"]]
+    hist = sh.resolved_origins(trunc, known, logp, slow, fast, gts, gv)
+    o, _, _ = sh.open_origin(trunc, known, logp, slow, fast, gts, gv, r["fix"], r["d"], r["slot"])
+    base = sh.forecast_open(hist, o)
+    assert base is not None
+    poison = [
+        dict(
+            x,
+            ft=o["t"] + 1800.0,
+            y=9.0,
+            wpre=0.5,
+            r=9.0,
+            bucket=o["bucket"],
+            fix=o["fix"],
+            hours=o["hours"],
+        )
+        for x in hist[-3:]
+    ]
+    assert sh.forecast_open(hist + poison, o) == base
+
+
 def test_a_full_run_writes_only_its_own_file_and_leaves_the_live_files_untouched(
     monkeypatch, tmp_path
 ) -> None:

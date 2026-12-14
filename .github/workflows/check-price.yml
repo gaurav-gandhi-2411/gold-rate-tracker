@@ -237,7 +237,7 @@ jobs:
       - name: ADR 082 forward shadow (P4 and the premium-aware bands)
         # Shadow only: writes its own encrypted record (data/adr082_shadow.json) and nothing else; it never
         # reads or writes forecast.json and nothing scores it before its look (ADR 082). Added NON-BLOCKING
-        # per .claude/CLAUDE.md (new checks start non-blocking); tests/test_check_price_adr082_step.py pins it.
+        # per .claude/CLAUDE.md (new checks start non-blocking); tests/test_adr082_effect_guard.py pins it.
         continue-on-error: true
         timeout-minutes: 5
         run: python -m ml.shadow_082

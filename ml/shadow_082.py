@@ -351,6 +351,11 @@ def load_record(path: Path) -> dict[str, Any]:
     return rec
 
 
+def gvz_known_at(day: str) -> float:
+    """^GVZ's close of ``day`` (YYYY-MM-DD) is known from 22:00Z that day (ADR 081's convention)."""
+    return datetime.fromisoformat(day + "T22:00:00+00:00").timestamp()
+
+
 def _entry_id(key: str, d: pd.Timestamp, slot: int) -> str:
     return f"{key}|{d.strftime('%Y-%m-%d')}|{slot}"
 
@@ -387,9 +392,7 @@ def update(
     logp = np.log(g.to_numpy(float))
     slow, fast = hourly_features(known_ts, logp)
     g_dates = sorted(gvz)
-    gvz_ts = np.array(
-        [datetime.fromisoformat(d + "T22:00:00+00:00").timestamp() for d in g_dates], float
-    )
+    gvz_ts = np.array([gvz_known_at(d) for d in g_dates], float)
     gvz_val = np.array([gvz[d] / 100.0 for d in g_dates], float)
     hist: list[dict[str, Any]] | None = None
     for key, d, slot in candidate_slots(now):
@@ -472,8 +475,11 @@ def fetch_gvz(cache: dict[str, float]) -> dict[str, float]:  # pragma: no cover 
 
         df = yf.Ticker("^GVZ").history(period="9mo", interval="1d", auto_adjust=False)
         out = dict(cache)
+        today = datetime.now(UTC).strftime("%Y-%m-%d")
         for ts, v in df["Close"].dropna().items():
-            out[pd.Timestamp(ts).strftime("%Y-%m-%d")] = float(v)
+            day = pd.Timestamp(ts).strftime("%Y-%m-%d")
+            if day < today:  # today's bar is still forming: it is never cached as a close
+                out[day] = float(v)
         return out
     except Exception as exc:
         logger.warning("ADR 082 shadow: ^GVZ fetch failed (%s); using the cache", exc)
