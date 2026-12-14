@@ -271,7 +271,7 @@ def hourly_lines(root: Path) -> list[str]:
     out: list[str] = []
     if on:
         out.append(
-            f"Between official rates, the {' and '.join(on)} estimate now follows world gold; "
+            f"Between official rates, the {' and '.join(on)} estimate is set to follow world gold; "
             "it goes back to the latest official rate by itself if it does worse."
         )
     for label, s in found:

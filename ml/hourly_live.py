@@ -116,11 +116,24 @@ def pass_through(
     }
 
 
+MAX_HOURS_SINCE_FIX = 12.0  # the model was scored within ~11 h of a fix; a stale fix holds
+
+
 def apply(out: dict, ctx: dict | None, mode: str | None, now: datetime, lg: Any) -> dict:
     """Turn a hold forecast of a hold window into the live pass-through, or leave it as it is.
 
     ``ctx`` comes from ``prepare``. Every non-happy path returns ``out`` unchanged plus an ``hourly``
-    block saying why (``live`` False); the hold figure and band are then exactly the old ones."""
+    block saying why (``live`` False); the hold figure and band are then exactly the old ones. Never
+    raises: an unexpected error returns ``out`` as the hold figure (a raise here would pause the whole
+    next-fix block, which is worse than holding)."""
+    try:
+        return _apply(out, ctx, mode, now, lg)
+    except Exception as exc:
+        logger.error("hourly live apply failed (%s); holding the latest fix", exc)
+        return out
+
+
+def _apply(out: dict, ctx: dict | None, mode: str | None, now: datetime, lg: Any) -> dict:
     if mode is None or mode not in WINDOWS or ctx is None:
         return out
     # Only a plain hold of THIS window is replaced: not an inactive forecast, and not one already
@@ -131,10 +144,11 @@ def apply(out: dict, ctx: dict | None, mode: str | None, now: datetime, lg: Any)
         or not str(out.get("model_version", "")).startswith("hold_latest_fix_")
     ):
         return out
+    events = ctx.get("events")
+    if events is not None and not _in_window(events, now, mode):
+        return out  # e.g. after the US close with P3 held: that window is P3's, left byte-identical
     if ctx.get("failed"):
         return {**out, "hourly": {"live": False, "reason": "monitor_failed"}}
-    if not _in_window(ctx["events"], now, mode):
-        return out  # e.g. after the US close with P3 held: that window is P3's, left byte-identical
     st = ctx["windows"].get(mode) or {}
     if st.get("demoted") or not st.get("checked"):
         return {
@@ -144,6 +158,8 @@ def apply(out: dict, ctx: dict | None, mode: str | None, now: datetime, lg: Any)
     hp = pass_through(ctx["events"], ctx["g"], now, mode, out["base"], out["base_date"])
     if hp is None:
         return {**out, "hourly": {"live": False, "reason": "no_hourly_input"}}
+    if hp["hours_since_fix"] > MAX_HOURS_SINCE_FIX:
+        return {**out, "hourly": {"live": False, "reason": "stale_fix"}}
     ends = [pd.Timestamp(hp["g_fix_bar_end"]), pd.Timestamp(hp["g_now_bar_end"])]
     if not lg.check_bar_ends(now, ends, f"hourly bars (live, {mode})"):
         return {
@@ -206,10 +222,13 @@ def resolve(entries: list[dict], events: list) -> list[dict]:
     for e in entries:
         e = dict(e)
         if e.get("target") is None:
-            nx = ni.next_fix_after(events, _parse(e["base_at"]), e["target_kind"])
-            if nx is not None and _parse(e["logged_at"]) < nx[0]:
-                e["target"] = round(float(nx[3]), 2)
-                e["target_date"] = nx[2].strftime("%Y-%m-%d")
+            try:
+                nx = ni.next_fix_after(events, _parse(e["base_at"]), e["target_kind"])
+                if nx is not None and _parse(e["logged_at"]) < nx[0]:
+                    e["target"] = round(float(nx[3]), 2)
+                    e["target_date"] = nx[2].strftime("%Y-%m-%d")
+            except (KeyError, TypeError, ValueError):
+                pass  # a malformed entry stays unresolved: it is no record, and no reason to hold all
         out.append(e)
     return out
 
@@ -250,23 +269,13 @@ def append_decision(entries: list[dict], fc: dict, now: datetime) -> list[dict]:
 def build_folds(entries: list[dict], window: str) -> list[dict]:
     """One fold per base fix of ``window``: its latest RESOLVED live decision. ``retro`` is False for
     every fold (they were all published live), which is what ADR 075's monitor counts."""
-    latest: dict[str, dict] = {}
+    latest: dict[str, tuple[str, dict[str, Any]]] = {}
     for e in entries:
         if e.get("window") != window or e.get("target") is None:
             continue
-        try:
-            key = str(e["base_at"])
-            if not (float(e["base"]) > 0 and float(e["target"]) > 0):
-                continue
-        except (KeyError, TypeError, ValueError):
-            continue  # a malformed entry is no record; it is never repaired or guessed
-        if key not in latest or str(e["logged_at"]) > str(latest[key]["logged_at"]):
-            latest[key] = e
-    folds = []
-    for e in latest.values():
-        ret = BETA * float(e["x_since_fix"])
-        folds.append(
-            {
+        try:  # every field is read here: a malformed entry is no record, never repaired or guessed
+            ret = BETA * float(e["x_since_fix"])
+            fold: dict[str, Any] = {
                 "d0": str(e["base_date"]),
                 "pm0": float(e["base"]),
                 "pm1": float(e["target"]),
@@ -276,8 +285,16 @@ def build_folds(entries: list[dict], window: str) -> list[dict]:
                 "pred": float(e["pred"]),
                 "half_width": float(e["half_width"]),
             }
-        )
-    return sorted(folds, key=lambda f: f["d0"])
+            key, logged = str(e["base_at"]), str(e["logged_at"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if not all(math.isfinite(fold[k]) for k in ("pm0", "pm1", "ret", "pred", "half_width")):
+            continue
+        if not (fold["pm0"] > 0 and fold["pm1"] > 0):
+            continue
+        if key not in latest or logged > latest[key][0]:
+            latest[key] = (logged, fold)
+    return sorted((f for _, f in latest.values()), key=lambda f: f["d0"])
 
 
 def range_hits(folds: list[dict]) -> list[bool]:
@@ -344,6 +361,7 @@ def evaluate(data_dir: Path, window: str, folds: list[dict], now: datetime) -> d
 def prepare(data_dir: Path, full: pd.DataFrame, bars: pd.Series | None, now: datetime) -> dict:
     """Everything ``apply`` needs for this run: the fixes, the bars, each window's own record read and
     its demotion state updated. Never raises: on any failure ``failed`` is True and every window holds."""
+    events = None
     try:
         from ml import nextfix
 
@@ -362,7 +380,7 @@ def prepare(data_dir: Path, full: pd.DataFrame, bars: pd.Series | None, now: dat
         }
     except Exception as exc:
         logger.error("hourly live path failed (%s); every window holds the latest fix", exc)
-        return {"failed": True}
+        return {"failed": True, "events": events}
 
 
 def record_decision(data_dir: Path, ctx: dict | None, fc: dict, now: datetime) -> None:
@@ -383,10 +401,11 @@ def public_block(ctx: dict | None, mode: str | None, now: datetime) -> dict | No
     the two windows so the ``after_us_close`` block stays exactly what it was."""
     if mode is None or mode not in WINDOWS or ctx is None:
         return None
+    events = ctx.get("events")
+    if events is not None and not _in_window(events, now, mode):
+        return None
     if ctx.get("failed"):
         return {"live": False, "reason": "monitor_failed"}
-    if not _in_window(ctx["events"], now, mode):
-        return None
     st = ctx["windows"].get(mode) or {}
     return {
         "window": mode,

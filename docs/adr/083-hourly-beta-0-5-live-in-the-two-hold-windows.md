@@ -72,6 +72,8 @@ files are unchanged and still fail closed to hold.
   tested the shadow's entries; the live path calls the same function, so the forecast is identical on
   identical inputs (pinned by a replay over every hourly origin of a synthetic world), but only live days
   can show how it behaves, and the first monitor look is at 10 live days.
+- **Stale fix cap.** If the latest fix is more than 12 h old (for example a missing PM fix), the window
+  holds: the model was scored within about 11 h of a fix, and beyond that nothing supports it.
 - **Band centre changed, band method did not.** The band was sized from errors around the held fix; it
   may be too wide or too narrow around the new centre. The ADR 075 coverage e-process alerts but does not
   demote; the page makes no coverage claim until 10 live days exist.

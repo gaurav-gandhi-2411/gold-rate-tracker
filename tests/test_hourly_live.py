@@ -330,7 +330,7 @@ def test_unreadable_record_raises_and_prepare_fails_closed(world):
     with pytest.raises(ValueError):
         hl.load_record(tmp)
     ctx = hl.prepare(tmp, full, g, NOW)
-    assert ctx == {"failed": True}
+    assert ctx["failed"] is True
     assert (tmp / hl.RECORD_FILE).read_text(encoding="utf-8") == "[]"  # untouched
 
 
@@ -412,3 +412,40 @@ def test_run_leaves_the_after_us_close_forecast_without_any_hourly_trace(tmp_pat
     assert out["hourly_live"] is None
     assert "hourly" not in out["forecast"]
     assert not (tmp_path / hl.RECORD_FILE).exists()
+
+
+def test_failed_prepare_after_the_us_close_leaves_the_forecast_byte_identical(world):
+    _, full, events, g = world
+    now = _origins(events, g, "after_us_close")[3]
+    held = _hold(full, now)
+    ctx = {"failed": True, "events": events}
+    out = hl.apply(held, ctx, held.get("mode"), now, rlg.LeakCheck())
+    assert json.dumps(out, sort_keys=True, default=str) == json.dumps(
+        held, sort_keys=True, default=str
+    )
+    assert hl.public_block(ctx, held.get("mode"), now) is None
+
+
+def test_apply_never_raises_and_a_stale_fix_holds(world, monkeypatch):
+    _, full, events, g = world
+    now = _origins(events, g, "after_morning_rate")[5]
+    held = _hold(full, now)
+    ctx = _ctx(None, full, g, now)
+    real = hl.pass_through
+    monkeypatch.setattr(hl, "pass_through", lambda *a, **k: 1 / 0)
+    assert hl.apply(held, ctx, held["mode"], now, rlg.LeakCheck()) is held
+    monkeypatch.setattr(
+        hl, "pass_through", lambda *a, **k: {**real(*a, **k), "hours_since_fix": 13.0}
+    )
+    out = hl.apply(held, ctx, held["mode"], now, rlg.LeakCheck())
+    assert out["hourly"] == {"live": False, "reason": "stale_fix"} and out["pred"] == held["pred"]
+
+
+def test_an_entry_missing_keys_is_ignored_not_fatal(world):
+    tmp, full, _events, g = world
+    good = _entry(0)
+    broken = {k: v for k, v in _entry(1).items() if k not in ("base_at", "x_since_fix", "pred")}
+    hl.save_record(tmp, [good, broken])
+    ctx = hl.prepare(tmp, full, g, NOW)
+    assert ctx["failed"] is False
+    assert len(hl.build_folds([good, broken], "after_morning_rate")) == 1

@@ -422,11 +422,11 @@ def test_hourly_lines_announce_it_in_one_plain_line_and_report_a_trip(tmp_path: 
     _hourly_state(root, "hourly_pass_through_pm_to_am", False)
     (line,) = gd.hourly_lines(root)
     assert line.startswith(
-        "Between official rates, the morning and afternoon estimate now follows world gold"
+        "Between official rates, the morning and afternoon estimate is set to follow world gold"
     )
     _hourly_state(root, "hourly_pass_through_pm_to_am", True, "2026-12-30T11:45:00+00:00")
     on, off = gd.hourly_lines(root)
-    assert "the morning estimate now follows world gold" in on
+    assert "the morning estimate is set to follow world gold" in on
     assert off.startswith("The afternoon estimate went back to the latest official rate on 30 Dec:")
     assert len(gd.daily(root, NOW).splitlines()) == 7
 
