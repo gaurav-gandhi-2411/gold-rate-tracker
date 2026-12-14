@@ -38,6 +38,7 @@ on:
           - range_intraday
           - point_models
           - premium_decomposition
+          - anchored_p4_r4
 
 permissions:
   contents: read
