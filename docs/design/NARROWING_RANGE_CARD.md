@@ -14,7 +14,7 @@ Mockup: `docs/design/narrowing_range_card.html` (open it in a browser; buttons s
 |---|---|---|
 | range low and high | the promoted band's half-width around the promoted centre, from `forecast.json` | does not exist: the live range is a fixed width (Rs 259 per 10,000 Rs/g at every time), so today the card would be false |
 | "Updated HH:MM" | the issue time of the entry the range was computed at | to be added with the field |
-| width list | the same band evaluated at the three slots, that day | the mockup uses the ADR 081 backtest means (R4: 211, 117, 86 Rs per 10,000 Rs/g at 13.25, 5, 3 h to the fix; run 49162493861) on a SAMPLE price of 10,000 |
+| width list | the same band evaluated at the three slots, that day | the mockup uses the ADR 081 backtest means by hours-to-the-fix BUCKET (R4: 211 for (10,14] h, 117 for (3,6] h, 86 for [1,3] h, Rs per 10,000 Rs/g; run 49162493861, `tables.*.R4.mean_width_rs_per_10k`) on a SAMPLE price of 10,000. The [1,3] h bucket pools the 08:30 (3 h) and 10:30 (1 h) slots, so its row is labelled "08:30-10:30"; the real card shows that day's own width at each slot |
 | "about 8 days in 10" | the forward coverage once measured; until then the backtest figure, worded "in a test on past days" | R4 pooled coverage 79.5% (run 49213612329), PM-target subset 82.8% (run 49213971194): the wording must be replaced by the measured live record (as `reliabilityCoverageLive` already does) as soon as there are 30 live days |
 
 The page must hide the card, not guess, when any input is missing or older than 3 hours.
@@ -43,6 +43,17 @@ The mockup uses only `style.css` custom properties (`--surface`, `--line`, `--cr
 ## Not done, and why
 
 - No build in `app.js` / `i18n.js` and no flag: the data field does not exist, and building the UI before the band is promoted would add dead code to a page whose service-worker version, CRLF line endings and tests are shared with live features.
-- No design-reviewer sign-off: required before a T2 UI wave closes (this is the design, not the wave).
-- Hindi not reviewed by a Hindi reader.
+- No design-reviewer sign-off from the `design-reviewer` agent or GG: required before a T2 UI wave closes (this is the design, not the wave). The self-review below is by the authoring session and does not replace it.
+- Hindi not reviewed by a native reader; only the LLM-consensus check below was done ("LLM consensus, not native review", as in `docs/HINDI_GLOSSARY.md`).
 - The width list uses backtest means; real days will vary, so the real list should be that day's computed widths.
+
+## Review log, 2026-12-14 (authoring session; not a sign-off)
+
+Self design review, found and fixed in this revision:
+
+1. **Label/number mismatch.** The third width row read "10:30 ... about Rs 86 wide", but 86 is the mean of the whole [1,3] h bucket (it pools the 08:30 and 10:30 slots), and 10:30 is 1 h before the fix. Now labelled "08:30-10:30".
+2. **Bare UTC times.** Rows and the "Updated" line showed 22:15 / 06:30 / 10:30 with no zone, which a reader takes as local (10:30 UTC is 16:00 IST). The mockup now says UTC and says the real card shows local time.
+3. **Unlabelled bar.** The "lower / higher" end labels implied a price axis the bar did not have. The ends now show the rupee ends of the widest (22:15) range, with a one-line caption saying the filled part is the current range.
+4. **Not fixed, flagged.** The card shows the PM-target slots only (fix at 11:30 UTC). On an AM-target day the slots and widths differ (1, 3.5, 5.5 h bucket mapping), so the real build needs both layouts or a single hours-to-fix layout. Small-text contrast of the note lines on the dark surface was not measured.
+
+Hindi, blind check (LLM consensus, not native review): three models (Sonnet, Opus, Haiku) translated the ten English strings from the glossary rules alone, without seeing the existing Hindi. All three agreed with the existing wording on the title, "कम/ज़्यादा", the loading string and the empty/error structure, and on "10 में से 8 दिन". All three differed from the old Hindi in three places, now changed: "सिकुड़ती है" became "छोटी होती जाती है"; the elliptical first note sentence became a full "जितना ... उतना" clause; "नमूना आँकड़े" became "नमूने के आँकड़े". Left as is and flagged for a human reader: "चौड़ी" for "wide" (one model proposed "की रेंज"), "वादा नहीं" versus "पक्का वादा नहीं", and the gender of रेंज (3 of 4 versions, including ours, use feminine).

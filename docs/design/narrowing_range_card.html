@@ -51,38 +51,45 @@
 <script>
   // Sample inputs. The real card reads these from forecast.json (next_fix.intraday) at run time.
   var SAMPLE_PRICE = 10000;           // per gram, SAMPLE only
-  var WIDTH_PER_10K = { night: 211, morning: 117, close: 86 }; // backtest mean full width, rupees per 10,000
+  // Backtest mean full width (ADR 081, R4), rupees per 10,000, by hours-to-the-fix BUCKET: (10,14] h = 211, (3,6] h = 117,
+  // [1,3] h = 86. The last bucket pools the 08:30 (3 h) and 10:30 (1 h) slots, so its row is labelled with both times.
+  var WIDTH_PER_10K = { night: 211, morning: 117, close: 86 };
+  // "at" = the issue time shown in "Updated"; "row" = the label in the width list (a bucket can span two slots).
   var STEPS = [
-    { key: "night", at: "22:15" }, { key: "morning", at: "06:30" }, { key: "close", at: "10:30" }
+    { key: "night", at: "22:15", row: "22:15" },
+    { key: "morning", at: "06:30", row: "06:30" },
+    { key: "close", at: "10:30", row: "08:30–10:30" }
   ];
   var FIX_AT = "11:30";
   function fmt(n) { return Math.round(n).toLocaleString("en-IN"); }
   var T = {
     en: {
       title: "Where the next official rate may land",
-      when: function (at) { return "Updated " + at + " · the range narrows as the official rate approaches"; },
+      when: function (at) { return "Updated " + at + (at ? " UTC" : "") + " · the range narrows as the official rate approaches"; },
       range: function (lo, hi) { return "₹" + lo + " – ₹" + hi; },
-      lead: function (fix) { return "Estimated range for the " + fix + " official rate, per gram."; },
-      step: function (at, w) { return "<span>" + at + "</span><span>about ₹" + w + " wide</span>"; },
+      lead: function (fix) { return "Estimated range for the " + fix + " UTC official rate, per gram."; },
+      step: function (at, w) { return "<span>" + at + " UTC</span><span>about ₹" + w + " wide</span>"; },
       note: "Closer to the official update there is less time for the price to move, so the range is narrower. In a test on past days the real rate landed inside a range like this about 8 days in 10. It is an estimate, not a promise.",
-      scale: ["lower", "higher"],
+      barNote: "The bar is the earliest (widest) range of the day; the filled part is the current range.",
       loading: "Loading the latest estimate…",
       empty: "No fresh estimate for the next official rate yet. We show it once the world price has updated.",
       error: "We could not load the estimate just now. The price above is unaffected. Please try again in a few minutes.",
-      sample: "Sample figures for design review. Not today's price."
+      sample: "Sample figures for design review. Not today's price. Times are UTC here; the real card shows your local time."
     },
     hi: {
       title: "अगला आधिकारिक भाव कहाँ आ सकता है",
-      when: function (at) { return at + " को अपडेट · आधिकारिक भाव के पास आने पर रेंज सिकुड़ती है"; },
+      // wording after a blind three-model check (LLM consensus, not native review; see NARROWING_RANGE_CARD.md):
+      // "छोटी होती जाती है" for "narrows", a full "जितना ... उतना" clause in the note, "नमूने के आँकड़े"
+      when: function (at) { return (at ? at + " UTC को अपडेट" : "अपडेट") + " · आधिकारिक भाव के पास आने पर रेंज छोटी होती जाती है"; },
       range: function (lo, hi) { return "₹" + lo + " – ₹" + hi; },
-      lead: function (fix) { return fix + " के आधिकारिक भाव की अनुमानित रेंज, प्रति ग्राम।"; },
-      step: function (at, w) { return "<span>" + at + "</span><span>लगभग ₹" + w + " चौड़ी</span>"; },
-      note: "आधिकारिक अपडेट के जितना पास, भाव के हिलने का समय उतना कम, इसलिए रेंज छोटी होती है। पिछले दिनों के टेस्ट में असली भाव ऐसी रेंज के अंदर लगभग 10 में से 8 दिन आया। यह एक अनुमान है, वादा नहीं।",
-      scale: ["कम", "ज़्यादा"],
+      lead: function (fix) { return fix + " UTC के आधिकारिक भाव की अनुमानित रेंज, प्रति ग्राम।"; },
+      step: function (at, w) { return "<span>" + at + " UTC</span><span>लगभग ₹" + w + " चौड़ी</span>"; },
+      note: "आधिकारिक अपडेट जितना पास आता है, भाव के हिलने का समय उतना कम बचता है, इसलिए रेंज छोटी होती है। पिछले दिनों के टेस्ट में असली भाव ऐसी रेंज के अंदर लगभग 10 में से 8 दिन आया। यह एक अनुमान है, वादा नहीं।",
+      barNote: "बार दिन की सबसे पहली (सबसे चौड़ी) रेंज है; भरा हिस्सा अभी की रेंज है।",
       loading: "ताज़ा अनुमान लोड हो रहा है…",
       empty: "अगले आधिकारिक भाव का ताज़ा अनुमान अभी नहीं है। दुनिया का भाव अपडेट होते ही यह दिखेगा।",
       error: "अनुमान अभी लोड नहीं हो सका। ऊपर का भाव प्रभावित नहीं है। कुछ मिनट बाद फिर कोशिश करें।",
-      sample: "डिज़ाइन समीक्षा के नमूना आँकड़े। आज का भाव नहीं।"
+      sample: "डिज़ाइन समीक्षा के नमूने के आँकड़े। आज का भाव नहीं। यहाँ समय UTC में है; असली कार्ड आपका स्थानीय समय दिखाएगा।"
     }
   };
   var lang = "en", state = "night";
@@ -98,7 +105,7 @@
     var pct = (half / maxHalf) * 100;
     var steps = STEPS.map(function (s) {
       var sw = WIDTH_PER_10K[s.key] * SAMPLE_PRICE / 10000;
-      return '<li' + (s.key === state ? ' aria-current="step"' : '') + '>' + t.step(s.at, fmt(sw)) + '</li>';
+      return '<li' + (s.key === state ? ' aria-current="step"' : '') + '>' + t.step(s.row, fmt(sw)) + '</li>';
     }).join("");
     card.innerHTML =
       '<h2>' + t.title + '</h2>' +
@@ -106,7 +113,8 @@
       '<p>' + t.lead(FIX_AT) + '</p>' +
       '<div class="range">' + t.range(fmt(SAMPLE_PRICE - half), fmt(SAMPLE_PRICE + half)) + '</div>' +
       '<div class="track" role="img" aria-label="' + t.range(fmt(SAMPLE_PRICE - half), fmt(SAMPLE_PRICE + half)) + '"><div class="fill" style="left:' + (50 - pct / 2) + '%;right:' + (50 - pct / 2) + '%"></div></div>' +
-      '<div class="scale"><span>' + t.scale[0] + '</span><span>' + t.scale[1] + '</span></div>' +
+      '<div class="scale"><span>₹' + fmt(SAMPLE_PRICE - maxHalf) + '</span><span>₹' + fmt(SAMPLE_PRICE + maxHalf) + '</span></div>' +
+      '<p class="note">' + t.barNote + '</p>' +
       '<ul class="steps" aria-label="' + t.when("") + '">' + steps + '</ul>' +
       '<p class="note">' + t.note + '</p><p class="note">' + t.sample + '</p>';
   }
