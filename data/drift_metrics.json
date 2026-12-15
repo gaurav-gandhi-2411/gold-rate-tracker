@@ -1110,5 +1110,13 @@
     "residual": 55.0,
     "model_version": "nextfix_p3_v1",
     "baseline_mae": 243.13
+  },
+  {
+    "ts": "2026-12-15T05:20:56.291561+00:00",
+    "target_time": "2026-12-16T00:00:00+00:00",
+    "actual_ts": "2026-12-15T05:15:52.503Z",
+    "residual": 30.0,
+    "model_version": "nextfix_p3_v1",
+    "baseline_mae": 243.13
   }
 ]
