@@ -1,19 +1,19 @@
 {
   "window_days": 7,
-  "n": 69,
+  "n": 65,
   "median_gap_hours": 2.4316666666666666,
-  "p90_gap_hours": 5.0745000000000005,
-  "as_of": "2026-12-15T10:13:38+00:00",
+  "p90_gap_hours": 4.403944444444447,
+  "as_of": "2026-12-15T12:01:30+00:00",
   "price_checks": {
     "window_days": 7,
-    "readings": 40,
-    "n": 39,
-    "median_gap_hours": 4.416666666666667,
-    "longest_gap_hours": 8.671944444444444,
-    "open_gap_hours": 1.9203003705555557,
+    "readings": 38,
+    "n": 37,
+    "median_gap_hours": 4.416388888888889,
+    "longest_gap_hours": 12.918261368055555,
+    "open_gap_hours": 12.918261368055555,
     "as_of": "2026-12-15T10:06:15+00:00",
     "source": "successful readings in data/tanishq_scrape_outcomes.jsonl"
   },
   "schema_version": 2,
-  "generated_at_utc": "2026-12-15T12:01:28.081334+00:00"
+  "generated_at_utc": "2026-12-15T23:01:20.740925+00:00"
 }
