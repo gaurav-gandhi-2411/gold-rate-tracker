@@ -1,11 +1,11 @@
 {
-  "predicted_at": "2026-12-16T12:51:36.120264+00:00",
+  "predicted_at": "2026-12-16T14:26:41.777291+00:00",
   "target_window": "5d",
   "headline": {
     "method": "hold_latest_fix_pm_to_am",
-    "predicted_22k": 11731,
-    "lower": 11483,
-    "upper": 11979,
+    "predicted_22k": 11760,
+    "lower": 11512,
+    "upper": 12008,
     "conformal_pi_half": 268.9,
     "naive_mae_recent_30": 170.6,
     "vol_context": {
@@ -59,7 +59,7 @@
     "direction_consensus": 1.0
   },
   "driver_context": {
-    "computed_at": "2026-12-16T12:51:36.740956+00:00",
+    "computed_at": "2026-12-16T14:26:42.498595+00:00",
     "macro_staleness_days": 0.0,
     "macro_fresh": true,
     "premium_threshold_pct": 15.0,
@@ -106,9 +106,9 @@
     },
     "alignment": "intraday_at_fix"
   },
-  "real_readings_count": 1072,
+  "real_readings_count": 1073,
   "current_22k": 11760,
-  "scraped_at": "2026-12-16T10:18:38.095Z",
+  "scraped_at": "2026-12-16T14:21:07.832Z",
   "price_source": "tanishq_scrape",
   "est_low": null,
   "est_high": null,
@@ -121,9 +121,9 @@
   "band_half_width": null,
   "band_unavailable_reason": null,
   "model_fallback": false,
-  "predicted_22k": 11731,
-  "lower": 11483,
-  "upper": 11979,
+  "predicted_22k": 11760,
+  "lower": 11512,
+  "upper": 12008,
   "target_time": "2026-12-17T00:00:00+00:00",
   "model_status": "nextfix_headline",
   "model_version": "hold_latest_fix_pm_to_am",
@@ -234,9 +234,9 @@
       "coverage": 0.771,
       "n": 201
     },
-    "predicted_22k": 11731,
-    "lower": 11483,
-    "upper": 11979,
+    "predicted_22k": 11760,
+    "lower": 11512,
+    "upper": 12008,
     "direction": {
       "show": false,
       "side": "unclear",
