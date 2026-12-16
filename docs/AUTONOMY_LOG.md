@@ -23,6 +23,10 @@ Newest session first. Rules: `.claude/CLAUDE.md`; operating model and decision r
 | 5 Dependabot | MERGED #4767 (`b08ea4d5`, verifier PASS) | pdfplumber 0.11.11 floor and lock (pypdfium2 5.15.2 with it); replaces #4256, closed. Next: one of #4472-#4476, #4700 on 12-17 |
 | 1b note | #4765 DRAFT | CI fails the ADR 076/077 effect guard (the replay imports `ml.hourly_beta05` to reuse the look's selection); the guard was not edited; options (a) classify, (b) close, in the PR body |
 | merges 12-16 (UTC) | 5 of 10 | #4759, #4763, #4767, #4764, #4766; master lint green at `757e7a2e` |
+| GG status 12-17: Worker 4th window | MERGED #4772 (`cedaeeda`, verifier 6/6 PASS); awaits GG's redeploy | 12-15 verified: GitHub cron delivered none of 13:37/16:37/19:37/22:37, laptop off from 13:00Z (missed 14:20Z and 20:10Z visits), forecast `predicted_at` 12:01Z -> 23:01Z = 11.0 h. New window `us_session` 17:15: largest start gap 11 h 05 -> 7 h 55; worst case with ticks 8 h 15 (< 9 h C1); tests pin both |
+| #4765 | CLOSED per GG | one-line comment; replay result stays in this log; ADR 077 guard unchanged |
+| pdfplumber real PDF (item 5) | DONE (VERIFIED) | analysis run 49932842339 from branch `investigate/ibja-pdf-parse-check` (no PR: it would add an `analysis.yml` option): pdfplumber 0.11.11 / pypdfium2 5.15.2 parsed the live 30-day PDF, 23 days 11-13..12-16, 230 rate cells compared with the store: 230 equal, 0 mismatch, max diff 0.0 |
+| 15-min network wait (item 3) | CODE LIVE | primary checkout at `14277b17` has `NetworkWaitMin = 15`; tasks `PT30M`; first dispatch on the new code 07:30 IST (02:00Z) 12-17; the wait itself shows in `dispatch_trace.log` only as `OFFLINE try N` when the network is down at start |
 | 4 daily | DONE | ADR 082 shadow 9 entries, 0 unresolved; 2/15 band days, 2/20 P4 days (PM fixes 12-15 and 12-16); after-close delay 14 days: median 45 min, worst 475 min (12-03), 1 day with no run (12-02) |
 
 ## Session 2026-12-14 (UTC), brief of 12-14: ADR 082 shadow, R4c, unexplained misses
