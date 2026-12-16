@@ -260,7 +260,8 @@ def _pmap(fn: Callable[[str], object], items: list[str]) -> list:
 
 
 def _err(exc: Exception) -> str:
-    return (str(exc) or type(exc).__name__)[:160]
+    # one line: the reason can end up in GG's note, and gh stderr may span lines
+    return " ".join((str(exc) or type(exc).__name__).split())[:160]
 
 
 def _iso(s: str) -> datetime:
@@ -477,8 +478,10 @@ def run(
     first = max(start, last - timedelta(days=DAYS_NEEDED - 1))
     since = datetime(first.year, first.month, first.day, tzinfo=UTC) - timedelta(hours=LOOKBACK_H)
     cache = load_cache(cache_path)
-    facts = read_facts(repo, since, now, gh, cache=cache)
-    save_cache(cache_path, cache)
+    try:
+        facts = read_facts(repo, since, now, gh, cache=cache)
+    finally:  # an unexpected error still keeps the reads that landed (a hard kill does not)
+        save_cache(cache_path, cache)
     results = []
     d = first
     while d <= last:
@@ -515,7 +518,16 @@ def load_cache(path: str) -> dict:
         return {}
     if not isinstance(got, dict) or got.get("version") != CACHE_VERSION:
         return {}
-    return {k: v for k, v in got.items() if k in ("forecasts", "checks") and isinstance(v, dict)}
+    # entry shapes too: a wrongly typed checks entry would iterate as characters and silently drop
+    # that commit's check runs, so any bad entry discards the whole cache (a full read)
+    fc, ck = got.get("forecasts", {}), got.get("checks", {})
+    fc_ok = isinstance(fc, dict) and all(
+        isinstance(v, list) and len(v) == 2 and isinstance(v[0], str) for v in fc.values()
+    )
+    ck_ok = isinstance(ck, dict) and all(
+        isinstance(v, list) and all(isinstance(x, str) for x in v) for v in ck.values()
+    )
+    return {"forecasts": fc, "checks": ck} if fc_ok and ck_ok else {}
 
 
 def save_cache(path: str, cache: dict) -> None:

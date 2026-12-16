@@ -9,6 +9,8 @@ import sys
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
@@ -378,7 +380,38 @@ def test_a_missing_broken_or_old_version_cache_means_a_full_read(tmp_path) -> No
     old = tmp_path / "old.json"
     old.write_text(json.dumps({"version": 0, "checks": {"x": []}}), encoding="utf-8")
     assert cd.load_cache(str(old)) == {}
+    v = cd.CACHE_VERSION
+    for bad_entries in (
+        {"checks": {"x": "lint\tfailure\t2026-12-01T09:00:00Z"}},  # a string, not a list
+        {"checks": {"x": [1]}},
+        {"forecasts": {"x": ["2026-12-01T00:00:00+00:00"]}},
+    ):
+        wrong = tmp_path / "wrong.json"
+        wrong.write_text(json.dumps({"version": v, **bad_entries}), encoding="utf-8")
+        assert cd.load_cache(str(wrong)) == {}, bad_entries
+    good = {"forecasts": {"s": ["2026-12-01T00:00:00+00:00", True]}, "checks": {"c": ["a\tb\tc"]}}
+    ok = tmp_path / "ok.json"
+    ok.write_text(json.dumps({"version": v, **good}), encoding="utf-8")
+    assert cd.load_cache(str(ok)) == good
     cd.save_cache(str(tmp_path / "no" / "dir.json"), {"checks": {}})  # unwritable: no raise
+
+
+def test_an_unreadable_source_reason_is_one_line() -> None:
+    assert cd._err(RuntimeError("gh: rate limit\nexceeded   for\tuser")) == (
+        "gh: rate limit exceeded for user"
+    )
+
+
+def test_the_cache_is_saved_even_when_reading_raises_unexpectedly(tmp_path, monkeypatch) -> None:
+    def boom(*_a, cache=None, **_k):
+        cache.setdefault("checks", {})["landed"] = ["lint\tsuccess\t2026-12-01T09:00:00Z"]
+        raise OSError("gh not found")
+
+    monkeypatch.setattr(cd, "read_facts", boom)
+    path = str(tmp_path / "c.json")
+    with pytest.raises(OSError, match="gh not found"):
+        cd.run(D, NOW, "o/r", out=io.StringIO(), cache_path=path)
+    assert "landed" in json.loads(Path(path).read_text(encoding="utf-8"))["checks"]
 
 
 def test_run_keeps_the_cache_between_runs_and_reads_only_the_last_14_days(tmp_path) -> None:
@@ -427,7 +460,10 @@ def test_the_daily_digest_runs_it_non_blocking_and_never_pushes() -> None:
     assert "CLEAN_DAY_CACHE: ${{ runner.temp }}/clean_day_cache.json" in count
     assert "actions/cache/restore@" in restore and "actions/cache/save@" in save
     assert "restore-keys: clean-day-v1-" in restore  # caches are immutable: newest by prefix
-    assert "if: always()" in save  # an over-budget count still keeps what it read
+    # an over-budget count still keeps what it read, but only on a run that sends the digest
+    assert "if: always() && steps.guard.outputs.send == 'true'" in save
+    assert "if: steps.guard.outputs.send == 'true'" in restore
+    assert "if: always() && steps.guard.outputs.send == 'true'" in mine[3]
     # the job limit leaves room after a count that uses all of its 4 min
     job = int(re.search(r"^    timeout-minutes: (\d+)$", wf, re.M).group(1))
     assert job >= 4 + 3
