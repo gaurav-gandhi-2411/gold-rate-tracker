@@ -41,6 +41,7 @@ on:
           - anchored_p4_r4
           - unexplained_misses
           - r4c_scale
+          - hourly_live_replay
 
 permissions:
   contents: read
