@@ -28,24 +28,23 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-import pandas as pd
+SHARDS = ["all"]
+if "--list-shards" in sys.argv:  # analysis.yml's plan job has no third-party packages: answer first
+    print(json.dumps(SHARDS))
+    raise SystemExit(0)
+
+import pandas as pd  # after the bare-python --list-shards exit, on purpose
 
 _REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(_REPO))
 sys.path.insert(0, str(_REPO / "scripts"))
 
-SHARDS = ["all"]
 LOOK_DAY = datetime(2026, 12, 14, tzinfo=UTC)  # the ADR 077 look of run 49263228741 (ADR 083)
 TOLERANCE = 0.005  # rupees per gram; forecasts are rounded to 0.01, so a real difference is >= 0.01
 # The shadow stores g_fix / g_now rounded to 0.01, so check A (recomputed from those stored values) can
 # flip the last cent of a correct forecast; a synthetic world showed it on 1 origin in ~100. A code
 # difference larger than one cent is a real one.
 CODE_TOLERANCE = 0.01 + 1e-6
-
-
-if "--list-shards" in sys.argv:
-    print(json.dumps(SHARDS))
-    raise SystemExit(0)
 
 
 def _parse(ts: str) -> datetime:
