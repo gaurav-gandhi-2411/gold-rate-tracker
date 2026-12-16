@@ -24,7 +24,9 @@ concurrency:
 jobs:
   digest:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    # 8, not 5: the clean-day count may use its full 4 min on a day without its cache, and the job limit
+    # must still leave time for the not-measured line and the ntfy send after it.
+    timeout-minutes: 8
     permissions:
       contents: write # the heartbeat appends one line to ops_log.jsonl on the ops-log branch only
       actions: read
@@ -91,15 +93,49 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: python scripts/ops_heartbeat.py
 
+      - name: Restore the clean-day answers kept from earlier runs
+        # Answers that cannot change (scripts/clean_day.py CACHE_SETTLE_H); without them a run makes ~850
+        # API calls. A miss only makes the count slower, never different.
+        if: steps.guard.outputs.send == 'true'
+        continue-on-error: true
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/clean_day_cache.json
+          key: clean-day-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: clean-day-v1-
+
       - name: Clean-day count (closeout; says how many clean UTC days in a row since the count started)
         # Job summary only; a report, never a gate and never a push. Silent until CLEAN_COUNT_START is set.
+        id: clean
         if: steps.guard.outputs.send == 'true'
         continue-on-error: true
         timeout-minutes: 4
         env:
           GH_TOKEN: ${{ github.token }}
           CLEAN_COUNT_START: "2026-12-01" # first full UTC day after engineering closed (2026-11-30); never backdated
+          CLEAN_DAY_STATUS: ${{ runner.temp }}/clean_day_status.json
+          CLEAN_DAY_CACHE: ${{ runner.temp }}/clean_day_cache.json
         run: python scripts/clean_day.py
+
+      - name: Keep the clean-day answers for the next run
+        # always(): a count that ran out of its read budget (170 s, inside the 4 min) still saved what it
+        # read, so the next day starts further on; a missing file only warns
+        if: always() && steps.guard.outputs.send == 'true'
+        continue-on-error: true
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/clean_day_cache.json
+          key: clean-day-v1-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Say in the note when the clean-day count was not measured (GG, 2026-12-17)
+        # It timed out silently 12-13 to 12-16. Runs even after a failed or killed count step; adds one
+        # line to the note only when the count was not measured. Never fails the run.
+        if: always() && steps.guard.outputs.send == 'true'
+        continue-on-error: true
+        timeout-minutes: 1
+        env:
+          OUTCOME: ${{ steps.clean.outcome }}
+        run: python scripts/clean_day.py --note-line "${RUNNER_TEMP}/clean_day_status.json" --outcome "${OUTCOME}" --append "${RUNNER_TEMP}/digest.txt"
 
       - name: Send the gold-price note to GG's private topic
         if: steps.guard.outputs.send == 'true'
