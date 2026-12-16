@@ -1282,6 +1282,11 @@ def run(
     since = ev.get("first_d0") if ev.get("ready") else None
     windows = {k: flat_record(flat_pairs(full, k), since) for k in ("am_to_pm", "pm_to_am")}
     demotion = _demotion(data_dir, live_folds, ev, now, live_version)
+    # ADR 083: the hourly pass-through in the two hold windows. prepare() never raises (a failure
+    # means every window holds); it reads/updates only its own record and its own state files.
+    from ml import hourly_live
+
+    hl_ctx = hourly_live.prepare(data_dir, full, bars, now)
     fc = forecast(
         full,
         glob,
@@ -1297,6 +1302,8 @@ def run(
         lg=lg,
         bars=bars,
     )
+    fc = hourly_live.apply(fc, hl_ctx, fc.get("mode"), now, lg)
+    hourly_live.record_decision(data_dir, hl_ctx, fc, now)
     champion = _promotion_step(data_dir, cstate, records, now)
     if fallback:
         champion.update(fallback="record_missing", effective_id="p3")
@@ -1307,6 +1314,7 @@ def run(
         "forecast": fc,
         "demotion": demotion,
         "champion": champion,
+        "hourly_live": hourly_live.public_block(hl_ctx, fc.get("mode"), now),
         "ibja": full,
     }
 

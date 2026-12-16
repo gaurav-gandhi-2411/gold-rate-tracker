@@ -1111,6 +1111,10 @@ def _next_fix_block(
         else:
             rec = windows.get("am_to_pm" if mode == "after_morning_rate" else "pm_to_am", {})
             range_record = {"coverage": rec.get("range_coverage"), "n": rec.get("n")}
+            if (fc.get("hourly") or {}).get("live") is True:
+                # ADR 083: the band's retrospective coverage was measured around the held fix, not
+                # around the hourly figure now shown, so it is not quoted for this range.
+                range_record = {"coverage": None, "n": None}
         block.update(
             mode=mode,
             model_version=fc["model_version"],
@@ -1122,6 +1126,16 @@ def _next_fix_block(
             range_record=range_record,
             **retail,
         )
+        # ADR 083: only in the two hold windows; absent after the US close
+        hl = out.get("hourly_live")
+        if hl is not None:
+            hl = {**hl, "live": bool((fc.get("hourly") or {}).get("live") is True)}
+            if hl["live"]:
+                hl["beta"] = fc["hourly"]["beta"]
+                hl["g_now_bar_end"] = fc["hourly"]["g_now_bar_end"]
+            elif (fc.get("hourly") or {}).get("reason"):
+                hl["hold_reason"] = fc["hourly"]["reason"]
+            block["hourly_live"] = hl
         sh, shev = fc.get("shadow"), out.get("shadow_eval") or {}
         if sh is not None:  # ADR 069: the ensemble, scored beside the live model, never shown
             block["shadow_ensemble"] = {

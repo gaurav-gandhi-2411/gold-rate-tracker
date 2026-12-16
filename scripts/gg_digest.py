@@ -239,6 +239,54 @@ def week_line(root: Path) -> str:
 # --- forecast and accuracy -------------------------------------------------------------------------
 
 
+# ADR 083: the two windows where the estimate follows world gold between official rates, with the
+# model_version their own sticky demotion state files are named after (ml/hourly_live.py WINDOWS).
+HOURLY_WINDOW_STATES = (
+    ("morning", "hourly_pass_through_am_to_pm"),
+    ("afternoon", "hourly_pass_through_pm_to_am"),
+)
+
+
+def hourly_lines(root: Path) -> list[str]:
+    """Plain lines about the hourly world-gold estimate (ADR 083), read from its two public state
+    files: none until the method has run once; one line while it is on; one more line per window
+    that switched itself back to the latest official rate. Never raises (a damaged file is skipped
+    with a note in the job log, and then says nothing)."""
+    found: list[tuple[str, dict]] = []
+    for label, version in HOURLY_WINDOW_STATES:
+        path = root / "data" / f"model_demotion_state__{version}.json"
+        try:
+            if path.exists():
+                state = _load(path)
+                if isinstance(state, dict) and isinstance(state.get("demoted"), bool):
+                    found.append((label, state))
+        except (OSError, ValueError) as err:
+            print(
+                f"gg_digest: hourly state unavailable ({type(err).__name__}: {err})",
+                file=sys.stderr,
+            )
+    if not found:
+        return []
+    on = [label for label, s in found if not s["demoted"]]
+    out: list[str] = []
+    if on:
+        out.append(
+            f"Between official rates, the {' and '.join(on)} estimate is set to follow world gold; "
+            "it goes back to the latest official rate by itself if it does worse."
+        )
+    for label, s in found:
+        if s["demoted"]:
+            try:
+                when = f" on {_day_label(_ist(_parse(s['since'])).date())}"
+            except (KeyError, ValueError, TypeError, AttributeError):
+                when = ""
+            out.append(
+                f"The {label} estimate went back to the latest official rate{when}: following "
+                "world gold did worse than holding the rate, or its check could not run."
+            )
+    return out
+
+
 def next_range_line(root: Path) -> str:
     def build() -> str:
         fc = _load(root / "data" / "forecast.json")
@@ -553,6 +601,7 @@ def daily(root: Path, now: datetime, looks: list[str] | None = None) -> str:
             change_line(root),
             next_range_line(root),
             *model_pause_lines(root, now),
+            *hourly_lines(root),
             accuracy_line(root),
             challengers_note(root),
             *(looks or []),

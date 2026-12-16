@@ -406,3 +406,37 @@ def test_workflows_guard_against_double_sends_and_have_dispatch() -> None:
     check_price = (ROOT / ".github" / "workflows" / "check-price.yml").read_text(encoding="utf-8")
     assert "start_if_not_run_today daily-digest.yml" in check_price
     assert "start_if_not_run_today monday-push.yml" in check_price
+
+
+def _hourly_state(root: Path, version: str, demoted: bool, since: str | None = None) -> None:
+    _write(root, f"model_demotion_state__{version}.json", {"demoted": demoted, "since": since})
+
+
+def test_hourly_lines_are_silent_until_the_method_has_run(tmp_path: Path) -> None:
+    assert gd.hourly_lines(_repo(tmp_path)) == []
+
+
+def test_hourly_lines_announce_it_in_one_plain_line_and_report_a_trip(tmp_path: Path) -> None:
+    root = _repo(tmp_path)
+    _hourly_state(root, "hourly_pass_through_am_to_pm", False)
+    _hourly_state(root, "hourly_pass_through_pm_to_am", False)
+    (line,) = gd.hourly_lines(root)
+    assert line.startswith(
+        "Between official rates, the morning and afternoon estimate is set to follow world gold"
+    )
+    _hourly_state(root, "hourly_pass_through_pm_to_am", True, "2026-12-30T11:45:00+00:00")
+    on, off = gd.hourly_lines(root)
+    assert "the morning estimate is set to follow world gold" in on
+    assert off.startswith("The afternoon estimate went back to the latest official rate on 30 Dec:")
+    assert len(gd.daily(root, NOW).splitlines()) == 7
+
+
+def test_a_damaged_hourly_state_file_says_nothing_and_does_not_break_the_note(
+    tmp_path: Path,
+) -> None:
+    root = _repo(tmp_path)
+    (root / "data" / "model_demotion_state__hourly_pass_through_am_to_pm.json").write_text(
+        "{x", encoding="utf-8"
+    )
+    assert gd.hourly_lines(root) == []
+    assert len(gd.daily(root, NOW).splitlines()) == 5

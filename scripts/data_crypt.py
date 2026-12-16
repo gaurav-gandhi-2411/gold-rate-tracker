@@ -140,6 +140,10 @@ REGISTRY: dict[str, dict[str, str]] = {
     "data/adr082_shadow.json": {
         "category": "raw IBJA fix levels (last fix, forecast, target) per entry (ADR 082)"
     },
+    # ADR 083 live record of the hourly model: base fix, forecast and the target fix per decision.
+    "data/hourly_live_record.json": {
+        "category": "raw IBJA fix levels (base, forecast, target) per live decision (ADR 083)"
+    },
     # Added 2026-10-09 (second migration): the decision log carries the Tanishq shop reading
     # (current_22k, actual_next_22k) and the forecast level per decision day. The page does not
     # read it (METRICS_URL is unused); the coverage metrics and four shadows are computed from it in CI.
