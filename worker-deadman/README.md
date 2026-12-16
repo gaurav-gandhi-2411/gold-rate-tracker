@@ -177,8 +177,9 @@ channel in this Worker keeps working exactly as before either way.
 
 ### 4d. (added 2026-12-06) Overnight / IBJA dispatch of check-price.yml — optional, needs its own token
 
-`src/dispatch_check_price.mjs` runs on the same 30-minute tick. In three UTC windows (US close
-22:15 + 30 min, IBJA AM 06:30 + 10 min, IBJA PM 11:30 + 10 min; each open 90 min) it lists the last
+`src/dispatch_check_price.mjs` runs on the same 30-minute tick. In four UTC windows (US close
+22:15 + 30 min, IBJA AM 06:30 + 10 min, IBJA PM 11:30 + 10 min, and `us_session` 17:15, added
+2026-12-17 so no stretch between window starts exceeds 7 h 55; each open 90 min) it lists the last
 10 `check-price.yml` runs and dispatches one on `master` only if no run is queued or in progress and
 none was created since the window opened. No new Cron Trigger (the free plan allows 5 per account).
 Secret: `GITHUB_DISPATCH_TOKEN`, fine-grained, Actions read+write on this one repo, 1-year expiry. Without

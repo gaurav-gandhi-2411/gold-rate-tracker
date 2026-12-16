@@ -24,11 +24,25 @@ const MINUTE = 60_000;
 
 // startMinuteUtc = minutes after 00:00 UTC. Close 22:15 + 30 = 22:45 (after the data settles);
 // IBJA AM 06:30 and PM 11:30 UTC + 10 min.
+//
+// us_session 17:15 (GG 2026-12-17): with only the first three, 11:40 to 22:45 was an 11 h 05 min stretch
+// with no guaranteed run. On 2026-12-15 GitHub's cron delivered none of its 13:37/16:37/19:37/22:37
+// slots and the laptop (a third trigger) was off, so the forecast went 11.0 h without a refresh
+// (12:01Z to 23:01Z) against the clean-day 9 h limit. 17:15 splits that stretch into 5 h 35 + 5 h 30,
+// leaving 22:45 -> 06:40 (7 h 55) as the largest gap between window starts; the tests pin the bound.
 export const WINDOWS = [
   { name: "after_us_close", startMinuteUtc: 22 * 60 + 45 },
   { name: "ibja_am", startMinuteUtc: 6 * 60 + 40 },
   { name: "ibja_pm", startMinuteUtc: 11 * 60 + 40 },
+  { name: "us_session", startMinuteUtc: 17 * 60 + 15 },
 ];
+
+/** "HH:MM" UTC of a window's start, for /status. */
+export function windowStartUtc(win) {
+  const h = Math.floor(win.startMinuteUtc / 60);
+  const m = win.startMinuteUtc % 60;
+  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+}
 
 /** Most recent start (ms) of a window at or before nowMs. */
 export function latestWindowStart(win, nowMs) {
