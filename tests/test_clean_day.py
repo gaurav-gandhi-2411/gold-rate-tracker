@@ -259,6 +259,27 @@ def test_c5_is_read_from_master_commit_check_runs() -> None:
     assert cd.evaluate(D, facts, NOW).state == "not clean"
 
 
+def test_c5_does_not_spend_a_call_on_skip_ci_commits_but_reads_every_other_commit() -> None:
+    # The skip is done by the jq filter of the commit listing (a skip-ci head commit starts no push
+    # workflow, so it has no check run to be red). Pin the exact filter, and that a listing which
+    # leaves a commit in still has that commit's check runs read.
+    seen: list[list[str]] = []
+    hours = [t for t, _ in _every_3h()]
+    inner = _gh(hours, [], [], master={"abc": ["lint\tfailure\t2026-12-01T09:00:00Z"]})
+
+    def gh(args: list[str]) -> str:
+        seen.append(args)
+        return inner(args)
+
+    facts = cd.read_facts("o/r", _t(1, 0) - timedelta(hours=48), NOW, gh)
+    listing = [a for a in seen if "commits?sha=master" in a[1]]
+    assert len(listing) == 1
+    jq = listing[0][listing[0].index("--jq") + 1]
+    assert 'contains("[skip ci]") | not' in jq and jq.endswith(".sha")
+    assert sum("/check-runs" in a[1] for a in seen) == 1
+    assert [c for _, c, _ in facts.master_checks] == ["lint"]
+
+
 def test_run_with_a_failing_source_says_unknown_and_still_exits_zero(capsys) -> None:
     def gh(args: list[str]) -> str:
         raise RuntimeError("HTTP 502")

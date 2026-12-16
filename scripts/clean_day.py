@@ -294,7 +294,12 @@ def read_facts(repo: str, since: datetime, until: datetime, gh: GhFn = run_gh) -
                 f"&until={until:%Y-%m-%dT%H:%M:%SZ}&per_page=100",
                 "--paginate",
                 "--jq",
-                ".[].sha",
+                # Why the filter (2026-12-15): a `[skip ci]` head commit starts no push workflow, so it
+                # has no check runs to be red; 493 of 649 master commits in a 3-week window were bot
+                # data commits like that, and one check-runs call each pushed this step past its 4 min
+                # limit in daily-digest.yml, leaving every day "unknown". Same answer, a quarter of
+                # the calls. Every other commit is still read.
+                '.[] | select(.commit.message | contains("[skip ci]") | not) | .sha',
             ]
         ).split()
         for sha in shas:
