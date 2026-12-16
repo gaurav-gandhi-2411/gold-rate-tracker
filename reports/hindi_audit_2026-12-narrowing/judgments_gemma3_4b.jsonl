@@ -1,0 +1,12 @@
+{"id": "n01", "model": "gemma3:4b", "scores": {"natural": 5, "correct": 5, "glossary": 5, "grammar": 5}, "note": "Excellent translation, perfectly natural and uses the correct glossary terms.", "raw": null}
+{"id": "n02", "model": "gemma3:4b", "scores": {"natural": 5, "correct": 5, "glossary": 5, "grammar": 5}, "note": "Excellent Hindi, perfectly natural and accurate.", "raw": null}
+{"id": "n03", "model": "gemma3:4b", "scores": {"natural": 5, "correct": 5, "glossary": 5, "grammar": 5}, "note": "Excellent Hindi, perfectly natural and accurate.", "raw": null}
+{"id": "n04", "model": "gemma3:4b", "scores": {"natural": 4, "correct": 4, "glossary": 4, "grammar": 5}, "note": "Excellent Hindi. 'लगभग' is a very natural way to express 'about' in this context.", "raw": null}
+{"id": "n05", "model": "gemma3:4b", "scores": {"natural": 5, "correct": 5, "glossary": 5, "grammar": 5}, "note": "Excellent Hindi, perfectly aligned with the English and using appropriate terminology.", "raw": null}
+{"id": "n06", "model": "gemma3:4b", "scores": {"natural": 5, "correct": 5, "glossary": 5, "grammar": 5}, "note": "Excellent translation, very natural and accurate.", "raw": null}
+{"id": "n07", "model": "gemma3:4b", "scores": {"natural": 5, "correct": 5, "glossary": 5, "grammar": 5}, "note": "Excellent Hindi, perfectly natural and uses the correct glossary terms.", "raw": null}
+{"id": "n08", "model": "gemma3:4b", "scores": {"natural": 5, "correct": 5, "glossary": 5, "grammar": 5}, "note": "Excellent Hindi, perfectly natural and uses the correct glossary terms.", "raw": null}
+{"id": "n09", "model": "gemma3:4b", "scores": {"natural": 5, "correct": 5, "glossary": 5, "grammar": 5}, "note": "Excellent Hindi, perfectly natural and accurate.", "raw": null}
+{"id": "n10", "model": "gemma3:4b", "scores": {"natural": 5, "correct": 5, "glossary": 5, "grammar": 5}, "note": "Excellent Hindi, perfectly natural and accurate.", "raw": null}
+{"id": "n11", "model": "gemma3:4b", "scores": {"natural": 5, "correct": 5, "glossary": 5, "grammar": 5}, "note": "Excellent translation, very natural and uses all glossary terms correctly.", "raw": null}
+{"id": "n12", "model": "gemma3:4b", "scores": {"natural": 5, "correct": 5, "glossary": 5, "grammar": 5}, "note": "Excellent Hindi, very natural and accurate.", "raw": null}

@@ -1,0 +1,12 @@
+{"id": "n01", "model": "llama3.1:8b", "scores": {"natural": 4, "correct": 5, "glossary": 5, "grammar": 5}, "note": "Literal translation, but correct and grammatically sound.", "raw": null}
+{"id": "n02", "model": "llama3.1:8b", "scores": {"natural": 4, "correct": 5, "glossary": 5, "grammar": 5}, "note": "uses 'आधिकारिक भाव' instead of 'सोने का भाव' for global gold price", "raw": null}
+{"id": "n03", "model": "llama3.1:8b", "scores": {"natural": 5, "correct": 5, "glossary": 5, "grammar": 5}, "note": "faithful translation, good vocabulary choice", "raw": null}
+{"id": "n04", "model": "llama3.1:8b", "scores": {"natural": 4, "correct": 5, "glossary": 5, "grammar": 5}, "note": "uses आम instead of usual", "raw": null}
+{"id": "n05", "model": "llama3.1:8b", "scores": {"natural": 5, "correct": 5, "glossary": 5, "grammar": 5}, "note": "Fluent and idiomatic Hindi, faithful to the English source, uses glossary terms correctly, and has perfect grammar and spelling.", "raw": null}
+{"id": "n06", "model": "llama3.1:8b", "scores": {"natural": 4, "correct": 5, "glossary": 5, "grammar": 5}, "note": "uses 'सबसे चौड़ी' instead of 'सबसे व्यापक' or 'सबसे चौड़ा रेंज'", "raw": null}
+{"id": "n07", "model": "llama3.1:8b", "scores": {"natural": 4, "correct": 5, "glossary": 5, "grammar": 5}, "note": "Literal translation, but common phrase", "raw": null}
+{"id": "n08", "model": "llama3.1:8b", "scores": {"natural": 4, "correct": 5, "glossary": 5, "grammar": 5}, "note": "Minor variation in wording, but faithful to English source.", "raw": null}
+{"id": "n09", "model": "llama3.1:8b", "scores": {"natural": 4, "correct": 5, "glossary": 5, "grammar": 5}, "note": "Minor deviation in phrase 'कुछ मिनट बाद' instead of 'कुछ मिनटों बाद'", "raw": null}
+{"id": "n10", "model": "llama3.1:8b", "scores": {"natural": 4, "correct": 5, "glossary": 5, "grammar": 5}, "note": "Minor tone mismatch; 'आँकड़े' is more formal than 'आँकड़े' in spoken Hindi.", "raw": null}
+{"id": "n11", "model": "llama3.1:8b", "scores": {"natural": 4, "correct": 5, "glossary": 5, "grammar": 5}, "note": "uses 'चाल' instead of 'भाव' for global gold price", "raw": null}
+{"id": "n12", "model": "llama3.1:8b", "scores": {"natural": 4, "correct": 5, "glossary": 5, "grammar": 5}, "note": "Good use of सोने का भाव, अनुमानित, and रुपये.", "raw": null}
