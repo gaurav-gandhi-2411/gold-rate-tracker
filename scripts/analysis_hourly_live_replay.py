@@ -67,6 +67,12 @@ def stored_bars(e: dict[str, Any]) -> pd.Series:
     return pd.Series([float(e["g_fix"]), float(e["g_now"])], index=idx).sort_index()
 
 
+def _g_at(g: pd.Series, bar_end: str) -> float:
+    """The fetched value at exactly this bar end (NaN when that bar is not in the fetch)."""
+    ts = pd.Timestamp(_parse(bar_end))
+    return float(g.get(ts, float("nan")))
+
+
 def compare(
     rows: list[dict[str, Any]], events: list, g_fresh: pd.Series | None, window: str
 ) -> dict[str, Any]:
@@ -80,6 +86,13 @@ def compare(
     bars_none = 0
     not_covered = 0
     stale = 0
+    why: dict[str, Any] = {
+        "n": 0,
+        "bar_time_moved": 0,
+        "bar_value_revised": 0,
+        "same_bars_different_forecast": 0,
+        "max_rel_bar_change": 0.0,
+    }
     first_bar = g_fresh.index.min() if g_fresh is not None and not g_fresh.empty else None
     for e in rows:
         t = _parse(e["logged_at"])
@@ -99,6 +112,25 @@ def compare(
             bars_none += 1
         else:
             bars_d.append(abs(b["pred"] - look))
+            if abs(b["pred"] - look) > TOLERANCE:
+                why["n"] += 1
+                why["bar_time_moved"] += (
+                    b["g_fix_bar_end"] != e["g_fix_bar_end"]
+                    or b["g_now_bar_end"] != e["g_now_bar_end"]
+                )
+                same_times = (
+                    b["g_fix_bar_end"] == e["g_fix_bar_end"]
+                    and b["g_now_bar_end"] == e["g_now_bar_end"]
+                )
+                if same_times:
+                    rel = max(
+                        abs(_g_at(g_fresh, e["g_fix_bar_end"]) / float(e["g_fix"]) - 1),
+                        abs(_g_at(g_fresh, e["g_now_bar_end"]) / float(e["g_now"]) - 1),
+                    )
+                    why["bar_value_revised"] += rel > 1e-6
+                    why["max_rel_bar_change"] = max(why["max_rel_bar_change"], rel)
+                    # same times and same values yet a different forecast would be a code difference
+                    why["same_bars_different_forecast"] += rel <= 1e-6
     out["code"] = {
         "n_compared": len(code_d),
         "n_no_forecast": code_none,
@@ -113,6 +145,7 @@ def compare(
         "max_abs_diff": max(bars_d) if bars_d else None,
         "median_abs_diff": float(pd.Series(bars_d).median()) if bars_d else None,
         "n_mismatch": sum(d > TOLERANCE for d in bars_d),
+        "mismatch_causes": why,
     }
     out["n_live_would_hold_stale_fix"] = stale
     return out

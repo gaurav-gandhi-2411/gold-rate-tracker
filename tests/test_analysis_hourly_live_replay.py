@@ -78,6 +78,22 @@ def test_origins_without_fetched_bars_are_not_covered_not_guessed(tmp_path: Path
     assert res2["bars"]["n_not_covered_by_fetched_bars"] == 4
 
 
+def test_a_revised_bar_is_attributed_to_the_data_not_the_code(tmp_path: Path) -> None:
+    events, g = _world(tmp_path)
+    rows = _entries(events, g, "after_morning_rate")[:3]
+    revised = g.copy()
+    ts = pd.Timestamp(rp._parse(rows[0]["g_now_bar_end"]))
+    revised[ts] = revised[ts] * 1.002  # the feed revised that bar after the decision was logged
+    res = rp.compare(rows, events, revised, "after_morning_rate")
+    why = res["bars"]["mismatch_causes"]
+    assert res["code"]["n_mismatch"] == 0
+    assert why["n"] >= 1 and why["bar_value_revised"] == why["n"]
+    assert why["same_bars_different_forecast"] == 0 and why["bar_time_moved"] == 0
+    assert abs(why["max_rel_bar_change"] - 0.002) < 1e-6
+    # an untouched feed has no mismatch to explain
+    assert rp.compare(rows, events, g, "after_morning_rate")["bars"]["mismatch_causes"]["n"] == 0
+
+
 def test_lists_one_shard_for_analysis_yml() -> None:
     out = subprocess.run(
         [sys.executable, str(SCRIPT), "--list-shards"], capture_output=True, text=True, check=True
