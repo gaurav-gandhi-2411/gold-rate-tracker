@@ -124,7 +124,7 @@ pandas==3.1.1
     #   yfinance
 pdfminer-six==20260107
     # via pdfplumber
-pdfplumber==0.11.10
+pdfplumber==0.11.11
     # via -r ml/requirements.txt
 peewee==4.0.5
     # via yfinance
@@ -148,7 +148,7 @@ pygments==2.20.0
     # via
     #   pytest
     #   rich
-pypdfium2==5.12.1
+pypdfium2==5.15.2
     # via pdfplumber
 pytest==9.2.0
     # via -r ml/requirements.txt
