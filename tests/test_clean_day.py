@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import io
 import json
+import re
 import sys
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
@@ -147,12 +149,14 @@ def _gh(
     runs: list[dict],
     prs: list[dict],
     master: dict[str, list[str]] | None = None,
+    committed: dict[str, str] | None = None,
 ):
     shas = {f"sha{i}": t for i, t in enumerate(forecast_hours)}
 
     def gh(args: list[str]) -> str:
         if args[0] == "api" and "commits?sha=master" in args[1]:
-            return "\n".join(master or {})
+            when = committed or {}
+            return "\n".join(f"{s}\t{when.get(s, '2026-11-30T09:00:00Z')}" for s in master or {})
         if args[0] == "api" and "/check-runs" in args[1]:
             return "\n".join(master[args[1].split("/commits/")[1].split("/")[0]])
         if args[0] == "api" and "commits?path=data/forecast.json" in args[1]:
@@ -259,13 +263,16 @@ def test_c5_is_read_from_master_commit_check_runs() -> None:
     assert cd.evaluate(D, facts, NOW).state == "not clean"
 
 
-def test_c5_does_not_spend_a_call_on_skip_ci_commits_but_reads_every_other_commit() -> None:
-    # The skip is done by the jq filter of the commit listing (a skip-ci head commit starts no push
-    # workflow, so it has no check run to be red). Pin the exact filter, and that a listing which
-    # leaves a commit in still has that commit's check runs read.
+def test_c5_reads_every_master_commit_including_skip_ci_ones() -> None:
+    # Skipping `[skip ci]` commits was disproved on 2026-12-17 (44 required check runs on them across
+    # 703 commits), so the listing must not filter and every listed commit's check runs are read.
     seen: list[list[str]] = []
     hours = [t for t, _ in _every_3h()]
-    inner = _gh(hours, [], [], master={"abc": ["lint\tfailure\t2026-12-01T09:00:00Z"]})
+    master = {
+        "abc": ["lint\tfailure\t2026-12-01T09:00:00Z"],
+        "def": ["pwa-js\tsuccess\t2026-12-01T10:00:00Z"],
+    }
+    inner = _gh(hours, [], [], master=master)
 
     def gh(args: list[str]) -> str:
         seen.append(args)
@@ -275,9 +282,114 @@ def test_c5_does_not_spend_a_call_on_skip_ci_commits_but_reads_every_other_commi
     listing = [a for a in seen if "commits?sha=master" in a[1]]
     assert len(listing) == 1
     jq = listing[0][listing[0].index("--jq") + 1]
-    assert 'contains("[skip ci]") | not' in jq and jq.endswith(".sha")
-    assert sum("/check-runs" in a[1] for a in seen) == 1
-    assert [c for _, c, _ in facts.master_checks] == ["lint"]
+    assert jq == ".[] | [.sha, .commit.committer.date] | @tsv"  # no filter
+    assert sum("/check-runs" in a[1] for a in seen) == 2
+    assert sorted(c for _, c, _ in facts.master_checks) == ["lint", "pwa-js"]
+
+
+def _recording(inner):
+    seen: list[list[str]] = []
+
+    def gh(args: list[str]) -> str:
+        seen.append(args)
+        return inner(args)
+
+    return gh, seen
+
+
+def _cache_world():
+    hours = [t for t, _ in _every_3h()]
+    master = {
+        "old": ["lint\tfailure\t2026-12-01T09:00:00Z"],
+        "running": ["lint\tsuccess\t2026-12-01T09:00:00Z", "pwa-js\t\t"],  # one still going
+        "new": ["pwa-js\tsuccess\t2026-12-02T23:00:00Z"],
+    }
+    when = {"new": "2026-12-02T22:00:00Z"}  # under CACHE_SETTLE_H before NOW
+    return _gh(hours, [], [], master=master, committed=when)
+
+
+def test_a_second_run_with_the_cache_reads_only_what_can_still_change_and_agrees(tmp_path) -> None:
+    since = _t(1, 0) - timedelta(hours=48)
+    gh1, seen1 = _recording(_cache_world())
+    cache: dict = {}
+    first = cd.read_facts("o/r", since, NOW, gh1, cache=cache)
+    path = tmp_path / "cache.json"
+    cd.save_cache(str(path), cache)
+    gh2, seen2 = _recording(_cache_world())
+    second = cd.read_facts("o/r", since, NOW, gh2, cache=cd.load_cache(str(path)))
+    assert sorted(first.master_checks) == sorted(second.master_checks)
+    assert first.forecasts == second.forecasts and not second.errors
+    # settled: the old commit, and every forecast file. Read again: the running one and the new one.
+    reread = sorted(
+        a[1].split("/commits/")[1].split("/")[0] for a in seen2 if "/check-runs" in a[1]
+    )
+    assert reread == ["new", "running"]
+    assert not [a for a in seen2 if "contents/" in a[-1]]
+    assert sum("contents/" in a[-1] for a in seen1) == len(first.forecasts) > 0
+    assert sorted(cache["checks"]) == ["old"]
+
+
+def test_reads_that_succeeded_are_kept_when_another_read_fails() -> None:
+    # A spent budget or a dead call fails the source for today, but must not throw away the reads
+    # that landed, or a slow day would repeat every day and never finish.
+    inner = _cache_world()
+
+    def gh(args: list[str]) -> str:
+        if "/commits/running/check-runs" in args[1] or "ref=sha5" in args[-1]:
+            raise cd.BudgetExceededError("time budget of 170 s ran out")
+        return inner(args)
+
+    cache: dict = {}
+    facts = cd.read_facts("o/r", _t(1, 0) - timedelta(hours=48), NOW, gh, cache=cache)
+    assert facts.master_checks is None and facts.forecasts is None
+    assert set(facts.errors) == {"master_checks", "forecasts"}
+    assert sorted(cache["checks"]) == ["old"]
+    assert len(cache["forecasts"]) == len([t for t, _ in _every_3h()]) - 1  # all but sha5
+
+
+def test_one_failed_read_does_not_cancel_the_reads_not_yet_started(monkeypatch) -> None:
+    # pool.map cancels queued reads once one raises; with one worker that would be every read after
+    # the first. Deterministic, unlike the timing-dependent flake it pins (2026-12-17).
+    monkeypatch.setattr(cd, "READ_WORKERS", 1)
+    ran: list[str] = []
+
+    def fn(x: str) -> str:
+        ran.append(x)
+        if x in ("a", "c"):
+            raise RuntimeError(f"dead {x}")
+        return x
+
+    try:
+        cd._pmap(fn, ["a", "b", "c", "d", "e"])
+    except RuntimeError as exc:
+        assert str(exc) == "dead a"  # the first error in input order
+    else:
+        raise AssertionError("an error must still be raised")
+    assert sorted(ran) == ["a", "b", "c", "d", "e"]
+    assert cd._pmap(str.upper, ["x", "y"]) == ["X", "Y"]
+
+
+def test_a_missing_broken_or_old_version_cache_means_a_full_read(tmp_path) -> None:
+    assert cd.load_cache("") == {}
+    assert cd.load_cache(str(tmp_path / "absent.json")) == {}
+    bad = tmp_path / "bad.json"
+    bad.write_text("{not json", encoding="utf-8")
+    assert cd.load_cache(str(bad)) == {}
+    old = tmp_path / "old.json"
+    old.write_text(json.dumps({"version": 0, "checks": {"x": []}}), encoding="utf-8")
+    assert cd.load_cache(str(old)) == {}
+    cd.save_cache(str(tmp_path / "no" / "dir.json"), {"checks": {}})  # unwritable: no raise
+
+
+def test_run_keeps_the_cache_between_runs_and_reads_only_the_last_14_days(tmp_path) -> None:
+    gh, seen = _recording(_cache_world())
+    path = str(tmp_path / "c.json")
+    now = datetime(2026, 12, 30, 12, tzinfo=UTC)
+    assert cd.run(D, now, "o/r", gh, out=io.StringIO(), cache_path=path) == 0
+    assert json.loads(Path(path).read_text(encoding="utf-8"))["version"] == cd.CACHE_VERSION
+    listing = next(a for a in seen if "commits?path=" in a[1])
+    # last complete day 12-29, first judged 12-16, facts from 48 h before it
+    assert "since=2026-12-14T00:00:00Z" in listing[1]
 
 
 def test_run_with_a_failing_source_says_unknown_and_still_exits_zero(capsys) -> None:
@@ -296,13 +408,29 @@ def test_a_start_date_in_the_future_reports_no_complete_day(capsys) -> None:
 def test_the_daily_digest_runs_it_non_blocking_and_never_pushes() -> None:
     wf = (ROOT / ".github" / "workflows" / "daily-digest.yml").read_text(encoding="utf-8")
     steps = wf.split("      - name:")
-    mine = [s for s in steps if "scripts/clean_day.py" in s]
-    assert len(mine) == 2  # the count, then the note line
+    mine = [s for s in steps if "clean_day" in s]
+    # restore the cache, the count, save the cache, the note line
+    assert [s.split("\n")[0].strip()[:20] for s in mine] == [
+        "Restore the clean-da",
+        "Clean-day count (clo",
+        "Keep the clean-day a",
+        "Say in the note when",
+    ]
     for s in mine:
         assert "continue-on-error: true" in s  # a report, never a gate
         assert "NTFY_TOPIC" not in s and "ntfy.sh" not in s
     code = (ROOT / "scripts" / "clean_day.py").read_text(encoding="utf-8")
     assert "NTFY_TOPIC" not in code and "ntfy.sh" not in code
+    restore, count, save, _ = mine
+    path = "path: ${{ runner.temp }}/clean_day_cache.json"
+    assert path in restore and path in save
+    assert "CLEAN_DAY_CACHE: ${{ runner.temp }}/clean_day_cache.json" in count
+    assert "actions/cache/restore@" in restore and "actions/cache/save@" in save
+    assert "restore-keys: clean-day-v1-" in restore  # caches are immutable: newest by prefix
+    assert "if: always()" in save  # an over-budget count still keeps what it read
+    # the job limit leaves room after a count that uses all of its 4 min
+    job = int(re.search(r"^    timeout-minutes: (\d+)$", wf, re.M).group(1))
+    assert job >= 4 + 3
 
 
 def test_the_note_step_runs_after_a_failed_count_and_before_the_note_is_sent() -> None:

@@ -68,7 +68,13 @@ GH_ATTEMPTS = (
     3  # each call is tried up to 3 times (2 s, then 4 s apart) before its source is unread
 )
 READ_BUDGET_S = 170.0  # stop reading before the 240 s step limit kills the job, and say so
-READ_WORKERS = 6  # per-commit reads in parallel; ~300 calls a day stay far under the token's 1000/h
+# Reads in parallel. 12 tripped GitHub's per-minute limit in local runs on 12-16; 6 did not.
+READ_WORKERS = 6
+# A full read is ~850 calls (12-16), too close to the Actions token's 1000/h. Past answers never change
+# (the forecast file at a commit; a settled commit's check runs), so daily-digest.yml keeps them between
+# runs with actions/cache ($CLEAN_DAY_CACHE) and a run reads only what is new. No cache: a full read.
+CACHE_SETTLE_H = 48
+CACHE_VERSION = 1
 DATA_PR_HEAD = "bot/data-sync"
 FORECAST_PATH = "data/forecast.json"
 
@@ -241,11 +247,16 @@ def guarded(
 
 
 def _pmap(fn: Callable[[str], object], items: list[str]) -> list:
-    """``fn`` over ``items`` in READ_WORKERS threads, results in input order; the first error raises."""
-    if len(items) <= 1:
-        return [fn(x) for x in items]
+    """``fn`` over ``items`` in READ_WORKERS threads, results in input order. Every item is run even
+    when one fails (the cache keeps each read as it lands); then the first error, in input order,
+    raises. Not ``pool.map``: its iterator cancels the reads not yet started once one raises, which
+    made how much got kept depend on thread timing."""
     with ThreadPoolExecutor(max_workers=READ_WORKERS) as pool:
-        return list(pool.map(fn, items))
+        futures = [pool.submit(fn, x) for x in items]
+    for f in futures:  # all done: leaving the with block waited for them
+        if f.exception() is not None:
+            raise f.exception()  # type: ignore[misc]
+    return [f.result() for f in futures]
 
 
 def _err(exc: Exception) -> str:
@@ -256,9 +267,12 @@ def _iso(s: str) -> datetime:
     return datetime.fromisoformat(s.replace("Z", "+00:00")).astimezone(UTC)
 
 
-def read_facts(repo: str, since: datetime, until: datetime, gh: GhFn = run_gh) -> Facts:
+def read_facts(
+    repo: str, since: datetime, until: datetime, gh: GhFn = run_gh, cache: dict | None = None
+) -> Facts:
     """Read every source for [since, until]. ``since`` should be at least 12 h before the first day so
-    the forecast that was current at midnight is known."""
+    the forecast that was current at midnight is known. ``cache`` (updated in place) holds answers
+    that cannot change; None reads everything."""
     errors: dict[str, str] = {}
 
     def one_forecast(sha: str) -> tuple[datetime, bool]:
@@ -275,19 +289,35 @@ def read_facts(repo: str, since: datetime, until: datetime, gh: GhFn = run_gh) -
         nf = body.get("next_fix") or {}
         return (_iso(body["predicted_at"]), nf.get("active") is True)
 
+    fc_cache: dict = cache.setdefault("forecasts", {}) if cache is not None else {}
     forecasts: list[tuple[datetime, bool]] | None
     try:
-        shas = gh(
-            [
-                "api",
-                f"repos/{repo}/commits?path={FORECAST_PATH}&since={since:%Y-%m-%dT%H:%M:%SZ}"
-                f"&until={until:%Y-%m-%dT%H:%M:%SZ}&per_page=100",
-                "--paginate",
-                "--jq",
-                ".[].sha",
-            ]
-        ).split()
-        forecasts = _pmap(one_forecast, list(dict.fromkeys(shas)))
+        shas = list(
+            dict.fromkeys(
+                gh(
+                    [
+                        "api",
+                        f"repos/{repo}/commits?path={FORECAST_PATH}"
+                        f"&since={since:%Y-%m-%dT%H:%M:%SZ}"
+                        f"&until={until:%Y-%m-%dT%H:%M:%SZ}&per_page=100",
+                        "--paginate",
+                        "--jq",
+                        ".[].sha",
+                    ]
+                ).split()
+            )
+        )
+
+        def keep_forecast(sha: str) -> None:
+            got = one_forecast(sha)
+            # a file at a commit never changes; kept as each read lands, so reads that succeeded
+            # before a failed one or a spent budget are not lost (the pool still finishes them all)
+            fc_cache[sha] = [got[0].isoformat(), got[1]]
+
+        _pmap(keep_forecast, [s for s in shas if s not in fc_cache])
+        forecasts = [(_iso(fc_cache[s][0]), fc_cache[s][1] is True) for s in shas]
+        if cache is not None:  # keep only what this window still lists
+            cache["forecasts"] = {s: fc_cache[s] for s in shas}
     except (RuntimeError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as exc:
         forecasts, errors["forecasts"] = None, _err(exc)
     runs: list[tuple[datetime, str]] | None
@@ -345,25 +375,26 @@ def read_facts(repo: str, since: datetime, until: datetime, gh: GhFn = run_gh) -
         ]
     except (RuntimeError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as exc:
         data_prs, errors["data_prs"] = None, _err(exc)
+    ck_cache: dict = cache.setdefault("checks", {}) if cache is not None else {}
     master_checks: list[tuple[datetime, str, str]] | None
     try:
         master_checks = []
         since_c5 = since - timedelta(days=MASTER_LOOKBACK_D)
-        shas = gh(
+        listed = gh(
             [
                 "api",
                 f"repos/{repo}/commits?sha=master&since={since_c5:%Y-%m-%dT%H:%M:%SZ}"
                 f"&until={until:%Y-%m-%dT%H:%M:%SZ}&per_page=100",
                 "--paginate",
                 "--jq",
-                # Why the filter (2026-12-15): a `[skip ci]` head commit starts no push workflow, so it
-                # has no check runs to be red; 493 of 649 master commits in a 3-week window were bot
-                # data commits like that, and one check-runs call each pushed this step past its 4 min
-                # limit in daily-digest.yml, leaving every day "unknown". Same answer, a quarter of
-                # the calls. Every other commit is still read.
-                '.[] | select(.commit.message | contains("[skip ci]") | not) | .sha',
+                # Every commit is read, `[skip ci]` ones included. Skipping them was tried (2026-12-15)
+                # and disproved on 2026-12-17: across all 703 master commits from 11-22, the 537
+                # `[skip ci]` ones carried 44 completed required check runs, so a skip could hide a red
+                # check. The cache below is what keeps the call count down instead.
+                ".[] | [.sha, .commit.committer.date] | @tsv",
             ]
-        ).split()
+        ).splitlines()
+        dated = [(p[0], p[1] if len(p) > 1 else "") for p in (x.split("\t") for x in listed if x)]
 
         def one_commit(sha: str) -> list[str]:
             return gh(
@@ -375,14 +406,37 @@ def read_facts(repo: str, since: datetime, until: datetime, gh: GhFn = run_gh) -
                 ]
             ).splitlines()
 
-        for lines in _pmap(one_commit, shas):
-            for line in lines:
+        committed = dict(dated)
+        fetched: dict[str, list[str]] = {}
+
+        def keep_commit(sha: str) -> None:
+            lines = one_commit(sha)
+            fetched[sha] = lines
+            if _settled(committed[sha], lines, until):  # kept as it lands, like keep_forecast
+                ck_cache[sha] = lines
+
+        _pmap(keep_commit, [s for s, _ in dated if s not in ck_cache])
+        for sha, _ in dated:
+            for line in fetched[sha] if sha in fetched else ck_cache[sha]:
                 name, conclusion, done = [*line.split("\t"), "", ""][:3]
                 if name in REQUIRED_CHECKS and done:
                     master_checks.append((_iso(done), name, conclusion))
+        if cache is not None:
+            cache["checks"] = {s: ck_cache[s] for s, _ in dated if s in ck_cache}
     except (RuntimeError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as exc:
         master_checks, errors["master_checks"] = None, _err(exc)
     return Facts(forecasts, runs, data_prs, master_checks, errors)
+
+
+def _settled(committed: str, lines: list[str], now: datetime) -> bool:
+    """A commit's check runs may be cached once they cannot change: the commit is older than
+    CACHE_SETTLE_H and every one of its check runs has completed (a run still going, or a commit too
+    new for a re-run to be ruled out, is read again next time)."""
+    try:
+        old = now - _iso(committed) > timedelta(hours=CACHE_SETTLE_H)
+    except ValueError:
+        return False
+    return old and all(len(x.split("\t")) >= 3 and x.split("\t")[2] for x in lines)
 
 
 def report(start: date, results: list[DayResult]) -> str:
@@ -409,6 +463,7 @@ def run(
     out=None,
     summary_path: str = "",
     status_path: str = "",
+    cache_path: str = "",
 ) -> int:
     out = sys.stdout if out is None else out
     last = (now - timedelta(days=1)).date()
@@ -416,10 +471,16 @@ def run(
         print(f"clean-day: count starts {start.isoformat()}; no complete day yet", file=out)
         write_status(status_path, {"measured": True, "count": 0, "reason": None})
         return 0
-    since = datetime(start.year, start.month, start.day, tzinfo=UTC) - timedelta(hours=LOOKBACK_H)
-    facts = read_facts(repo, since, now, gh)
+    # Only the last DAYS_NEEDED complete days are read and judged: the count is the trailing run of clean
+    # days and completes at DAYS_NEEDED, so an older day can never change it. Reading from `start` made
+    # the work grow every day (154 s on 12-16 for 16 days, against a 170 s budget).
+    first = max(start, last - timedelta(days=DAYS_NEEDED - 1))
+    since = datetime(first.year, first.month, first.day, tzinfo=UTC) - timedelta(hours=LOOKBACK_H)
+    cache = load_cache(cache_path)
+    facts = read_facts(repo, since, now, gh, cache=cache)
+    save_cache(cache_path, cache)
     results = []
-    d = start
+    d = first
     while d <= last:
         results.append(evaluate(d, facts, now))
         d += timedelta(days=1)
@@ -441,6 +502,27 @@ def run(
         except OSError:
             print("clean-day: could not write the job summary", file=out)
     return 0
+
+
+def load_cache(path: str) -> dict:
+    """The answers kept from earlier runs. Missing, unreadable or another version: start empty (a full
+    read, slower but the same answer)."""
+    if not path:
+        return {}
+    try:
+        got = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    if not isinstance(got, dict) or got.get("version") != CACHE_VERSION:
+        return {}
+    return {k: v for k, v in got.items() if k in ("forecasts", "checks") and isinstance(v, dict)}
+
+
+def save_cache(path: str, cache: dict) -> None:
+    if not path:
+        return
+    with contextlib.suppress(OSError):  # an unsaved cache only makes the next run slower
+        Path(path).write_text(json.dumps({"version": CACHE_VERSION, **cache}), encoding="utf-8")
 
 
 def write_status(path: str, status: dict) -> None:
@@ -497,6 +579,7 @@ def main(argv: list[str] | None = None) -> int:
         gh=guarded(run_gh),
         summary_path=os.environ.get("GITHUB_STEP_SUMMARY", ""),
         status_path=status_path,
+        cache_path=os.environ.get("CLEAN_DAY_CACHE", ""),
     )
 
 
