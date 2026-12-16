@@ -93,13 +93,25 @@ jobs:
 
       - name: Clean-day count (closeout; says how many clean UTC days in a row since the count started)
         # Job summary only; a report, never a gate and never a push. Silent until CLEAN_COUNT_START is set.
+        id: clean
         if: steps.guard.outputs.send == 'true'
         continue-on-error: true
         timeout-minutes: 4
         env:
           GH_TOKEN: ${{ github.token }}
           CLEAN_COUNT_START: "2026-12-01" # first full UTC day after engineering closed (2026-11-30); never backdated
+          CLEAN_DAY_STATUS: ${{ runner.temp }}/clean_day_status.json
         run: python scripts/clean_day.py
+
+      - name: Say in the note when the clean-day count was not measured (GG, 2026-12-17)
+        # It timed out silently 12-13 to 12-16. Runs even after a failed or killed count step; adds one
+        # line to the note only when the count was not measured. Never fails the run.
+        if: always() && steps.guard.outputs.send == 'true'
+        continue-on-error: true
+        timeout-minutes: 1
+        env:
+          OUTCOME: ${{ steps.clean.outcome }}
+        run: python scripts/clean_day.py --note-line "${RUNNER_TEMP}/clean_day_status.json" --outcome "${OUTCOME}" --append "${RUNNER_TEMP}/digest.txt"
 
       - name: Send the gold-price note to GG's private topic
         if: steps.guard.outputs.send == 'true'

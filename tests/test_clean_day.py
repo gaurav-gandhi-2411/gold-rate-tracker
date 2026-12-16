@@ -297,8 +297,142 @@ def test_the_daily_digest_runs_it_non_blocking_and_never_pushes() -> None:
     wf = (ROOT / ".github" / "workflows" / "daily-digest.yml").read_text(encoding="utf-8")
     steps = wf.split("      - name:")
     mine = [s for s in steps if "scripts/clean_day.py" in s]
-    assert len(mine) == 1
-    assert "continue-on-error: true" in mine[0]  # a report, never a gate
-    assert "ntfy" not in mine[0].lower() and "NTFY_TOPIC" not in mine[0]
+    assert len(mine) == 2  # the count, then the note line
+    for s in mine:
+        assert "continue-on-error: true" in s  # a report, never a gate
+        assert "NTFY_TOPIC" not in s and "ntfy.sh" not in s
     code = (ROOT / "scripts" / "clean_day.py").read_text(encoding="utf-8")
     assert "NTFY_TOPIC" not in code and "ntfy.sh" not in code
+
+
+def test_the_note_step_runs_after_a_failed_count_and_before_the_note_is_sent() -> None:
+    wf = (ROOT / ".github" / "workflows" / "daily-digest.yml").read_text(encoding="utf-8")
+    steps = wf.split("      - name:")
+    i_count = next(i for i, s in enumerate(steps) if "id: clean" in s)
+    i_note = next(i for i, s in enumerate(steps) if "--note-line" in s)
+    i_send = next(i for i, s in enumerate(steps) if "NTFY_TOPIC" in s)
+    assert i_count < i_note < i_send
+    assert "CLEAN_DAY_STATUS: ${{ runner.temp }}/clean_day_status.json" in steps[i_count]
+    note = steps[i_note]
+    assert "always()" in note and "steps.clean.outcome" in note
+    assert (
+        '"${RUNNER_TEMP}/clean_day_status.json"' in note and '"${RUNNER_TEMP}/digest.txt"' in note
+    )
+
+
+def test_the_note_says_plainly_when_the_count_was_not_measured(tmp_path: Path) -> None:
+    status = tmp_path / "s.json"
+    # the step was killed by its time limit: no status at all, the outcome says so
+    assert cd.note_line(str(status), "failure") == (
+        "Clean-day count not measured today: the count step did not finish (failure)."
+    )
+    assert "did not finish (cancelled)" in cd.note_line(str(status), "cancelled")
+    # finished but left nothing
+    assert cd.note_line(str(status), "success") == (
+        "Clean-day count not measured today: it left no result."
+    )
+    status.write_text("{not json", encoding="utf-8")
+    assert "left no result" in cd.note_line(str(status), "success")
+    # finished, but a source was not read
+    cd.write_status(
+        str(status), {"measured": False, "count": 0, "reason": "a source could not be read (x)"}
+    )
+    assert cd.note_line(str(status), "success") == (
+        "Clean-day count not measured today: a source could not be read (x)."
+    )
+    # measured: no line in the note
+    cd.write_status(str(status), {"measured": True, "count": 3, "reason": None})
+    assert cd.note_line(str(status), "success") is None
+
+
+def test_the_note_line_cli_appends_to_the_note_only_when_not_measured(tmp_path: Path) -> None:
+    note = tmp_path / "digest.txt"
+    note.write_text("22K today ...\n", encoding="utf-8")
+    missing = str(tmp_path / "none.json")
+    assert cd.main(["--note-line", missing, "--outcome", "failure", "--append", str(note)]) == 0
+    assert note.read_text(encoding="utf-8").splitlines() == [
+        "22K today ...",
+        "Clean-day count not measured today: the count step did not finish (failure).",
+    ]
+    ok = tmp_path / "ok.json"
+    cd.write_status(str(ok), {"measured": True, "count": 1, "reason": None})
+    before = note.read_text(encoding="utf-8")
+    assert cd.main(["--note-line", str(ok), "--outcome", "success", "--append", str(note)]) == 0
+    assert note.read_text(encoding="utf-8") == before
+
+
+def test_run_writes_a_measured_status_and_an_unread_source_with_its_reason(tmp_path: Path) -> None:
+    hours = [t for t, _ in _every_3h()]
+    st = tmp_path / "st.json"
+    with (tmp_path / "o").open("w", encoding="utf-8") as fh:
+        assert cd.run(D, NOW, "o/r", gh=_gh(hours, [], []), out=fh, status_path=str(st)) == 0
+    assert json.loads(st.read_text(encoding="utf-8"))["measured"] is True
+
+    def broken(args: list[str]) -> str:
+        if args[:2] == ["run", "list"]:
+            raise RuntimeError("HTTP 502 from runs")
+        return _gh(hours, [], [])(args)
+
+    out = tmp_path / "o2"
+    with out.open("w", encoding="utf-8") as fh:
+        cd.run(D, NOW, "o/r", gh=broken, out=fh, status_path=str(st))
+    got = json.loads(st.read_text(encoding="utf-8"))
+    assert got["measured"] is False and "runs: HTTP 502 from runs" in got["reason"]
+    assert "a source could not be read (runs: HTTP 502 from runs)" in out.read_text("utf-8")
+
+
+class _Clock:
+    def __init__(self) -> None:
+        self.t = 0.0
+
+    def __call__(self) -> float:
+        return self.t
+
+
+def test_one_killed_call_is_retried_and_does_not_unread_the_source() -> None:
+    calls = {"n": 0}
+
+    def flaky(args: list[str]) -> str:
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise RuntimeError("gh exit 143")
+        return "ok"
+
+    slept: list[float] = []
+    gh = cd.guarded(flaky, budget_s=100, clock=_Clock(), sleep=slept.append)
+    assert gh(["api", "x"]) == "ok" and calls["n"] == 2 and slept == [2.0]
+
+
+def test_a_call_that_keeps_failing_unreads_its_source_after_three_tries() -> None:
+    slept: list[float] = []
+
+    def dead(args: list[str]) -> str:
+        raise RuntimeError("gh exit 143")
+
+    gh = cd.guarded(dead, budget_s=100, clock=_Clock(), sleep=slept.append)
+    try:
+        gh(["api", "x"])
+        raise AssertionError("should have raised")
+    except RuntimeError as exc:
+        assert "failed 3 times" in str(exc)
+    assert slept == [2.0, 4.0]
+
+
+def test_a_spent_budget_stops_reading_and_says_so() -> None:
+    clock = _Clock()
+
+    def slow(args: list[str]) -> str:
+        clock.t += 60.0  # each call takes a minute
+        return ""
+
+    hours = [t for t, _ in _every_3h()]
+    inner = _gh(hours, [], [])
+
+    def gh_slow(args: list[str]) -> str:
+        slow(args)
+        return inner(args)
+
+    gh = cd.guarded(gh_slow, budget_s=150, clock=clock, sleep=lambda s: None)
+    facts = cd.read_facts("o/r", _t(1, 0) - timedelta(hours=48), NOW, gh)
+    assert any("time budget of 150 s ran out" in v for v in facts.errors.values())
+    assert cd.evaluate(D, facts, NOW).state == "unknown"

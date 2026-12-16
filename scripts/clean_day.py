@@ -29,18 +29,24 @@ recovering ci-health incident, and warnings that only report (the integrity refe
 once at the declaration, not per day.
 
 A day whose facts cannot be read is "unknown", never "clean": it stops the count from completing until it
-is readable. Output goes to stdout and, when set, to $GITHUB_STEP_SUMMARY (the daily digest job); never to
-ntfy (gold-price information only). Stdlib only. Always exits 0: a report, not a gate.
+is readable. Output goes to stdout and, when set, to $GITHUB_STEP_SUMMARY (the daily digest job). The
+table never goes to ntfy (gold-price information only), with one exception GG asked for (2026-12-17):
+when the count was NOT measured, one plain line saying so and why goes into the daily note
+(``--note-line``, run by a later step that reads $CLEAN_DAY_STATUS and this step's outcome, so even a
+killed step is reported). Stdlib only. Always exits 0: a report, not a gate.
 """
 
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import os
 import subprocess
 import sys
+import time
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
@@ -56,6 +62,13 @@ MASTER_LOOKBACK_D = (
 )
 LOOKBACK_H = 48  # how far before the first day the forecast history is read
 CHECK_PRICE_WORKFLOW = "check-price.yml"
+# Reading limits (2026-12-17). One killed `gh` call used to turn every day "unknown", and the serial
+# reads overran daily-digest.yml's 4 min step limit (12-13 to 12-16), so the count was never measured.
+GH_ATTEMPTS = (
+    3  # each call is tried up to 3 times (2 s, then 4 s apart) before its source is unread
+)
+READ_BUDGET_S = 170.0  # stop reading before the 240 s step limit kills the job, and say so
+READ_WORKERS = 6  # per-commit reads in parallel; ~300 calls a day stay far under the token's 1000/h
 DATA_PR_HEAD = "bot/data-sync"
 FORECAST_PATH = "data/forecast.json"
 
@@ -71,6 +84,12 @@ class Facts:
     data_prs: list[tuple[datetime, datetime | None]] | None  # (created, merged-or-closed or None)
     # (completed_at, context, conclusion) of the required check runs on master commits
     master_checks: list[tuple[datetime, str, str]] | None = None
+    # why a source is None: {"forecasts": "time budget of 170 s ran out", ...}
+    errors: dict[str, str] = field(default_factory=dict)
+
+
+class BudgetExceededError(RuntimeError):
+    """The reading time budget ran out; the source being read is reported unread."""
 
 
 @dataclass
@@ -142,7 +161,10 @@ def evaluate(day: date, facts: Facts, now: datetime) -> DayResult:
         or facts.data_prs is None
         or (facts.master_checks is None)
     ):
-        return DayResult(day, "unknown", ["a source could not be read"])
+        why = "; ".join(f"{k}: {v}" for k, v in sorted(facts.errors.items()))
+        return DayResult(
+            day, "unknown", ["a source could not be read" + (f" ({why})" if why else "")]
+        )
     reasons = freshness_failures(facts.forecasts, day)
     if not any(t <= start for t, _ in facts.forecasts):
         # the facts reach back LOOKBACK_H before the first day; none published in all that time
@@ -188,6 +210,48 @@ def run_gh(args: list[str]) -> str:
     return done.stdout
 
 
+def guarded(
+    gh: GhFn,
+    budget_s: float = READ_BUDGET_S,
+    attempts: int = GH_ATTEMPTS,
+    clock: Callable[[], float] = time.monotonic,
+    sleep: Callable[[float], None] = time.sleep,
+) -> GhFn:
+    """``gh`` with retries and one shared time budget. A call that still fails after ``attempts`` tries
+    raises its last error; once the budget is spent every call raises BudgetExceededError, so the source
+    being read is reported unread (never guessed) and the step ends before its time limit."""
+    deadline = clock() + budget_s
+
+    def call(args: list[str]) -> str:
+        last: Exception | None = None
+        for k in range(attempts):
+            if clock() >= deadline:
+                raise BudgetExceededError(f"time budget of {budget_s:.0f} s ran out")
+            try:
+                return gh(args)
+            except (RuntimeError, subprocess.SubprocessError) as exc:
+                if isinstance(exc, BudgetExceededError):
+                    raise
+                last = exc
+                if k + 1 < attempts:
+                    sleep(2.0 * (k + 1))
+        raise RuntimeError(f"failed {attempts} times: {last}"[:200])
+
+    return call
+
+
+def _pmap(fn: Callable[[str], object], items: list[str]) -> list:
+    """``fn`` over ``items`` in READ_WORKERS threads, results in input order; the first error raises."""
+    if len(items) <= 1:
+        return [fn(x) for x in items]
+    with ThreadPoolExecutor(max_workers=READ_WORKERS) as pool:
+        return list(pool.map(fn, items))
+
+
+def _err(exc: Exception) -> str:
+    return (str(exc) or type(exc).__name__)[:160]
+
+
 def _iso(s: str) -> datetime:
     return datetime.fromisoformat(s.replace("Z", "+00:00")).astimezone(UTC)
 
@@ -195,7 +259,22 @@ def _iso(s: str) -> datetime:
 def read_facts(repo: str, since: datetime, until: datetime, gh: GhFn = run_gh) -> Facts:
     """Read every source for [since, until]. ``since`` should be at least 12 h before the first day so
     the forecast that was current at midnight is known."""
-    cache: dict[str, tuple[datetime, bool] | None] = {}
+    errors: dict[str, str] = {}
+
+    def one_forecast(sha: str) -> tuple[datetime, bool]:
+        body = json.loads(
+            gh(
+                [
+                    "api",
+                    "-H",
+                    "Accept: application/vnd.github.raw",
+                    f"repos/{repo}/contents/{FORECAST_PATH}?ref={sha}",
+                ]
+            )
+        )
+        nf = body.get("next_fix") or {}
+        return (_iso(body["predicted_at"]), nf.get("active") is True)
+
     forecasts: list[tuple[datetime, bool]] | None
     try:
         shas = gh(
@@ -208,26 +287,9 @@ def read_facts(repo: str, since: datetime, until: datetime, gh: GhFn = run_gh) -
                 ".[].sha",
             ]
         ).split()
-        forecasts = []
-        for sha in shas:
-            if sha not in cache:
-                body = json.loads(
-                    gh(
-                        [
-                            "api",
-                            "-H",
-                            "Accept: application/vnd.github.raw",
-                            f"repos/{repo}/contents/{FORECAST_PATH}?ref={sha}",
-                        ]
-                    )
-                )
-                nf = body.get("next_fix") or {}
-                cache[sha] = (_iso(body["predicted_at"]), nf.get("active") is True)
-            got = cache[sha]
-            if got is not None:
-                forecasts.append(got)
-    except (RuntimeError, ValueError, KeyError, TypeError, subprocess.SubprocessError):
-        forecasts = None
+        forecasts = _pmap(one_forecast, list(dict.fromkeys(shas)))
+    except (RuntimeError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as exc:
+        forecasts, errors["forecasts"] = None, _err(exc)
     runs: list[tuple[datetime, str]] | None
     try:
         rows = json.loads(
@@ -249,8 +311,8 @@ def read_facts(repo: str, since: datetime, until: datetime, gh: GhFn = run_gh) -
             )
         )
         runs = [(_iso(r["createdAt"]), r.get("conclusion") or "") for r in rows]
-    except (RuntimeError, ValueError, KeyError, TypeError, subprocess.SubprocessError):
-        runs = None
+    except (RuntimeError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as exc:
+        runs, errors["runs"] = None, _err(exc)
     data_prs: list[tuple[datetime, datetime | None]] | None
     try:
         rows = json.loads(
@@ -281,8 +343,8 @@ def read_facts(repo: str, since: datetime, until: datetime, gh: GhFn = run_gh) -
             for r in rows
             if r.get("isCrossRepository") is not True
         ]
-    except (RuntimeError, ValueError, KeyError, TypeError, subprocess.SubprocessError):
-        data_prs = None
+    except (RuntimeError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as exc:
+        data_prs, errors["data_prs"] = None, _err(exc)
     master_checks: list[tuple[datetime, str, str]] | None
     try:
         master_checks = []
@@ -302,8 +364,9 @@ def read_facts(repo: str, since: datetime, until: datetime, gh: GhFn = run_gh) -
                 '.[] | select(.commit.message | contains("[skip ci]") | not) | .sha',
             ]
         ).split()
-        for sha in shas:
-            lines = gh(
+
+        def one_commit(sha: str) -> list[str]:
+            return gh(
                 [
                     "api",
                     f"repos/{repo}/commits/{sha}/check-runs?per_page=100",
@@ -311,13 +374,15 @@ def read_facts(repo: str, since: datetime, until: datetime, gh: GhFn = run_gh) -
                     '.check_runs[] | [.name, (.conclusion // ""), (.completed_at // "")] | @tsv',
                 ]
             ).splitlines()
+
+        for lines in _pmap(one_commit, shas):
             for line in lines:
                 name, conclusion, done = [*line.split("\t"), "", ""][:3]
                 if name in REQUIRED_CHECKS and done:
                     master_checks.append((_iso(done), name, conclusion))
-    except (RuntimeError, ValueError, KeyError, TypeError, subprocess.SubprocessError):
-        master_checks = None
-    return Facts(forecasts, runs, data_prs, master_checks)
+    except (RuntimeError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as exc:
+        master_checks, errors["master_checks"] = None, _err(exc)
+    return Facts(forecasts, runs, data_prs, master_checks, errors)
 
 
 def report(start: date, results: list[DayResult]) -> str:
@@ -343,11 +408,13 @@ def run(
     gh: GhFn = run_gh,
     out=None,
     summary_path: str = "",
+    status_path: str = "",
 ) -> int:
     out = sys.stdout if out is None else out
     last = (now - timedelta(days=1)).date()
     if start > last:
         print(f"clean-day: count starts {start.isoformat()}; no complete day yet", file=out)
+        write_status(status_path, {"measured": True, "count": 0, "reason": None})
         return 0
     since = datetime(start.year, start.month, start.day, tzinfo=UTC) - timedelta(hours=LOOKBACK_H)
     facts = read_facts(repo, since, now, gh)
@@ -358,6 +425,15 @@ def run(
         d += timedelta(days=1)
     text = report(start, results)
     print(text, file=out)
+    unread = "; ".join(f"{k}: {v}" for k, v in sorted(facts.errors.items()))
+    write_status(
+        status_path,
+        {
+            "measured": not facts.errors,
+            "count": count_from(results),
+            "reason": f"a source could not be read ({unread})" if unread else None,
+        },
+    )
     if summary_path:
         try:
             with Path(summary_path).open("a", encoding="utf-8") as fh:
@@ -367,10 +443,50 @@ def run(
     return 0
 
 
+def write_status(path: str, status: dict) -> None:
+    """What the note step reads: was the count measured today, and if not, why."""
+    if not path:
+        return
+    # a file that could not be written is read as "not measured" by note_line
+    with contextlib.suppress(OSError):
+        Path(path).write_text(json.dumps(status), encoding="utf-8")
+
+
+def note_line(status_path: str, outcome: str) -> str | None:
+    """The one line for GG's daily note when the count was NOT measured today, else None.
+
+    ``outcome`` is the clean-day step's own outcome (success / failure / cancelled / skipped). Any
+    outcome but success, a missing or unreadable status file, or a status that says a source was not
+    read all give the line: a silent miss is what this exists to stop (12-13 to 12-16, the step timed
+    out every day and the note said nothing)."""
+    if outcome != "success":
+        return f"Clean-day count not measured today: the count step did not finish ({outcome})."
+    try:
+        status = json.loads(Path(status_path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return "Clean-day count not measured today: it left no result."
+    if not isinstance(status, dict) or status.get("measured") is not True:
+        reason = status.get("reason") if isinstance(status, dict) else None
+        return f"Clean-day count not measured today: {reason or 'no reason given'}."
+    return None
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--start", default=os.environ.get("CLEAN_COUNT_START", ""))
+    ap.add_argument("--note-line", metavar="STATUS", help="print/append the not-measured line")
+    ap.add_argument("--outcome", default="", help="with --note-line: the count step's outcome")
+    ap.add_argument("--append", default="", help="with --note-line: the note file to append to")
     args = ap.parse_args(argv)
+    if args.note_line is not None:
+        line = note_line(args.note_line, args.outcome)
+        if line:
+            print(line)
+            if args.append:
+                with Path(args.append).open("a", encoding="utf-8") as fh:
+                    fh.write(line + "\n")
+        return 0
+    status_path = os.environ.get("CLEAN_DAY_STATUS", "")
     if not args.start:
         print("clean-day: no start date set (CLEAN_COUNT_START); the count has not started")
         return 0
@@ -378,7 +494,9 @@ def main(argv: list[str] | None = None) -> int:
         date.fromisoformat(args.start),
         datetime.now(UTC),
         os.environ.get("GITHUB_REPOSITORY", ""),
+        gh=guarded(run_gh),
         summary_path=os.environ.get("GITHUB_STEP_SUMMARY", ""),
+        status_path=status_path,
     )
 
 
