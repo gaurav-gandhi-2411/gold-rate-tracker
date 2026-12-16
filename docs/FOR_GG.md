@@ -1,5 +1,12 @@
 # For GG: things only your account or decision can clear
 
+## READY 2026-12-17 (#4760): check-price starts the weekly IBJA store counts on Mondays
+
+Why it is yours: it edits `.github/workflows/check-price.yml` (3 lines in the existing "Start the dated look and read workflows" step), and your brief of 12-17 keeps check-price changes for you. Both merge gates passed and all checks are green.
+1. Open https://github.com/gaurav-gandhi-2411/gold-rate-tracker/pull/4760 and read **Files changed**: on Mondays after 07:10Z, if `ibja-store-counts.yml` has no run that day that succeeded or is running, the step starts it. The workflow only reads and prints counts.
+2. Click **Squash and merge**, then **Confirm squash and merge**.
+3. Nothing else: the first effect is Monday 2026-12-21.
+
 ## After the Tanishq network-wait PR merges (2026-12-17): two commands on the laptop (2 minutes)
 
 The timed visits run `scripts\win\tanishq_dispatch.ps1` from your primary checkout (`C:\Users\gaura\ml-projects\gold-rate-tracker`), which was at `058354ef` (2026-12-07) when this was written, so a merged change does nothing until that checkout is pulled. The tasks also keep the 10-minute run limit they were registered with, which would kill the new 15-minute network wait, so they must be registered again. CC does not touch your checkout or Task Scheduler.
