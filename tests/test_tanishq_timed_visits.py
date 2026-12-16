@@ -625,3 +625,22 @@ def test_a_failed_dispatch_is_retried_by_each_sibling_not_copied(tmp_path):
         codes == [1, 1] and len(lines) == 2 and all(" FAIL gh workflow run " in ln for ln in lines)
     )
     assert sum(1 for c in ghcalls.splitlines() if c.startswith("workflow run")) == 2  # each tried
+
+
+def test_dispatcher_waits_15_min_for_the_network_and_the_task_limit_leaves_room():
+    # GG decision 2026-12-17: the 5 min wait lost slot 11:10 on 12-13 (Wi-Fi back after 12 min).
+    ps1 = (ROOT / "scripts" / "win" / "tanishq_dispatch.ps1").read_text(encoding="utf-8")
+    wait = int(re.search(r"\[int\]\$NetworkWaitMin = (\d+)", ps1).group(1))
+    assert wait == 15
+    loop = ps1.split("$online = $false", 1)[1].split('Write-Trace "ONLINE"', 1)[0]
+    assert "(2 * $NetworkWaitMin)" in loop and "Start-Sleep -Seconds 30" in loop  # 30 tries x 30 s
+    assert (
+        'Write-Trace ("OFFLINE try' in loop
+    )  # a run killed mid-wait still shows how long it waited
+    assert "after {0} min" in loop and "-f $NetworkWaitMin" in loop and "after 5 min" not in ps1
+    lock_min = int(re.search(r"WaitOne\(\[TimeSpan\]::FromMinutes\((\d+)\)\)", ps1).group(1))
+    side_s = int(re.search(r"WaitForExit\((\d+)\)", ps1).group(1)) / 1000
+    reg = (ROOT / "scripts" / "win" / "register_tanishq_tasks.ps1").read_text(encoding="utf-8")
+    limit = int(re.search(r"-ExecutionTimeLimit \(New-TimeSpan -Minutes (\d+)\)", reg).group(1))
+    # the task must outlive the longest path: network wait + lock wait + side tasks, with margin
+    assert limit >= wait + lock_min + side_s / 60 + 3, (limit, wait, lock_min, side_s)

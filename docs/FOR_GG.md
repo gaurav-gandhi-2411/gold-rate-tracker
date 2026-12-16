@@ -1,6 +1,15 @@
 # For GG: things only your account or decision can clear
 
-## READY 2026-12-14 (DRAFT #4674, ADR 082): merge the forward shadow, as early as you can
+## After the Tanishq network-wait PR merges (2026-12-17): two commands on the laptop (2 minutes)
+
+The timed visits run `scripts\win\tanishq_dispatch.ps1` from your primary checkout (`C:\Users\gaura\ml-projects\gold-rate-tracker`), which was at `058354ef` (2026-12-07) when this was written, so a merged change does nothing until that checkout is pulled. The tasks also keep the 10-minute run limit they were registered with, which would kill the new 15-minute network wait, so they must be registered again. CC does not touch your checkout or Task Scheduler.
+1. In PowerShell: `git -C C:\Users\gaura\ml-projects\gold-rate-tracker pull --ff-only` (your uncommitted `.claude\settings.local.json` is not affected by a fast-forward).
+2. Then: `C:\Users\gaura\ml-projects\gold-rate-tracker\scripts\win\register_tanishq_tasks.ps1` (it replaces the existing tasks; `-DryRun` first if you want to see them).
+3. Check: `Get-ScheduledTask -TaskPath '\GoldRateTracker\' | Select-Object -First 1 | ForEach-Object { $_.Settings.ExecutionTimeLimit }` should print `PT30M`.
+
+## DONE 2026-12-14: #4674 (ADR 082 forward shadow) merged by GG; first shadow entries logged 12-14 23:00Z
+
+## (record) READY 2026-12-14 (DRAFT #4674, ADR 082): merge the forward shadow, as early as you can
 
 Why a draft: it is 1,434 lines and edits `check-price.yml` and `analysis.yml`, so merge-gate 3 fails by design (the same as #4663). Nothing it adds can change the live forecast: the new `check-price` step is `continue-on-error`, writes only an encrypted, gitignored `data/adr082_shadow.json`, and an isolation test shows the live files byte-identical after a run. Verifier report: items 1, 2, 4, 5 passed; the three test gaps it found are fixed in `da5dfa5c`.
 Steps, in order:

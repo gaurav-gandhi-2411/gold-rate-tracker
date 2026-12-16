@@ -30,6 +30,11 @@ param(
     [int]$SettleSec = 20,  # how long a late leader waits for the other missed slots to register
     [int]$LateAfterSec = 120,  # a slot started this many seconds after its time counts as late
     [int]$BatchWindowMin = 15,  # a batch dispatched this recently, listing my slot, covers me
+    # How long to wait for the network/GitHub before giving up on the slot (GG decision 2026-12-17). It
+    # was 5 min: on 2026-12-13 Wi-Fi dropped at 11:06 IST and came back at 11:18, and slot 11:10 gave up at
+    # 11:15. register_tanishq_tasks.ps1's ExecutionTimeLimit must stay above this plus the lock and side
+    # tasks (tests/test_tanishq_timed_visits.py checks it), or Task Scheduler kills the run mid-wait.
+    [int]$NetworkWaitMin = 15,
     [switch]$SkipSideTasks  # for tests: skip the side tasks below
 )
 $ErrorActionPreference = "Stop"
@@ -83,14 +88,17 @@ if (-not $SideTasksOnly) {
 # slot of 2026-10-12 was lost that way. The native calls below are judged by $LASTEXITCODE
 # instead, so Continue is set for them and Stop is restored after the dispatch.
 $ErrorActionPreference = "Continue"
-# After a wake from sleep the network can take a minute or two to come back.
+# After a wake from sleep the network can take a minute or two to come back; a Wi-Fi drop can take longer.
+# One try every 30 s for $NetworkWaitMin minutes. Each failed try is traced, so a run that is still killed
+# mid-wait (an old task registration with a shorter time limit) shows how long it had waited.
 $online = $false
-for ($i = 0; $i -lt 10; $i++) {
+for ($i = 0; $i -lt (2 * $NetworkWaitMin); $i++) {
     gh api rate_limit --silent 2>$null
     if ($LASTEXITCODE -eq 0) { $online = $true; break }
+    Write-Trace ("OFFLINE try {0}" -f ($i + 1))
     Start-Sleep -Seconds 30
 }
-if (-not $online) { Write-Log "SKIP no network/GitHub after 5 min"; exit 1 }
+if (-not $online) { Write-Log ("SKIP no network/GitHub after {0} min" -f $NetworkWaitMin); exit 1 }
 Write-Trace "ONLINE"
 
 # Cool-off after a rate limit or challenge (ADR 059 / PR #2048's 429 handling). Fail closed: an

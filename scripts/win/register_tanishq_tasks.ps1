@@ -37,7 +37,10 @@ $settings = New-ScheduledTaskSettingsSet `
     -AllowStartIfOnBatteries `
     -DontStopIfGoingOnBatteries `
     -MultipleInstances IgnoreNew `
-    -ExecutionTimeLimit (New-TimeSpan -Minutes 10)
+    -ExecutionTimeLimit (New-TimeSpan -Minutes 30)
+# 30 min (was 10, 2026-12-17): the dispatcher now waits up to 15 min for the network, then up to 4 min
+# for the lock, then up to ~5 min of side tasks; 10 min would kill it mid-wait. Re-run this script after
+# pulling for the new limit to apply to the existing tasks.
 # Interactive: runs while GG is signed in (a locked screen is fine). gh keeps its token in the
 # Windows Credential Manager, which a "run whether logged on or not" task cannot read without
 # storing the account password in the task -- deliberately not done.
