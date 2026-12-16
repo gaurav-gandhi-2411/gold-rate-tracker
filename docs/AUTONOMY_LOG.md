@@ -5,6 +5,22 @@ One entry per task per session. Status: DONE / IN PROGRESS / BLOCKED / WAITING O
 Numbers are VERIFIED (measured in the session, source named) or INFERRED (reasoned).
 Newest session first. Rules: `.claude/CLAUDE.md`; operating model and decision rules: the brief of 2026-11-25.
 
+## Session 2026-12-16 to 2026-12-17 (UTC), brief of 12-17: ADR 083 live check, clean-day count, small fixes
+
+| Item | Status | Evidence |
+|---|---|---|
+| 1a hourly model live, afternoon window | DONE (VERIFIED) | #4694 merged 12-16 19:51Z (`7ba3c4ba`); first run 49889535654; `forecast.json` (#4756): `model_version hourly_pass_through_pm_to_am`, `hourly_live.live true`, `demoted false`, leak guard 0 violations; record sealed (only `.enc` + `.sha256.json` on master); both demotion states `demoted false`, `reasons []` |
+| 1a morning window; after_us_close P3 and byte-identical | WAITING ON DATE | first runs after the 12-17 AM fix and after 22:15Z |
+| 1b real-data replay on CI | DONE (VERIFIED), #4765 | runs 49891508789, 49892034925: code check 28/28 and 32/32 exact, max diff 0.0; fresh-bars check 12 differences, all from bar values the feed revised after logging (max relative change 0.0007); no revert |
+| 1c live page EN/HI, 390 and 1280 px | DONE (VERIFIED) | `reports/screenshots/adr083-live/`; new method label and note present, no test or look figure shown as a live record, 0 console errors or warnings |
+| 1d digest line, demotion state | DONE (VERIFIED) | digest run 49890536679 carries the one-line announcement; both windows `demoted false` |
+| 1e live days | 0 per window at 12-16 | first live-record look at 10 live days per window |
+| 2 clean-day count | FIX OPEN #4763 (verifier PASS) | skipping `[skip ci]` commits DISPROVED: 44 required check runs on 537 such commits (all 703 since 11-22); instead: a 14-day window, a cache between runs, retries and a 170 s budget, and a "not measured today" note line. **True count 0 of 14** (12-05..12-14 clean, 12-15 not clean: C1 forecast 11.0 h old) |
+| 3a dispatcher network wait 15 min | MERGED #4759 (`6ff849a9`) | takes effect only after GG pulls the primary checkout and re-registers (FOR_GG.md) |
+| 3b ibja-store-counts Monday start | READY #4760 for GG | touches `check-price.yml` |
+| 3c pip pins match the lock | OPEN #4764 | fails on the #4689 drift (planted copy) |
+| 4 daily | DONE | ADR 082 shadow 9 entries, 0 unresolved; 2/15 band days, 2/20 P4 days (PM fixes 12-15 and 12-16); after-close delay 14 days: median 45 min, worst 475 min (12-03), 1 day with no run (12-02) |
+
 ## Session 2026-12-14 (UTC), brief of 12-14: ADR 082 shadow, R4c, unexplained misses
 
 - Queue vs GitHub at 04:03Z and 04:48Z: matches the resume note (only Dependabot #4254-#4256, #4472-#4476 open; #4663 merged by GG 12-14 04:02Z). The 6-day gap 12-07 to 12-13 (loop died) is already reported.
