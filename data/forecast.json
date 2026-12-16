@@ -1,11 +1,11 @@
 {
-  "predicted_at": "2026-12-16T14:26:41.777291+00:00",
+  "predicted_at": "2026-12-16T19:51:48.524868+00:00",
   "target_window": "5d",
   "headline": {
-    "method": "hold_latest_fix_pm_to_am",
-    "predicted_22k": 11760,
-    "lower": 11512,
-    "upper": 12008,
+    "method": "hourly_pass_through_pm_to_am",
+    "predicted_22k": 11735,
+    "lower": 11487,
+    "upper": 11983,
     "conformal_pi_half": 268.9,
     "naive_mae_recent_30": 170.6,
     "vol_context": {
@@ -59,7 +59,7 @@
     "direction_consensus": 1.0
   },
   "driver_context": {
-    "computed_at": "2026-12-16T14:26:42.498595+00:00",
+    "computed_at": "2026-12-16T19:51:49.262425+00:00",
     "macro_staleness_days": 0.0,
     "macro_fresh": true,
     "premium_threshold_pct": 15.0,
@@ -121,12 +121,12 @@
   "band_half_width": null,
   "band_unavailable_reason": null,
   "model_fallback": false,
-  "predicted_22k": 11760,
-  "lower": 11512,
-  "upper": 12008,
+  "predicted_22k": 11735,
+  "lower": 11487,
+  "upper": 11983,
   "target_time": "2026-12-17T00:00:00+00:00",
   "model_status": "nextfix_headline",
-  "model_version": "hold_latest_fix_pm_to_am",
+  "model_version": "hourly_pass_through_pm_to_am",
   "warmup": false,
   "next_fix": {
     "active": true,
@@ -183,7 +183,7 @@
     },
     "leak_guard": {
       "checked": true,
-      "n_inputs": 1,
+      "n_inputs": 3,
       "violations": []
     },
     "champion": {
@@ -224,19 +224,34 @@
       }
     },
     "mode": "after_afternoon_rate",
-    "model_version": "hold_latest_fix_pm_to_am",
+    "model_version": "hourly_pass_through_pm_to_am",
     "base_kind": "pm",
     "base_date": "2026-12-16",
     "base_ibja": 11440.5,
-    "predicted_ibja": 11440.5,
+    "predicted_ibja": 11416.0,
     "target_kind": "am",
     "range_record": {
-      "coverage": 0.771,
-      "n": 201
+      "coverage": null,
+      "n": null
     },
-    "predicted_22k": 11760,
-    "lower": 11512,
-    "upper": 12008,
+    "predicted_22k": 11735,
+    "lower": 11487,
+    "upper": 11983,
+    "hourly_live": {
+      "window": "after_afternoon_rate",
+      "demoted": false,
+      "since": null,
+      "reasons": [],
+      "checked": true,
+      "n_live": 0,
+      "coverage_n_live": 0,
+      "coverage_live": null,
+      "error_breach": false,
+      "coverage_alert": false,
+      "live": true,
+      "beta": 0.5,
+      "g_now_bar_end": "2026-12-16T19:00:00Z"
+    },
     "direction": {
       "show": false,
       "side": "unclear",
