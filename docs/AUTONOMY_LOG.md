@@ -10,15 +10,19 @@ Newest session first. Rules: `.claude/CLAUDE.md`; operating model and decision r
 | Item | Status | Evidence |
 |---|---|---|
 | 1a hourly model live, afternoon window | DONE (VERIFIED) | #4694 merged 12-16 19:51Z (`7ba3c4ba`); first run 49889535654; `forecast.json` (#4756): `model_version hourly_pass_through_pm_to_am`, `hourly_live.live true`, `demoted false`, leak guard 0 violations; record sealed (only `.enc` + `.sha256.json` on master); both demotion states `demoted false`, `reasons []` |
-| 1a morning window; after_us_close P3 and byte-identical | WAITING ON DATE | first runs after the 12-17 AM fix and after 22:15Z |
-| 1b real-data replay on CI | DONE (VERIFIED), #4765 | runs 49891508789, 49892034925: code check 28/28 and 32/32 exact, max diff 0.0; fresh-bars check 12 differences, all from bar values the feed revised after logging (max relative change 0.0007); no revert |
+| 1a after_us_close stays P3, no hourly trace | DONE (VERIFIED) | run 49926845186 (23:00Z, Worker dispatch), publication `5a7e2a02`: `next_fix: mode=after_us_close`, `model_version nextfix_p3_v1`, next_fix key set identical to the last pre-merge after-close publication (`bec76e4c`), no hourly key anywhere, 0 "apply failed"/"prepare failed" lines; `hourly_live._apply` returns `out` itself for this mode (line 137) and three tests on master pin it. `Append IBJA rates` exit 1 ("Rates will be uploaded soon") is the same as on the 12-14 and 12-15 nights (step `continue-on-error`, conclusion success) |
+| 1a morning window | WAITING ON DATE | first run after the 12-17 AM fix |
+| 1b real-data replay on CI | DONE (VERIFIED); PR #4765 DRAFT for GG | runs 49891508789, 49892034925: code check 28/28 and 32/32 exact, max diff 0.0; fresh-bars check 12 differences, all from bar values the feed revised after logging (max relative change 0.0007); no revert |
 | 1c live page EN/HI, 390 and 1280 px | DONE (VERIFIED) | `reports/screenshots/adr083-live/`; new method label and note present, no test or look figure shown as a live record, 0 console errors or warnings |
 | 1d digest line, demotion state | DONE (VERIFIED) | digest run 49890536679 carries the one-line announcement; both windows `demoted false` |
 | 1e live days | 0 per window at 12-16 | first live-record look at 10 live days per window |
-| 2 clean-day count | FIX OPEN #4763 (verifier PASS) | skipping `[skip ci]` commits DISPROVED: 44 required check runs on 537 such commits (all 703 since 11-22); instead: a 14-day window, a cache between runs, retries and a 170 s budget, and a "not measured today" note line. **True count 0 of 14** (12-05..12-14 clean, 12-15 not clean: C1 forecast 11.0 h old) |
+| 2 clean-day count | MERGED #4763 (`963c74ca`, verifier PASS); first real run with the 12-17 digest | skipping `[skip ci]` commits DISPROVED: 44 required check runs on 537 such commits (all 703 since 11-22); instead: a 14-day window, a cache between runs, retries and a 170 s budget, and a "not measured today" note line. **True count 0 of 14** (12-05..12-14 clean, 12-15 not clean: C1 forecast 11.0 h old) |
 | 3a dispatcher network wait 15 min | MERGED #4759 (`6ff849a9`) | takes effect only after GG pulls the primary checkout and re-registers (FOR_GG.md) |
 | 3b ibja-store-counts Monday start | READY #4760 for GG | touches `check-price.yml` |
-| 3c pip pins match the lock | OPEN #4764 | fails on the #4689 drift (planted copy) |
+| 3c pip pins match the lock | MERGED #4764 (`7d4be741`) | fails on the #4689 drift (planted copy) |
+| 5 Dependabot | MERGED #4767 (`b08ea4d5`, verifier PASS) | pdfplumber 0.11.11 floor and lock (pypdfium2 5.15.2 with it); replaces #4256, closed. Next: one of #4472-#4476, #4700 on 12-17 |
+| 1b note | #4765 DRAFT | CI fails the ADR 076/077 effect guard (the replay imports `ml.hourly_beta05` to reuse the look's selection); the guard was not edited; options (a) classify, (b) close, in the PR body |
+| merges 12-16 (UTC) | 5 of 10 | #4759, #4763, #4767, #4764, #4766; master lint green at `757e7a2e` |
 | 4 daily | DONE | ADR 082 shadow 9 entries, 0 unresolved; 2/15 band days, 2/20 P4 days (PM fixes 12-15 and 12-16); after-close delay 14 days: median 45 min, worst 475 min (12-03), 1 day with no run (12-02) |
 
 ## Session 2026-12-14 (UTC), brief of 12-14: ADR 082 shadow, R4c, unexplained misses
