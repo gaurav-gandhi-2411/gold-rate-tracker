@@ -22,6 +22,17 @@ test("status: build id has the pinned shape", () => {
   assert.match(BUILD_ID, /^worker-status-\d+-\d{8}$/);
 });
 
+test("status: lists the four dispatch windows this build runs (fixed config, no state)", async () => {
+  const s = await buildStatus({}, at("2026-12-17T17:30:00Z"));
+  assert.deepEqual(s.windows, [
+    { name: "after_us_close", startUtc: "22:45", lengthMin: 90 },
+    { name: "ibja_am", startUtc: "06:40", lengthMin: 90 },
+    { name: "ibja_pm", startUtc: "11:40", lengthMin: 90 },
+    { name: "us_session", startUtc: "17:15", lengthMin: 90 },
+  ]);
+  assert.equal(s.buildId, "worker-status-2-20261217");
+});
+
 test("status: empty KV gives nulls, not an error; PR health is reported as retired", async () => {
   const s = await buildStatus({ DEADMAN_STATE: kv() }, at("2026-12-06T23:00:00Z"));
   assert.equal(s.lastTick, null);
@@ -84,7 +95,8 @@ test("status route: GET /status is unauthenticated, JSON, and leaks no secret, t
   for (const secret of ["TRIG_SECRET", "ghp_SECRET_VALUE", "ghp_OTHER_SECRET", "my-private-topic", "tg_SECRET"]) {
     assert.ok(!text.includes(secret), `leaked ${secret}`);
   }
-  assert.deepEqual(Object.keys(JSON.parse(text)).sort(), ["buildId", "lastDispatch", "lastTick", "nowIso", "prHealth"]);
+  // `windows` added 2026-12-17: fixed dispatch config (names and UTC start times), no state or secret
+  assert.deepEqual(Object.keys(JSON.parse(text)).sort(), ["buildId", "lastDispatch", "lastTick", "nowIso", "prHealth", "windows"]);
 });
 
 test("status route: makes no GitHub or other network call, and POST /status is not served", async () => {
