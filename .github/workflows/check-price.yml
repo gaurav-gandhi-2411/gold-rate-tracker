@@ -615,6 +615,9 @@ jobs:
           start_dated adr076-look.yml 0750
           start_dated adr077-look.yml 0820
           start_dated w2-read.yml 0850
+          # The weekly IBJA store counts (cron Monday 06:40Z): GitHub started it 13-20 h late on 11-30,
+          # 12-07 and 12-14 (19:42Z, 20:10Z, 02:38Z next day). Read only, so an extra start is harmless.
+          if [ "$(date -u +%u)" = "1" ]; then start_dated ibja-store-counts.yml 0710; else echo "ibja-store-counts.yml: not due (Mondays only)"; fi
 
       - name: Fail the run if decrypt or re-encrypt failed (ADR 060)
         if: always() && (steps.decrypt.outcome == 'failure' || steps.seal.outcome == 'failure')

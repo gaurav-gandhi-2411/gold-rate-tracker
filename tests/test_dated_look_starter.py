@@ -45,6 +45,24 @@ def test_it_starts_nothing_when_a_run_exists_today_or_the_listing_failed() -> No
     assert 'gh workflow run "${wf}" --ref master' in s
 
 
+def test_the_weekly_ibja_store_counts_is_started_on_mondays_only_after_its_cron() -> None:
+    # GG 2026-12-17: GitHub started its Monday cron 13-20 h late three Mondays running.
+    s = _step()
+    m = re.search(
+        r'^\s+if \[ "\$\(date -u \+%u\)" = "1" \]; then start_dated ibja-store-counts\.yml (\d{4}); '
+        r'else echo "ibja-store-counts\.yml: not due \(Mondays only\)"; fi$',
+        s,
+        re.M,
+    )
+    assert m, "the Monday-only start of ibja-store-counts.yml is missing or changed"
+    text = (WF / "ibja-store-counts.yml").read_text(encoding="utf-8")
+    cron = re.search(r'cron: "(\d+) (\d+) \* \* 1"', text)  # Mondays
+    assert cron and "workflow_dispatch:" in text
+    assert int(m.group(1)) > int(cron.group(2)) * 100 + int(cron.group(1))
+    # read only: an extra start can change nothing
+    assert "contents: read" in text and "git push" not in text
+
+
 def test_every_started_workflow_is_a_dispatchable_workflow_with_its_own_daily_cron() -> None:
     for wf in ("adr076-look.yml", "adr077-look.yml", "w2-read.yml"):
         text = (WF / wf).read_text(encoding="utf-8")
