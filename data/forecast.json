@@ -1,5 +1,5 @@
 {
-  "predicted_at": "2026-12-17T17:31:00.410743+00:00",
+  "predicted_at": "2026-12-17T18:36:59.012237+00:00",
   "target_window": "5d",
   "headline": {
     "method": "hourly_pass_through_pm_to_am",
@@ -59,7 +59,7 @@
     "direction_consensus": 1.0
   },
   "driver_context": {
-    "computed_at": "2026-12-17T17:31:01.319427+00:00",
+    "computed_at": "2026-12-17T18:36:59.663839+00:00",
     "macro_staleness_days": 0.0,
     "macro_fresh": true,
     "premium_threshold_pct": 15.0,
@@ -228,7 +228,7 @@
     "base_kind": "pm",
     "base_date": "2026-12-17",
     "base_ibja": 11500.2,
-    "predicted_ibja": 11516.6,
+    "predicted_ibja": 11516.76,
     "target_kind": "am",
     "range_record": {
       "coverage": null,
