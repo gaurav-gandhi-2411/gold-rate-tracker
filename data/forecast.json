@@ -1,11 +1,11 @@
 {
-  "predicted_at": "2026-12-17T18:36:59.012237+00:00",
+  "predicted_at": "2026-12-17T20:18:40.749473+00:00",
   "target_window": "5d",
   "headline": {
     "method": "hourly_pass_through_pm_to_am",
-    "predicted_22k": 11767,
-    "lower": 11525,
-    "upper": 12008,
+    "predicted_22k": 11821,
+    "lower": 11579,
+    "upper": 12063,
     "conformal_pi_half": 268.9,
     "naive_mae_recent_30": 170.6,
     "vol_context": {
@@ -59,7 +59,7 @@
     "direction_consensus": 1.0
   },
   "driver_context": {
-    "computed_at": "2026-12-17T18:36:59.663839+00:00",
+    "computed_at": "2026-12-17T20:18:41.782969+00:00",
     "macro_staleness_days": 0.0,
     "macro_fresh": true,
     "premium_threshold_pct": 15.0,
@@ -106,9 +106,9 @@
     },
     "alignment": "intraday_at_fix"
   },
-  "real_readings_count": 1079,
+  "real_readings_count": 1080,
   "current_22k": 11750,
-  "scraped_at": "2026-12-17T14:21:37.202Z",
+  "scraped_at": "2026-12-17T20:11:27.176Z",
   "price_source": "tanishq_scrape",
   "est_low": null,
   "est_high": null,
@@ -121,9 +121,9 @@
   "band_half_width": null,
   "band_unavailable_reason": null,
   "model_fallback": false,
-  "predicted_22k": 11767,
-  "lower": 11525,
-  "upper": 12008,
+  "predicted_22k": 11821,
+  "lower": 11579,
+  "upper": 12063,
   "target_time": "2026-12-18T00:00:00+00:00",
   "model_status": "nextfix_headline",
   "model_version": "hourly_pass_through_pm_to_am",
@@ -228,15 +228,15 @@
     "base_kind": "pm",
     "base_date": "2026-12-17",
     "base_ibja": 11500.2,
-    "predicted_ibja": 11516.76,
+    "predicted_ibja": 11569.87,
     "target_kind": "am",
     "range_record": {
       "coverage": null,
       "n": null
     },
-    "predicted_22k": 11767,
-    "lower": 11525,
-    "upper": 12008,
+    "predicted_22k": 11821,
+    "lower": 11579,
+    "upper": 12063,
     "hourly_live": {
       "window": "after_afternoon_rate",
       "demoted": false,
@@ -250,7 +250,7 @@
       "coverage_alert": false,
       "live": true,
       "beta": 0.5,
-      "g_now_bar_end": "2026-12-17T17:00:00Z"
+      "g_now_bar_end": "2026-12-17T20:00:00Z"
     },
     "direction": {
       "show": false,
