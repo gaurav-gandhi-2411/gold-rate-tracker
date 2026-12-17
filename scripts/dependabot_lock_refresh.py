@@ -97,6 +97,26 @@ def floor_violations(req_text: str, lock_text: str) -> list[str]:
     return bad
 
 
+# A plain requirement: name, optional extras, then version specifiers only. Anything else (a URL or
+# `pkg @ git+...` direct reference, `-r`/`--index-url`/`--extra-index-url` options, environment
+# markers) could make `uv pip compile` fetch or build code chosen by whoever wrote the file, so a PR
+# file containing one is refused (verifier D1/D2 on #4805). master's file has none.
+_PLAIN = re.compile(
+    r"^[A-Za-z0-9][A-Za-z0-9_.\-]*(\[[A-Za-z0-9_,.\- ]*\])?"
+    r"\s*((~=|==|!=|<=|>=|<|>)\s*[0-9][0-9A-Za-z.*+!\-]*)(\s*,\s*(~=|==|!=|<=|>=|<|>)\s*[0-9][0-9A-Za-z.*+!\-]*)*$"
+)
+
+
+def unsafe_lines(req_text: str) -> list[str]:
+    """Non-comment lines that are not plain `name[extras] <version specifiers>` requirements."""
+    out = []
+    for raw in req_text.splitlines():
+        line = raw.split("#", 1)[0].strip()
+        if line and not _PLAIN.match(line):
+            out.append(line)
+    return out
+
+
 def out_of_scope(changed_files: Sequence[str]) -> list[str]:
     return sorted(f for f in changed_files if f not in ALLOWED_FILES)
 
@@ -131,6 +151,10 @@ def refresh(
         print(f"REFUSED: the PR changes files outside {sorted(ALLOWED_FILES)}: {bad_files}")
         return 2
     req_text = (pr_dir / REQ).read_text(encoding="utf-8")
+    bad_lines = unsafe_lines(req_text)
+    if bad_lines:
+        print(f"REFUSED: {REQ} has lines that are not plain version requirements: {bad_lines}")
+        return 2
     lock_path = pr_dir / LOCK
     old_lock = lock_path.read_text(encoding="utf-8")
     pkgs = changed_packages(base_req, req_text)

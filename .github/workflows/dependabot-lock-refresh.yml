@@ -84,6 +84,8 @@ jobs:
         with:
           ref: ${{ steps.pr.outputs.head_ref }}
           path: pr
+          # no token left in pr/.git while uv reads the branch; the push step supplies it once
+          persist-credentials: false
 
       - name: Confirm the branch did not move
         if: steps.pr.outputs.ok == 'true'
@@ -135,6 +137,10 @@ jobs:
           git -C pr commit -q -m "chore(deps): refresh the inference lock for this PR's floor change" \
             -m "Written by dependabot-lock-refresh.yml: uv pip compile --upgrade-package for the changed packages only."
           # Plain push: if Dependabot rewrote the branch meanwhile, this fails and the new event reruns.
-          git -C pr push origin "HEAD:refs/heads/$HEAD_REF"
+          # The token goes in an extra header for this one command only, never into pr/.git/config.
+          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+          git -C pr -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" \
+            push origin "HEAD:refs/heads/$HEAD_REF"
           gh workflow run lint.yml --repo "$GITHUB_REPOSITORY" --ref "$HEAD_REF"
           gh workflow run scraper-dependency-guard.yml --repo "$GITHUB_REPOSITORY" --ref "$HEAD_REF" -f pr="$PR"
