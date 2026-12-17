@@ -1,6 +1,19 @@
 # For GG: things only your account or decision can clear
 
-## READY 2026-12-17 (#4760): check-price starts the weekly IBJA store counts on Mondays
+## READY 2026-12-17 (#4772 merged, `cedaeeda`): redeploy the Worker for the fourth dispatch window (17:15 UTC)
+
+The deployed Worker still reports `"buildId": "worker-status-1-20261206"` with three windows. #4772 adds `us_session` at 17:15 UTC: the largest gap between window starts goes from 11 h 05 to 7 h 55 (the 12-15 clean-day failure fell in the old gap). Nothing changes until it is deployed. In PowerShell:
+
+```
+cd C:\Users\gaura\ml-projects\gold-rate-tracker; git switch master; git pull --ff-only;
+npx wrangler deploy --config worker-deadman/wrangler.toml
+```
+
+Then paste the output of `https://gold-rate-tracker-deadman.gg5678g.workers.dev/status` (it should show `"buildId": "worker-status-2-20261217"` and four `windows`), or reply "Deployed". CC then checks the first 17:15 UTC window.
+
+## DONE 2026-12-17: #4760 merged by GG (Monday starter for the IBJA store counts); Tanishq tasks re-registered (PT30M)
+
+## (record) READY 2026-12-17 (#4760): check-price starts the weekly IBJA store counts on Mondays
 
 Why it is yours: it edits `.github/workflows/check-price.yml` (3 lines in the existing "Start the dated look and read workflows" step), and your brief of 12-17 keeps check-price changes for you. Both merge gates passed and all checks are green.
 1. Open https://github.com/gaurav-gandhi-2411/gold-rate-tracker/pull/4760 and read **Files changed**: on Mondays after 07:10Z, if `ibja-store-counts.yml` has no run that day that succeeded or is running, the step starts it. The workflow only reads and prints counts.
