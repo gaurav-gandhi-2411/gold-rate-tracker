@@ -1,11 +1,11 @@
 {
-  "predicted_at": "2026-12-17T12:01:01.199887+00:00",
+  "predicted_at": "2026-12-17T14:40:30.877136+00:00",
   "target_window": "5d",
   "headline": {
     "method": "hourly_pass_through_pm_to_am",
-    "predicted_22k": 11755,
-    "lower": 11513,
-    "upper": 11997,
+    "predicted_22k": 11760,
+    "lower": 11519,
+    "upper": 12002,
     "conformal_pi_half": 268.9,
     "naive_mae_recent_30": 170.6,
     "vol_context": {
@@ -28,29 +28,29 @@
   "chronos_companion": {
     "status": "success",
     "lean_direction": "up",
-    "lean_strength_pct": 0.312,
+    "lean_strength_pct": 0.48,
     "direction_acc_30f": 0.367,
     "direction_prob_basis": "base_rate_fallback",
     "horizon_p10": [
-      11306.12,
-      11192.66,
-      11112.44,
-      11063.74,
-      11025.73
+      11370.93,
+      11265.59,
+      11208.07,
+      11170.13,
+      11132.6
     ],
     "horizon_p50": [
-      11727.76,
-      11702.78,
-      11674.3,
-      11674.96,
-      11689.86
+      11790.14,
+      11768.12,
+      11760.58,
+      11770.58,
+      11781.56
     ],
     "horizon_p90": [
-      12118.9,
-      12187.43,
-      12219.59,
-      12271.72,
-      12346.32
+      12172.87,
+      12246.78,
+      12305.31,
+      12365.73,
+      12429.85
     ],
     "model_version": "amazon/chronos-bolt-tiny@a0e552de",
     "calibration_applied": true,
@@ -59,7 +59,7 @@
     "direction_consensus": 1.0
   },
   "driver_context": {
-    "computed_at": "2026-12-17T12:01:08.757133+00:00",
+    "computed_at": "2026-12-17T14:40:31.440967+00:00",
     "macro_staleness_days": 0.0,
     "macro_fresh": true,
     "premium_threshold_pct": 15.0,
@@ -89,10 +89,10 @@
         "delta_pct_gold_usd": -4.237,
         "delta_pct_usdinr": -1.477,
         "delta_pct_premium": -0.951,
-        "total_move_rs_per_g": -770.0,
-        "gold_usd_contrib_rs_per_g": -489.5,
-        "usdinr_contrib_rs_per_g": -170.6,
-        "premium_contrib_rs_per_g": -109.9,
+        "total_move_rs_per_g": -515.0,
+        "gold_usd_contrib_rs_per_g": -327.4,
+        "usdinr_contrib_rs_per_g": -114.1,
+        "premium_contrib_rs_per_g": -73.5,
         "premium_share_pct": 14.3,
         "attribution_valid": true,
         "attribution_valid_reason": "clean \u2014 premium share within threshold"
@@ -106,9 +106,9 @@
     },
     "alignment": "intraday_at_fix"
   },
-  "real_readings_count": 1078,
+  "real_readings_count": 1079,
   "current_22k": 11750,
-  "scraped_at": "2026-12-17T10:06:15.959Z",
+  "scraped_at": "2026-12-17T14:21:37.202Z",
   "price_source": "tanishq_scrape",
   "est_low": null,
   "est_high": null,
@@ -121,9 +121,9 @@
   "band_half_width": null,
   "band_unavailable_reason": null,
   "model_fallback": false,
-  "predicted_22k": 11755,
-  "lower": 11513,
-  "upper": 11997,
+  "predicted_22k": 11760,
+  "lower": 11519,
+  "upper": 12002,
   "target_time": "2026-12-18T00:00:00+00:00",
   "model_status": "nextfix_headline",
   "model_version": "hourly_pass_through_pm_to_am",
@@ -228,15 +228,15 @@
     "base_kind": "pm",
     "base_date": "2026-12-17",
     "base_ibja": 11500.2,
-    "predicted_ibja": 11500.2,
+    "predicted_ibja": 11510.06,
     "target_kind": "am",
     "range_record": {
       "coverage": null,
       "n": null
     },
-    "predicted_22k": 11755,
-    "lower": 11513,
-    "upper": 11997,
+    "predicted_22k": 11760,
+    "lower": 11519,
+    "upper": 12002,
     "hourly_live": {
       "window": "after_afternoon_rate",
       "demoted": false,
@@ -250,7 +250,7 @@
       "coverage_alert": false,
       "live": true,
       "beta": 0.5,
-      "g_now_bar_end": "2026-12-17T11:00:00Z"
+      "g_now_bar_end": "2026-12-17T14:00:00Z"
     },
     "direction": {
       "show": false,
