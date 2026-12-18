@@ -23,10 +23,8 @@ on:
         type: choice
         options:
           - comex_direction
-          - chronos_m4
           - prereg_reference
           - direction_diagnosis
-          - range_forecast
           - nowcast
           - buyer_policy
           - selective_direction

@@ -128,8 +128,9 @@ jobs:
         if: steps.scope.outputs.data_only != 'true'
         run: pytest tests/test_inference_main.py -m smoke -v
       # Integration tests excluded here (norm #11): @pytest.mark.integration tests make
-      # live network calls (HuggingFace model download). They run non-gating in
-      # weekly-backtest.yml where the Chronos cache is warm and continue-on-error: true.
+      # live network calls. None exist now: the only ones (the HuggingFace download in the Chronos
+      # tests) moved to archive/chronos with the model (ADR 084), and weekly-backtest.yml no longer
+      # runs an integration step.
       - name: Run full pytest suite
         # Every non-data-only run (code PRs, pushes, the daily schedule, a failed or undecidable scope)
         # runs the whole suite exactly as before.

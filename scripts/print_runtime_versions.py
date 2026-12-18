@@ -2,8 +2,8 @@
 
     python scripts/print_runtime_versions.py [--lock ml/requirements-inference.lock]
 
-The names come from ml/requirements.txt plus the packages the forecast imports through
-chronos-forecasting (torch, transformers). With --lock, each line also shows the version the lock
+The names come from ml/requirements.txt plus any package imported only through another one
+(none now that Chronos is retired, ADR 084). With --lock, each line also shows the version the lock
 pins and marks a difference. That makes two things visible that no log showed before 2026-10-29:
 check-price installs the lock with the CPU torch index, so `torch==2.13.0` can arrive as
 `2.13.0+cpu`; and lint installs ml/requirements.txt, not the lock, so its tests can run on newer
@@ -21,8 +21,9 @@ from importlib import metadata
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-# Imported at runtime through chronos-forecasting, not listed in ml/requirements.txt.
-INDIRECT = ("torch", "transformers")
+# Imported at runtime through another package, not listed in ml/requirements.txt. Empty since ADR 084:
+# torch is now a direct requirement and transformers is gone.
+INDIRECT: tuple[str, ...] = ()
 _NAME = re.compile(r"^\s*([A-Za-z0-9][A-Za-z0-9._-]*)")
 _PIN = re.compile(r"^([A-Za-z0-9][A-Za-z0-9._-]*)==(\S+)")
 
