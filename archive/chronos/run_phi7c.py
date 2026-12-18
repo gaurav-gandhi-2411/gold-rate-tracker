@@ -10,10 +10,10 @@ import json
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT))
 
-from ml.experiments.horizon_sweep import load_h5_reference, run_horizon_sweep
+from archive.chronos.horizon_sweep import load_h5_reference, run_horizon_sweep
 
 RESULTS_PATH = ROOT / "data" / "experiments" / "phi7_results.json"
 

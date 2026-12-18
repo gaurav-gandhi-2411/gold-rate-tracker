@@ -12,7 +12,6 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
-
 from ml.backtest import load_ibja_series, yield_folds
 from ml.experiments.drift_naive import apply_gate, run_drift_naive_experiment
 from ml.metrics import compute_wilcoxon_p, fold_mae_5d
@@ -69,7 +68,7 @@ def _chronos_folds(ibja: Any, pipeline: Any, horizon: int) -> dict[str, Any]:
     keeps the experiment's own copy of the old fold loop: the same folds (yield_folds), the same
     forecast call, and a fold whose forecast fails is skipped, as before.
     """
-    from ml.chronos_forecast import forecast_ibja
+    from archive.chronos.chronos_forecast import forecast_ibja
 
     folds: list[dict[str, Any]] = []
     for context, actuals in yield_folds(ibja, horizon=horizon):
@@ -104,7 +103,7 @@ def run_horizon_sweep(
     horizons : list of horizon values to sweep (e.g., [10, 20]).
     model_version : label for the model version tag in results.
     """
-    from ml.chronos_forecast import CHRONOS_BOLT_TINY_REVISION, load_chronos_pipeline
+    from archive.chronos.chronos_forecast import CHRONOS_BOLT_TINY_REVISION, load_chronos_pipeline
 
     ibja = load_ibja_series()
     print(f"  IBJA: {len(ibja)} rows  ({ibja.index[0]} -> {ibja.index[-1]})")

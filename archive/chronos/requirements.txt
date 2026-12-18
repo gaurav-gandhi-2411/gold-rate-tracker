@@ -1,0 +1,21 @@
+# Exact versions of the Chronos stack as pinned in ml/requirements-inference.lock at the commit that
+# retired the model (ADR 084, step 2b). Installing this file into a throwaway venv, plus the repo root
+# on PYTHONPATH, is enough to re-run the code in this directory. See README.md.
+chronos-forecasting==2.3.2
+torch==2.13.0
+transformers==5.14.1
+accelerate==1.13.0
+einops==0.8.2
+huggingface-hub==1.24.0
+safetensors==0.8.0
+tokenizers==0.22.2
+# What the archived scripts import from the repo's own ml/ package.
+numpy==2.4.6
+pandas==3.1.1
+scipy==1.17.1
+scikit-learn==1.9.1
+lightgbm==4.7.0
+pyarrow==26.0.1
+pyyaml==6.0.4
+requests==2.34.2
+pytest==9.2.0

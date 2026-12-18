@@ -55,7 +55,7 @@ if TYPE_CHECKING:
     import pandas as pd
 
 # Run as `python scripts/<name>.py` from the repo root: add the root for `import ml`.
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT))
 
 MODEL_SHARDS: list[str] = [
@@ -161,7 +161,7 @@ def _run_model(
             features=features,
         )
     if key == "chronos":
-        from ml.range_forecast.chronos_model import chronos_forecast_set
+        from archive.chronos.chronos_model import chronos_forecast_set
 
         return chronos_forecast_set(
             price,
@@ -259,7 +259,7 @@ def run_shard(key: str, out_dir: Path, max_rows: int | None = None, smoke: bool 
         shared_features = build_driver_features_for_price(proxy_price)
         print(f"{key}/proxy: built driver features in {time.time() - t0:.0f}s", flush=True)
     if key == "chronos":
-        from ml.range_forecast.chronos_model import chronos_available, load_pipeline
+        from archive.chronos.chronos_model import chronos_available, load_pipeline
 
         if not chronos_available():
             msg = "chronos-forecasting/torch not available in this Python environment"

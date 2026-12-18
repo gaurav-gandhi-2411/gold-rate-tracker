@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import pytest
-from ml.experiments.horizon_sweep import extract_ge30ctx_gate_metrics
+from archive.chronos.horizon_sweep import extract_ge30ctx_gate_metrics
 
 
 def _mock_bt_result(n_folds: int, sub30: int, chronos_mae: float, naive_mae: float) -> dict:
@@ -66,8 +66,8 @@ def test_the_sweeps_own_fold_loop_matches_the_backtest_folds(monkeypatch) -> Non
 
     import numpy as np
     import pandas as pd
+    from archive.chronos import horizon_sweep as hs
     from ml.backtest import run_backtest
-    from ml.experiments import horizon_sweep as hs
 
     rng = np.random.default_rng(42)
     s = pd.Series(
@@ -81,9 +81,9 @@ def test_the_sweeps_own_fold_loop_matches_the_backtest_folds(monkeypatch) -> Non
             raise RuntimeError("boom")
         return pd.DataFrame({"p50": [float(context.iloc[-1]) + 1.0] * horizon})
 
-    fake = types.ModuleType("ml.chronos_forecast")
+    fake = types.ModuleType("archive.chronos.chronos_forecast")
     fake.forecast_ibja = forecast_ibja  # type: ignore[attr-defined]
-    monkeypatch.setitem(sys.modules, "ml.chronos_forecast", fake)
+    monkeypatch.setitem(sys.modules, "archive.chronos.chronos_forecast", fake)
 
     got = hs._chronos_folds(s, object(), horizon=5)
     want = run_backtest(s, horizon=5)["folds"]
