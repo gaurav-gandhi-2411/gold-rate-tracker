@@ -1,7 +1,8 @@
-"""Integration tests for calibration gate: T6 trigger + chronos_companion flag.
+"""Integration tests for the calibration gate: the T6 trigger.
 
 Covers the end-to-end path from calibration.json state changes through
-check_triggers() and _build_chronos_companion(), without any live HTTP calls.
+check_triggers(), without any live HTTP calls. (The chronos_companion calibration flag the file
+used to pin was retired with the companion, ADR 084.)
 """
 
 from __future__ import annotations
@@ -10,8 +11,6 @@ from datetime import UTC, datetime, timedelta
 from unittest.mock import MagicMock
 from zoneinfo import ZoneInfo
 
-import pytest
-from ml.inference import _build_chronos_companion
 from ml.notifications import (
     NotificationState,
     check_triggers,
@@ -58,18 +57,6 @@ def _backtest_accurate(n_folds: int = 30) -> dict:
         "mae_5d_avg_chronos": 275.0,
         "mae_5d_avg_naive": 249.0,
         "folds": folds,
-    }
-
-
-def _probe_success(last: float = 14000.0) -> dict:
-    """Minimal successful probe dict."""
-    return {
-        "status": "success",
-        "ibja_last_value": last,
-        "ibja_forecast": [
-            {"day": i + 1, "p10": last * 0.98, "p50": last, "p90": last * 1.02} for i in range(5)
-        ],
-        "model_version": "chronos-t5-tiny",
     }
 
 
@@ -128,72 +115,6 @@ def test_t6_fires_only_after_calibration_becomes_valid():
 
 
 # ---------------------------------------------------------------------------
-# Test: companion calibration_just_unlocked flag
-# ---------------------------------------------------------------------------
-
-
-def test_companion_calibration_just_unlocked_true_when_t6_not_yet_fired():
-    """calibration_just_unlocked=True when calibration valid and T6 never fired."""
-    state = NotificationState()  # last_t6_fired_date_ist == ""
-    probe = _probe_success()
-    backtest = _backtest_accurate(30)
-    calibration = _calibration_valid(30)
-
-    result = _build_chronos_companion(probe, backtest, calibration, state)
-
-    assert result["calibration_just_unlocked"] is True
-    assert result["status"] == "success"
-
-
-def test_companion_calibration_just_unlocked_false_after_t6_fired():
-    """calibration_just_unlocked=False when T6 has already fired."""
-    state = NotificationState(last_t6_fired_date_ist="2026-06-02")
-    probe = _probe_success()
-    backtest = _backtest_accurate(30)
-    calibration = _calibration_valid(30)
-
-    result = _build_chronos_companion(probe, backtest, calibration, state)
-
-    assert result["calibration_just_unlocked"] is False
-
-
-def test_companion_calibration_just_unlocked_false_when_calibration_invalid():
-    """calibration_just_unlocked=False when calibration is not yet valid."""
-    state = NotificationState()  # last_t6_fired_date_ist == ""
-    probe = _probe_success()
-    backtest = _backtest_accurate(30)
-    calibration = _calibration_invalid()
-
-    result = _build_chronos_companion(probe, backtest, calibration, state)
-
-    assert result["calibration_just_unlocked"] is False
-
-
-def test_companion_calibration_just_unlocked_false_when_no_notification_state():
-    """calibration_just_unlocked=False when notification_state is None."""
-    probe = _probe_success()
-    backtest = _backtest_accurate(30)
-    calibration = _calibration_valid(30)
-
-    result = _build_chronos_companion(probe, backtest, calibration, None)
-
-    assert result["calibration_just_unlocked"] is False
-
-
-def test_companion_failed_probe_has_calibration_just_unlocked_false():
-    """Failed probe early-return path always returns calibration_just_unlocked=False."""
-    state = NotificationState()  # T6 never fired
-    probe = {"status": "failed"}
-    backtest = _backtest_accurate(30)
-    calibration = _calibration_valid(30)
-
-    result = _build_chronos_companion(probe, backtest, calibration, state)
-
-    assert result["status"] == "failed"
-    assert result["calibration_just_unlocked"] is False
-
-
-# ---------------------------------------------------------------------------
 # Test: same-day re-run dedup — T6 does not fire twice
 # ---------------------------------------------------------------------------
 
@@ -239,43 +160,3 @@ def test_t6_same_day_rerun_dedup(monkeypatch):
         forecast, probe, prices, backtest, state, next_day, calibration=calibration
     )
     assert not any(a.trigger_id == "T6" for a in alerts_run3)
-
-
-def test_companion_propagates_v2_probe_fields():
-    """majority_direction and direction_consensus from a v2 probe propagate to companion."""
-    probe = _probe_success()
-    probe["majority_direction"] = "up"
-    probe["direction_consensus"] = 0.8
-    backtest = _backtest_accurate(30)
-    calibration = _calibration_invalid()
-
-    result = _build_chronos_companion(probe, backtest, calibration, None)
-
-    assert result["majority_direction"] == "up"
-    assert result["direction_consensus"] == pytest.approx(0.8)
-    assert result["status"] == "success"
-
-
-def test_companion_v2_fields_default_on_missing_probe_fields():
-    """When probe lacks v2 fields, companion defaults to neutral/0.0."""
-    probe = _probe_success()  # no majority_direction or direction_consensus keys
-    backtest = _backtest_accurate(30)
-    calibration = _calibration_invalid()
-
-    result = _build_chronos_companion(probe, backtest, calibration, None)
-
-    assert result["majority_direction"] == "neutral"
-    assert result["direction_consensus"] == 0.0
-
-
-def test_companion_failed_probe_has_default_v2_fields():
-    """Failed probe early-return dict includes majority_direction and direction_consensus."""
-    probe = {"status": "failed"}
-    backtest = _backtest_accurate(30)
-    calibration = _calibration_invalid()
-
-    result = _build_chronos_companion(probe, backtest, calibration, None)
-
-    assert result["status"] == "failed"
-    assert result["majority_direction"] == "neutral"
-    assert result["direction_consensus"] == 0.0

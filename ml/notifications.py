@@ -1,7 +1,7 @@
 """Notification system for gold-rate-tracker.
 
 Evaluates triggers (T1-T14) against current data files and dispatches
-ntfy push notifications. Designed to run as a CI step after the Chronos probe.
+ntfy push notifications. Designed to run as a CI step after the price scrape.
 
 Usage:
     python -m ml.notifications              # run triggers, send if conditions met
@@ -18,7 +18,6 @@ import urllib.request
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
-from statistics import median
 from zoneinfo import ZoneInfo
 
 from ml import public_copy, retailers
@@ -30,7 +29,6 @@ DATA_DIR = ROOT / "data"
 
 SNAPSHOTS_PARQUET = DATA_DIR / "feature_store" / "snapshots.parquet"
 FORECAST_JSON = DATA_DIR / "forecast.json"
-PROBE_JSON = DATA_DIR / "chronos_probe.json"
 PRICES_JSON = DATA_DIR / "prices.json"
 BACKTEST_JSON = DATA_DIR / "backtest.json"
 CALIBRATION_JSON = DATA_DIR / "calibration.json"
@@ -329,24 +327,6 @@ def _make_alert(
 # ---------------------------------------------------------------------------
 
 
-def compute_chronos_lean(probe: dict) -> tuple[str, float]:
-    """Return (direction, strength_pct) from chronos_probe.json.
-
-    direction : "up" | "down" | "flat"
-    strength_pct : |median(p50[h=1..5]) - ibja_last| / ibja_last * 100
-    """
-    forecasts = probe.get("ibja_forecast", [])
-    ibja_last = probe.get("ibja_last_value", 0.0)
-    if not forecasts or ibja_last <= 0:
-        return "flat", 0.0
-    med_p50 = median(f["p50"] for f in forecasts)
-    delta = med_p50 - ibja_last
-    strength = abs(delta) / ibja_last * 100.0
-    if strength < 0.1:
-        return "flat", 0.0
-    return ("down" if delta < 0 else "up"), round(strength, 3)
-
-
 def compute_recent_momentum(prices: list[dict], n_days: int = 7) -> tuple[str, float]:
     """Return (direction, pct_change) from the last n_days of Tanishq 22K prices.
 
@@ -530,30 +510,6 @@ def compute_tanishq_silence(
     return None
 
 
-def _fold_dir_correct(fold: dict) -> bool:
-    """Whether one fold's 5-day direction call was right. A scores-only backtest.json (ADR 060, 2026-10-09)
-    stores the verdict (``dir_correct_5d``) instead of the price levels it is derived from."""
-    if "dir_correct_5d" in fold:
-        return bool(fold["dir_correct_5d"])
-    return (fold["chronos_p50"][-1] - fold["naive"][0]) * (
-        fold["actuals"][-1] - fold["naive"][0]
-    ) > 0
-
-
-def compute_dir_acc_30f(backtest: dict) -> float:
-    """Direction accuracy on the last 30 backtest folds (or all if fewer).
-
-    Measures: fraction where sign(chronos_p50[h=5] - context_last)
-    matches sign(actual[h=5] - context_last).
-    """
-    folds = backtest.get("folds", [])
-    if not folds:
-        return 0.0
-    recent = folds[-30:]
-    correct = sum(1 for fold in recent if _fold_dir_correct(fold))
-    return correct / len(recent)
-
-
 # ---------------------------------------------------------------------------
 # Individual trigger checks
 # ---------------------------------------------------------------------------
@@ -575,8 +531,6 @@ def _check_t1(
     if _in_cooldown("T1", state, 24.0):
         return None
     if _count_sent(state, ["T1", "T2", "T3"]) >= _MAX_T123_PER_24H:
-        return None
-    if probe.get("status") != "success":
         return None
     # Gate on ≥30 backtest folds — ensures the conformal PI and naive_mae are reliable.
     if backtest.get("n_folds", 0) < 30:
@@ -614,8 +568,6 @@ def _check_t2(
     if _in_cooldown("T2", state, 24.0):
         return None
     if _count_sent(state, ["T1", "T2", "T3"]) >= _MAX_T123_PER_24H:
-        return None
-    if probe.get("status") != "success":
         return None
     if backtest.get("n_folds", 0) < 30:
         return None
@@ -730,26 +682,22 @@ def _check_t5(
     state: NotificationState,
     now_ist: datetime,
 ) -> PendingAlert | None:
-    """T5 — Model degraded: model_fallback=true or probe not successful. Once per IST day."""
+    """T5 — Model degraded: forecast.model_fallback=true. Once per IST day.
+
+    ADR 084 (2026-12-18): the Chronos probe no longer feeds this. forecast.json's model_fallback is
+    now always false, so T5 stays silent; the trigger id and its state field are kept.
+    """
     fallback = forecast.get("model_fallback", False)
-    probe_ok = probe.get("status") == "success"
-    if not fallback and probe_ok:
+    if not fallback:
         return None
     today_ist = now_ist.strftime("%Y-%m-%d")
     if state.last_t5_ist_date == today_ist:
         return None
-    if fallback:
-        title = "Gold: companion model running on backup"
-        body = (
-            "The companion model encountered an issue and switched to backup mode. "
-            "Headline price is still accurate. Check the app and CI logs."
-        )
-    else:
-        title = "Gold: companion model temporarily unavailable"
-        body = (
-            "The companion model could not be updated this cycle. "
-            "Price readings are unaffected. Check the app and CI logs."
-        )
+    title = "Gold: companion model running on backup"
+    body = (
+        "The companion model encountered an issue and switched to backup mode. "
+        "Headline price is still accurate. Check the app and CI logs."
+    )
     return _make_alert("T5", title, body, 2, ["warning", "rotating_light"], now_ist)
 
 
@@ -786,12 +734,9 @@ def _check_t7(
 ) -> PendingAlert | None:
     """T7 — System-alive floor: fires on the first CI run of the day when >=3 IST days
 
-    have elapsed since last T7. Skips silently when Chronos probe failed (T5 covers that).
-    Does NOT count toward the T1+T2+T3 combined 3-per-24h cap.
+    have elapsed since last T7. (It used to skip when the Chronos probe failed; the probe is retired,
+    ADR 084.) Does NOT count toward the T1+T2+T3 combined 3-per-24h cap.
     """
-    if probe.get("status") != "success":
-        return None
-
     today_ist = now_ist.strftime("%Y-%m-%d")
     if state.last_t7_fired_ist_date == today_ist:
         return None  # Already fired today
@@ -1702,7 +1647,6 @@ def main() -> None:
         return default
 
     forecast = _load(FORECAST_JSON, {})
-    probe = _load(PROBE_JSON, {"status": "missing"})
     prices = _load(PRICES_JSON, [])
     backtest = _load(BACKTEST_JSON, {})
     calibration = _load(CALIBRATION_JSON, {}) or {}
@@ -1726,7 +1670,7 @@ def main() -> None:
 
     new_alerts = check_triggers(
         forecast,
-        probe,
+        {},  # the retired Chronos probe slot (ADR 084); no trigger reads it
         prices,
         backtest,
         state,
@@ -1742,13 +1686,9 @@ def main() -> None:
 
     if args.simulate:
         in_quiet = _is_quiet_hours(now_ist)
-        dir_acc = compute_dir_acc_30f(backtest)
-        lean_dir, lean_str = compute_chronos_lean(probe)
         mom_dir, mom_pct = compute_recent_momentum(prices)
         print("\n=== Notification Simulation ===")
         print(f"Now IST:      {now_ist.strftime('%Y-%m-%d %H:%M')} (quiet hours: {in_quiet})")
-        print(f"Dir acc 30f:  {dir_acc:.3f}  (gate: >= 0.55)")
-        print(f"Chronos lean: {lean_dir} ({lean_str:.2f}%)")
         print(f"Momentum 7d:  {mom_dir} ({mom_pct:+.2f}%)")
         n_folds = backtest.get("n_folds", 0)
         print(f"n_folds:      {n_folds}  (T1/T2 gate: >= 30)")

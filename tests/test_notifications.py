@@ -16,8 +16,6 @@ from ml.notifications import (
     _release_queued,
     _stamp_ist_dedup,
     check_triggers,
-    compute_chronos_lean,
-    compute_dir_acc_30f,
     compute_selfhosted_consecutive_failures,
     compute_snapshot_gap_days,
     compute_usable_snapshot_gap_days,
@@ -134,74 +132,8 @@ def _backtest_accurate(n_folds: int = 30) -> dict:
     }
 
 
-def _backtest_inaccurate(n_folds: int = 30) -> dict:
-    """All folds: Chronos predicts 'down' but actual is 'up' — 0% direction accuracy."""
-    folds = [
-        {
-            "naive": [14000.0] * 5,
-            "chronos_p50": [13950.0, 13900.0, 13870.0, 13860.0, 13850.0],
-            "actuals": [14050.0, 14080.0, 14100.0, 14120.0, 14200.0],
-        }
-        for _ in range(n_folds)
-    ]
-    return {
-        "n_folds": n_folds,
-        "mae_5d_avg_chronos": 300.0,
-        "mae_5d_avg_naive": 249.0,
-        "folds": folds,
-    }
-
-
 def _forecast(warmup: bool = False, model_fallback: bool = False) -> dict:
     return {"warmup": warmup, "model_fallback": model_fallback, "predicted_22k": 14420}
-
-
-# ---------------------------------------------------------------------------
-# compute_chronos_lean
-# ---------------------------------------------------------------------------
-
-
-def test_lean_down():
-    direction, strength = compute_chronos_lean(_probe_down(last=14000.0, strength_pct=1.0))
-    assert direction == "down"
-    assert abs(strength - 1.0) < 0.01
-
-
-def test_lean_up():
-    direction, strength = compute_chronos_lean(_probe_up(last=14000.0, strength_pct=1.5))
-    assert direction == "up"
-    assert abs(strength - 1.5) < 0.01
-
-
-def test_lean_flat():
-    direction, strength = compute_chronos_lean(_probe(last=14000.0, p50_list=[14000.0] * 5))
-    assert direction == "flat"
-    assert strength == 0.0
-
-
-# ---------------------------------------------------------------------------
-# compute_dir_acc_30f
-# ---------------------------------------------------------------------------
-
-
-def test_dir_acc_perfect():
-    assert compute_dir_acc_30f(_backtest_accurate(30)) == 1.0
-
-
-def test_dir_acc_zero():
-    assert compute_dir_acc_30f(_backtest_inaccurate(30)) == 0.0
-
-
-def test_dir_acc_empty():
-    assert compute_dir_acc_30f({}) == 0.0
-
-
-def test_dir_acc_uses_last_30_folds():
-    # 40 folds: first 10 inaccurate, last 30 accurate — result should be 1.0
-    bad = _backtest_inaccurate(10)["folds"]
-    good = _backtest_accurate(30)["folds"]
-    bt = {"folds": bad + good, "n_folds": 40}
-    assert compute_dir_acc_30f(bt) == 1.0
 
 
 # ---------------------------------------------------------------------------
@@ -239,18 +171,18 @@ def test_t1_blocked_insufficient_folds():
     assert all(a.trigger_id != "T1" for a in alerts)
 
 
-def test_t1_blocked_probe_failure():
-    probe = _probe_down(strength_pct=1.0)
-    probe["status"] = "failed"
-    alerts = check_triggers(
-        _forecast(warmup=False),
-        probe,
-        _prices_down(),
-        _backtest_accurate(30),
-        NotificationState(),
-        _ist(2026, 5, 19, 14, 0),
-    )
-    assert all(a.trigger_id != "T1" for a in alerts)
+def test_t1_not_blocked_by_a_failed_probe():
+    """ADR 084: the retired Chronos probe no longer gates T1; a failed or empty one changes nothing."""
+    for probe in ({"status": "failed"}, {}):
+        alerts = check_triggers(
+            _forecast(warmup=False),
+            probe,
+            _prices_down(),
+            _backtest_accurate(30),
+            NotificationState(),
+            _ist(2026, 5, 19, 14, 0),
+        )
+        assert len([a for a in alerts if a.trigger_id == "T1"]) == 1
 
 
 def test_t1_skips_momentum_up():
@@ -447,18 +379,18 @@ def test_t2_fires_regardless_of_probe_majority():
     assert len(t2) == 1, "T2 must fire on momentum regardless of probe majority_direction"
 
 
-def test_t2_blocked_probe_failure():
-    probe = _probe_up(strength_pct=1.0)
-    probe["status"] = "error"
-    alerts = check_triggers(
-        _forecast(warmup=False),
-        probe,
-        _prices_up(),
-        _backtest_accurate(30),
-        NotificationState(),
-        _ist(2026, 5, 19, 14, 0),
-    )
-    assert all(a.trigger_id != "T2" for a in alerts)
+def test_t2_not_blocked_by_a_failed_probe():
+    """ADR 084: the retired Chronos probe no longer gates T2; a failed or empty one changes nothing."""
+    for probe in ({"status": "error"}, {}):
+        alerts = check_triggers(
+            _forecast(warmup=False),
+            probe,
+            _prices_up(),
+            _backtest_accurate(30),
+            NotificationState(),
+            _ist(2026, 5, 19, 14, 0),
+        )
+        assert len([a for a in alerts if a.trigger_id == "T2"]) == 1
 
 
 # ---------------------------------------------------------------------------
@@ -690,7 +622,8 @@ def test_t7_no_fire_day_2():
     assert all(a.trigger_id != "T7" for a in alerts)
 
 
-def test_t7_no_fire_probe_failed():
+def test_t7_not_blocked_by_a_failed_probe():
+    """ADR 084: T7 used to skip when the Chronos probe failed; the probe is retired."""
     state = NotificationState()
     alerts = check_triggers(
         _forecast(),
@@ -700,7 +633,7 @@ def test_t7_no_fire_probe_failed():
         state,
         _ist(2026, 5, 17, 14, 0),
     )
-    assert all(a.trigger_id != "T7" for a in alerts)
+    assert any(a.trigger_id == "T7" for a in alerts)
 
 
 def test_t7_no_fire_already_fired_today():
@@ -893,7 +826,8 @@ def test_t5_fires_model_fallback():
     assert any(a.trigger_id == "T5" for a in alerts)
 
 
-def test_t5_fires_probe_failed():
+def test_t5_silent_when_the_probe_failed():
+    """ADR 084: a failed Chronos probe no longer raises T5 (only forecast.model_fallback does)."""
     alerts = check_triggers(
         _forecast(),
         _probe(status="failed"),
@@ -902,7 +836,7 @@ def test_t5_fires_probe_failed():
         NotificationState(),
         _ist(2026, 5, 19, 14, 0),
     )
-    assert any(a.trigger_id == "T5" for a in alerts)
+    assert all(a.trigger_id != "T5" for a in alerts)
 
 
 def test_t5_once_per_ist_day():
