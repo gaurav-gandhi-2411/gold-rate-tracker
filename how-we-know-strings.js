@@ -78,7 +78,6 @@ const STRINGS_HWK = {
     methDirectionOff: "Off — not yet reliable",
     methDirectionSub: 'no model beats "gold usually rises" yet',
     methDirectionNote: 'We test our price-direction models every week. So far, none of them beat just assuming "gold usually goes up" — so we don\'t show a chance-of-rising percentage or tell you to buy or sell. The trend labels on the main page (Getting cheaper/pricier/Steady) describe what already happened this week — they\'re not a prediction of what happens next.',
-    methDirectionUnavailable: "Direction signal unavailable this cycle.",
     // 2026-11-02: the signal is approved (data/direction_promotion_record.json) and the main page
     // shows it from the US close until India's next morning rate ("after_us_close"); the rest of
     // the day the estimate holds the latest official rate and has no direction. The status says
@@ -91,10 +90,7 @@ const STRINGS_HWK = {
 
     // ── How accurate is this ─────────────────────────────────────────────────────
     methHowAccurateHeading: "How accurate is this?",
-    methAccurateP1Strong: "We assume tomorrow's price is about the same as today's",
-    methAccurateP1: ({ n, naiveMae, chronosBullet, span }) =>
-      `For 5 days ahead, gold prices are hard to predict — the AI model we tested for 5 days ahead did worse than simply guessing "no change." Tested over ${n} time windows${span ? ` from ${span}` : ""}:<br>&bull; Guessing "no change" was off by ₹${naiveMae}/g on average<br>${chronosBullet}So for 5 days ahead, "no change" is what we go with.`,
-    methAccurateP1ChronosBullet: ({ chronosMae, maePctWorse, pValOp, pValText }) => `&bull; Our AI model was off by ₹${chronosMae}/g — ${maePctWorse}% worse (p&thinsp;${pValOp}&thinsp;${pValText})<br>`,
+    methFiveDayModelRetired: "In 2026 we tested an AI forecasting model; five days ahead it was less accurate than assuming no change, so we don't use it.",
     methRangeStrFallback: "the current range",
     methAccurateP2Strong: ({ rangeStr, coverageText }) => `Our ${rangeStr} range has been right ${coverageText}`,
     methAccurateP2CoveragePct: ({ pct, n }) => `${pct}% of the time (checked ${n} times so far)`,
@@ -104,23 +100,6 @@ const STRINGS_HWK = {
     methAccurateP2Live: "This is a plain count of live days, not a forecast of how often the next ranges will hold. Each day's range is sized from the model's own recent misses, then checked against what the official rate turned out to be. We state no hit-rate target.",
     methAccurateP2CoverageUnknown: "close to on target so far — still building a track record",
     methAccurateP2: ({ n } = {}) => `It's based on just the ${Number.isInteger(n) && n > 0 ? `last ${n}` : "most recent"} test runs, so it's a small sample. We narrowed this range in July 2026 after realizing it had been sized for 5-day moves but only ever checked against next-day prices — so the percentage above may look better than it really is for a while, until enough checks have happened under the corrected, narrower range. We'll call it fully proven once that settles.`,
-    methAccurateP3Strong: "About the 5-day AI model",
-    // AE2 (audit 2026-09-10): "roughly 70%" was a hand-typed, one-time
-    // snapshot (ADR 019, 2026-06-02, a specific 165-fold backtest's P(actual
-    // up)) -- not sourced from any field this codebase currently tracks
-    // live (direction_baseline.json's always_up_accuracy is a different
-    // metric/horizon; backtest.json's own dir_acc_5d_naive is a hardcoded
-    // 0.5 constant, not a measured up-day frequency). Reworded to make the
-    // same honest point -- a naive "always guess up" strategy is a strong,
-    // hard-to-beat baseline in this regime (ADR 019's actual finding) --
-    // without asserting a specific number nothing currently measures.
-    // 2026-11-02 (GG brief): P3/P4 are about the 5-day AI model (data/backtest.json), not the
-    // next-rate estimate's up-or-down call in "Direction signal", and compare it with what the
-    // backtest compares it with: a coin toss (ml/backtest.py dir_acc_5d_naive = 0.5). The old
-    // "gold has risen far more often" contradicted this page's own always-up count.
-    methAccurateP3: ({ dirAllDisplay, n }) => `Our 5-day AI model called the direction right ${dirAllDisplay} of the time across ${n} test windows; a coin toss would be right about half the time. We don't claim any edge for it, and it is not what gives the up-or-down call in "Direction signal" above. The Getting cheaper/pricier labels on the main page come from the recent 7-day trend, not from this AI.`,
-    methAccurateP4Strong: "What would change this",
-    methAccurateP4: "If the 5-day model started reliably beating a coin toss in testing, we would say so here. It would still not be advice to buy or sell.",
 
     // ── Estimate accuracy drift ──────────────────────────────────────────────────
     methDriftHeading: "Estimate accuracy — last 7 days",
@@ -196,7 +175,6 @@ const STRINGS_HWK = {
     methDirectionOff: "बंद — अभी भरोसे लायक़ नहीं",
     methDirectionSub: '"सोना आम तौर पर बढ़ता है" वाले अंदाज़े को अभी कोई मॉडल मात नहीं दे पाया',
     methDirectionNote: 'हम हर हफ़्ते भाव के ऊपर-नीचे जाने का अंदाज़ा लगाने वाले अपने मॉडल जांचते हैं। अभी तक कोई भी सिर्फ़ "सोना आम तौर पर बढ़ता है" मान लेने से बेहतर नहीं निकला — इसलिए हम बढ़ने की संभावना का प्रतिशत नहीं दिखाते, और ख़रीदने-बेचने को भी नहीं कहते। मुख्य पेज के ट्रेंड लेबल (सस्ता हो रहा है / महंगा हो रहा है / स्थिर) बताते हैं कि इस हफ़्ते क्या हो चुका है — वे आगे क्या होगा, इसका अंदाज़ा नहीं हैं।',
-    methDirectionUnavailable: "इस बार ऊपर-नीचे का संकेत उपलब्ध नहीं है।",
     // 2026-11-03, LLM consensus (Sonnet + Opus, docs/HINDI_CONTESTED.md): the two "On" strings had no
     // Hindi (the page fell back to English).
     methDirectionOnSub: (r) => `${_hwkRecordHi(r)} दोबारा चलाए गए इन्हीं दिनों से हमने मॉडल चुनने में भी मदद ली थी, इसलिए आगे के नतीजे थोड़े कमज़ोर हो सकते हैं।`,
@@ -210,16 +188,9 @@ const STRINGS_HWK = {
 
     // ── How accurate is this ─────────────────────────────────────────────────────
     methHowAccurateHeading: "यह कितना सही है?",
-    methAccurateP1Strong: "हम मानते हैं कि कल का भाव आज जैसा ही रहेगा",
-    methAccurateP1: ({ n, naiveMae, chronosBullet, span }) =>
-      `5 दिन आगे के सोने के भाव का अंदाज़ा लगाना मुश्किल है — 5 दिन आगे के लिए जिस AI मॉडल को हमने जांचा, वह सिर्फ़ "कोई बदलाव नहीं" मान लेने से भी कमज़ोर निकला। ${span ? `${span} के बीच ` : ""}${n} अलग-अलग समय-खंडों पर टेस्ट किया गया:<br>&bull; "कोई बदलाव नहीं" मानने पर औसतन ₹${naiveMae}/ग्राम का फ़र्क़ आया<br>${chronosBullet}इसलिए 5 दिन आगे के लिए हम "कोई बदलाव नहीं" वाला अंदाज़ा ही रखते हैं।`,
-    methAccurateP1ChronosBullet: ({ chronosMae, maePctWorse, pValOp, pValText }) => `&bull; हमारे AI मॉडल में ₹${chronosMae}/ग्राम का फ़र्क़ आया — ${maePctWorse}% ज़्यादा ग़लत (p&thinsp;${pValOp}&thinsp;${pValText})<br>`,
+    methFiveDayModelRetired: "2026 में हमने भाव का अनुमान लगाने वाला एक AI मॉडल जांचा; 5 दिन आगे के लिए वह \"कोई बदलाव नहीं\" मान लेने से भी कम सही निकला, इसलिए हम उसका इस्तेमाल नहीं करते।",
     methRangeStrFallback: "मौजूदा",
     methAccurateP2: ({ n } = {}) => `यह सिर्फ़ ${Number.isInteger(n) && n > 0 ? `पिछले ${n}` : "हाल के कुछ"} टेस्ट पर आधारित है, इसलिए नमूना छोटा है। जुलाई 2026 में हमने इस रेंज को छोटा किया, क्योंकि पता चला कि इसे 5 दिन की चाल के हिसाब से बनाया गया था पर हमेशा अगले दिन के भाव से जांचा जाता था — इसलिए ऊपर का प्रतिशत कुछ समय तक असल से बेहतर दिख सकता है, जब तक सुधारी हुई, छोटी रेंज पर काफ़ी जांच न हो जाएं। जब यह टिक जाएगा, तब हम इसे पूरी तरह पक्का मानेंगे।`,
-    methAccurateP3Strong: "5 दिन वाले AI मॉडल के बारे में",
-    methAccurateP3: ({ dirAllDisplay, n }) => `हमारे 5 दिन वाले AI मॉडल ने ${n} टेस्ट में ${dirAllDisplay} मौकों पर दिशा सही बताई; सिक्का उछालने पर लगभग आधी बार सही निकलता। हम यह दावा नहीं करते कि यह सिक्का उछालने से बेहतर है, और ऊपर "ऊपर या नीचे का संकेत" वाला अंदाज़ा इससे नहीं आता। मुख्य पेज के "सस्ता / महंगा हो रहा है" वाले लेबल हाल के 7 दिन के ट्रेंड से आते हैं, इस AI से नहीं।`,
-    methAccurateP4Strong: "इसमें बदलाव कब होगा",
-    methAccurateP4: 'अगर 5 दिन वाला मॉडल टेस्ट में लगातार सिक्का उछालने से बेहतर निकलने लगे, तो हम यहां बताएंगे। तब भी यह ख़रीदने या बेचने की सलाह नहीं होगी।',
 
     // ── Estimate accuracy drift ──────────────────────────────────────────────────
     methRecentError: "हाल की औसत ग़लती",

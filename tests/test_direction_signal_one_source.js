@@ -36,7 +36,6 @@ function fc({
   return {
     predicted_at: at,
     headline: range ? { predicted_22k: 12825, lower: 12700, upper: 12950 } : { predicted_22k: 12825 },
-    chronos_companion: { status: "success" },
     next_fix: {
       active,
       mode,
@@ -149,14 +148,25 @@ test("after the US close: On on both pages, and nothing says it is off", () => {
   assert.doesNotMatch(main.summary, /We don't guess/);
 });
 
-test("P3/P4 are about the 5-day model, compare it with a coin toss, and show in every state", () => {
+test("the retired 5-day model is one dated sentence, in every state, with none of its old numbers", () => {
+  // GG 2026-12-18: P1/P3/P4 (5-day error, direction accuracy, what would change it) became one
+  // dated sentence; the direction call above never came from that model.
   for (const f of [fc(), fc({ mode: "after_morning_rate" })]) {
     const page = hwk(f);
-    assert.match(page, /About the 5-day AI model/);
-    assert.match(page, /Our 5-day AI model called the direction right 49% of the time across 266 test windows; a coin toss would be right about half the time\. We don't claim any edge for it, and it is not what gives the up-or-down call in "Direction signal" above\./);
-    assert.match(page, /If the 5-day model started reliably beating a coin toss in testing/);
+    assert.match(page, /In 2026 we tested an AI forecasting model; five days ahead it was less accurate than assuming no change, so we don't use it\./);
+    assert.doesNotMatch(page, /About the 5-day AI model|49%|266 test windows|coin toss/);
     // the claim that contradicted the page's own always-up count (75 of 163)
     assert.doesNotMatch(page, /risen far more often|close to as well|not mostly up/);
+  }
+});
+
+test("no page reads the retired model's run status: a forecast without chronos_companion renders the same", () => {
+  for (const f of [fc({ gate: false, show: false }), fc({ mode: "after_afternoon_rate" }), fc()]) {
+    const withField = { ...f, chronos_companion: { status: "success" } };
+    for (const lang of ["en", "hi"]) {
+      assert.equal(hwk(f, lang), hwk(withField, lang));
+      assert.deepEqual(mainPage(f, lang), mainPage(withField, lang));
+    }
   }
 });
 
@@ -218,7 +228,7 @@ test("Hindi: the off reason and the record, with no English fallback in the sect
   assert.match(page, /163 पुराने दिनों पर जांचा/);
   assert.match(page, /106 बार सही/);
   assert.match(page, /इनमें से 16 दिनों के अंदाज़े उसी समय लगाए गए थे/);
-  assert.match(page, /5 दिन वाले AI मॉडल के बारे में/);
+  assert.match(page, /2026 में हमने भाव का अनुमान लगाने वाला एक AI मॉडल/);
   assert.doesNotMatch(page, /Tested on|re-runs on past data|Off until|Off right now|coin toss|5-day AI/);
   // the main page's off line in Hindi, never the English fallback
   const hold = mainPage(fc({ mode: "after_afternoon_rate" }), "hi").summary;

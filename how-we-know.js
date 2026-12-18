@@ -109,19 +109,6 @@ function deriveMeasuredBandCoverage(bandCoverage, nowMs = Date.now()) {
   return { coverage: Math.round(bandCoverage.coverage * 1000) / 10, n: bandCoverage.n, asOf: bandCoverage.generated_at_utc };
 }
 
-// The calendar years the backtest's folds span ("2022–2026"), from each fold's context_end_date, so
-// the copy follows the data instead of a hand-typed range (brief B2, 2026-11-01). Null when no fold
-// carries a usable date: the sentence then drops the span rather than guess one.
-function foldYearSpan(folds) {
-  if (!Array.isArray(folds)) return null;
-  const years = folds
-    .map(f => (typeof f?.context_end_date === "string" ? Number(f.context_end_date.slice(0, 4)) : NaN))
-    .filter(y => Number.isInteger(y) && y > 1900);
-  if (years.length === 0) return null;
-  const lo = Math.min(...years), hi = Math.max(...years);
-  return lo === hi ? String(lo) : `${lo}–${hi}`;
-}
-
 // ── Data URLs (same paths app.js reads) ────────────────────────────────────────
 
 const FORECAST_URL = "data/forecast.json";
@@ -143,10 +130,6 @@ function renderFullMethodology(fc, bt, drift, coverage, bandCoverage) {
   if (!body) return;
 
   const parts = [];
-
-  const dirAll = bt && typeof bt.dir_acc_5d_chronos === "number"
-    ? `${Math.round(bt.dir_acc_5d_chronos * 100)}%`
-    : null;
 
   parts.push(`
     <div class="meth-section">
@@ -237,7 +220,10 @@ function renderFullMethodology(fc, bt, drift, coverage, bandCoverage) {
         <p class="meth-note">${tHwk(dir.hold ? "methDirectionHoldNote" : "methDirectionPausedNote")}</p>
       </div>
     `);
-  } else if (fc?.chronos_companion?.status === "success") {
+  } else if (fc) {
+    // No passing record behind the direction (directionSignalState). Was gated on the retired 5-day
+    // AI model's run status (chronos_companion, "success" on every published forecast); the meaning
+    // is the same: a forecast is loaded and no direction model has earned a place on the page.
     parts.push(`
       <div class="meth-section">
         <h3 class="meth-heading">${tHwk("methDirectionHeading")}</h3>
@@ -249,25 +235,11 @@ function renderFullMethodology(fc, bt, drift, coverage, bandCoverage) {
         <p class="meth-note">${tHwk("methDirectionNote")}</p>
       </div>
     `);
-  } else if (fc?.chronos_companion?.status === "failed") {
-    parts.push(`<p class="meth-text">${tHwk("methDirectionUnavailable")}</p>`);
   }
+  // The "unavailable this cycle" line was shown only when the retired 5-day AI model's run failed
+  // (chronos_companion.status "failed"); that run no longer exists, so neither does the line.
 
   if (bt && typeof bt.mae_5d_avg_naive === "number") {
-    const n           = bt.n_folds ?? "—";
-    const naiveMae    = fmtINR(Math.round(bt.mae_5d_avg_naive));
-    const chronosMae  = typeof bt.mae_5d_avg_chronos === "number"
-      ? fmtINR(Math.round(bt.mae_5d_avg_chronos))
-      : "—";
-    const maePctWorse = typeof bt.mae_5d_avg_chronos === "number"
-      ? Math.round(((bt.mae_5d_avg_chronos - bt.mae_5d_avg_naive) / bt.mae_5d_avg_naive) * 100)
-      : null;
-    const dirAllDisplay = dirAll ?? "—";
-    // formatPValue (i18n.js) avoids ever printing "p = 0.0000" -- a p-value that
-    // rounds to zero at 4 decimal places renders "p < 0.0001" instead.
-    const pValFmt  = formatPValue(bt.wilcoxon_signed_rank_p, 4);
-    const pValOp   = pValFmt?.op ?? "=";
-    const pValText = pValFmt?.text ?? "—";
     const hl      = fc?.headline;
     const rangeStr = hl && typeof hl.lower === "number" && typeof hl.upper === "number"
       ? `₹${fmtINR(hl.lower)}–₹${fmtINR(hl.upper)}`
@@ -285,40 +257,23 @@ function renderFullMethodology(fc, bt, drift, coverage, bandCoverage) {
     const coverPct = hasCoverage ? Math.round(coverage.coverage * 100) : null;
     const coverN   = hasCoverage ? coverage.n : null;
 
-    // G4 (2026-09-25): P1 (naive/AI MAE + p-value) and P3 (direction accuracy)
-    // both come from this SAME weekly backtest.json run -- when backtest_run_at
-    // is more than CLAIM_MAX_AGE_DAYS old (weekly-backtest.yml stopped running),
-    // omit both paragraphs entirely rather than assert a weeks-old number as
-    // current (rule 98a). P2 (coverage, independently sourced/gated above) and
-    // the static P4 explainer are unaffected and keep rendering.
-    const btFresh = isMeasurementFresh(bt.backtest_run_at, Date.now());
     const nextFixHtml = nfTr && typeof nfTr.mae_model === "number" && nfTr.n > 0 ? `
         <p class="meth-text"><strong>${tHwk("methNextFixStrong")}</strong><br>
         ${tHwk("methNextFixP", {
           n: nfTr.n, modelMae: fmtINR(Math.round(nfTr.mae_model)), flatMae: fmtINR(Math.round(nfTr.mae_flat)),
           pct: Math.round(Math.abs(nfTr.mae_change_pct)),
         })}</p>` : "";
-    const p1Html = btFresh ? `
-        <p class="meth-text"><strong>${tHwk("methAccurateP1Strong")}</strong><br>
-        ${tHwk("methAccurateP1", {
-          n, naiveMae, span: foldYearSpan(bt.folds),
-          chronosBullet: maePctWorse != null ? tHwk("methAccurateP1ChronosBullet", { chronosMae, maePctWorse, pValOp, pValText }) : "",
-        })}</p>` : "";
-    // P3 and P4 are about the 5-day AI model (data/backtest.json), a different model from the
-    // next-rate estimate's up-or-down call in the "Direction signal" section, so they say so and
-    // do not depend on whether that call is on.
-    const p3Html = btFresh ? `
-        <p class="meth-text"><strong>${tHwk("methAccurateP3Strong")}</strong><br>
-        ${tHwk("methAccurateP3", { dirAllDisplay, n })}</p>` : "";
-    const p4Html = `
-        <p class="meth-text"><strong>${tHwk("methAccurateP4Strong")}</strong><br>
-        ${tHwk("methAccurateP4")}</p>`;
+    // GG 2026-12-18: the 5-day AI model is retired. Its three paragraphs (5-day error against "no
+    // change" with a p-value, its direction accuracy, and what would change that) are replaced by one
+    // dated sentence with no live numbers, so nothing here depends on a model that no longer runs.
+    const retiredHtml = `
+        <p class="meth-text">${tHwk("methFiveDayModelRetired")}</p>`;
 
     parts.push(`
       <div class="meth-section meth-how-good">
         <h3 class="meth-heading">${tHwk("methHowAccurateHeading")}</h3>
         ${nextFixHtml}
-        ${p1Html}
+        ${retiredHtml}
         <p class="meth-text"><strong>${nfActiveA
           ? tHwk("methAccurateP2LiveStrong", {
               rangeStr,
@@ -335,8 +290,6 @@ function renderFullMethodology(fc, bt, drift, coverage, bandCoverage) {
         ${nfActiveA
           ? tHwk("methAccurateP2Live")
           : tHwk("methAccurateP2", { n: bt.naive_error_recent?.folds_window })}</p>
-        ${p3Html}
-        ${p4Html}
       </div>
     `);
   }
