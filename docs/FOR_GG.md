@@ -1,6 +1,33 @@
 # For GG: things only your account or decision can clear
 
-## READY 2026-12-17 (#4772 merged, `cedaeeda`): redeploy the Worker for the fourth dispatch window (17:15 UTC)
+## READY 2026-12-18: merge Dependabot #4474 (cryptography 50.0.2 -> 51.0.1)
+
+All 14 checks are green on head `b2a82b94`, and `scripts/check_required_checks_positive.py --pr 4474` passes. The merge gate refuses it for two reasons, both by design:
+
+- Gate 3b: a major version bump has no Dependabot exemption.
+- Gate 4: it touches `.github/workflows/encrypt-raw-data-migration.yml`.
+
+What is on the branch:
+- Dependabot's floor change.
+- `b0bb7332`, the lock refresh from the new `dependabot-lock-refresh.yml` (run 50240776531).
+- `b2a82b94`, a hand fix of that workflow's inline `cryptography==50.0.2` pin to `51.0.1`. Lint failed without it.
+
+Verifier, with no access to the real key:
+- `tests/test_data_crypt.py` passes 38/38 on Python 3.11 and 3.12 with 51.0.1.
+- A file encrypted under 50.0.2 decrypts under 51.0.1, and the reverse also works, so the committed `.enc` files stay readable.
+- cffi 2.1.1 in the lock satisfies 51.0.1's `cffi>=2.0.0`.
+
+To merge, in PowerShell:
+
+```
+gh pr merge 4474 --squash --repo gaurav-gandhi-2411/gold-rate-tracker
+```
+
+After it merges, the next check-price run decrypts the data with 51.0.1. If decryption failed, the "Decrypt data" step of that run would fail, and the fix is to revert.
+
+## DONE 2026-12-17: Worker redeployed by GG (~09:35Z); first `us_session` dispatch 17:30:27Z (run 50114540524), dedup held
+
+## (record) READY 2026-12-17 (#4772 merged, `cedaeeda`): redeploy the Worker for the fourth dispatch window (17:15 UTC)
 
 The deployed Worker still reports `"buildId": "worker-status-1-20261206"` with three windows. #4772 adds `us_session` at 17:15 UTC: the largest gap between window starts goes from 11 h 05 to 7 h 55 (the 12-15 clean-day failure fell in the old gap). Nothing changes until it is deployed. In PowerShell:
 
