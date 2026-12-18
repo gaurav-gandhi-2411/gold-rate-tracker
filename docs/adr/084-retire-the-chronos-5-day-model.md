@@ -75,8 +75,9 @@ Retire the Chronos 5-day model from everything live, in three steps.
 - The scorecard loses its Chronos row on its next weekly build; `docs/MODEL_SCORECARD.md` is regenerated
   by the docs-refresh workflow, not by hand.
 - `ml/experiments/horizon_sweep.py` called `run_backtest(series, pipeline, ...)` to score Chronos at other
-  horizons; `run_backtest` no longer takes a pipeline, so that one frozen script cannot be re-run as it
-  stands. Its results are in frozen ADRs; 2b archives it with the Chronos module.
+  horizons. `run_backtest` no longer takes a pipeline, so the sweep now has its own copy of the old fold
+  loop (same folds via `yield_folds`, same forecast call, failed folds skipped; pinned by a stub test)
+  and can still be re-run. Step 2b archives it with the Chronos module.
 - Cost of the decision: the "AI model" claim and its history now live only in ADRs and the archive.
 
 ## What is not done yet
