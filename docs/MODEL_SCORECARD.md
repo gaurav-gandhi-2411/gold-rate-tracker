@@ -67,7 +67,7 @@ Every model, scored only on predictions made AFTER its start date. With fewer th
 
 - Small samples: below 20 forward results nothing is concluded. At 20 results only large gaps are detectable.
 - Coverage rows treat days as independent in the binomial p-value (approximate); the effective n shows how much that overstates.
-- The forward start for models without a promotion date (Chronos, ml.direction, calibration band) is this scorecard's first run, not the model's birth.
+- The forward start for models without a promotion date (ml.direction, calibration band) is this scorecard's first run, not the model's birth.
 - Traffic light: GREEN = reliably better / on target; AMBER = no reliable difference or loose evidence; RED = reliably worse; GREY = too early or no forward data. It is a summary of evidence, not advice to trade.
 - (I) numbers are copied from the job that produced them and inherit its errors.
 - Demotion (ADR 068): the rules run in the check-price job and write `data/model_demotion_state.json`; this page only reads that file and the live readout in `forecast.json`. A missing or unreadable state file shows as no data, never as "not demoted". `demotion_status()` in the script is the one place that reads it.
