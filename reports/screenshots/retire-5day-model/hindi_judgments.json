@@ -1,0 +1,87 @@
+{
+ "label": "LLM consensus, not native review",
+ "en": "In 2026 we tested an AI forecasting model; five days ahead it was less accurate than assuming no change, so we don't use it.",
+ "judges": [
+  "gemma2:9b",
+  "llama3.1:8b",
+  "qwen3:30b-a3b"
+ ],
+ "method": "same rubric, glossary, temperature 0 and seed 42 as scripts/hindi_audit_judge.py; blind",
+ "contested_rule": "contested = a majority (2 of 3) scored at least one criterion 3 or lower",
+ "results": [
+  {
+   "hi": "2026 में हमने भाव का अनुमान लगाने वाला एक AI मॉडल जांचा; 5 दिन आगे के लिए वह \"कोई बदलाव नहीं\" मान लेने से भी कम सही निकला, इसलिए हम उसका इस्तेमाल नहीं करते।",
+   "judges": {
+    "gemma2:9b": {
+     "scores": {
+      "natural": 4,
+      "correct": 5,
+      "glossary": 5,
+      "grammar": 5
+     },
+     "note": "Good, but 'कोई बदलाव नहीं' is a bit formal",
+     "raw_error": null
+    },
+    "llama3.1:8b": {
+     "scores": {
+      "natural": 5,
+      "correct": 5,
+      "glossary": 5,
+      "grammar": 5
+     },
+     "note": "faithful translation, good vocabulary choice",
+     "raw_error": null
+    },
+    "qwen3:30b-a3b": {
+     "scores": {
+      "natural": 4,
+      "correct": 5,
+      "glossary": 5,
+      "grammar": 5
+     },
+     "note": "Good but 'भाव' should be 'भाव' not 'भाव'.",
+     "raw_error": null
+    }
+   },
+   "judges_flagging": 0,
+   "contested": false
+  },
+  {
+   "hi": "2026 में हमने भाव का अनुमान लगाने वाला एक AI मॉडल परखा; 5 दिन आगे के अनुमान में वह \"कोई बदलाव नहीं\" मानने से भी कम सही निकला, इसलिए हम उसे इस्तेमाल नहीं करते।",
+   "judges": {
+    "gemma2:9b": {
+     "scores": {
+      "natural": 4,
+      "correct": 5,
+      "glossary": 5,
+      "grammar": 5
+     },
+     "note": "Good use of 'कोई बदलाव नहीं'",
+     "raw_error": null
+    },
+    "llama3.1:8b": {
+     "scores": {
+      "natural": 5,
+      "correct": 5,
+      "glossary": 5,
+      "grammar": 5
+     },
+     "note": "faithful translation, good vocabulary choice",
+     "raw_error": null
+    },
+    "qwen3:30b-a3b": {
+     "scores": {
+      "natural": 4,
+      "correct": 5,
+      "glossary": 5,
+      "grammar": 5
+     },
+     "note": "Good but 'भाव' should be 'भाव अनुमान' for clarity.",
+     "raw_error": null
+    }
+   },
+   "judges_flagging": 0,
+   "contested": false
+  }
+ ]
+}
