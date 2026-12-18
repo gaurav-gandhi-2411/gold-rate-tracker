@@ -4,9 +4,8 @@ the log return from day t to day t+h.
 
 SHADOW RESEARCH ONLY. Nothing in this package is imported by, or writes to,
 ml/direction/gate.py, app.js, index.html, i18n.js, or any published data
-file. See scripts/analysis_range_forecast.py for the .github/workflows/
-analysis.yml entry point, and docs/adr (to be added by GG on review) for the
-decision record.
+file. Its entry point, analysis_range_forecast.py, and the Chronos submodule
+moved to archive/chronos/ when Chronos was retired (ADR 084).
 
 Submodules:
     data        -- series loading (proxy/IBJA), driver features, embargo helpers
@@ -16,7 +15,6 @@ Submodules:
     garch       -- GARCH(1,1), scipy MLE, normal or Student-t innovations
     har         -- HAR-RV (daily/weekly/monthly realized-variance components), OLS
     quantile_gbm -- LightGBM quantile regression on the M1 driver set
-    chronos_model -- Chronos-Bolt-Tiny quantile forecasts on the log-price series
     walkforward -- shared forecast-set dataclass + per-model walk-forward driver
 """
 

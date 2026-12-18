@@ -62,7 +62,7 @@ Retire the Chronos 5-day model from everything live, in three steps.
    `ml/requirements-inference.lock`, and list `torch` directly instead (it stays: the MLP leg of the
    `nextfix_ridge_mlp_v1` shadow in `ml/nextfix.py` imports it; corrected in 2b, the first draft said to
    drop it), and
-   move `ml/chronos_forecast.py` and the frozen research code that imports it (`ml/experiments/*`,
+   move `ml/chronos_forecast.py` and the frozen research code that imports it (`ml/experiments/horizon_sweep.py`,
    `ml/range_forecast/chronos_model.py`, `scripts/run_phi7c.py`, `scripts/analysis_range_forecast.py`) to
    `archive/` so what a frozen ADR depends on stays reproducible.
 
