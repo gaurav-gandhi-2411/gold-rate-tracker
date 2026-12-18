@@ -1,0 +1,146 @@
+name: Dependabot lock refresh
+
+# GG 2026-12-17: Dependabot's pip PRs raise a floor in ml/requirements.txt but never touch the
+# `uv pip compile` lock (ml/requirements-inference.lock), so each one failed lint and needed a hand-made
+# replacement PR (#4256 -> #4767, #4473 -> #4790). This workflow refreshes the lock on the Dependabot
+# branch itself, upgrading only the packages the PR changed (scripts/dependabot_lock_refresh.py).
+#
+# Scope, enforced twice (here and in the script):
+# - only PRs opened by dependabot[bot] from this repository, branch dependabot/pip/ml/*, into master;
+# - only PRs whose files are ml/requirements.txt and the lock. Scraper dependencies (scraper/) are
+#   never handled here: they keep the proof-run rule (scripts/check_scraper_dependency_change.py).
+#
+# Safety of pull_request_target: no code from the PR branch is ever run. The script comes from the
+# master checkout; the PR checkout is only read as data by `uv pip compile` (UV_NO_CONFIG=1, so a
+# uv.toml or pyproject.toml on the branch cannot change its behaviour, and the file-scope check
+# refuses any PR that adds one).
+#
+# Not a check: it fails no required context and stops no production run. Its push uses GITHUB_TOKEN,
+# which does not start pull_request workflows, so it dispatches lint.yml and scraper-dependency-guard.yml
+# itself (both forward their results as commit statuses, as for bot-pr-sync's PAT-pushed branches).
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened]
+    branches: [master]
+    paths: ["ml/requirements.txt"]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: "Dependabot pip PR number to refresh"
+        required: true
+
+concurrency:
+  group: dependabot-lock-refresh-${{ github.event.pull_request.number || inputs.pr }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write # push the refreshed lock to the Dependabot branch
+      actions: write # dispatch lint.yml and scraper-dependency-guard.yml on it
+      pull-requests: read
+    steps:
+      - name: Resolve and check the PR
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number || inputs.pr }}
+        run: |
+          set -euo pipefail
+          [[ "$PR" =~ ^[0-9]+$ ]] || { echo "::error::PR number is not a number: $PR"; exit 1; }
+          j=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR")
+          user=$(jq -r .user.login <<<"$j"); state=$(jq -r .state <<<"$j")
+          head_repo=$(jq -r .head.repo.full_name <<<"$j"); head_ref=$(jq -r .head.ref <<<"$j")
+          head_sha=$(jq -r .head.sha <<<"$j"); base_ref=$(jq -r .base.ref <<<"$j")
+          echo "PR #$PR by $user, $head_ref -> $base_ref, state $state, head $head_sha"
+          ok=true
+          [[ "$user" == "dependabot[bot]" ]] || { echo "skip: not opened by dependabot[bot]"; ok=false; }
+          [[ "$state" == "open" ]] || { echo "skip: PR is $state"; ok=false; }
+          [[ "$head_repo" == "$GITHUB_REPOSITORY" ]] || { echo "skip: head is in another repo"; ok=false; }
+          [[ "$base_ref" == "master" ]] || { echo "skip: base is $base_ref"; ok=false; }
+          [[ "$head_ref" == dependabot/pip/ml/* ]] || { echo "skip: not a dependabot/pip/ml/* branch"; ok=false; }
+          gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq '.[].filename' > "$RUNNER_TEMP/files.txt"
+          echo "files:"; cat "$RUNNER_TEMP/files.txt"
+          {
+            echo "ok=$ok"; echo "number=$PR"; echo "head_ref=$head_ref"; echo "head_sha=$head_sha"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Check out master (the trusted script)
+        if: steps.pr.outputs.ok == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: master
+          path: base
+          persist-credentials: false
+
+      - name: Check out the Dependabot branch (data only)
+        if: steps.pr.outputs.ok == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.pr.outputs.head_ref }}
+          path: pr
+          # no token left in pr/.git while uv reads the branch; the push step supplies it once
+          persist-credentials: false
+
+      - name: Confirm the branch did not move
+        if: steps.pr.outputs.ok == 'true'
+        env:
+          WANT: ${{ steps.pr.outputs.head_sha }}
+        run: |
+          set -euo pipefail
+          got=$(git -C pr rev-parse HEAD)
+          [[ "$got" == "$WANT" ]] || { echo "::error::branch moved ($got != $WANT); the next event reruns this"; exit 1; }
+
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        if: steps.pr.outputs.ok == 'true'
+        with:
+          python-version: "3.12"
+
+      - name: Refresh the lock
+        id: refresh
+        if: steps.pr.outputs.ok == 'true'
+        env:
+          UV_NO_CONFIG: "1"
+        run: |
+          set -euo pipefail
+          python -m pip install --quiet uv==0.13.6
+          set +e
+          python base/scripts/dependabot_lock_refresh.py --pr-dir pr --base-req base/ml/requirements.txt \
+            --changed-files "$RUNNER_TEMP/files.txt" --uv uv | tee "$RUNNER_TEMP/refresh.txt"
+          rc=${PIPESTATUS[0]}
+          set -e
+          echo "rc=$rc" >> "$GITHUB_OUTPUT"
+          if head -1 "$RUNNER_TEMP/refresh.txt" | grep -q '^REFRESHED'; then echo "changed=true" >> "$GITHUB_OUTPUT"; fi
+          {
+            echo "### Dependabot lock refresh (PR #${{ steps.pr.outputs.number }})"
+            echo '```'; cat "$RUNNER_TEMP/refresh.txt"; echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$rc"
+
+      - name: Push the refreshed lock and start the required checks
+        if: steps.refresh.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_REF: ${{ steps.pr.outputs.head_ref }}
+          PR: ${{ steps.pr.outputs.number }}
+        run: |
+          set -euo pipefail
+          git -C pr config user.name "github-actions[bot]"
+          git -C pr config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C pr add ml/requirements-inference.lock
+          git -C pr diff --cached --stat
+          git -C pr commit -q -m "chore(deps): refresh the inference lock for this PR's floor change" \
+            -m "Written by dependabot-lock-refresh.yml: uv pip compile --upgrade-package for the changed packages only."
+          # Plain push: if Dependabot rewrote the branch meanwhile, this fails and the new event reruns.
+          # The token goes in an extra header for this one command only, never into pr/.git/config.
+          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+          git -C pr -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" \
+            push origin "HEAD:refs/heads/$HEAD_REF"
+          gh workflow run lint.yml --repo "$GITHUB_REPOSITORY" --ref "$HEAD_REF"
+          gh workflow run scraper-dependency-guard.yml --repo "$GITHUB_REPOSITORY" --ref "$HEAD_REF" -f pr="$PR"
