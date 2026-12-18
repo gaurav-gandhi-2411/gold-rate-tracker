@@ -169,8 +169,112 @@ def test_empty_changed_file_list_fails_closed(tmp_path: Path) -> None:
     files.write_text("\n", encoding="utf-8")
     base = tmp_path / "base.txt"
     base.write_text(BASE_REQ, encoding="utf-8")
-    argv = ["--pr-dir", str(tmp_path), "--base-req", str(base), "--changed-files", str(files)]
+    master = tmp_path / "master_changed.txt"
+    master.write_text("", encoding="utf-8")
+    argv = [
+        "--pr-dir",
+        str(tmp_path),
+        "--base-req",
+        str(base),
+        "--changed-files",
+        str(files),
+        "--base-dir",
+        str(tmp_path),
+        "--master-changed",
+        str(master),
+    ]
     assert d.main(argv) == 1
+
+
+def _base(tmp_path: Path, workflows: dict[str, str]) -> Path:
+    base = tmp_path / "base"
+    (base / "ml").mkdir(parents=True)
+    (base / d.REQ).write_text(BASE_REQ, encoding="utf-8")
+    (base / d.LOCK).write_text(OLD_LOCK, encoding="utf-8")
+    (base / ".github" / "workflows").mkdir(parents=True)
+    for name, text in workflows.items():
+        (base / ".github" / "workflows" / name).write_text(text, encoding="utf-8")
+    return base
+
+
+def test_stale_paths_names_only_what_the_refresh_depends_on(tmp_path: Path) -> None:
+    base = _base(
+        tmp_path,
+        {
+            "pins_locked.yml": 'run: pip install -q "soupsieve==4.1.3"\n',
+            "pins_other.yml": "run: python -m pip install --quiet uv==0.13.6\n",
+            "no_pins.yml": "run: echo hi\n",
+        },
+    )
+    wf = ".github/workflows/"
+    assert d.stale_paths(base, []) == []
+    assert d.stale_paths(base, ["data/forecast.json", "app.js", wf + "no_pins.yml"]) == []
+    # a workflow pinning only a package outside the lock (uv here) cannot drift from it
+    assert d.stale_paths(base, [wf + "pins_other.yml"]) == []
+    assert d.stale_paths(base, [d.REQ, "app.js"]) == [d.REQ]
+    assert d.stale_paths(base, [d.LOCK]) == [d.LOCK]
+    assert d.stale_paths(base, [wf + "pins_locked.yml"]) == [wf + "pins_locked.yml"]
+    # a cut list cannot be read in full: stale, fail closed
+    assert d.stale_paths(base, ["app.js", d.TRUNCATED]) == [d.TRUNCATED]
+
+
+def test_a_stale_branch_is_stopped_before_anything_is_compiled(tmp_path: Path, capsys) -> None:
+    # Replay of #4475 (2026-12-18): the branch predates master's cryptography and soupsieve floors,
+    # so the diff against master "changed" three packages and an already-fixed pin was flagged.
+    base_req = "cryptography>=51.0.1\nlxml>=6.1.3\nsoupsieve>=4.1.4\n"
+    pr_req = "cryptography>=50.0.2\nlxml>=6.2.1\nsoupsieve>=4.1.3\n"
+    lock = HEADER + "cryptography==50.0.2\nlxml==6.1.3\nsoupsieve==4.1.3\n"
+    pr = _pr(tmp_path, req=pr_req, lock=lock)
+    calls: list = []
+    rc = d.refresh(pr, base_req, [d.REQ], "uv", _fake_compile("x", calls), stale=[d.REQ, d.LOCK])
+    assert rc == 3
+    assert calls == []
+    out = capsys.readouterr().out
+    assert out.startswith(
+        "BEHIND: master changed ml/requirements.txt, ml/requirements-inference.lock"
+    )
+    assert "@dependabot rebase" in out and "REFRESHED" not in out
+    assert (pr / d.LOCK).read_text(encoding="utf-8") == lock  # untouched, so nothing to push
+
+
+def test_main_reads_masters_changes_and_stops_a_stale_branch(tmp_path: Path, capsys) -> None:
+    base = _base(tmp_path, {})
+    pr = tmp_path / "pr"
+    pr.mkdir()
+    _pr(pr)
+    files = tmp_path / "files.txt"
+    files.write_text(d.REQ + "\n", encoding="utf-8")
+    master = tmp_path / "master_changed.txt"
+    master.write_text("data/forecast.json\n" + d.LOCK + "\n", encoding="utf-8")
+    argv = [
+        "--pr-dir",
+        str(pr),
+        "--base-req",
+        str(base / d.REQ),
+        "--changed-files",
+        str(files),
+        "--base-dir",
+        str(base),
+        "--master-changed",
+        str(master),
+        "--uv",
+        "uv-not-run",
+    ]
+    assert d.main(argv) == 3
+    assert capsys.readouterr().out.startswith("BEHIND:")
+
+
+def test_workflow_lists_masters_side_and_passes_it_to_the_script() -> None:
+    text = WF.read_text(encoding="utf-8")
+    assert "compare/${HEAD_SHA}...master" in text
+    assert f'echo "{d.TRUNCATED}"' in text and "-ge 300" in text
+    assert '--base-dir base --master-changed "$RUNNER_TEMP/master_changed.txt"' in text
+    steps = yaml.safe_load(text)["jobs"]["refresh"]["steps"]
+    names = [s.get("name", "") for s in steps]
+    # the list exists before the refresh reads it
+    assert names.index("List what master changed since the branch was cut") < names.index(
+        "Refresh the lock"
+    )
 
 
 WF = ROOT / ".github" / "workflows" / "dependabot-lock-refresh.yml"

@@ -139,25 +139,63 @@ _INLINE_PIN = re.compile(
 )
 
 
+def _pin_scan_files(root: Path) -> list[Path]:
+    files = sorted((root / ".github" / "workflows").glob("*.yml"))
+    for pattern in ("*.sh", "*.ps1", "*.py"):
+        files += sorted((root / "scripts").rglob(pattern))
+    return files
+
+
+def _inline_pins(f: Path) -> list[tuple[str, str]]:
+    """(package, version) for every `pip install pkg==X` style pin in one file."""
+    out = []
+    for line in f.read_text(encoding="utf-8", errors="replace").splitlines():
+        m = _INSTALL.search(line.split(" #", 1)[0])
+        if not m:
+            continue
+        for token in m.group(1).split():
+            p = _INLINE_PIN.match(token)
+            if p:
+                out.append((norm(p.group(1)), p.group(2)))
+    return out
+
+
 def inline_pin_drift(pr_dir: Path, lock_text: str) -> list[str]:
     """`file: pkg==inline (lock X)` for every inline pin of a locked package that differs from it."""
     locked = pins(lock_text)
-    files = sorted((pr_dir / ".github" / "workflows").glob("*.yml"))
-    for pattern in ("*.sh", "*.ps1", "*.py"):
-        files += sorted((pr_dir / "scripts").rglob(pattern))
     out = []
-    for f in files:
-        for line in f.read_text(encoding="utf-8", errors="replace").splitlines():
-            m = _INSTALL.search(line.split(" #", 1)[0])
-            if not m:
-                continue
-            for token in m.group(1).split():
-                p = _INLINE_PIN.match(token)
-                if p and norm(p.group(1)) in locked and locked[norm(p.group(1))] != p.group(2):
-                    rel = f.relative_to(pr_dir).as_posix()
-                    out.append(
-                        f"{rel}: {norm(p.group(1))}=={p.group(2)} (lock {locked[norm(p.group(1))]})"
-                    )
+    for f in _pin_scan_files(pr_dir):
+        for name, ver in _inline_pins(f):
+            if name in locked and locked[name] != ver:
+                out.append(
+                    f"{f.relative_to(pr_dir).as_posix()}: {name}=={ver} (lock {locked[name]})"
+                )
+    return sorted(set(out))
+
+
+TRUNCATED = "__TRUNCATED__"
+
+
+def stale_paths(base_dir: Path, master_changed: Sequence[str]) -> list[str]:
+    """Paths master changed since the PR branch was cut that this refresh depends on.
+
+    The refresh compiles the lock on the PR branch and the workflow then runs lint there, so both
+    test the branch as it is, not the merge. When master has since changed the requirements, the
+    lock, or a file holding an inline pin, the branch is stale: #4475 (2026-12-18), cut before
+    #4790 and #4474, had cryptography and soupsieve "upgraded" by this script and an inline pin
+    flagged that master had already fixed. A truncated list (the compare API's 300-file cap)
+    counts as stale: it cannot be read in full.
+    """
+    if TRUNCATED in master_changed:
+        return [TRUNCATED]
+    locked = pins((base_dir / LOCK).read_text(encoding="utf-8"))
+    scan = {f.relative_to(base_dir).as_posix() for f in _pin_scan_files(base_dir)}
+    out = []
+    for p in master_changed:
+        if p in ALLOWED_FILES or (
+            p in scan and any(name in locked for name, _ in _inline_pins(base_dir / p))
+        ):
+            out.append(p)
     return sorted(set(out))
 
 
@@ -175,7 +213,12 @@ def _run(cmd: list[str], cwd: Path) -> None:
 
 
 def refresh(
-    pr_dir: Path, base_req: str, changed_files: Sequence[str], uv: str, run: Runner = _run
+    pr_dir: Path,
+    base_req: str,
+    changed_files: Sequence[str],
+    uv: str,
+    run: Runner = _run,
+    stale: Sequence[str] = (),
 ) -> int:
     bad_files = out_of_scope(changed_files)
     if bad_files:
@@ -186,6 +229,15 @@ def refresh(
     if bad_lines:
         print(f"REFUSED: {REQ} has lines that are not plain version requirements: {bad_lines}")
         return 2
+    if stale:
+        # Before changed_packages: on a stale branch the diff against master also carries master's
+        # own newer floors, so the "changed" list would be wrong. Nothing is compiled or pushed.
+        print(
+            f"BEHIND: master changed {', '.join(stale)} since this branch was cut, so a refresh here "
+            "would test a stale branch. Comment `@dependabot rebase` on the PR (`@dependabot "
+            "recreate` if this workflow already pushed a lock commit); the new push reruns this."
+        )
+        return 3
     lock_path = pr_dir / LOCK
     old_lock = lock_path.read_text(encoding="utf-8")
     pkgs = changed_packages(base_req, req_text)
@@ -230,6 +282,13 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--base-req", required=True, type=Path, help="master's ml/requirements.txt")
     ap.add_argument("--changed-files", required=True, type=Path, help="one PR file path per line")
     ap.add_argument("--uv", default="uv")
+    ap.add_argument("--base-dir", required=True, type=Path, help="checkout of master")
+    ap.add_argument(
+        "--master-changed",
+        required=True,
+        type=Path,
+        help=f"paths master changed since the PR's merge base, one per line; '{TRUNCATED}' if cut",
+    )
     a = ap.parse_args(argv)
     files = [
         ln.strip() for ln in a.changed_files.read_text(encoding="utf-8").splitlines() if ln.strip()
@@ -239,7 +298,13 @@ def main(argv: list[str] | None = None) -> int:
     ):  # fail closed: an empty list means the diff could not be read, not "nothing changed"
         print("FAILED: empty changed-file list")
         return 1
-    return refresh(a.pr_dir, a.base_req.read_text(encoding="utf-8"), files, a.uv)
+    # An empty master list is legitimate (master changed nothing since the branch was cut); the
+    # workflow's `set -e` stops before this when the compare API call itself fails.
+    master_changed = [
+        ln.strip() for ln in a.master_changed.read_text(encoding="utf-8").splitlines() if ln.strip()
+    ]
+    stale = stale_paths(a.base_dir, master_changed)
+    return refresh(a.pr_dir, a.base_req.read_text(encoding="utf-8"), files, a.uv, stale=stale)
 
 
 if __name__ == "__main__":
