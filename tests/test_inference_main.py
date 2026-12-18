@@ -1,4 +1,4 @@
-"""Smoke tests for ml.inference.main() — naive headline + Chronos companion path."""
+"""Smoke tests for ml.inference.main(): the naive headline (the Chronos companion is retired, ADR 084)."""
 
 from __future__ import annotations
 
@@ -129,14 +129,8 @@ def test_inference_main_produces_valid_forecast(tmp_path, monkeypatch):
     # PI symmetry (within rounding tolerance of ±1)
     assert abs((hl["upper"] - hl["predicted_22k"]) - (hl["predicted_22k"] - hl["lower"])) <= 1
 
-    # Chronos companion
-    cc = fc["chronos_companion"]
-    assert cc["status"] == "success"
-    assert cc["lean_direction"] in ("up", "down", "neutral")
-    assert isinstance(cc["lean_strength_pct"], float)
-    assert cc["direction_acc_30f"] is not None
-    assert cc["direction_prob_basis"] == "base_rate_fallback"  # ADR 019
-    assert len(cc["horizon_p50"]) == 5
+    # The Chronos companion block is retired (ADR 084)
+    assert "chronos_companion" not in fc
 
     # No LightGBM artifacts in new schema
     for legacy_key in ("val_mae", "training_rows", "blend_weight_lgbm", "ensemble"):
@@ -179,7 +173,8 @@ def test_inference_conformal_pi_uses_h1_not_h5(tmp_path, monkeypatch):
 
 @pytest.mark.smoke
 def test_inference_probe_failed(tmp_path, monkeypatch):
-    """When chronos probe failed, companion block reflects failure and model_fallback=True."""
+    """A failed Chronos probe is irrelevant now (ADR 084): nothing reads it, so there is no companion
+    block and model_fallback stays false; the headline is unaffected."""
     monkeypatch.setattr(inf, "DATA_DIR", tmp_path)
     _disable_fusion(monkeypatch)
 
@@ -191,13 +186,8 @@ def test_inference_probe_failed(tmp_path, monkeypatch):
     inf.main()
 
     fc = json.loads((tmp_path / "forecast.json").read_text())
-    assert fc["model_fallback"] is True
-    cc = fc["chronos_companion"]
-    assert cc["status"] == "failed"
-    assert cc["lean_direction"] == "neutral"
-    assert cc["direction_acc_30f"] is None
-    assert cc["direction_prob_basis"] == "base_rate_fallback"  # ADR 019
-    # Headline still valid when probe fails
+    assert fc["model_fallback"] is False
+    assert "chronos_companion" not in fc
     assert fc["predicted_22k"] > 0
     assert fc["lower"] < fc["predicted_22k"] < fc["upper"]
 
@@ -221,8 +211,9 @@ def test_inference_no_backtest(tmp_path, monkeypatch):
 
 
 @pytest.mark.smoke
-def test_inference_calibration_applied(tmp_path, monkeypatch):
-    """When calibration.valid=True, companion horizon arrays are calibrated."""
+def test_inference_valid_calibration_writes_no_companion(tmp_path, monkeypatch):
+    """With calibration.valid=True the forecast is still written and carries no companion block (the
+    companion's calibrated horizon arrays were retired with it, ADR 084)."""
     monkeypatch.setattr(inf, "DATA_DIR", tmp_path)
     _disable_fusion(monkeypatch)  # calibration here has no residual_std -> tier 2 gate fails too
 
@@ -242,12 +233,8 @@ def test_inference_calibration_applied(tmp_path, monkeypatch):
     inf.main()
 
     fc = json.loads((tmp_path / "forecast.json").read_text())
-    cc = fc["chronos_companion"]
-    assert cc["calibration_applied"] is True
-    # Verify first p50 value: 1.02 * (14600.0 + 1 * 50) + 150.0
-    raw_p50_day1 = 14600.0 + 1 * 50  # from _make_probe: 14600.0 + d * 50, d=1
-    expected = round(1.02 * raw_p50_day1 + 150.0, 2)
-    assert cc["horizon_p50"][0] == pytest.approx(expected, abs=0.01)
+    assert "chronos_companion" not in fc
+    assert fc["headline"]["method"] == "naive_flat_hold"
 
 
 @pytest.mark.smoke

@@ -1,5 +1,5 @@
 """
-inference.py — Naive flat-hold headline forecast + Chronos directional companion.
+inference.py — Naive flat-hold headline forecast.
 
 Production design per ADR 012, ADR 014, and ADR 022:
   - Headline forecast: naive flat-hold (predicted = current 22K price).
@@ -8,19 +8,17 @@ Production design per ADR 012, ADR 014, and ADR 022:
     actually measures against (see ADR 022). A separate h=5 reference (same
     percentile, horizon_idx=4) floors ml.volatility's dynamic 5-day estimate —
     that estimate is a genuinely different, still-5-day quantity.
-  - Chronos directional companion: read from chronos_probe.json (written by the
-    Chronos probe step). NOT called directly — single source of Chronos data.
+  - The Chronos directional companion was retired on 2026-12-18 (ADR 084): forecast.json no
+    longer carries a chronos_companion block and nothing here reads chronos_probe.json.
 
 Reads:
     data/prices.json        → current 22K price and scraped_at timestamp
     data/backtest.json      → last-30-fold naive h=5 errors for conformal PI
-    data/chronos_probe.json → Chronos directional signal
     data/calibration.json   → IBJA→Tanishq calibration (optional, valid=false until
                               30 IBJA-Tanishq overlap pairs accumulate)
 
 Writes:
-    data/forecast.json      → new two-block schema (headline + chronos_companion)
-                              with top-level aliases for PWA backward compat
+    data/forecast.json      → headline block with top-level aliases for PWA backward compat
 
 Usage:
     python -m ml.inference
@@ -38,7 +36,6 @@ import numpy as np
 from ml.calibration import NOMINAL_COVERAGE_PCT
 from ml.data_sanity import sanitize_ibja
 from ml.drivers import compute_driver_attribution
-from ml.notifications import NotificationState
 from ml.volatility import compute_vol_context
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -170,85 +167,6 @@ def _compute_conformal_pi(backtest: dict, horizon_idx: int = 4) -> tuple[float, 
 
     arr = np.array(errors)
     return round(float(np.percentile(arr, _CONFORMAL_PCT)), 1), round(float(np.mean(arr)), 1)
-
-
-def _build_chronos_companion(
-    probe: dict,
-    backtest: dict,
-    calibration: dict,
-    notification_state: NotificationState | None = None,
-) -> dict:
-    """Build the chronos_companion block from probe + backtest + calibration.
-
-    Applies IBJA->Tanishq calibration to horizon arrays when calibration.valid is True
-    and the probe succeeded. Calibration is refitted automatically by ml/calibration.py
-    (run after IBJA append each CI cycle); valid flips to True once 30 overlap pairs
-    accumulate, after which horizon arrays are expressed in Tanishq retail units.
-
-    notification_state: optional NotificationState used to compute calibration_just_unlocked.
-        True when calibration is newly valid and T6 has never fired (last_t6_fired_date_ist=="").
-    """
-    from ml.notifications import compute_chronos_lean, compute_dir_acc_30f
-
-    if probe.get("status") != "success":
-        return {
-            "status": probe.get("status", "failed"),
-            "lean_direction": "neutral",
-            "lean_strength_pct": 0.0,
-            "direction_acc_30f": None,
-            "direction_prob_basis": "base_rate_fallback",
-            "horizon_p10": None,
-            "horizon_p50": None,
-            "horizon_p90": None,
-            "model_version": probe.get("model_version"),
-            "calibration_applied": False,
-            "calibration_just_unlocked": False,
-            "majority_direction": "neutral",
-            "direction_consensus": 0.0,
-        }
-
-    lean_direction_raw, lean_strength_pct = compute_chronos_lean(probe)
-    lean_direction = "neutral" if lean_direction_raw == "flat" else lean_direction_raw
-
-    dir_acc = compute_dir_acc_30f(backtest) if backtest else None
-
-    ibja_forecast: list[dict] = probe.get("ibja_forecast", [])
-    horizon_p10: list[float] | None = [d["p10"] for d in ibja_forecast] if ibja_forecast else None
-    horizon_p50: list[float] | None = [d["p50"] for d in ibja_forecast] if ibja_forecast else None
-    horizon_p90: list[float] | None = [d["p90"] for d in ibja_forecast] if ibja_forecast else None
-
-    cal_applied = False
-    if calibration.get("valid") and horizon_p50 is not None:
-        slope = calibration.get("slope")
-        intercept = calibration.get("intercept")
-        if slope is not None and intercept is not None:
-            cal = lambda v: round(slope * v + intercept, 2)  # noqa: E731
-            horizon_p10 = [cal(v) for v in horizon_p10] if horizon_p10 else None
-            horizon_p50 = [cal(v) for v in horizon_p50]
-            horizon_p90 = [cal(v) for v in horizon_p90] if horizon_p90 else None
-            cal_applied = True
-
-    calibration_just_unlocked = (
-        bool(calibration.get("valid"))
-        and notification_state is not None
-        and notification_state.last_t6_fired_date_ist == ""
-    )
-
-    return {
-        "status": "success",
-        "lean_direction": lean_direction,
-        "lean_strength_pct": lean_strength_pct,
-        "direction_acc_30f": round(dir_acc, 3) if dir_acc is not None else None,
-        "direction_prob_basis": "base_rate_fallback",
-        "horizon_p10": horizon_p10,
-        "horizon_p50": horizon_p50,
-        "horizon_p90": horizon_p90,
-        "model_version": probe.get("model_version"),
-        "calibration_applied": cal_applied,
-        "calibration_just_unlocked": calibration_just_unlocked,
-        "majority_direction": probe.get("majority_direction", "neutral"),
-        "direction_consensus": float(probe.get("direction_consensus") or 0.0),
-    }
 
 
 def _try_ibja_calibrated(
@@ -626,7 +544,6 @@ def _select_price_source(
       quiet); only "all national fusion sources failed too" makes tier 3 itself
       return None and fall through to the final last-known-Tanishq-price noop.
     Does NOT touch scraped_at (ADR 021).
-    Does NOT modify the Chronos-horizon calibration block in _build_chronos_companion.
     """
     _noop: tuple[
         int,
@@ -879,14 +796,6 @@ def main(now: datetime | None = None) -> None:
             upper=upper,
         )
 
-    # 4. Chronos companion (read from probe; never call Chronos directly)
-    probe: dict = _load_json(DATA_DIR / "chronos_probe.json") or {}
-    from ml.notifications import STATE_PATH, load_state
-
-    notification_state = load_state(STATE_PATH)
-    chronos_companion = _build_chronos_companion(probe, backtest, calibration, notification_state)
-    model_fallback = probe.get("status") != "success"
-
     # 5. Driver-context attribution (log decomposition — DESCRIPTIVE, not a forecast).
     # Wrapped in try/except so a drivers.py failure never blocks inference (norm #8).
     try:
@@ -906,7 +815,6 @@ def main(now: datetime | None = None) -> None:
         "predicted_at": predicted_at.isoformat(),
         "target_window": "5d",
         "headline": headline,
-        "chronos_companion": chronos_companion,
         "driver_context": driver_context,
         "real_readings_count": real_readings_count,
         "current_22k": current_22k,
@@ -941,7 +849,7 @@ def main(now: datetime | None = None) -> None:
         # band with nominal_coverage=None (see _try_ibja_calibrated).
         "band_half_width": band_half_width,
         "band_unavailable_reason": band_unavailable_reason,
-        "model_fallback": model_fallback,
+        "model_fallback": False,  # retired with the Chronos probe (ADR 084); key kept
         # Top-level aliases — read by app.js, drift.py, metrics.py, notifications.py.
         # Removed in a follow-up PWA-update PR after the new schema is rendered in the UI.
         "predicted_22k": predicted_22k,
@@ -960,12 +868,11 @@ def main(now: datetime | None = None) -> None:
     DATA_DIR.mkdir(exist_ok=True)
     (DATA_DIR / "forecast.json").write_text(json.dumps(result, indent=2) + "\n")
     logger.info(
-        "Forecast written: Rs.%d [%d-%d]  lean=%s  dir_acc=%s",
+        "Forecast written: Rs.%d [%d-%d]  method=%s",
         predicted_22k,
         lower,
         upper,
-        chronos_companion.get("lean_direction"),
-        chronos_companion.get("direction_acc_30f"),
+        headline["method"],
     )
 
 

@@ -1,27 +1,20 @@
 """End-to-end chain test for the calibration unlock path.
 
 The calibration unlock (~2026-06-12) will be the first time this code path
-has ever run in production.  This test walks all six links in a single
+has ever run in production.  This test walks the surviving links in a single
 sequence, with one assertion per link, to catch silent no-ops before they
 hit production.
 
 Chain under test:
-  Link 1: run_refit_if_needed() fires when overlap >= 30 → calibration.json
+  Link 1: run_refit_if_needed() fires when overlap >= 30 -> calibration.json
            written with valid=True, real slope/intercept
-  Link 2: _build_chronos_companion() receives the calibration dict and sets
-           calibration_applied=True
-  Link 3: Horizon p50 values are NUMERICALLY TRANSFORMED (slope * v + intercept
-           ≠ v when slope≠1 or intercept≠0) — proving the math ran, not just the flag
-  Link 4: inference.main() with the refit-produced calibration.json writes
-           forecast.json with calibration_applied=True
-  Link 5: forecast.json field cc["calibration_applied"] is True — the field
-           app.js reads to show "Adjusted to Tanishq prices: Yes"
+  Link 4: inference.main() with the refit-produced calibration.json writes forecast.json
+           (it used to carry a chronos_companion block; that was retired, ADR 084, so the old
+           Links 2, 3 and 5 -- the companion applying the calibration to its horizon -- are gone)
   Link 6: check_triggers() with the valid calibration fires T6 (once-ever
            "calibration unlocked" notification) when state is fresh
 
 Also tested:
-  - calibration_just_unlocked=True appears in forecast.json when inference
-    runs on the flip cycle (notification state has no prior T6)
   - T6 is permanently suppressed after first send (lifetime dedup)
   - Quiet-hours edge: T6 queued during quiet hours → stamped (won't re-queue)
 """
@@ -38,7 +31,6 @@ import ml.sources.grt as grt_mod
 import ml.sources.malabar as malabar_mod
 import pandas as pd
 import pytest
-from ml.inference import _build_chronos_companion
 from ml.notifications import (
     NotificationState,
     _stamp_ist_dedup,
@@ -129,27 +121,10 @@ def _make_backtest(n_folds: int = 35) -> dict:
                 "context_end_date": f"2026-01-{(i % 28) + 1:02d}",
                 "context_size": 30 + i,
                 "actuals": [base + (j + 1) * 50 for j in range(5)],
-                "chronos_p50": [base + (j + 1) * 60 for j in range(5)],
                 "naive": [base] * 5,
             }
         )
     return {"n_folds": n_folds, "mae_5d_avg_naive": 249.5, "folds": folds}
-
-
-def _make_probe(ibja_last: float = 14450.0) -> dict:
-    """Probe with ibja_forecast p50 values in INR/g — same units as ibja_per_g."""
-    return {
-        "status": "success",
-        "ibja_last_value": ibja_last,
-        "ibja_forecast": [
-            {"day": d, "p10": ibja_last * 0.98, "p50": ibja_last + d * 30, "p90": ibja_last * 1.02}
-            for d in range(1, 6)
-        ],
-        "model_version": "chronos-bolt-tiny@test",
-        "majority_direction": "up",
-        "direction_consensus": 0.8,
-        "schema_version": 2,
-    }
 
 
 def _ist(year: int, month: int, day: int, hour: int = 14, minute: int = 0) -> datetime:
@@ -157,12 +132,12 @@ def _ist(year: int, month: int, day: int, hour: int = 14, minute: int = 0) -> da
 
 
 # ---------------------------------------------------------------------------
-# CHAIN TEST — all six links in one sequence
+# CHAIN TEST — the surviving links in one sequence
 # ---------------------------------------------------------------------------
 
 
 def test_calibration_unlock_chain_end_to_end(tmp_path, monkeypatch):
-    """Walk all six links of the calibration unlock chain in a single test.
+    """Walk the surviving links of the calibration unlock chain in a single test.
 
     Uses data flowing from one link to the next (refit output → inference input)
     rather than independent mock dicts per link.  Any format mismatch between
@@ -173,8 +148,6 @@ def test_calibration_unlock_chain_end_to_end(tmp_path, monkeypatch):
     _write_prices_json(tmp_path / "prices.json", dates_30)
     _write_stub_calibration(tmp_path / "calibration.json", valid=False, n_observations=21)
     (tmp_path / "backtest.json").write_text(json.dumps(_make_backtest(35)))
-    probe = _make_probe()
-    (tmp_path / "chronos_probe.json").write_text(json.dumps(probe))
     # No notification_state.json → load_state returns fresh NotificationState
     # (last_t6_fired_date_ist == "")
 
@@ -187,66 +160,19 @@ def test_calibration_unlock_chain_end_to_end(tmp_path, monkeypatch):
     assert cal_dict["slope"] is not None, "Link 1 FAIL: calibration.json slope is None"
     assert cal_dict["intercept"] is not None, "Link 1 FAIL: calibration.json intercept is None"
     assert cal_dict["n_observations"] == 30, "Link 1 FAIL: wrong n_observations"
-    slope = cal_dict["slope"]
-    intercept = cal_dict["intercept"]
-
-    # -- LINK 2: _build_chronos_companion with the real calibration sets calibration_applied=True --
-    state_fresh = NotificationState()  # last_t6_fired_date_ist == ""
     backtest = json.loads((tmp_path / "backtest.json").read_text())
-    companion = _build_chronos_companion(probe, backtest, cal_dict, state_fresh)
-
-    assert companion["calibration_applied"] is True, (
-        "Link 2 FAIL: _build_chronos_companion did not set calibration_applied=True "
-        "with the refit-produced calibration"
-    )
-
-    # -- LINK 3: horizon_p50 values are NUMERICALLY TRANSFORMED --
-    # raw IBJA p50 day 1: ibja_last + 1*30 = 14480.0
-    raw_p50_day1 = probe["ibja_forecast"][0]["p50"]
-    transformed_p50_day1 = companion["horizon_p50"][0]
-    expected = round(slope * raw_p50_day1 + intercept, 2)
-    assert transformed_p50_day1 == pytest.approx(expected, abs=0.05), (
-        f"Link 3 FAIL: horizon_p50[0] = {transformed_p50_day1}, "
-        f"expected slope*raw+intercept = {expected}"
-    )
-    assert transformed_p50_day1 != pytest.approx(raw_p50_day1, abs=1.0), (
-        "Link 3 FAIL: horizon_p50[0] unchanged — calibration math was a no-op. "
-        f"raw={raw_p50_day1}, transformed={transformed_p50_day1}, "
-        f"slope={slope}, intercept={intercept}"
-    )
 
     # -- LINK 4: inference.main() with the refit calibration.json writes forecast.json --
     monkeypatch.setattr(inf, "DATA_DIR", tmp_path)
-    # Redirect STATE_PATH so inference.main() gets a fresh NotificationState
-    # (no prior T6 fire → calibration_just_unlocked=True)
     monkeypatch.setattr("ml.notifications.STATE_PATH", tmp_path / "notification_state.json")
     _disable_fusion(monkeypatch)  # fixture IBJA dates read as stale vs wall-clock "now"
 
     inf.main()
 
     fc = json.loads((tmp_path / "forecast.json").read_text())
-    cc = fc["chronos_companion"]
-    assert cc["calibration_applied"] is True, (
-        "Link 4 FAIL: forecast.json chronos_companion.calibration_applied is not True"
-    )
-    assert cc["horizon_p50"] is not None and len(cc["horizon_p50"]) == 5, (
-        "Link 4 FAIL: forecast.json chronos_companion.horizon_p50 missing or wrong length"
-    )
-
-    # -- LINK 5: app.js reads cc["calibration_applied"] to show "Yes" --
-    # JS assertion is not possible in Python; verify the field is present and True
-    # (app.js line: cc.calibration_applied ? "Yes" : "Not yet")
-    assert "calibration_applied" in cc, (
-        'Link 5 FAIL: "calibration_applied" missing from forecast.json chronos_companion — '
-        'app.js would show "Not yet" instead of "Yes"'
-    )
-    assert cc["calibration_applied"] is True, "Link 5 FAIL: calibration_applied is not True"
-
-    # -- BONUS: calibration_just_unlocked appears in forecast.json on the flip cycle --
-    assert cc.get("calibration_just_unlocked") is True, (
-        "BONUS FAIL: calibration_just_unlocked not True in forecast.json on the flip cycle — "
-        "this field is used for process-isolation signalling between inference and T6 trigger"
-    )
+    assert "chronos_companion" not in fc, "Link 4 FAIL: the retired companion block is back"
+    assert fc["headline"]["method"] == "naive_flat_hold", "Link 4 FAIL: wrong headline"
+    assert isinstance(fc["predicted_22k"], int), "Link 4 FAIL: forecast.json has no prediction"
 
     # -- LINK 6: T6 fires when check_triggers() sees the valid calibration --
     prices_raw = json.loads((tmp_path / "prices.json").read_text())
@@ -254,7 +180,7 @@ def test_calibration_unlock_chain_end_to_end(tmp_path, monkeypatch):
     now_ist = _ist(2026, 6, 12, 10, 0)  # daytime IST, not quiet hours
     alerts = check_triggers(
         forecast={},
-        probe=probe,
+        probe={},
         prices=prices_raw,
         backtest=backtest,
         state=state,
@@ -366,15 +292,15 @@ def test_t6_queued_during_quiet_hours_not_requeued():
 
 
 # ---------------------------------------------------------------------------
-# Link 3 isolation: calibration math correctness (refit-produced params)
+# Calibration fit: the refit-produced params are not the identity
 # ---------------------------------------------------------------------------
 
 
-def test_horizon_values_numerically_transformed_by_refit_calibration(tmp_path):
-    """Prove Link 3 in isolation: run_refit_if_needed() params produce non-identity transform.
+def test_refit_produces_a_non_identity_calibration(tmp_path):
+    """run_refit_if_needed() fits real (mock) data to a transform that is not the identity.
 
-    Uses the actual slope/intercept produced by fitting real (mock) data, then
-    applies them to a probe and asserts the horizon values differ from the raw IBJA values.
+    (This was Link 3 of the chain: the companion's horizon values were calibrated with it. The
+    companion is gone, ADR 084; the fit itself still feeds the calibrated band, so it stays pinned.)
     """
     dates_30 = _iso_dates(30)
     _write_ibja_parquet(tmp_path / "ibja_rates.parquet", dates_30)
@@ -394,22 +320,4 @@ def test_horizon_values_numerically_transformed_by_refit_calibration(tmp_path):
     ), (
         "Link 3 data setup error: refit produced identity transform (slope=1, intercept=0). "
         "tanishq and ibja prices are identical in test fixtures — adjust _write_prices_json."
-    )
-
-    raw_ibja_p50 = 14450.0  # typical INR/g probe value
-    probe = _make_probe(ibja_last=raw_ibja_p50)
-    backtest = {"n_folds": 30, "folds": [], "mae_5d_avg_naive": 249.5}
-    companion = _build_chronos_companion(probe, backtest, cal_dict, None)
-
-    transformed = companion["horizon_p50"][0]
-    raw = probe["ibja_forecast"][0]["p50"]
-    expected = round(slope * raw + intercept, 2)
-
-    assert companion["calibration_applied"] is True
-    assert transformed == pytest.approx(expected, abs=0.05), (
-        f"Transformed value {transformed} != expected {expected} (slope={slope}, intercept={intercept})"
-    )
-    assert transformed != pytest.approx(raw, abs=1.0), (
-        "Calibration produced identity transform in production data — "
-        "slope and intercept need investigation"
     )
