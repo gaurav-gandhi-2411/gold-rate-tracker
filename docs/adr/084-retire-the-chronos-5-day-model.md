@@ -58,7 +58,10 @@ Retire the Chronos 5-day model from everything live, in three steps.
 3. **Workflows, dependency, archive (2b, a separate change).** Remove the check-price "Run Chronos probe"
    step and its weights cache (measured median 10 s per run over the last 20 successful runs, measured by
    the coordinating session, not re-measured here), remove the weekly-backtest Chronos cache, drop
-   `chronos-forecasting` and `torch` from `ml/requirements.txt` and `ml/requirements-inference.lock`, and
+   `chronos-forecasting` (and the 21 packages only it pulled in) from `ml/requirements.txt` and
+   `ml/requirements-inference.lock`, and list `torch` directly instead (it stays: the MLP leg of the
+   `nextfix_ridge_mlp_v1` shadow in `ml/nextfix.py` imports it; corrected in 2b, the first draft said to
+   drop it), and
    move `ml/chronos_forecast.py` and the frozen research code that imports it (`ml/experiments/*`,
    `ml/range_forecast/chronos_model.py`, `scripts/run_phi7c.py`, `scripts/analysis_range_forecast.py`) to
    `archive/` so what a frozen ADR depends on stays reproducible.
@@ -82,9 +85,10 @@ Retire the Chronos 5-day model from everything live, in three steps.
 
 ## What is not done yet
 
-- Step 2b: the workflow steps, the cache steps, the dependency and lock, and the archive move. Until it
-  lands, `python -m ml.chronos_forecast --probe` still runs in check-price and still writes
-  `data/chronos_probe.json`, and `chronos-forecasting`/`torch` are still installed.
+- Step 2b (the workflow steps, the cache steps, the dependency and lock, and the archive move to
+  `archive/chronos/`) is its own PR because it changes `check-price.yml`. Until it merges, the probe still
+  runs in check-price and still writes `data/chronos_probe.json`. The committed file is kept as a frozen
+  record and stays valid against its schema.
 - The first weekly backtest after 2a will be the first run of the naive-only `ml.backtest`; this change
   was tested on synthetic data, not on the real IBJA parquet (not available to the author's checkout).
 - `docs/MODEL_SCORECARD.md`, `data/forecast.json` and `data/backtest.json` are generated and are not
