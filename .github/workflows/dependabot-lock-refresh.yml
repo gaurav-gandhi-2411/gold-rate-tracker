@@ -96,6 +96,23 @@ jobs:
           got=$(git -C pr rev-parse HEAD)
           [[ "$got" == "$WANT" ]] || { echo "::error::branch moved ($got != $WANT); the next event reruns this"; exit 1; }
 
+      - name: List what master changed since the branch was cut
+        # The script stops (BEHIND, nothing pushed) when master has since changed the requirements,
+        # the lock or an inline pin: the refresh and the lint it starts would test a stale branch
+        # (#4475, 2026-12-18). compare/<head>...master lists master's side from the merge base.
+        if: steps.pr.outputs.ok == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ steps.pr.outputs.head_sha }}
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/master_changed.txt"
+          gh api "repos/$GITHUB_REPOSITORY/compare/${HEAD_SHA}...master" --jq '.files[].filename' > "$out"
+          n=$(wc -l < "$out")
+          # the compare API lists at most 300 files: a full page may be cut, so it counts as stale
+          if [ "$n" -ge 300 ]; then echo "__TRUNCATED__" >> "$out"; fi
+          echo "master changed $n file(s) since the merge base"
+
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         if: steps.pr.outputs.ok == 'true'
         with:
@@ -111,7 +128,8 @@ jobs:
           python -m pip install --quiet uv==0.13.6
           set +e
           python base/scripts/dependabot_lock_refresh.py --pr-dir pr --base-req base/ml/requirements.txt \
-            --changed-files "$RUNNER_TEMP/files.txt" --uv uv | tee "$RUNNER_TEMP/refresh.txt"
+            --changed-files "$RUNNER_TEMP/files.txt" --uv uv \
+            --base-dir base --master-changed "$RUNNER_TEMP/master_changed.txt" | tee "$RUNNER_TEMP/refresh.txt"
           rc=${PIPESTATUS[0]}
           set -e
           echo "rc=$rc" >> "$GITHUB_OUTPUT"
