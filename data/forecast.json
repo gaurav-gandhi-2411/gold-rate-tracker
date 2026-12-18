@@ -1,5 +1,5 @@
 {
-  "predicted_at": "2026-12-18T12:01:03.532400+00:00",
+  "predicted_at": "2026-12-18T14:19:21.651440+00:00",
   "target_window": "5d",
   "headline": {
     "method": "hourly_pass_through_pm_to_am",
@@ -28,29 +28,29 @@
   "chronos_companion": {
     "status": "success",
     "lean_direction": "up",
-    "lean_strength_pct": 0.48,
+    "lean_strength_pct": 0.463,
     "direction_acc_30f": 0.367,
     "direction_prob_basis": "base_rate_fallback",
     "horizon_p10": [
-      11370.93,
-      11265.59,
-      11208.07,
-      11170.13,
-      11132.6
+      11308.35,
+      11215.91,
+      11159.03,
+      11118.29,
+      11086.71
     ],
     "horizon_p50": [
-      11790.14,
-      11768.12,
-      11760.58,
-      11770.58,
-      11781.56
+      11726.23,
+      11714.8,
+      11703.74,
+      11706.62,
+      11722.64
     ],
     "horizon_p90": [
-      12172.87,
-      12246.78,
-      12305.31,
-      12365.73,
-      12429.85
+      12102.2,
+      12184.78,
+      12237.54,
+      12285.51,
+      12351.53
     ],
     "model_version": "amazon/chronos-bolt-tiny@a0e552de",
     "calibration_applied": true,
@@ -59,7 +59,7 @@
     "direction_consensus": 1.0
   },
   "driver_context": {
-    "computed_at": "2026-12-18T12:01:12.434604+00:00",
+    "computed_at": "2026-12-18T14:19:22.354966+00:00",
     "macro_staleness_days": 0.0,
     "macro_fresh": true,
     "premium_threshold_pct": 15.0,
@@ -86,16 +86,16 @@
         "t0_date": "2026-11-18",
         "t1_date": "2026-12-18",
         "delta_pct_ibja": -4.834,
-        "delta_pct_gold_usd": -2.785,
+        "delta_pct_gold_usd": -2.791,
         "delta_pct_usdinr": -1.217,
-        "delta_pct_premium": -0.832,
+        "delta_pct_premium": -0.827,
         "total_move_rs_per_g": -540.0,
-        "gold_usd_contrib_rs_per_g": -311.1,
+        "gold_usd_contrib_rs_per_g": -311.7,
         "usdinr_contrib_rs_per_g": -135.9,
-        "premium_contrib_rs_per_g": -93.0,
-        "premium_share_pct": 17.2,
+        "premium_contrib_rs_per_g": -92.4,
+        "premium_share_pct": 17.1,
         "attribution_valid": false,
-        "attribution_valid_reason": "premium share 17.2% exceeds 15% threshold"
+        "attribution_valid_reason": "premium share 17.1% exceeds 15% threshold"
       }
     },
     "driver_state": {
