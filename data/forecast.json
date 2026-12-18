@@ -1,16 +1,16 @@
 {
-  "predicted_at": "2026-12-18T07:11:10.908317+00:00",
+  "predicted_at": "2026-12-18T10:13:46.029076+00:00",
   "target_window": "5d",
   "headline": {
     "method": "hourly_pass_through_am_to_pm",
-    "predicted_22k": 11754,
-    "lower": 11676,
-    "upper": 11831,
+    "predicted_22k": 11691,
+    "lower": 11614,
+    "upper": 11769,
     "conformal_pi_half": 268.9,
     "naive_mae_recent_30": 170.6,
     "vol_context": {
       "half_width": 377,
-      "half_width_raw": 339.7,
+      "half_width_raw": 339.2,
       "method": "realized_20d",
       "window_days": 20,
       "contiguous_days": 24,
@@ -59,7 +59,7 @@
     "direction_consensus": 1.0
   },
   "driver_context": {
-    "computed_at": "2026-12-18T07:11:11.557097+00:00",
+    "computed_at": "2026-12-18T10:13:47.078726+00:00",
     "macro_staleness_days": 0.0,
     "macro_fresh": true,
     "premium_threshold_pct": 15.0,
@@ -73,10 +73,10 @@
         "delta_pct_gold_usd": -1.664,
         "delta_pct_usdinr": -0.065,
         "delta_pct_premium": 0.442,
-        "total_move_rs_per_g": -325.0,
-        "gold_usd_contrib_rs_per_g": -420.2,
-        "usdinr_contrib_rs_per_g": -16.4,
-        "premium_contrib_rs_per_g": 111.6,
+        "total_move_rs_per_g": -105.0,
+        "gold_usd_contrib_rs_per_g": -135.8,
+        "usdinr_contrib_rs_per_g": -5.3,
+        "premium_contrib_rs_per_g": 36.1,
         "premium_share_pct": 34.4,
         "attribution_valid": false,
         "attribution_valid_reason": "premium share 34.4% exceeds 15% threshold"
@@ -86,29 +86,29 @@
         "t0_date": "2026-11-18",
         "t1_date": "2026-12-18",
         "delta_pct_ibja": -4.323,
-        "delta_pct_gold_usd": -2.293,
+        "delta_pct_gold_usd": -2.288,
         "delta_pct_usdinr": -1.163,
-        "delta_pct_premium": -0.867,
-        "total_move_rs_per_g": -515.0,
-        "gold_usd_contrib_rs_per_g": -273.2,
-        "usdinr_contrib_rs_per_g": -138.5,
-        "premium_contrib_rs_per_g": -103.3,
-        "premium_share_pct": 20.1,
+        "delta_pct_premium": -0.872,
+        "total_move_rs_per_g": -540.0,
+        "gold_usd_contrib_rs_per_g": -285.8,
+        "usdinr_contrib_rs_per_g": -145.2,
+        "premium_contrib_rs_per_g": -108.9,
+        "premium_share_pct": 20.2,
         "attribution_valid": false,
-        "attribution_valid_reason": "premium share 20.1% exceeds 15% threshold"
+        "attribution_valid_reason": "premium share 20.2% exceeds 15% threshold"
       }
     },
     "driver_state": {
       "usd_inr_now": 92.36,
       "gold_usd_now": 3689.8,
       "usd_inr_30d_pct_change": -1.16,
-      "gold_usd_30d_pct_change": -2.27
+      "gold_usd_30d_pct_change": -2.26
     },
     "alignment": "intraday_at_fix"
   },
-  "real_readings_count": 1083,
-  "current_22k": 11750,
-  "scraped_at": "2026-12-18T05:41:05.201Z",
+  "real_readings_count": 1084,
+  "current_22k": 11725,
+  "scraped_at": "2026-12-18T10:06:31.721Z",
   "price_source": "tanishq_scrape",
   "est_low": null,
   "est_high": null,
@@ -121,9 +121,9 @@
   "band_half_width": null,
   "band_unavailable_reason": null,
   "model_fallback": false,
-  "predicted_22k": 11754,
-  "lower": 11676,
-  "upper": 11831,
+  "predicted_22k": 11691,
+  "lower": 11614,
+  "upper": 11769,
   "target_time": "2026-12-19T00:00:00+00:00",
   "model_status": "nextfix_headline",
   "model_version": "hourly_pass_through_am_to_pm",
@@ -228,15 +228,15 @@
     "base_kind": "am",
     "base_date": "2026-12-18",
     "base_ibja": 11506.3,
-    "predicted_ibja": 11503.65,
+    "predicted_ibja": 11473.21,
     "target_kind": "pm",
     "range_record": {
       "coverage": null,
       "n": null
     },
-    "predicted_22k": 11754,
-    "lower": 11676,
-    "upper": 11831,
+    "predicted_22k": 11691,
+    "lower": 11614,
+    "upper": 11769,
     "hourly_live": {
       "window": "after_morning_rate",
       "demoted": false,
@@ -250,7 +250,7 @@
       "coverage_alert": false,
       "live": true,
       "beta": 0.5,
-      "g_now_bar_end": "2026-12-18T07:00:00Z"
+      "g_now_bar_end": "2026-12-18T10:00:00Z"
     },
     "direction": {
       "show": false,
