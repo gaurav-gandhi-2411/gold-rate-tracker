@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import pytest
 from ml.experiments.horizon_sweep import extract_ge30ctx_gate_metrics
 
 
@@ -55,3 +56,44 @@ def test_extract_ge30ctx_no_ge30_folds() -> None:
     metrics = extract_ge30ctx_gate_metrics(result)
     assert metrics["n_folds_ge30ctx"] == 0
     assert metrics["beats_naive"] is False
+
+
+def test_the_sweeps_own_fold_loop_matches_the_backtest_folds(monkeypatch) -> None:
+    # ADR 084: run_backtest() is naive-only, so the sweep keeps its own Chronos fold loop. Same
+    # folds and naive errors as the backtest; a failed forecast skips its fold, as the old loop did.
+    import sys
+    import types
+
+    import numpy as np
+    import pandas as pd
+    from ml.backtest import run_backtest
+    from ml.experiments import horizon_sweep as hs
+
+    rng = np.random.default_rng(42)
+    s = pd.Series(
+        9000 + np.cumsum(rng.normal(0, 20, 60)), index=pd.bdate_range("2025-01-01", periods=60)
+    )
+    calls = {"n": 0}
+
+    def forecast_ibja(pipeline, context, horizon):  # stub: last value + 1; the 4th call fails
+        calls["n"] += 1
+        if calls["n"] == 4:
+            raise RuntimeError("boom")
+        return pd.DataFrame({"p50": [float(context.iloc[-1]) + 1.0] * horizon})
+
+    fake = types.ModuleType("ml.chronos_forecast")
+    fake.forecast_ibja = forecast_ibja  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "ml.chronos_forecast", fake)
+
+    got = hs._chronos_folds(s, object(), horizon=5)
+    want = run_backtest(s, horizon=5)["folds"]
+    assert got["n_folds"] == len(want) - 1 == calls["n"] - 1
+    kept = want[:3] + want[4:]
+    assert [f["mae_naive_per_h"] for f in got["folds"]] == [f["mae_naive_per_h"] for f in kept]
+    assert [f["sub_30_context"] for f in got["folds"]] == [f["sub_30_context"] for f in kept]
+    for f, w in zip(got["folds"], kept, strict=True):
+        last = w["naive"][0]
+        # the backtest's stored levels are rounded to 2 dp, so allow one rounding step
+        want_c = [abs(last + 1.0 - a) for a in w["actuals"]]
+        assert f["mae_chronos_per_h"] == pytest.approx(want_c, abs=0.011)
+    assert got["n_folds_sub_30_context"] == sum(f["sub_30_context"] for f in kept)

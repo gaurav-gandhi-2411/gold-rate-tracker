@@ -54,7 +54,6 @@ FORECAST_SCHEMA: dict = {
     "required": [
         "predicted_at",
         "headline",
-        "chronos_companion",
         "predicted_22k",
         "lower",
         "upper",
@@ -73,35 +72,6 @@ FORECAST_SCHEMA: dict = {
                 "lower": {"type": "number"},
                 "upper": {"type": "number"},
                 "conformal_pi_half": {"type": "number"},
-            },
-        },
-        "chronos_companion": {
-            "type": "object",
-            "required": [
-                "status",
-                "lean_direction",
-                "direction_consensus",
-                "calibration_applied",
-                "majority_direction",
-            ],
-            "properties": {
-                "status": {
-                    "type": "string",
-                    "enum": [
-                        "success",
-                        "failed",
-                        "model_load_failed",
-                        "forecast_failed",
-                        "insufficient_context",
-                    ],
-                },
-                "lean_direction": {
-                    "type": "string",
-                    "enum": ["up", "down", "neutral", "flat"],
-                },
-                "direction_consensus": {"type": "number"},
-                "calibration_applied": {"type": "boolean"},
-                "majority_direction": {"type": "string"},
             },
         },
     },
@@ -129,10 +99,9 @@ CHRONOS_PROBE_SCHEMA: dict = {
 
 BACKTEST_SCHEMA: dict = {
     "type": "object",
-    "required": ["n_folds", "dir_acc_5d_chronos", "dir_acc_5d_naive", "folds"],
+    "required": ["n_folds", "dir_acc_5d_naive", "folds"],
     "properties": {
         "n_folds": {"type": "integer"},
-        "dir_acc_5d_chronos": {"type": "number"},
         "dir_acc_5d_naive": {"type": "number"},
         "folds": {
             "type": "array",
@@ -143,17 +112,19 @@ BACKTEST_SCHEMA: dict = {
                     "fold_id": {"type": "integer"},
                     "actuals": {"type": "array"},
                     "naive": {"type": "array"},
-                    "chronos_p50": {"type": "array"},
+                    "mae_naive_5d": {"type": "number"},
                     "err_chronos_p50": {"type": "array", "items": {"type": "number"}},
                     "in_pi_80": {"type": "array", "items": {"type": "boolean"}},
                     "dir_correct_5d": {"type": "boolean"},
                 },
-                # Either shape: the scores-only file (ADR 060, 2026-10-09: no price levels) or one
-                # written before the switch (the levels). The committed file moves from the second to
-                # the first when it is regenerated.
+                # Any of three shapes: the naive-only scores file (ADR 084, 2026-12-18), the scores
+                # file written before it (still carrying the Chronos error and range hit, until the
+                # next weekly backtest rewrites the committed file), or the levels run_backtest()
+                # returns before ADR 060's conversion.
                 "anyOf": [
+                    {"required": ["mae_naive_5d"]},
                     {"required": ["err_chronos_p50", "in_pi_80", "dir_correct_5d"]},
-                    {"required": ["actuals", "naive", "chronos_p50"]},
+                    {"required": ["actuals", "naive"]},
                 ],
             },
         },
