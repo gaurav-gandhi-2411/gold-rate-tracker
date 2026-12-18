@@ -204,28 +204,32 @@ test("how-we-know: 'Next trading day range' falls to a plain range (no times phr
   assert.match(html, /Range: ₹13,800 – ₹14,200/);
 });
 
-test("how-we-know: 'How accurate is this?' P1 (MAE) and P3 (direction) render when backtest_run_at is fresh", () => {
+// GG 2026-12-18: the 5-day AI model is retired. Its paragraphs (MAE with a p-value, direction
+// accuracy, "what would change this") are one dated sentence with no live number, so there is
+// nothing left in them to go stale: it shows the same whether backtest.json is fresh or old.
+const RETIRED = /In 2026 we tested an AI forecasting model; five days ahead it was less accurate than assuming no change, so we don't use it\./;
+
+test("how-we-know: 'How accurate is this?' shows the retired 5-day model as one dated sentence, no live number (fresh backtest)", () => {
   const html = renderHwk({
     fc: FC_WITH_RANGE,
     bt: { ...BT_BASE, backtest_run_at: isoDaysAgo(5) },
     coverage: { coverage: 0.73, n: 63, generated_at_utc: isoDaysAgo(5) },
   });
-  assert.match(html, /We assume tomorrow's price is about the same as today's/);
-  assert.match(html, /About the 5-day AI model/);
+  assert.match(html, RETIRED);
+  for (const gone of [/About the 5-day AI model/, /What would change this/, /243/, /294/, /251/, /52%/, /p&thinsp;/]) {
+    assert.doesNotMatch(html, gone);
+  }
 });
 
-test("how-we-know: 'How accurate is this?' P1 and P3 are OMITTED (not shown as a stale number) when backtest_run_at is > 14 days old", () => {
+test("how-we-know: 'How accurate is this?' with a backtest > 14 days old: same sentence, and P2 still renders", () => {
   const html = renderHwk({
     fc: FC_WITH_RANGE,
     bt: { ...BT_BASE, backtest_run_at: isoDaysAgo(21) },
     coverage: { coverage: 0.73, n: 63, generated_at_utc: isoDaysAgo(5) },
   });
-  assert.doesNotMatch(html, /We assume tomorrow's price is about the same as today's/);
-  assert.doesNotMatch(html, /About the 5-day AI model/);
-  // P2 (coverage, independently gated/fresh here) and the static P4 explainer
-  // must still render -- a stale backtest does not blank the whole section.
+  assert.match(html, RETIRED);
+  // P2 (coverage, independently gated/fresh here) must still render.
   assert.match(html, /range has been right/);
-  assert.match(html, /What would change this/);
 });
 
 test("how-we-know: 'How accurate is this?' P2 falls to the CoverageUnknown wording when coverage is stale but backtest is fresh", () => {
@@ -235,7 +239,7 @@ test("how-we-know: 'How accurate is this?' P2 falls to the CoverageUnknown wordi
     coverage: { coverage: 0.73, n: 63, generated_at_utc: isoDaysAgo(30) },
   });
   assert.match(html, /still building a track record/);
-  assert.match(html, /We assume tomorrow's price is about the same as today's/); // P1 unaffected
+  assert.match(html, RETIRED); // the dated sentence is unaffected
 });
 
 // ── Claim family: Band accuracy (measured) -- how-we-know.js's own copy of

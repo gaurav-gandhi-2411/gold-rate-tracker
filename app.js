@@ -2783,7 +2783,10 @@ function renderAccuracySummary(fc, drift) {
   const offKey = dirState.record?.passed
     ? (dirState.hold ? "accSummaryDirectionHold" : "accSummaryDirectionPaused")
     : "accSummaryDirectionOff";
-  const directionOffParagraph = fc?.chronos_companion?.status === "success" && !dirState.on
+  // Shown for any loaded forecast while the direction is off. Was gated on the retired 5-day AI
+  // model's run status (chronos_companion, "success" on every published forecast), not on anything
+  // about the direction itself (GG 2026-12-18).
+  const directionOffParagraph = fc && !dirState.on
     ? `<p class="meth-text">${t(offKey)}</p>`
     : "";
 
