@@ -128,6 +128,37 @@ def test_the_real_runner_keeps_the_compile_output_off_stdout(tmp_path: Path, cap
     assert "resolver said no" in capsys.readouterr().out
 
 
+def test_an_inline_workflow_pin_left_behind_is_named(tmp_path: Path, capsys) -> None:
+    # #4474 (2026-12-18): encrypt-raw-data-migration.yml pinned cryptography==50.0.2 inline; the
+    # lock moved to 51.0.1 and tests/test_workflow_pins_match_lock.py failed lint.
+    pr = _pr(tmp_path)
+    wf = tmp_path / ".github" / "workflows"
+    wf.mkdir(parents=True)
+    (wf / "mig.yml").write_text(
+        '        run: pip install -q "soupsieve==4.1.3"\n', encoding="utf-8"
+    )
+    (wf / "ok.yml").write_text(
+        "        run: pip install pandas==3.0.6 uv==0.13.6\n", encoding="utf-8"
+    )
+    calls: list = []
+    new = OLD_LOCK.replace("soupsieve==4.1.3", "soupsieve==4.1.5")
+    assert d.refresh(pr, BASE_REQ, [d.REQ], "uv", _fake_compile(new, calls)) == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[0].startswith("REFRESHED")  # the lock is still pushed
+    assert lines[-1] == (
+        "NEEDS HAND FIX: inline pins differ from the refreshed lock: "
+        ".github/workflows/mig.yml: soupsieve==4.1.3 (lock 4.1.5)"
+    )
+
+
+def test_masters_real_inline_pins_match_its_lock() -> None:
+    lock = (ROOT / d.LOCK).read_text(encoding="utf-8")
+    assert d.inline_pin_drift(ROOT, lock) == []
+    # and the scan really reads the repo (guards against a silent empty scan)
+    stale = lock.replace(f"cryptography=={d.pins(lock)['cryptography']}", "cryptography==0.0.1")
+    assert any("cryptography==" in x for x in d.inline_pin_drift(ROOT, stale))
+
+
 def test_the_pinned_command_matches_the_real_lock_header() -> None:
     lock = (ROOT / d.LOCK).read_text(encoding="utf-8").splitlines()
     assert lock[1].lstrip("#").strip() == d.HEADER_CMD
@@ -180,3 +211,5 @@ def test_workflow_never_force_pushes_and_starts_the_required_checks() -> None:
     assert "--force" not in text and " -f origin" not in text
     assert "gh workflow run lint.yml" in text
     assert "gh workflow run scraper-dependency-guard.yml" in text
+    # a pin it could not fix fails the run after the push, never silently
+    assert "grep '^NEEDS HAND FIX'" in text and "exit 1" in text

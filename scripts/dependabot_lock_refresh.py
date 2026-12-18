@@ -130,6 +130,37 @@ def moved(old_lock: str, new_lock: str) -> list[str]:
     ]
 
 
+# Inline `pip install pkg==X` pins in workflows and scripts, read the same way as
+# tests/test_workflow_pins_match_lock.py, which fails CI when one differs from the lock. This
+# workflow cannot fix them (GITHUB_TOKEN may not change workflow files), so it names them instead.
+_INSTALL = re.compile(r"\b(?:python3? -m pip|pip3?|uv pip)\s+install\b(.*)")
+_INLINE_PIN = re.compile(
+    r"""^["']?([A-Za-z0-9][A-Za-z0-9._-]*)(?:\[[^\]]*\])?==([^"'\s;]+)["']?$"""
+)
+
+
+def inline_pin_drift(pr_dir: Path, lock_text: str) -> list[str]:
+    """`file: pkg==inline (lock X)` for every inline pin of a locked package that differs from it."""
+    locked = pins(lock_text)
+    files = sorted((pr_dir / ".github" / "workflows").glob("*.yml"))
+    for pattern in ("*.sh", "*.ps1", "*.py"):
+        files += sorted((pr_dir / "scripts").rglob(pattern))
+    out = []
+    for f in files:
+        for line in f.read_text(encoding="utf-8", errors="replace").splitlines():
+            m = _INSTALL.search(line.split(" #", 1)[0])
+            if not m:
+                continue
+            for token in m.group(1).split():
+                p = _INLINE_PIN.match(token)
+                if p and norm(p.group(1)) in locked and locked[norm(p.group(1))] != p.group(2):
+                    rel = f.relative_to(pr_dir).as_posix()
+                    out.append(
+                        f"{rel}: {norm(p.group(1))}=={p.group(2)} (lock {locked[norm(p.group(1))]})"
+                    )
+    return sorted(set(out))
+
+
 Runner = Callable[[list[str], Path], None]
 
 
@@ -185,6 +216,11 @@ def refresh(
     print(f"REFRESHED: upgraded {', '.join(pkgs)}; {len(changes)} pin(s) moved")
     for c in changes:
         print(f"  {c}")
+    drift = inline_pin_drift(pr_dir, new_lock)
+    if drift:
+        # still exit 0: the lock commit is right and is pushed; the workflow then fails the run on
+        # this line so the hand fix is visible (#4474, 2026-12-18: a migration workflow pinned 50.0.2)
+        print("NEEDS HAND FIX: inline pins differ from the refreshed lock: " + "; ".join(drift))
     return 0
 
 

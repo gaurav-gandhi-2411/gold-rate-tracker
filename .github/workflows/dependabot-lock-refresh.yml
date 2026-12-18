@@ -144,3 +144,13 @@ jobs:
             push origin "HEAD:refs/heads/$HEAD_REF"
           gh workflow run lint.yml --repo "$GITHUB_REPOSITORY" --ref "$HEAD_REF"
           gh workflow run scraper-dependency-guard.yml --repo "$GITHUB_REPOSITORY" --ref "$HEAD_REF" -f pr="$PR"
+
+      - name: Flag inline pins this workflow cannot change
+        # GITHUB_TOKEN may not edit workflow files, so an inline `pip install pkg==old` elsewhere
+        # needs a hand commit; fail this run loudly instead of leaving lint to fail later (#4474).
+        if: steps.refresh.outputs.changed == 'true'
+        run: |
+          if grep '^NEEDS HAND FIX' "$RUNNER_TEMP/refresh.txt"; then
+            echo "::error::$(grep '^NEEDS HAND FIX' "$RUNNER_TEMP/refresh.txt")"
+            exit 1
+          fi
