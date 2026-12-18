@@ -117,10 +117,6 @@ FORWARD_STARTS: dict[str, dict[str, str]] = {
         "date": "2026-09-24",
         "basis": "ADR 038/042 confirmatory_after_as_of in the h2 shadow results; as_of > this date",
     },
-    "chronos": {
-        "date": "2026-10-05",
-        "basis": "no promotion date exists; counted from this scorecard's first run (2026-10-05)",
-    },
     "direction": {
         "date": "2026-10-05",
         "basis": "no forward ledger exists for h1/h2; counted from this scorecard's first run",
@@ -1214,63 +1210,6 @@ def _direction_rows(data_dir: Path) -> list[dict[str, Any]]:
     return rows
 
 
-def row_chronos(data_dir: Path) -> dict[str, Any]:
-    from ml.metrics import fold_mae_5d  # per-fold MAE; works for scores-only and older files
-
-    start = FORWARD_STARTS["chronos"]["date"]
-    row = base_row(
-        "chronos",
-        "Chronos (chronos-bolt-tiny) walk-forward",
-        "DARK",
-        "5-day price path",
-        "chronos",
-        ["data/backtest.json"],
-    )
-    row["forward"].update(
-        metric="mean absolute error over 5 days", baseline_name="holding the last price"
-    )
-    row["status_note"] = "computed every cycle; only a status string is shown"
-    b = _read_json("backtest.json", data_dir)
-    folds = (b or {}).get("folds") if isinstance(b, dict) else None
-    if not folds:
-        return no_data(row, "data/backtest.json is missing or empty")
-
-    def mean(v: list[float]) -> float:
-        return sum(v) / len(v)
-
-    fwd = [f for f in folds if f["context_end_date"] >= start]
-    old = [f for f in folds if f["context_end_date"] < start]
-    _loss_block(
-        row,
-        [fold_mae_5d(f, "chronos") for f in fwd],
-        [fold_mae_5d(f, "naive") for f in fwd],
-        "Rs/g",
-    )
-    row["forward"]["extras"].append("5-day folds overlap; effective n is the HAC figure")
-    if old:
-        d = [fold_mae_5d(f, "chronos") - fold_mae_5d(f, "naive") for f in old]
-        ci = hac_mean_ci(d, lag=4)
-        row["retrospective"].update(
-            text=(
-                f"n={len(old)} folds: Chronos {mean([fold_mae_5d(f, 'chronos') for f in old]):.1f} vs "
-                f"hold {mean([fold_mae_5d(f, 'naive') for f in old]):.1f} Rs/g"
-                + (
-                    f", diff 95% CI [{ci['ci95'][0]:+.0f}, {ci['ci95'][1]:+.0f}] (lag 4)"
-                    if ci["ci95"]
-                    else ""
-                )
-            ),
-            marking="VERIFIED",
-        )
-    row["gate"] = {
-        "text": "not promoted; base-rate fallback in use",
-        "passes": False,
-        "marking": "INFERRED",
-    }
-    _finish_point(row, "Chronos")
-    return row
-
-
 def _weekly_rows(data_dir: Path) -> list[dict[str, Any]]:
     start = FORWARD_STARTS["weekly_range"]["date"]
     doc = _read_json("weekly_range_shadow_log.json", data_dir)
@@ -1617,7 +1556,6 @@ def build_rows(data_dir: Path = DATA) -> list[dict[str, Any]]:
         lambda: [row_calibration_band(data_dir)],
         lambda: _direction_rows(data_dir),
         lambda: [row_h2(data_dir)],
-        lambda: [row_chronos(data_dir)],
         lambda: _weekly_rows(data_dir),
         lambda: [row_next_day_range(data_dir)],
         lambda: [row_wait_or_buy(data_dir)],
@@ -1631,7 +1569,7 @@ def build_rows(data_dir: Path = DATA) -> list[dict[str, Any]]:
         except Exception as exc:  # one broken model must never hide the others
             rows.append(
                 {
-                    **base_row("error", "scorecard error", "SHADOW", "n/a", "chronos", []),
+                    **base_row("error", "scorecard error", "SHADOW", "n/a", "direction", []),
                     "sentence": f"No forward data: builder error {type(exc).__name__}: {exc}",
                 }
             )
@@ -1791,7 +1729,7 @@ def render(doc: dict[str, Any]) -> str:
         "results only large gaps are detectable.",
         "- Coverage rows treat days as independent in the binomial p-value (approximate); the effective "
         "n shows how much that overstates.",
-        "- The forward start for models without a promotion date (Chronos, ml.direction, calibration band) "
+        "- The forward start for models without a promotion date (ml.direction, calibration band) "
         "is this scorecard's first run, not the model's birth.",
         "- Traffic light: GREEN = reliably better / on target; AMBER = no reliable difference or loose "
         "evidence; RED = reliably worse; GREY = too early or no forward data. It is a summary of "

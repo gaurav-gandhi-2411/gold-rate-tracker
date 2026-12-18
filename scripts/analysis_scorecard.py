@@ -18,9 +18,9 @@ baseline scored on the SAME days, split by day type. Nothing here changes a mode
   5-day volatility   the "moving about +/- Rs.X over 5 days" note (ml.volatility): how often the
                      next 5-reading move lands inside +/-X; baseline: a fixed +/-X from the median
                      earlier 5-day move.
-  direction, Chronos read from the committed evaluation outputs (direction_baseline.json produced by
-                     eval-direction.yml on current master; backtest.json from weekly-backtest.yml) and
-                     re-tested from their per-fold rows where the rows are present.
+  direction          read from the committed evaluation output (direction_baseline.json produced by
+                     eval-direction.yml on current master) and re-tested from its per-fold rows where
+                     the rows are present. (The Chronos section was retired with the model, ADR 084.)
 
 Day types: "ibja_day" = IBJA published that date (Mon-Fri, same-day pair); "weekend" = Sat/Sun;
 "weekday_no_ibja" = a weekday IBJA did not publish (holiday or IBJA gap).
@@ -417,7 +417,7 @@ def vol_note() -> dict[str, Any]:
     }
 
 
-# --- direction and Chronos ----------------------------------------------------------------------
+# --- direction ----------------------------------------------------------------------
 
 
 def direction() -> dict[str, Any]:
@@ -440,27 +440,6 @@ def direction() -> dict[str, Any]:
     return out
 
 
-def chronos() -> dict[str, Any]:
-    bt = json.loads((DATA / "backtest.json").read_text(encoding="utf-8"))
-    f = pd.DataFrame(bt["folds"])
-    from ml.metrics import fold_mae_5d
-
-    mc = np.array([fold_mae_5d(r, "chronos") for r in bt["folds"]])
-    mn = np.array([fold_mae_5d(r, "naive") for r in bt["folds"]])
-    inpi = np.array([np.mean(v) for v in f["in_pi_80"]])
-    return {
-        "backtest_run_at": bt["backtest_run_at"],
-        "model_version": bt["model_version"],
-        "n_folds": len(f),
-        "mae_5d_chronos": hac_mean_ci(mc, lag=4),
-        "mae_5d_no_change": hac_mean_ci(mn, lag=4),
-        "chronos_vs_no_change": dm_less(mc, mn),
-        "no_change_vs_chronos": dm_less(mn, mc),
-        "pi80_coverage_5d_avg": float(inpi.mean()),
-        "note": "5-day folds overlap; DM here uses lag 1 (conservative lag 4 would widen it)",
-    }
-
-
 def main() -> int:
     warnings.filterwarnings("ignore")
     res: dict[str, Any] = {
@@ -477,7 +456,6 @@ def main() -> int:
         ("weekly_range", weekly_range),
         ("vol_note", vol_note),
         ("direction", direction),
-        ("chronos", chronos),
     ]:
         try:
             res[name] = fn()

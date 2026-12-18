@@ -1,53 +1,59 @@
 """data/backtest.json is scores only (ADR 060, 2026-10-09): no IBJA price levels, and the numbers the
-pipeline and the page derive from it are unchanged."""
+pipeline and the page derive from it are unchanged. Naive-only since ADR 084 (2026-12-18)."""
 
 from __future__ import annotations
 
 import json
-from pathlib import Path
 
 import numpy as np
 from ml.backtest import CONFORMAL_FOLDS, CONFORMAL_PCT, scores_only
 from ml.inference import _CONFORMAL_FOLDS, _CONFORMAL_PCT, _compute_conformal_pi
-from ml.notifications import compute_dir_acc_30f
 
-ROOT = Path(__file__).resolve().parent.parent
-LEVEL_KEYS = {
-    "actuals",
-    "naive",
-    "chronos_p10",
-    "chronos_p50",
-    "chronos_p90",
-    "mae_chronos_per_h",
-    "mae_naive_per_h",
-}
+LEVEL_KEYS = {"actuals", "naive", "mae_naive_per_h"}
 
 
-def _levels_result(n: int = 40) -> dict:
+def _levels_result(n: int = 40, legacy_chronos: bool = False) -> dict:
+    """A run_backtest()-shaped result; ``legacy_chronos`` adds the fields a pre-ADR-084 run carried."""
     rng = np.random.default_rng(42)
     base = 13000.0 + np.cumsum(rng.normal(0, 40, n + 6))
     folds = []
     for i in range(n):
         last = float(base[i])
         act = [round(float(v), 2) for v in base[i + 1 : i + 6]]
-        p50 = [round(last + float(rng.normal(0, 60)), 2) for _ in range(5)]
-        folds.append(
-            {
-                "fold_id": i,
-                "context_end_date": f"2026-01-{i + 1:02d}" if i < 28 else f"2026-02-{i - 27:02d}",
-                "context_size": 100 + i,
-                "actuals": act,
-                "chronos_p10": [round(v - 150, 2) for v in p50],
-                "chronos_p50": p50,
-                "chronos_p90": [round(v + 150, 2) for v in p50],
-                "naive": [round(last, 2)] * 5,
-                "mae_chronos_per_h": [round(abs(p - a), 2) for p, a in zip(p50, act, strict=True)],
-                "mae_naive_per_h": [round(abs(last - a), 2) for a in act],
-                "in_pi_80": [abs(p - a) <= 150 for p, a in zip(p50, act, strict=True)],
-                "sub_30_context": False,
-            }
+        fold = {
+            "fold_id": i,
+            "context_end_date": f"2026-01-{i + 1:02d}" if i < 28 else f"2026-02-{i - 27:02d}",
+            "context_size": 100 + i,
+            "actuals": act,
+            "naive": [round(last, 2)] * 5,
+            "mae_naive_per_h": [round(abs(last - a), 2) for a in act],
+            "sub_30_context": False,
+        }
+        if legacy_chronos:
+            p50 = [round(last + float(rng.normal(0, 60)), 2) for _ in range(5)]
+            fold.update(
+                chronos_p10=[round(v - 150, 2) for v in p50],
+                chronos_p50=p50,
+                chronos_p90=[round(v + 150, 2) for v in p50],
+                mae_chronos_per_h=[round(abs(p - a), 2) for p, a in zip(p50, act, strict=True)],
+                in_pi_80=[abs(p - a) <= 150 for p, a in zip(p50, act, strict=True)],
+            )
+        folds.append(fold)
+    out = {"n_folds": n, "mae_5d_avg_naive": 123.4, "folds": folds}
+    if legacy_chronos:
+        out.update(
+            mae_5d_avg_chronos=1.0,
+            dir_acc_5d_chronos=0.5,
+            mae_chronos_per_h=[1.0] * 5,
+            pi_coverage_80_per_h=[0.8] * 5,
+            pi_coverage_80_5d_avg=0.8,
+            decision_acc={"n_chronos_predicted_100_drop": 0},
+            peak_timing_err_days_median=2.0,
+            paired_diff_median=1.0,
+            wilcoxon_signed_rank_p=0.5,
+            model_version="amazon/chronos-bolt-tiny@a0e552de",
         )
-    return {"n_folds": n, "mae_5d_avg_chronos": 1.0, "dir_acc_5d_chronos": 0.5, "folds": folds}
+    return out
 
 
 def test_matching_constants():
@@ -63,27 +69,51 @@ def test_no_price_level_survives_in_any_fold():
         assert f'"{k}"' not in text, k
 
 
-def test_conformal_band_and_direction_accuracy_are_unchanged():
+def test_conformal_band_is_unchanged():
     old = _levels_result()
     new = scores_only(old)
     for idx in range(5):
         assert _compute_conformal_pi(new, idx) == _compute_conformal_pi(old, idx), idx
-    assert compute_dir_acc_30f(new) == compute_dir_acc_30f(old)
     # every non-fold field is carried over untouched
     for k, v in old.items():
         if k != "folds":
             assert new[k] == v
 
 
-def test_idempotent_and_error_values():
+def test_idempotent_and_naive_mean():
     old = _levels_result(8)
     new = scores_only(old)
     assert scores_only(new) is new
     f0, g0 = old["folds"][0], new["folds"][0]
-    assert g0["err_chronos_p50"] == [
-        round(p - a, 2) for p, a in zip(f0["chronos_p50"], f0["actuals"], strict=True)
-    ]
-    assert g0["in_pi_80"] == f0["in_pi_80"]
+    assert g0["mae_naive_5d"] == round(float(np.mean(f0["mae_naive_per_h"])), 2)
+    assert set(g0) == {
+        "fold_id",
+        "context_end_date",
+        "context_size",
+        "sub_30_context",
+        "mae_naive_5d",
+    }
+
+
+def test_a_pre_adr084_result_loses_every_chronos_field_and_keeps_the_naive_ones():
+    legacy = _levels_result(legacy_chronos=True)
+    new = scores_only(legacy)
+    assert "chronos" not in json.dumps(new).lower()
+    for k in (
+        "pi_coverage_80_per_h",
+        "pi_coverage_80_5d_avg",
+        "decision_acc",
+        "peak_timing_err_days_median",
+        "paired_diff_median",
+        "wilcoxon_signed_rank_p",
+        "in_pi_80",
+        "dir_correct_5d",
+    ):
+        assert k not in json.dumps(new), k
+    assert new["mae_5d_avg_naive"] == 123.4
+    assert new["naive_error_recent"] == scores_only(_levels_result())["naive_error_recent"]
+    for idx in range(5):
+        assert _compute_conformal_pi(new, idx) == _compute_conformal_pi(legacy, idx), idx
 
 
 def test_inference_ignores_aggregates_with_a_different_window_or_percentile():
@@ -105,41 +135,20 @@ def test_per_fold_mae_is_the_same_from_either_shape():
     old = _levels_result(12)
     new = scores_only(old)
     for a, b in zip(old["folds"], new["folds"], strict=True):
-        for which in ("chronos", "naive"):
-            assert abs(fold_mae_5d(a, which) - fold_mae_5d(b, which)) < 0.006
+        assert abs(fold_mae_5d(a, "naive") - fold_mae_5d(b, "naive")) < 0.006
 
 
-def test_scorecard_chronos_row_is_the_same_from_either_shape(tmp_path):
-    import importlib.util
-
-    spec = importlib.util.spec_from_file_location(
-        "bms", ROOT / "scripts" / "build_model_scorecard.py"
-    )
-    bms = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(bms)
-    start = bms.FORWARD_STARTS["chronos"]["date"]
-    old = _levels_result(40)
-    for f in old["folds"]:
-        f["context_end_date"] = "2026-09-01"  # all before the forward start: retrospective block
-    assert start > "2026-09-01"
-    rows = []
-    for name, bt in (("levels", old), ("scores", scores_only(old))):
-        d = tmp_path / name
-        d.mkdir()
-        (d / "backtest.json").write_text(json.dumps(bt), encoding="utf-8")
-        rows.append(bms.row_chronos(d))
-    # identical row (retrospective means, CI, status) from either file shape; no builder-error row
-    assert rows[0] == rows[1]
-    assert "builder error" not in json.dumps(rows[1])
-
-
-def test_the_contract_schema_accepts_both_shapes():
+def test_the_contract_schema_accepts_every_shape():
     import pytest
 
     jsonschema = pytest.importorskip("jsonschema")
     from tests.test_schema_contracts import BACKTEST_SCHEMA
 
-    old = {**_levels_result(8), "dir_acc_5d_chronos": 0.5, "dir_acc_5d_naive": 0.5}
-    new = scores_only(old)
-    jsonschema.validate(old, {**BACKTEST_SCHEMA, "required": ["n_folds", "folds"]})
-    jsonschema.validate(new, {**BACKTEST_SCHEMA, "required": ["n_folds", "folds"]})
+    # the run's levels, the published naive-only file, and a legacy chronos-bearing run converted
+    for result in (
+        _levels_result(8),
+        scores_only(_levels_result(8)),
+        scores_only(_levels_result(8, legacy_chronos=True)),
+        _levels_result(8, legacy_chronos=True),
+    ):
+        jsonschema.validate({**result, "dir_acc_5d_naive": 0.5}, BACKTEST_SCHEMA)

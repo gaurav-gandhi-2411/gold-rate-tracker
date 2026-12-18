@@ -1,16 +1,18 @@
-"""Walk-forward backtest at h=5 comparing Chronos-Bolt-Tiny against naive_5d.
+"""Walk-forward backtest at h=5 of the naive flat-hold (the no-change forecast).
+
+The Chronos-Bolt-Tiny arm was retired on 2026-12-18 (ADR 084): at h=5 it was less accurate than
+this baseline over 306 folds. The file it wrote is now naive-only.
 
 Usage (from repo root):
     python -m ml.backtest --run      # run backtest, write data/backtest.json
     python -m ml.backtest --report   # print headline from data/backtest.json
 
 Walk-forward protocol (expanding window, no leakage):
-  - Minimum context: 8 rows (Chronos minimum, same as _MIN_CONTEXT_DAYS).
+  - Minimum context: 8 rows (_MIN_CONTEXT_DAYS, the fold boundaries the research code pairs on).
   - Step: 1 day forward per fold.
   - Horizon: h=1..5 calendar days.
   - Fold included only when all 5 actuals exist.
   - Naive baseline: flat hold at context's last value for all 5 steps.
-  - Pipeline loaded once outside the fold loop.
 """
 
 from __future__ import annotations
@@ -23,23 +25,10 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from ml.chronos_forecast import (
-    _MIN_CONTEXT_DAYS,
-    CHRONOS_BOLT_TINY_REVISION,
-    forecast_ibja,
-    load_chronos_pipeline,
-)
 from ml.data_sanity import sanitize_ibja
 from ml.known_at import ibja_known_at
 from ml.leak_guard import KnownInput, assert_known_before
-from ml.metrics import (
-    compute_decision_accuracy_h5,
-    compute_dir_acc_h5,
-    compute_mae_per_horizon,
-    compute_peak_timing_error,
-    compute_pi_coverage,
-    compute_wilcoxon_p,
-)
+from ml.metrics import compute_mae_per_horizon
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "data"
@@ -47,11 +36,29 @@ IBJA_PARQUET = DATA_DIR / "ibja_rates.parquet"
 BACKTEST_JSON = DATA_DIR / "backtest.json"
 
 _HORIZON = 5
+# First fold's context length. Was imported from ml.chronos_forecast (the model's own minimum);
+# the value is kept, not re-derived, so every fold boundary and the published fold count stay put.
+_MIN_CONTEXT_DAYS = 8
 # ml/inference.py builds its conformal band from the last 30 folds' absolute flat-hold errors at the
 # 80th percentile. The scores-only file carries those aggregates instead of the folds' levels; inference
 # checks both numbers match its own before using them (else it falls back to folds, then to None).
 CONFORMAL_FOLDS = 30
 CONFORMAL_PCT = 80
+# What the file's model_version names now that Chronos is gone (ADR 084): the no-change forecast,
+# the same label forecast.json uses for its headline.
+MODEL_VERSION = "naive_flat_hold"
+# Top-level fields of a pre-ADR-084 result that were scored against Chronos's forecast (their names
+# do not all say so), dropped when such a result is converted.
+_DROPPED = frozenset(
+    {
+        "pi_coverage_80_per_h",
+        "pi_coverage_80_5d_avg",
+        "decision_acc",
+        "peak_timing_err_days_median",
+        "paired_diff_median",
+        "wilcoxon_signed_rank_p",
+    }
+)
 logger = logging.getLogger(__name__)
 
 
@@ -102,69 +109,34 @@ def yield_folds(
 
 def run_backtest(
     ibja_series: pd.Series,
-    pipeline,
     horizon: int = _HORIZON,
     min_context: int = _MIN_CONTEXT_DAYS,
 ) -> dict:
-    """Execute walk-forward backtest. Returns result dict; caller writes to disk.
+    """Execute the naive flat-hold walk-forward backtest. Returns result dict; caller writes it.
 
     No leakage: each fold's context window strictly precedes its actuals window.
-    Load the pipeline once before calling — it is expensive to load per-fold.
 
     Parameters
     ----------
     ibja_series : date-indexed daily Series, values in INR/g.
-    pipeline    : ChronosBoltPipeline (pre-loaded).
     horizon     : forecast steps per fold (default 5).
     min_context : minimum rows required for first fold context (default 8).
     """
     n = len(ibja_series)
     folds: list[dict] = []
 
-    for context_end_idx in range(min_context - 1, n - horizon):
-        context = ibja_series.iloc[: context_end_idx + 1]
-        actuals_slice = ibja_series.iloc[context_end_idx + 1 : context_end_idx + 1 + horizon]
-
-        if len(actuals_slice) < horizon:
-            break
-
-        # Leakage invariant: last context date strictly before first actuals date.
-        assert context.index[-1] < actuals_slice.index[0], (
-            f"leakage: context ends {context.index[-1]}, actuals start {actuals_slice.index[0]}"
-        )
-        _assert_context_known(context, actuals_slice)
-
-        actuals = actuals_slice.values.tolist()
+    for context, actuals in yield_folds(ibja_series, horizon=horizon, min_context=min_context):
         context_last = float(context.iloc[-1])
         naive = [context_last] * horizon
-
-        try:
-            fc_df = forecast_ibja(pipeline, context, horizon=horizon)
-        except Exception as exc:
-            logger.warning("backtest fold %d forecast failed: %s", len(folds), exc)
-            continue
-
-        p10 = fc_df["p10"].tolist()
-        p50 = fc_df["p50"].tolist()
-        p90 = fc_df["p90"].tolist()
-
-        mae_chronos_per_h = [round(abs(p50[h] - actuals[h]), 2) for h in range(horizon)]
         mae_naive_per_h = [round(abs(naive[h] - actuals[h]), 2) for h in range(horizon)]
-        in_pi_80 = [p10[h] <= actuals[h] <= p90[h] for h in range(horizon)]
-
         folds.append(
             {
                 "fold_id": len(folds),
                 "context_end_date": str(context.index[-1]),
                 "context_size": len(context),
                 "actuals": [round(v, 2) for v in actuals],
-                "chronos_p10": [round(v, 2) for v in p10],
-                "chronos_p50": [round(v, 2) for v in p50],
-                "chronos_p90": [round(v, 2) for v in p90],
                 "naive": [round(v, 2) for v in naive],
-                "mae_chronos_per_h": mae_chronos_per_h,
                 "mae_naive_per_h": mae_naive_per_h,
-                "in_pi_80": in_pi_80,
                 "sub_30_context": len(context) < 30,
             }
         )
@@ -176,47 +148,20 @@ def run_backtest(
 
     # --- Aggregate ---
     actuals_m = np.array([f["actuals"] for f in folds])  # (n_folds, horizon)
-    p50_m = np.array([f["chronos_p50"] for f in folds])  # (n_folds, horizon)
-    p10_m = np.array([f["chronos_p10"] for f in folds])  # (n_folds, horizon)
-    p90_m = np.array([f["chronos_p90"] for f in folds])  # (n_folds, horizon)
     naive_m = np.array([f["naive"] for f in folds])  # (n_folds, horizon)
-    context_lasts = np.array([f["naive"][0] for f in folds])  # (n_folds,)
-    mae_c_per_fold = np.array([f["mae_chronos_per_h"] for f in folds]).mean(axis=1)
-    mae_n_per_fold = np.array([f["mae_naive_per_h"] for f in folds]).mean(axis=1)
-
-    mae_chronos_ph = compute_mae_per_horizon(actuals_m, p50_m)
     mae_naive_ph = compute_mae_per_horizon(actuals_m, naive_m)
-    mae_5d_avg_chronos = float(np.mean(mae_chronos_ph))
     mae_5d_avg_naive = float(np.mean(mae_naive_ph))
-
-    dir_acc = compute_dir_acc_h5(context_lasts, p50_m[:, -1], actuals_m[:, -1])
-    pi_cov = compute_pi_coverage(actuals_m, p10_m, p90_m)
-    decision_acc = compute_decision_accuracy_h5(context_lasts, p50_m, actuals_m)
-    peak_err = compute_peak_timing_error(p50_m, actuals_m)
-
-    paired_diffs = (mae_c_per_fold - mae_n_per_fold).tolist()
-    paired_diff_median = round(float(np.median(paired_diffs)), 2)
     n_folds = len(folds)
-    wilcoxon_p = compute_wilcoxon_p(paired_diffs) if n_folds >= 6 else None
 
     return {
         "backtest_run_at": pd.Timestamp.utcnow().isoformat(),
         "n_folds": n_folds,
         "n_folds_sub_30_context": int(np.sum([f["sub_30_context"] for f in folds])),
         "horizon": horizon,
-        "model_version": f"amazon/chronos-bolt-tiny@{CHRONOS_BOLT_TINY_REVISION[:8]}",
-        "mae_5d_avg_chronos": round(mae_5d_avg_chronos, 2),
+        "model_version": MODEL_VERSION,
         "mae_5d_avg_naive": round(mae_5d_avg_naive, 2),
-        "mae_chronos_per_h": [round(v, 2) for v in mae_chronos_ph],
         "mae_naive_per_h": [round(v, 2) for v in mae_naive_ph],
-        "dir_acc_5d_chronos": round(dir_acc, 4),
         "dir_acc_5d_naive": 0.5,
-        "pi_coverage_80_per_h": [round(v, 4) for v in pi_cov],
-        "pi_coverage_80_5d_avg": round(float(np.mean(pi_cov)), 4),
-        "decision_acc": decision_acc,
-        "peak_timing_err_days_median": peak_err,
-        "paired_diff_median": paired_diff_median,
-        "wilcoxon_signed_rank_p": wilcoxon_p,
         "insufficient_evidence": n_folds < 6,
         "folds": folds,
     }
@@ -225,13 +170,13 @@ def run_backtest(
 def scores_only(result: dict) -> dict:
     """The publishable form of a backtest result: scores, no price levels (ADR 060, 2026-10-09).
 
-    The folds of ``run_backtest`` carry the raw IBJA series (``actuals``), the context's last value
-    (``naive``) and the model's quantiles, and a flat-hold error per fold is a day-over-day change of that
-    series, so none of them are published. What is kept: per fold the model's SIGNED one-to-five-day error
-    in Rs/g (``err_chronos_p50``, which needs the model to reproduce), whether each day fell inside the 80%
-    range, and whether the 5-day direction was right; plus the recent flat-hold error aggregates the
-    conformal band needs (``naive_error_recent``: 80th percentile and mean over the last 30 folds, per
-    horizon). Idempotent: an already scores-only result is returned unchanged.
+    The folds of ``run_backtest`` carry the raw IBJA series (``actuals``) and the context's last value
+    (``naive``), and a flat-hold error per fold is a day-over-day change of that series, so none of
+    them are published. What is kept: per fold the flat-hold mean absolute error (``mae_naive_5d``),
+    plus the recent flat-hold error aggregates the conformal band needs (``naive_error_recent``: 80th
+    percentile and mean over the last 30 folds, per horizon). Since ADR 084 (2026-12-18) there are no
+    Chronos fields: a result that still carries them (an older run) has them dropped. Idempotent: an
+    already scores-only result is returned unchanged.
     """
     if result.get("schema") == "scores_only_v1":
         return result
@@ -241,8 +186,12 @@ def scores_only(result: dict) -> dict:
     ]
     err = np.abs(np.array([f["actuals"] for f in recent]) - np.array([f["naive"] for f in recent]))
     h = err.shape[1] if len(recent) else 0
-    out = {k: v for k, v in result.items() if k != "folds"}
+    out = {
+        k: v for k, v in result.items() if k != "folds" and "chronos" not in k and k not in _DROPPED
+    }
     out["schema"] = "scores_only_v1"
+    if "model_version" in out:  # an older run names the Chronos checkpoint here
+        out["model_version"] = MODEL_VERSION
     out["naive_error_recent"] = {
         "folds_window": CONFORMAL_FOLDS,
         "pct": CONFORMAL_PCT,
@@ -256,15 +205,7 @@ def scores_only(result: dict) -> dict:
             "context_end_date": f["context_end_date"],
             "context_size": f["context_size"],
             "sub_30_context": f["sub_30_context"],
-            "err_chronos_p50": [
-                round(p - a, 2) for p, a in zip(f["chronos_p50"], f["actuals"], strict=True)
-            ],
-            "mae_chronos_5d": round(float(np.mean(f["mae_chronos_per_h"])), 2),
             "mae_naive_5d": round(float(np.mean(f["mae_naive_per_h"])), 2),
-            "in_pi_80": f["in_pi_80"],
-            "dir_correct_5d": bool(
-                (f["chronos_p50"][-1] - f["naive"][0]) * (f["actuals"][-1] - f["naive"][0]) > 0
-            ),
         }
         for f in folds
     ]
@@ -273,39 +214,16 @@ def scores_only(result: dict) -> dict:
 
 def _print_report(result: dict) -> None:
     n = result["n_folds"]
-    mc = result["mae_5d_avg_chronos"]
     mn = result["mae_5d_avg_naive"]
-    pct = (mn - mc) / mn * 100 if mn > 0 else 0.0
-    direction = "better" if mc < mn else "worse"
-    mph_c = result["mae_chronos_per_h"]
     mph_n = result["mae_naive_per_h"]
-    da = result["dir_acc_5d_chronos"]
-    pi = result["pi_coverage_80_5d_avg"]
-    da_obj = result["decision_acc"]
-    prec = da_obj["precision"]
-    rec = da_obj["recall"]
-    wp = result["wilcoxon_signed_rank_p"]
     insuf = result.get("insufficient_evidence", False)
 
-    print(f"\nChronos vs naive (h=5 walk-forward, n folds = {n}):")
-    print(
-        f"  MAE 5d avg:  Chronos Rs.{mc:.1f}  Naive Rs.{mn:.1f}  (Chronos {abs(pct):.1f}% {direction})"
-    )
-    h_str = "  ".join(f"h{i + 1}=Rs.{mph_c[i]:.0f}/Rs.{mph_n[i]:.0f}" for i in range(len(mph_c)))
-    print(f"  Per-horizon (chronos/naive): {h_str}")
-    print(f"  Direction acc (h=5): Chronos {da * 100:.1f}%  Naive 50.0%")
-    print(f"  PI 80 coverage (avg): {pi * 100:.1f}%  (target 80%)")
-    prec_s = f"{prec * 100:.1f}%" if prec is not None else "N/A"
-    rec_s = f"{rec * 100:.1f}%" if rec is not None else "N/A"
-    print(f"  Decision precision: {prec_s}  Recall: {rec_s}")
+    print(f"\nNaive flat-hold (h=5 walk-forward, n folds = {n}):")
+    print(f"  MAE 5d avg:  Rs.{mn:.1f}")
+    h_str = "  ".join(f"h{i + 1}=Rs.{mph_n[i]:.0f}" for i in range(len(mph_n)))
+    print(f"  Per-horizon: {h_str}")
     if insuf:
-        print(
-            f"  NOTE: n={n} folds — insufficient_evidence: true (sub-30 context, directional only)"
-        )
-    if wp is not None:
-        print(f"  Paired Wilcoxon p: {wp:.4f}")
-    else:
-        print(f"  Paired Wilcoxon p: null (n={n}; scipy unavailable or n<6)")
+        print(f"  NOTE: n={n} folds — insufficient_evidence: true (sub-30 context)")
     print()
 
 
@@ -328,7 +246,7 @@ def p3_past_errors() -> dict | None:
 
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
-    parser = argparse.ArgumentParser(description="Walk-forward h=5 backtest (Chronos vs naive)")
+    parser = argparse.ArgumentParser(description="Walk-forward h=5 backtest (naive flat-hold)")
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--run", action="store_true", help="Run backtest, write data/backtest.json")
     group.add_argument(
@@ -365,11 +283,7 @@ def main() -> None:
     n = len(ibja_series)
     print(f"IBJA series: {n} rows  ({ibja_series.index[0]} to {ibja_series.index[-1]})")
 
-    print("Loading Chronos pipeline...")
-    pipeline = load_chronos_pipeline()
-    print("Pipeline loaded. Running walk-forward folds...")
-
-    result = run_backtest(ibja_series, pipeline)
+    result = run_backtest(ibja_series)
     _print_report(result)
 
     DATA_DIR.mkdir(exist_ok=True)
