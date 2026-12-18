@@ -184,11 +184,10 @@ def test_runner_offline_path_fires_on_github_side_end_to_end(
     now = _pin_clock(monkeypatch, hour_ist)
     last = now - timedelta(hours=100)  # >= 76 h excluding at most one Sunday
     (tmp_path / "prices.json").write_text(json.dumps([row(last)]), encoding="utf-8")
-    for name in ("forecast.json", "chronos_probe.json", "backtest.json", "calibration.json"):
+    for name in ("forecast.json", "backtest.json", "calibration.json"):
         (tmp_path / name).write_text("{}", encoding="utf-8")
     monkeypatch.setattr(nm, "PRICES_JSON", tmp_path / "prices.json")
     monkeypatch.setattr(nm, "FORECAST_JSON", tmp_path / "forecast.json")
-    monkeypatch.setattr(nm, "PROBE_JSON", tmp_path / "chronos_probe.json")
     monkeypatch.setattr(nm, "BACKTEST_JSON", tmp_path / "backtest.json")
     monkeypatch.setattr(nm, "CALIBRATION_JSON", tmp_path / "calibration.json")
     # Runner offline: its health file never moved (no job ran) -> no T12.
