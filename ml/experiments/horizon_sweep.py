@@ -13,7 +13,7 @@ from typing import Any
 
 import numpy as np
 
-from ml.backtest import load_ibja_series, run_backtest
+from ml.backtest import load_ibja_series, yield_folds
 from ml.experiments.drift_naive import apply_gate, run_drift_naive_experiment
 from ml.metrics import compute_wilcoxon_p, fold_mae_5d
 
@@ -62,6 +62,37 @@ def extract_ge30ctx_gate_metrics(
     }
 
 
+def _chronos_folds(ibja: Any, pipeline: Any, horizon: int) -> dict[str, Any]:
+    """The Chronos-vs-naive fold errors this experiment gates on.
+
+    ml/backtest.py's run_backtest() became naive-only when Chronos was retired (ADR 084), so this
+    keeps the experiment's own copy of the old fold loop: the same folds (yield_folds), the same
+    forecast call, and a fold whose forecast fails is skipped, as before.
+    """
+    from ml.chronos_forecast import forecast_ibja
+
+    folds: list[dict[str, Any]] = []
+    for context, actuals in yield_folds(ibja, horizon=horizon):
+        try:
+            p50 = forecast_ibja(pipeline, context, horizon=horizon)["p50"].tolist()
+        except Exception as exc:
+            print(f"  fold {len(folds)} forecast failed: {exc}")
+            continue
+        last = float(context.iloc[-1])
+        folds.append(
+            {
+                "mae_chronos_per_h": [round(abs(p50[i] - actuals[i]), 2) for i in range(horizon)],
+                "mae_naive_per_h": [round(abs(last - actuals[i]), 2) for i in range(horizon)],
+                "sub_30_context": len(context) < 30,
+            }
+        )
+    return {
+        "n_folds": len(folds),
+        "n_folds_sub_30_context": sum(f["sub_30_context"] for f in folds),
+        "folds": folds,
+    }
+
+
 def run_horizon_sweep(
     horizons: list[int],
     model_version: str = "chronos-bolt-tiny",
@@ -86,7 +117,7 @@ def run_horizon_sweep(
 
     for h in horizons:
         print(f"\n  Running Chronos backtest at h={h}...")
-        bt = run_backtest(ibja, pipeline, horizon=h)
+        bt = _chronos_folds(ibja, pipeline, horizon=h)
         gate = extract_ge30ctx_gate_metrics(bt)
 
         results.append(
