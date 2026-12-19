@@ -10,46 +10,105 @@ name: Dependabot lock refresh
 # - only PRs whose files are ml/requirements.txt and the lock. Scraper dependencies (scraper/) are
 #   never handled here: they keep the proof-run rule (scripts/check_scraper_dependency_change.py).
 #
-# Safety of pull_request_target: no code from the PR branch is ever run. The script comes from the
-# master checkout; the PR checkout is only read as data by `uv pip compile` (UV_NO_CONFIG=1, so a
-# uv.toml or pyproject.toml on the branch cannot change its behaviour, and the file-scope check
-# refuses any PR that adds one).
+# How it starts (GG 2026-12-19): NOT pull_request_target. GitHub blocks that event on public repos by
+# default (Dependabot-started runs 50339220158 and 50366525067 ended in startup_failure), and GG
+# declined to allow it: it hands a write token to an event a PR opens. Instead a sweep runs on a
+# schedule, and check-price's dated-look starter starts it if GitHub skipped the cron. Each sweep
+# lists the open dependabot[bot] PRs on dependabot/pip/ml/* whose files are only the two ml files and
+# refreshes each one exactly as a single-PR run does. A manual dispatch with `pr` set refreshes one PR.
+#
+# Idempotent: a PR whose lock already satisfies its floors is "NOTHING TO DO" (no push), and a stale
+# branch (BEHIND) gets one `@dependabot rebase` comment per head commit, never a second.
+#
+# Safety: no code from the PR branch is ever run. The script comes from the master checkout; the PR
+# checkout is only read as data by `uv pip compile` (UV_NO_CONFIG=1, so a uv.toml or pyproject.toml
+# on the branch cannot change its behaviour, and the file-scope check refuses any PR that adds one).
+# Every run starts from master (schedule / workflow_dispatch), so a PR cannot change this file for
+# its own run. No force-push: a plain push fails if Dependabot rewrote the branch, and the next sweep
+# retries.
 #
 # Not a check: it fails no required context and stops no production run. Its push uses GITHUB_TOKEN,
 # which does not start pull_request workflows, so it dispatches lint.yml and scraper-dependency-guard.yml
 # itself (both forward their results as commit statuses, as for bot-pr-sync's PAT-pushed branches).
 
 on:
-  pull_request_target:
-    types: [opened, synchronize, reopened]
-    branches: [master]
-    paths: ["ml/requirements.txt"]
+  schedule:
+    # Every 2 h. Dependabot's weekly pip batch opens on Mondays; GitHub often starts crons late or
+    # skips them, which check-price's starter covers (start_dated dependabot-lock-refresh.yml 0930).
+    - cron: "23 */2 * * *"
   workflow_dispatch:
     inputs:
       pr:
-        description: "Dependabot pip PR number to refresh"
-        required: true
+        description: "One Dependabot pip PR number; leave empty to sweep every open one"
+        required: false
+        default: ""
 
 concurrency:
-  group: dependabot-lock-refresh-${{ github.event.pull_request.number || inputs.pr }}
-  cancel-in-progress: true
+  # one sweep at a time; never cancel one mid-push
+  group: dependabot-lock-refresh
+  cancel-in-progress: false
 
 permissions: {}
 
 jobs:
+  list:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read
+    outputs:
+      prs: ${{ steps.list.outputs.prs }}
+    steps:
+      - name: List the open Dependabot pip PRs in scope
+        id: list
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ONE: ${{ inputs.pr }}
+        run: |
+          set -euo pipefail
+          if [ -n "${ONE:-}" ]; then
+            [[ "$ONE" =~ ^[0-9]+$ ]] || { echo "::error::PR number is not a number: $ONE"; exit 1; }
+            cands="$ONE"
+          else
+            cands=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls?state=open&base=master&per_page=100" \
+              --jq '.[] | select(.user.login == "dependabot[bot]" and (.head.ref | startswith("dependabot/pip/ml/"))) | .number')
+          fi
+          keep=()
+          for n in $cands; do
+            # only PRs whose files are ml/requirements.txt and the lock: anything else (a scraper
+            # file, a workflow) is never handled here, and would only be REFUSED by the script
+            files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$n/files" --jq '.[].filename')
+            if [ -z "$files" ]; then echo "::error::#$n: could not list its files"; exit 1; fi
+            other=$(grep -v -x -e 'ml/requirements.txt' -e 'ml/requirements-inference.lock' <<<"$files" || true)
+            if [ -n "$other" ]; then echo "#$n: skip, it also changes: $(echo $other)"; continue; fi
+            echo "#$n: in scope"; keep+=("$n")
+          done
+          # a JSON array of PR numbers (digits only: the API's numbers, or the input checked above)
+          prs="[$(IFS=,; echo "${keep[*]}")]"
+          echo "prs=$prs" >> "$GITHUB_OUTPUT"
+          echo "### Dependabot lock refresh sweep: $prs" >> "$GITHUB_STEP_SUMMARY"
+
   refresh:
+    needs: list
+    if: needs.list.outputs.prs != '[]' && needs.list.outputs.prs != ''
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      # one PR at a time: each push starts lint on its branch
+      max-parallel: 1
+      fail-fast: false
+      matrix:
+        pr: ${{ fromJSON(needs.list.outputs.prs) }}
     permissions:
       contents: write # push the refreshed lock to the Dependabot branch
       actions: write # dispatch lint.yml and scraper-dependency-guard.yml on it
-      pull-requests: read
+      pull-requests: write # the one `@dependabot rebase` comment on a stale branch (nothing else)
     steps:
       - name: Resolve and check the PR
         id: pr
         env:
           GH_TOKEN: ${{ github.token }}
-          PR: ${{ github.event.pull_request.number || inputs.pr }}
+          PR: ${{ matrix.pr }}
         run: |
           set -euo pipefail
           [[ "$PR" =~ ^[0-9]+$ ]] || { echo "::error::PR number is not a number: $PR"; exit 1; }
@@ -138,7 +197,36 @@ jobs:
             echo "### Dependabot lock refresh (PR #${{ steps.pr.outputs.number }})"
             echo '```'; cat "$RUNNER_TEMP/refresh.txt"; echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+          # BEHIND (3) is not a failure: nothing was compiled or pushed, and the next step asks
+          # Dependabot to rebase. REFUSED (2) and FAILED (1) still fail the run.
+          if [ "$rc" -eq 3 ]; then echo "behind=true" >> "$GITHUB_OUTPUT"; exit 0; fi
           exit "$rc"
+
+      - name: Ask Dependabot to rebase a stale branch (once per head commit)
+        if: steps.refresh.outputs.behind == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ steps.pr.outputs.number }}
+          HEAD_SHA: ${{ steps.pr.outputs.head_sha }}
+        run: |
+          set -euo pipefail
+          since=$(gh api "repos/$GITHUB_REPOSITORY/commits/$HEAD_SHA" --jq '.commit.committer.date')
+          # our own earlier ask for this head: a github-actions[bot] comment newer than the head commit
+          asked=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments" \
+            --jq ".[] | select(.user.login == \"github-actions[bot]\" and .body == \"@dependabot rebase\" and .created_at >= \"$since\") | .id" | sed -n 1p)
+          if [ -z "$asked" ]; then
+            # the comment is the command alone: Dependabot reads the whole comment as the command
+            gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body "@dependabot rebase"
+            echo "#$PR: asked Dependabot to rebase (head $HEAD_SHA)" | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            # Dependabot acknowledges a command it accepts with a +1 reaction
+            ack=$(gh api "repos/$GITHUB_REPOSITORY/issues/comments/$asked/reactions" \
+              --jq '[.[] | select(.user.login == "dependabot[bot]" and .content == "+1")] | length')
+            echo "#$PR: already asked for head $HEAD_SHA (comment $asked); Dependabot acknowledged: $ack" | tee -a "$GITHUB_STEP_SUMMARY"
+            if [ "$ack" = "0" ]; then
+              echo "::warning::#$PR: Dependabot has not acknowledged the rebase request; comment \`@dependabot rebase\` on the PR by hand"
+            fi
+          fi
 
       - name: Push the refreshed lock and start the required checks
         if: steps.refresh.outputs.changed == 'true'

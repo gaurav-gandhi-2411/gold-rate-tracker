@@ -284,13 +284,15 @@ def test_workflow_scope_guards_stay_in_place() -> None:
     text = WF.read_text(encoding="utf-8")
     wf = yaml.safe_load(text)
     trig = wf[True]  # PyYAML reads the `on:` key as True
-    assert trig["pull_request_target"]["paths"] == ["ml/requirements.txt"]
-    assert trig["pull_request_target"]["branches"] == ["master"]
+    # GG 2026-12-19: never pull_request_target (a write token on an event a PR opens)
+    assert set(trig) == {"schedule", "workflow_dispatch"}
+    assert not any(line.lstrip().startswith("pull_request") for line in text.splitlines())
     assert wf["permissions"] == {}
+    assert wf["jobs"]["list"]["permissions"] == {"pull-requests": "read"}
     assert wf["jobs"]["refresh"]["permissions"] == {
         "contents": "write",
         "actions": "write",
-        "pull-requests": "read",
+        "pull-requests": "write",  # only the one rebase comment
     }
     for guard in (
         '[[ "$user" == "dependabot[bot]" ]]',
@@ -317,3 +319,32 @@ def test_workflow_never_force_pushes_and_starts_the_required_checks() -> None:
     assert "gh workflow run scraper-dependency-guard.yml" in text
     # a pin it could not fix fails the run after the push, never silently
     assert "grep '^NEEDS HAND FIX'" in text and "exit 1" in text
+
+
+def test_the_sweep_selects_only_dependabot_pip_ml_prs_touching_only_the_two_files() -> None:
+    wf = yaml.safe_load(WF.read_text(encoding="utf-8"))
+    run = wf["jobs"]["list"]["steps"][0]["run"]
+    assert '.user.login == "dependabot[bot]"' in run
+    assert 'startswith("dependabot/pip/ml/")' in run and "base=master" in run
+    assert f"-e '{d.REQ}' -e '{d.LOCK}'" in run  # the same two files as ALLOWED_FILES
+    assert {d.REQ, d.LOCK} == d.ALLOWED_FILES
+    # a file list it could not read stops the sweep instead of passing the PR as in scope
+    assert 'if [ -z "$files" ]' in run
+    ref = wf["jobs"]["refresh"]
+    assert ref["needs"] == "list" and ref["strategy"]["max-parallel"] == 1
+    assert ref["strategy"]["matrix"]["pr"] == "${{ fromJSON(needs.list.outputs.prs) }}"
+    # one sweep at a time, never cancelled mid-push
+    assert wf["concurrency"]["cancel-in-progress"] is False
+
+
+def test_a_stale_branch_is_green_and_asked_to_rebase_once_per_head() -> None:
+    text = WF.read_text(encoding="utf-8")
+    assert 'if [ "$rc" -eq 3 ]; then echo "behind=true" >> "$GITHUB_OUTPUT"; exit 0; fi' in text
+    steps = yaml.safe_load(text)["jobs"]["refresh"]["steps"]
+    ask = next(s for s in steps if s.get("name", "").startswith("Ask Dependabot to rebase"))
+    assert ask["if"] == "steps.refresh.outputs.behind == 'true'"
+    # idempotent: an earlier ask newer than the head commit means no second comment
+    assert '.body == \\"@dependabot rebase\\"' in ask["run"]
+    assert '.created_at >= \\"$since\\"' in ask["run"]
+    assert ask["run"].count("gh pr comment") == 1
+    assert '--body "@dependabot rebase"' in ask["run"]
