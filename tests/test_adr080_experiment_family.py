@@ -114,5 +114,8 @@ def test_the_module_is_inert_nothing_imports_it() -> None:
         # also matches; that writer is the only non-test importer and has its own effect guard
         "ml/shadow_082.py",
         "tests/test_adr082_experiment_family.py",
+        # ADR 085's writer likewise imports its own frozen module (effect guard: tests/test_adr085_effect_guard.py)
+        "ml/shadow_085.py",
+        "tests/test_adr085_experiment_family.py",
     }
     assert set(out) <= allowed, out
