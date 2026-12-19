@@ -3178,6 +3178,277 @@ function renderFlaggedFeatures(fc, readings, bandCoverage, extras = {}) {
   if (extrasSlot && eventEl) extrasSlot.appendChild(eventEl);
 }
 
+// ─── NARROWING-RANGE CARD (flag narrowing_range, OFF) ───────────────────────────────────────
+// "Where the next official rate may land": the estimated range for the next official rate at each
+// update time of the day, drawn on ONE rupee axis so a range that narrows (or whose centre moves)
+// is visible. Design, the six design-review conditions and how each is met:
+// docs/design/NARROWING_RANGE_CARD.md ("Build" section). The flag is turned on only when an ADR 082
+// band passes its promotion rule (GG pre-approved turning it on then); nothing produces the data
+// today, so even with the flag on the card renders NOTHING until forecast.json carries the block.
+//
+// DATA CONTRACT -- forecast.json -> "narrowing" (every field is validated; any invalid value, an
+// absent block, or issued_at older than 3 h renders nothing):
+//   {
+//     "issued_at":      ISO 8601 UTC, e.g. "2026-12-20T06:30:00Z"  (the current slot's issue time)
+//     "target_kind":    "am" | "pm"             (which official rate the ranges are for)
+//     "target_fix_at":  ISO 8601 UTC            (when that official rate is published)
+//     "band":           "E3c" | "R4c"           (the promoted ADR 082 band; not shown to visitors)
+//     "unit":           "rs_per_g_22k"          (rupees per gram, 22K; anything else is refused)
+//     "slots": [ { "issue_at": ISO UTC, "hours_to_fix": number, "lo": number, "hi": number,
+//                  "centre": number } ... ]     (ordered by issue_at; the LAST is the current one,
+//                                                 and its issue_at equals issued_at; [] = nothing
+//                                                 issued yet today -> the "empty" state)
+//     "next_issue_at":  ISO UTC | null          (optional; only the empty state reads it)
+//     "live_record":    { "n": int, "k": int } | null   (live days scored / landed inside; the
+//                                                 coverage line shows only when n >= 10)
+//   }
+// States: loading (forecast.json in flight), error (fetch failed; has a Retry that re-fetches),
+// empty (valid block, no slot yet), data. Block absent / invalid / stale => no DOM at all.
+const NARROWING_MAX_AGE_MS = 3 * 60 * 60 * 1000;      // design: hide, never guess, when older than 3 h
+const NARROWING_FUTURE_SKEW_MS = 5 * 60 * 1000;       // tolerated clock skew for an issued_at "in the future"
+const NARROWING_MAX_HORIZON_H = 48;                   // no slot can be more than two days before its fix
+const NARROWING_HOURS_TOLERANCE_H = 0.25;             // hours_to_fix must match (fix - issue) within this
+const NARROWING_MIN_LIVE_DAYS = 10;                   // coverage line needs at least this many live days
+const NARROWING_BANDS = ["E3c", "R4c"];
+const NARROWING_UNIT = "rs_per_g_22k";
+const NARROWING_ISO_UTC = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/;
+
+let narrowingFc = undefined;   // undefined: forecast in flight (loading); null: fetch failed (error); else the forecast
+let narrowingTimer = null;     // re-renders the card when its data turns 3 h old, so a long-open tab hides it
+
+function narrowingOn() {
+  // Never throws: flags.js is a separate script and may be absent (bare test sandbox) -> off.
+  return typeof isFeatureOn === "function" && isFeatureOn("narrowing_range");
+}
+
+function narrowingParseIso(s) {
+  if (typeof s !== "string" || !NARROWING_ISO_UTC.test(s)) return null;
+  const ms = Date.parse(s);
+  return Number.isFinite(ms) ? ms : null;
+}
+
+function narrowingIsNum(x) {
+  return typeof x === "number" && Number.isFinite(x);
+}
+
+// Validates the whole block. Returns a normalised object (times as epoch ms) or null.
+function narrowingValidate(block, nowMs = Date.now()) {
+  if (!block || typeof block !== "object" || Array.isArray(block)) return null;
+  const issuedMs = narrowingParseIso(block.issued_at);
+  if (issuedMs === null) return null;
+  const age = nowMs - issuedMs;
+  if (age > NARROWING_MAX_AGE_MS || age < -NARROWING_FUTURE_SKEW_MS) return null;
+  if (block.target_kind !== "am" && block.target_kind !== "pm") return null;
+  const fixMs = narrowingParseIso(block.target_fix_at);
+  if (fixMs === null || fixMs <= issuedMs || fixMs - issuedMs > NARROWING_MAX_HORIZON_H * 3600000) return null;
+  if (!NARROWING_BANDS.includes(block.band)) return null;
+  if (block.unit !== NARROWING_UNIT) return null;
+  let nextIssueMs = null;
+  if (block.next_issue_at !== undefined && block.next_issue_at !== null) {
+    nextIssueMs = narrowingParseIso(block.next_issue_at);
+    if (nextIssueMs === null || nextIssueMs <= issuedMs) return null;
+  }
+  // live_record must be present: explicit null, or two sane integers.
+  let liveRecord = null;
+  const lr = block.live_record;
+  if (lr === undefined) return null;
+  if (lr !== null) {
+    if (typeof lr !== "object" || Array.isArray(lr)) return null;
+    if (!Number.isInteger(lr.n) || !Number.isInteger(lr.k)) return null;
+    if (lr.n < 0 || lr.k < 0 || lr.k > lr.n || lr.n > 100000) return null;
+    liveRecord = { n: lr.n, k: lr.k };
+  }
+  if (!Array.isArray(block.slots) || block.slots.length > 12) return null;
+  const slots = [];
+  let prevMs = -Infinity;
+  for (const s of block.slots) {
+    if (!s || typeof s !== "object" || Array.isArray(s)) return null;
+    const issueMs = narrowingParseIso(s.issue_at);
+    if (issueMs === null || issueMs <= prevMs || issueMs > fixMs) return null;
+    if (!narrowingIsNum(s.hours_to_fix) || s.hours_to_fix < 0 || s.hours_to_fix > NARROWING_MAX_HORIZON_H) return null;
+    if (Math.abs(s.hours_to_fix - (fixMs - issueMs) / 3600000) > NARROWING_HOURS_TOLERANCE_H) return null;
+    if (!narrowingIsNum(s.lo) || !narrowingIsNum(s.hi) || !narrowingIsNum(s.centre)) return null;
+    if (!(s.lo > 0 && s.hi > s.lo && s.hi < 1e6 && s.centre >= s.lo && s.centre <= s.hi)) return null;
+    slots.push({ issueMs, hoursToFix: s.hours_to_fix, lo: s.lo, hi: s.hi, centre: s.centre });
+    prevMs = issueMs;
+  }
+  if (slots.length > 0 && slots[slots.length - 1].issueMs !== issuedMs) return null;
+  return { issuedMs, fixMs, targetKind: block.target_kind, band: block.band, nextIssueMs, liveRecord, slots };
+}
+
+// One absolute rupee axis over the union of every slot's range (condition 1). Each row's bar sits at
+// its true position on that axis, so a moving centre is visible; the last row is the current one.
+function narrowingLayout(slots) {
+  const axisLo = Math.min(...slots.map((s) => s.lo));
+  const axisHi = Math.max(...slots.map((s) => s.hi));
+  const span = axisHi - axisLo;
+  const pct = (v) => Math.round(((v - axisLo) / span) * 10000) / 100;
+  const rows = slots.map((s, i) => ({
+    ...s,
+    leftPct: pct(s.lo),
+    widthPct: Math.round(((s.hi - s.lo) / span) * 10000) / 100,
+    centrePct: pct(s.centre),
+    current: i === slots.length - 1,
+  }));
+  return { axisLo, axisHi, rows };
+}
+
+// Local time of an instant in the visitor's own zone, with the zone named and the weekday added only
+// when that local day differs from the visitor's today (condition 2: no hard-coded UTC clock times).
+// `timeZone` is for tests only; the page passes nothing (visitor's zone).
+function narrowingTimeLabel(ms, nowMs = Date.now(), timeZone) {
+  const locale = currentLang === "hi" ? "hi-IN" : "en-IN";
+  const base = { timeZone };
+  const parts = new Intl.DateTimeFormat(locale, {
+    ...base, hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZoneName: "short",
+  }).formatToParts(new Date(ms));
+  const part = (type) => parts.find((p) => p.type === type)?.value ?? "";
+  const dayKey = (v) => new Intl.DateTimeFormat("en-CA", { ...base, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(v));
+  const weekday = dayKey(ms) !== dayKey(nowMs)
+    ? new Intl.DateTimeFormat(locale, { ...base, weekday: "short" }).format(new Date(ms)) + " "
+    : "";
+  return `${weekday}${part("hour")}:${part("minute")} ${part("timeZoneName")}`;
+}
+
+function narrowingFmtHours(h) {
+  const r = Math.round(h * 10) / 10;
+  return Number.isInteger(r) ? String(r) : r.toFixed(1);
+}
+
+function narrowingEsc(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+// fc: undefined = loading, null = fetch failed, object = forecast.json. Returns the state to draw, or
+// null for "draw nothing" (block absent / invalid / stale).
+function narrowingResolve(fc, nowMs = Date.now()) {
+  if (fc === undefined) return { kind: "loading" };
+  if (fc === null) return { kind: "error" };
+  const data = narrowingValidate(fc.narrowing, nowMs);
+  if (!data) return null;
+  if (data.slots.length === 0) return { kind: "empty", data };
+  return { kind: "data", data };
+}
+
+// Pure: the card's inner HTML in three parts (head, live range line, body) so a slot change can update
+// the live region IN PLACE (a re-created live region is not announced). live is null outside "data".
+function narrowingBuildParts(state, nowMs = Date.now(), timeZone) {
+  const title = `<h2 class="nr-title" id="nr-title">${narrowingEsc(t("nrTitle"))}</h2>`;
+  if (state.kind === "loading") {
+    // Skeleton is aria-hidden and carries no label: the visible sentence is the only text, read once.
+    return {
+      head: title,
+      live: null,
+      body: `<div class="nr-skeleton" aria-hidden="true"><div class="skel nr-skel-line"></div><div class="skel nr-skel-bar"></div></div>` +
+        `<p class="nr-state">${narrowingEsc(t("nrLoading"))}</p>`,
+    };
+  }
+  if (state.kind === "error") {
+    return {
+      head: title,
+      live: null,
+      body: `<p class="nr-state" role="alert">${narrowingEsc(t("nrError"))}</p>` +
+        `<button type="button" class="nr-retry" data-nr-retry>${narrowingEsc(t("nrRetry"))}</button>`,
+    };
+  }
+  const d = state.data;
+  if (state.kind === "empty") {
+    const next = d.nextIssueMs !== null && d.nextIssueMs > nowMs
+      ? t("nrEmptyNext", { at: narrowingTimeLabel(d.nextIssueMs, nowMs, timeZone) })
+      : t("nrEmptyNeutral");
+    return { head: title, live: null, body: `<p class="nr-state">${narrowingEsc(t("nrEmpty"))} ${narrowingEsc(next)}</p>` };
+  }
+  const { axisLo, axisHi, rows } = narrowingLayout(d.slots);
+  const cur = rows[rows.length - 1];
+  const fixLabel = narrowingTimeLabel(d.fixMs, nowMs, timeZone);
+  const rowHtml = rows.map((r) => {
+    const label = narrowingTimeLabel(r.issueMs, nowMs, timeZone);
+    const tickCls = r.current ? "nr-tick nr-tick--current" : "nr-tick";
+    const barCls = r.current ? "nr-bar nr-bar--current" : "nr-bar";
+    return `<li class="nr-row${r.current ? " nr-row--current" : ""}"${r.current ? ' aria-current="true"' : ""}>` +
+      `<div class="nr-row-head"><span class="nr-row-time">${narrowingEsc(label)}${r.current ? ` <span class="nr-badge">${narrowingEsc(t("nrLatest"))}</span>` : ""}</span>` +
+      `<span class="nr-row-hours">${narrowingEsc(t("nrRowHours", { h: narrowingFmtHours(r.hoursToFix) }))}</span></div>` +
+      `<div class="nr-track" aria-hidden="true"><span class="${barCls}" style="left:${r.leftPct}%;width:${r.widthPct}%"></span>` +
+      `<span class="${tickCls}" style="left:${r.centrePct}%"></span></div>` +
+      `<div class="nr-row-range">${rupee(r.lo)} – ${rupee(r.hi)}</div></li>`;
+  }).join("");
+  const lr = d.liveRecord;
+  const liveLine = lr && lr.n >= NARROWING_MIN_LIVE_DAYS
+    ? `<p class="nr-live-record">${narrowingEsc(t("nrLiveRecord", { n: lr.n, k: lr.k }))}</p>` : "";
+  return {
+    head: title + `<p class="nr-updated">${narrowingEsc(t("nrUpdated", { at: narrowingTimeLabel(cur.issueMs, nowMs, timeZone) }))}</p>`,
+    live: `<p class="nr-lead">${narrowingEsc(t("nrLead", { fix: fixLabel }))}</p><p class="nr-range">${rupee(cur.lo)} – ${rupee(cur.hi)}</p>`,
+    body: `<ul class="nr-rows" aria-label="${narrowingEsc(t("nrRowsAria"))}">${rowHtml}</ul>` +
+      `<div class="nr-axis" aria-hidden="true"><span>${rupee(axisLo)}</span><span>${rupee(axisHi)}</span></div>` +
+      `<p class="nr-note">${narrowingEsc(t("nrNote"))}</p>${liveLine}`,
+  };
+}
+
+function narrowingAssemble(parts) {
+  return `<div data-nr-part="head">${parts.head}</div>` +
+    (parts.live !== null ? `<div class="nr-range-line" aria-live="polite" aria-atomic="true">${parts.live}</div>` : "") +
+    `<div data-nr-part="body">${parts.body}</div>`;
+}
+
+function narrowingCardElement() {
+  let card = document.getElementById("narrowing-card");
+  if (card) return card;
+  card = document.createElement("section");
+  card.id = "narrowing-card";
+  card.className = "nr-card";
+  card.dataset.feature = "narrowing_range";
+  card.setAttribute("aria-labelledby", "nr-title");
+  card.setAttribute("tabindex", "-1"); // so Retry can hand focus to the card instead of dropping it
+  card.addEventListener("click", (e) => {
+    if (e.target.closest && e.target.closest("[data-nr-retry]")) narrowingRetry();
+  });
+  // Under the hero: first child of the right-hand column (mobile: directly after the hero card).
+  const host = document.querySelector(".layout-right") ?? document.querySelector("main") ?? document.body;
+  host.insertBefore(card, host.firstChild);
+  return card;
+}
+
+// Draws (or removes) the card from narrowingFc. A no-op, touching nothing, while the flag is off.
+function renderNarrowingCard() {
+  if (!narrowingOn()) return;
+  if (narrowingTimer !== null) { clearTimeout(narrowingTimer); narrowingTimer = null; }
+  const nowMs = Date.now();
+  const state = narrowingResolve(narrowingFc, nowMs);
+  const existing = document.getElementById("narrowing-card");
+  if (!state) { if (existing) existing.remove(); return; }
+  const card = narrowingCardElement();
+  const parts = narrowingBuildParts(state, nowMs);
+  card.setAttribute("aria-busy", state.kind === "loading" ? "true" : "false");
+  if (state.kind === "data" && card.dataset.nrState === "data" && card.querySelector(".nr-range-line")) {
+    // Same kind again (new slot, language switch): update each part in place so the live region
+    // survives and the new range is announced once.
+    card.querySelector("[data-nr-part=head]").innerHTML = parts.head;
+    card.querySelector(".nr-range-line").innerHTML = parts.live;
+    card.querySelector("[data-nr-part=body]").innerHTML = parts.body;
+  } else {
+    card.innerHTML = narrowingAssemble(parts);
+  }
+  card.dataset.nrState = state.kind;
+  if (state.kind === "data" || state.kind === "empty") {
+    const left = state.data.issuedMs + NARROWING_MAX_AGE_MS - nowMs + 1000;
+    narrowingTimer = setTimeout(renderNarrowingCard, Math.min(Math.max(left, 1000), 2147483647));
+  }
+}
+
+// Retry button: re-fetch forecast.json (loading state meanwhile), then redraw.
+async function narrowingRetry() {
+  narrowingFc = undefined;
+  renderNarrowingCard();
+  const card = document.getElementById("narrowing-card");
+  if (card && card.focus) card.focus({ preventScroll: true });
+  try {
+    narrowingFc = await loadJSON(FORECAST_URL);
+  } catch {
+    narrowingFc = null;
+  }
+  renderNarrowingCard();
+}
+
 // D3: Lightweight data re-fetch — prices + forecast only.
 // Assigns to a local `fresh` first (FIX 2): allReadings is only committed
 // after both fetches resolve, keeping state consistent on partial failure.
@@ -3195,6 +3466,7 @@ async function refreshData() {
     // longHistory is static (history before 2026-06 is closed): loaded once at init, not on refresh.
     allReadings  = fresh;
     lastForecast = fc;
+    narrowingFc  = fc; // flag narrowing_range (OFF): no-op while off
     renderFreshness(allReadings, fc);
     renderComparisons(allReadings);
     renderHistory(allReadings);
@@ -3205,6 +3477,7 @@ async function refreshData() {
     renderModelSignal(fc, allReadings, lastBacktest, lastCoverage, lastDrift);
     renderDriverContext(fc);
     renderCalculator(allReadings, fc);
+    renderNarrowingCard();
     updateOfflineBanner();
     // Ψ3C.2: stagger visible data cards to confirm refresh visually
     staggerEnter([
@@ -3593,6 +3866,7 @@ function applyLanguage(lang) {
   renderCalculator(allReadings, lastForecast);
   renderForecastVsActual(lastBacktest);
   renderAccuracySummary(lastForecast, lastDrift);
+  renderNarrowingCard();
   updateOfflineBanner();
   const toggle = document.getElementById("lang-toggle");
   if (toggle) toggle.textContent = lang === "hi" ? "EN" : "हिं"; // shows the OTHER language — tapping switches to it
@@ -3616,6 +3890,7 @@ function applyLanguage(lang) {
     });
   }
 
+  renderNarrowingCard(); // flag narrowing_range (OFF): loading state until forecast.json resolves; no-op while off
   bindRangeToggle();
   bindKaratToggles();
   bindCalculatorInputs();
@@ -3873,6 +4148,8 @@ function applyLanguage(lang) {
     if (trackRecordSection) trackRecordSection.hidden = true;
     const driverContextSection = document.getElementById("driver-context-section");
     if (driverContextSection) driverContextSection.hidden = true;
+    const narrowingCard = document.getElementById("narrowing-card"); // flag narrowing_range: never leave a loading card behind
+    if (narrowingCard) narrowingCard.remove();
     updateOfflineBanner();
     return;
   }
@@ -3902,6 +4179,8 @@ function applyLanguage(lang) {
   renderDriverContext(fc);
   renderCalculator(allReadings, fc);
   lastForecast = fc;
+  narrowingFc = fc;
+  renderNarrowingCard();
   // Φ16-5: stagger on initial load — consistent with refreshData() behaviour
   staggerEnter([
     document.getElementById("comparison-section"),

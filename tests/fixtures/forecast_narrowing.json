@@ -1,0 +1,17 @@
+{
+  "_comment": "Test fixture for the narrowing-range card (flag narrowing_range, OFF). Only the `narrowing` block of forecast.json; the contract is documented in app.js and docs/design/NARROWING_RANGE_CARD.md. Prices are SAMPLE figures near Rs 14,000/g so five-digit numbers are exercised; they are not a real estimate. Times are rebased by tests/helpers/narrowing_fixture.js so issued_at is always a few minutes old.",
+  "narrowing": {
+    "issued_at": "2026-12-20T04:30:00Z",
+    "target_kind": "am",
+    "target_fix_at": "2026-12-20T06:00:00Z",
+    "band": "R4c",
+    "unit": "rs_per_g_22k",
+    "slots": [
+      { "issue_at": "2026-12-19T22:15:00Z", "hours_to_fix": 7.75, "lo": 13852, "hi": 14148, "centre": 14000 },
+      { "issue_at": "2026-12-20T01:00:00Z", "hours_to_fix": 5, "lo": 13948, "hi": 14112, "centre": 14030 },
+      { "issue_at": "2026-12-20T04:30:00Z", "hours_to_fix": 1.5, "lo": 14000, "hi": 14120, "centre": 14060 }
+    ],
+    "next_issue_at": null,
+    "live_record": { "n": 23, "k": 18 }
+  }
+}

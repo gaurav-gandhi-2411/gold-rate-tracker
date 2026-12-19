@@ -10,6 +10,7 @@ import http from "node:http";
 import path from "node:path";
 import fs from "node:fs";
 import pkg from "../scraper/node_modules/playwright/index.js";
+import { narrowingBlock } from "./helpers/narrowing_fixture.js";
 const { chromium } = pkg;
 
 // ─── Local HTTP server (serves repo root) ────────────────────────────────────
@@ -109,7 +110,7 @@ async function run() {
     {
       const ctx  = await browser.newContext();
       const page = await ctx.newPage();
-      const url = `${base}/?ff=markup_meter,wait_or_buy,good_price_v2,event_watch,page_v2`;
+      const url = `${base}/?ff=markup_meter,wait_or_buy,good_price_v2,event_watch,page_v2,narrowing_range`;
       await page.goto(url, { waitUntil: "networkidle" });
       await page.waitForTimeout(500);
       const featureCount = await countFeatureElements(page);
@@ -159,6 +160,60 @@ async function run() {
       console.log(`  [data-feature] count: ${featureCount}, page_v2 element present: ${pageV2Present}`);
       assert("a flag hardcoded true DOES render a [data-feature] element (the check can fail)",
         featureCount > 0 && pageV2Present);
+      await ctx.close();
+    }
+
+    // ── Cases 4-5: narrowing_range. forecast.json is served WITH a valid, fresh `narrowing`
+    // block (nothing produces one yet; tests/fixtures/forecast_narrowing.json, rebased to now).
+    // Flag off must still be a zero DOM diff against the baseline load, and the variant with the
+    // flag hardcoded true must show the card, so this check can fail loud. page.route rewrites
+    // only the response body of data/forecast.json; no file in the repo changes.
+    const realForecast = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "forecast.json"), "utf8"));
+    const serveForecastWithNarrowing = (page) => page.route("**/data/forecast.json*", (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ ...realForecast, narrowing: narrowingBlock() }),
+      })
+    );
+
+    console.log(`\nnarrowing_range off, valid block in forecast.json (host=${NONLOCAL_HOST}, ?ff= ignored)`);
+    {
+      const ctx  = await browser.newContext();
+      const page = await ctx.newPage();
+      await serveForecastWithNarrowing(page);
+      await page.goto(`${base}/?ff=narrowing_range`, { waitUntil: "networkidle" });
+      await page.waitForTimeout(500);
+      const featureCount = await countFeatureElements(page);
+      const allCount = await countAllElements(page);
+      const cardPresent = await page.evaluate(() => document.getElementById("narrowing-card") !== null);
+      console.log(`  element count: ${allCount}, [data-feature] count: ${featureCount}`);
+      assert("no narrowing card with the flag off, even though the block is valid and ?ff= names it",
+        !cardPresent && featureCount === 0);
+      assert("DOM element count is identical to the baseline load (zero diff)",
+        allCount === baselineCount, `baseline=${baselineCount}, got=${allCount}`);
+      await ctx.close();
+    }
+
+    console.log(`\nViolation check: flags.js variant with narrowing_range hardcoded true`);
+    {
+      const flagsSrc = fs.readFileSync(path.join(ROOT, "flags.js"), "utf8");
+      const leaked = flagsSrc.replace("narrowing_range: false,", "narrowing_range: true,");
+      if (leaked === flagsSrc) {
+        throw new Error("precondition failed: could not construct the narrowing_range violation variant");
+      }
+      const ctx  = await browser.newContext();
+      const page = await ctx.newPage();
+      await serveForecastWithNarrowing(page);
+      await page.route("**/flags.js*", (route) =>
+        route.fulfill({ status: 200, contentType: "application/javascript", body: leaked })
+      );
+      await page.goto(base, { waitUntil: "networkidle" });
+      await page.waitForTimeout(500);
+      const cardPresent = await page.evaluate(
+        () => document.querySelector('#narrowing-card[data-feature="narrowing_range"]') !== null
+      );
+      assert("a narrowing_range flag hardcoded true DOES render the card (the check can fail)", cardPresent);
       await ctx.close();
     }
 

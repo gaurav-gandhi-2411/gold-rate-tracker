@@ -604,6 +604,24 @@ const STRINGS = {
     pv2WaitOrBuyHeading: "Should I wait or buy now?",
     // F4 (event_watch): heading only -- same verbatim-sentence contract as F2 above.
     pv2EventWatchHeading: "Upcoming events that could move the price",
+
+    // ── Narrowing-range card (flag narrowing_range, OFF; docs/design/NARROWING_RANGE_CARD.md) ──
+    // Times arrive pre-formatted in the visitor's own zone (app.js narrowingTimeLabel). No wording
+    // here may claim accuracy or promise a result: it is an estimated range, an estimate, not a promise.
+    nrTitle: "Where the next official rate may land",
+    nrUpdated: ({ at }) => `Estimate issued ${at}`,
+    nrLead: ({ fix }) => `Estimated range for India's official 22K rate at ${fix}, per gram (not the shop price at the top).`,
+    nrRowsAria: "Estimated range at each update time",
+    nrRowHours: ({ h }) => `${h} h before the official rate`,
+    nrLatest: "Latest",
+    nrNote: "Closer to the official update there is less time for the price to move, so the range tends to be narrower. It is an estimate, not a promise.",
+    nrLiveRecord: ({ n, k }) => `In the last ${n} live days the official rate landed inside the latest estimate's range ${k} times.`,
+    nrLoading: "Loading the latest estimate…",
+    nrError: "We could not load the estimate just now. The price above is unaffected.",
+    nrRetry: "Try again",
+    nrEmpty: "No estimate for the next official rate yet.",
+    nrEmptyNext: ({ at }) => `The next estimate is due around ${at}.`,
+    nrEmptyNeutral: "It will appear here when the next estimate is ready.",
   },
 
   hi: {
@@ -980,6 +998,24 @@ const STRINGS = {
     pv2MarkupSuffixUsual: " — लगभग आम।",
     pv2WaitOrBuyHeading: "इंतज़ार करूं या अभी ख़रीदूं?",
     pv2EventWatchHeading: "आने वाली ऐसी बातें जो भाव बदल सकती हैं",
+
+    // ── Narrowing-range card (flag narrowing_range, OFF) -- Hindi per docs/HINDI_GLOSSARY.md ──
+    // LLM consensus pending / no native review: strings marked [consensus] reuse the wording of the
+    // 2026-12-14 blind checks (docs/design/NARROWING_RANGE_CARD.md); the rest are new in this build.
+    nrTitle: "अगला आधिकारिक भाव कहाँ आ सकता है", // [consensus]
+    nrUpdated: ({ at }) => `अनुमान ${at} पर जारी`, // NEW (design review 2026-12-20: issue time, not a refresh time)
+    nrLead: ({ fix }) => `${fix} के भारत के 22 कैरेट आधिकारिक भाव की अनुमानित रेंज, प्रति ग्राम (ऊपर दिखाए दुकान के भाव की नहीं)।`, // NEW clause reuses cmpBasisEstimate's wording
+    nrRowsAria: "अपडेट के समय के हिसाब से अनुमानित रेंज", // [consensus-adjacent: mockup said "रेंज की चौड़ाई"]
+    nrRowHours: ({ h }) => `आधिकारिक भाव से ${h} घंटे पहले`, // NEW
+    nrLatest: "ताज़ा", // NEW
+    nrNote: "आधिकारिक अपडेट जितना पास आता है, भाव के हिलने का समय उतना कम बचता है, इसलिए रेंज आम तौर पर छोटी होती है। यह एक अनुमान है, वादा नहीं।", // [consensus] + NEW "आम तौर पर"
+    nrLiveRecord: ({ n, k }) => `पिछले ${n} लाइव दिनों में आधिकारिक भाव ${k} बार आख़िरी अनुमान की रेंज के अंदर रहा।`, // NEW, contested: "लाइव"
+    nrLoading: "ताज़ा अनुमान लोड हो रहा है…", // [consensus]
+    nrError: "अनुमान अभी लोड नहीं हो सका। ऊपर का भाव प्रभावित नहीं है।", // [consensus]
+    nrRetry: "फिर कोशिश करें", // [consensus-adjacent: mockup said "कुछ मिनट बाद फिर कोशिश करें"]
+    nrEmpty: "अगले आधिकारिक भाव का अनुमान अभी नहीं है।", // [consensus-adjacent: mockup had "ताज़ा अनुमान"]
+    nrEmptyNext: ({ at }) => `अगला अनुमान ${at} के आसपास आएगा।`, // NEW
+    nrEmptyNeutral: "अगला अनुमान तैयार होते ही यहाँ दिखेगा।", // NEW
   },
 };
 
