@@ -1,0 +1,128 @@
+name: Shadow 086
+
+# ADR 086: the shop price estimated from the latest IBJA fix and a learned markup, at run moments, while the real
+# reading is stale. Shadow and measurement only: nothing a user sees reads the record, and nothing here promotes an
+# estimate. The same run also takes ADR 062's Kalman shadow entry (scripts/run_kalman_shadow.py, frozen; ADR 086
+# section 6 wires it), so both are logged at the same run moment.
+#
+# Every 2 hours at :50 (ml/shadow_086.py). Each record is encrypted (ADR 060) and kept on the orphan branch
+# `shadow-data`, written through the GitHub API with the job token (scripts/shadow_data_branch.py). Nothing is
+# committed to master and no pull request is opened, so the data-sync path is untouched. Logs carry counts only.
+#
+# The two records are independent: each has its own get, status file and put. The 086 writer is a normal blocking
+# step. The Kalman step is `continue-on-error: true` on purpose: it is a separate frozen script (ADR 062) and its
+# failure must never block the ADR 086 record. If it writes nothing, its record is simply not stored this run.
+
+on:
+  schedule:
+    - cron: "50 */2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: shadow-086
+  cancel-in-progress: false
+
+jobs:
+  shadow:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write # the encrypted records go to the shadow-data branch only (scripts/shadow_data_branch.py)
+    steps:
+      - name: Checkout repository
+        # Default depth: run_kalman_shadow.py records `git rev-parse HEAD` as its code commit.
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+
+      - name: Install the writers' dependencies
+        # Exactly the versions in ml/requirements-inference.lock (tests/test_workflow_pins_match_lock.py), without the
+        # heavy model stack: the writers need only numpy, pandas, pyarrow, yfinance, cryptography and scipy (the
+        # Kalman fit).
+        run: pip install -q numpy==2.4.6 pandas==3.1.1 pyarrow==26.0.1 yfinance==1.8.0 cryptography==51.0.1 scipy==1.17.1
+
+      - name: Decrypt raw data files (ADR 060)
+        uses: ./.github/actions/decrypt-data
+        with:
+          key: ${{ secrets.DATA_ENC_KEY }}
+
+      - name: Fetch the ADR 086 record from the shadow-data branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/shadow_data_branch.py get --repo "$GITHUB_REPOSITORY" --status-file "$RUNNER_TEMP/shadow_data_status_086" data/encrypted/data/adr086_shadow.json.enc data/encrypted/data/adr086_shadow.json.sha256.json
+
+      - name: Fetch the ADR 062 Kalman record from the shadow-data branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/shadow_data_branch.py get --repo "$GITHUB_REPOSITORY" --status-file "$RUNNER_TEMP/shadow_data_status_kalman" data/encrypted/data/adr062_kalman_shadow.json.enc data/encrypted/data/adr062_kalman_shadow.json.sha256.json
+
+      - name: Decrypt the records (a first run has none)
+        env:
+          DATA_ENC_KEY: ${{ secrets.DATA_ENC_KEY }}
+        run: |
+          for rec in adr086_shadow adr062_kalman_shadow; do
+            if [ -f "data/encrypted/data/$rec.json.enc" ]; then
+              python scripts/data_crypt.py decrypt "data/$rec.json"
+            else
+              echo "No stored $rec record yet; its writer starts an empty one."
+            fi
+          done
+
+      - name: Run the ADR 086 writer (counts only in the log)
+        run: python -m ml.shadow_086
+
+      - name: Run the ADR 062 Kalman shadow (frozen script; never blocks the ADR 086 record)
+        continue-on-error: true
+        run: python scripts/run_kalman_shadow.py --out data/adr062_kalman_shadow.json
+
+      - name: Encrypt the records
+        id: encrypt
+        env:
+          DATA_ENC_KEY: ${{ secrets.DATA_ENC_KEY }}
+        run: |
+          set -euo pipefail
+          echo "changed_086=false" >> "$GITHUB_OUTPUT"
+          echo "changed_kalman=false" >> "$GITHUB_OUTPUT"
+          if [ -f data/adr086_shadow.json ]; then
+            > "$RUNNER_TEMP/encrypt_086.out" python scripts/data_crypt.py encrypt data/adr086_shadow.json
+            cat "$RUNNER_TEMP/encrypt_086.out"
+            python scripts/data_crypt.py scan-key --changed
+            # data_crypt prints `<path>: encrypted` or `<path>: unchanged`; an unchanged record is not pushed again
+            if grep -qx "data/adr086_shadow.json: encrypted" "$RUNNER_TEMP/encrypt_086.out"; then
+              echo "changed_086=true" >> "$GITHUB_OUTPUT"
+            fi
+          else
+            echo "No ADR 086 record to store (the writer wrote none this run)."
+          fi
+          if [ -f data/adr062_kalman_shadow.json ]; then
+            > "$RUNNER_TEMP/encrypt_kalman.out" python scripts/data_crypt.py encrypt data/adr062_kalman_shadow.json
+            cat "$RUNNER_TEMP/encrypt_kalman.out"
+            python scripts/data_crypt.py scan-key --changed
+            if grep -qx "data/adr062_kalman_shadow.json: encrypted" "$RUNNER_TEMP/encrypt_kalman.out"; then
+              echo "changed_kalman=true" >> "$GITHUB_OUTPUT"
+            fi
+          else
+            echo "No Kalman record to store (the shadow wrote none this run)."
+          fi
+
+      - name: Store the ADR 086 record on the shadow-data branch
+        if: steps.encrypt.outputs.changed_086 == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/shadow_data_branch.py put --repo "$GITHUB_REPOSITORY" --status-file "$RUNNER_TEMP/shadow_data_status_086" --message "shadow-086: update record [skip ci]" data/encrypted/data/adr086_shadow.json.enc data/encrypted/data/adr086_shadow.json.sha256.json
+
+      - name: Store the ADR 062 Kalman record on the shadow-data branch
+        if: steps.encrypt.outputs.changed_kalman == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/shadow_data_branch.py put --repo "$GITHUB_REPOSITORY" --status-file "$RUNNER_TEMP/shadow_data_status_kalman" --message "shadow-086: update Kalman record [skip ci]" data/encrypted/data/adr062_kalman_shadow.json.enc data/encrypted/data/adr062_kalman_shadow.json.sha256.json

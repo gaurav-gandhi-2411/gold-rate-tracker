@@ -144,6 +144,14 @@ REGISTRY: dict[str, dict[str, str]] = {
     "data/adr085_shadow.json": {
         "category": "raw IBJA fix levels (last fix, forecasts, target) per entry (ADR 085)"
     },
+    # ADR 086 forward record: the last Tanishq reading, the IBJA fix and the two estimates per entry.
+    "data/adr086_shadow.json": {
+        "category": "raw Tanishq readings and IBJA fix levels (last reading, fix, estimate, target) per entry (ADR 086)"
+    },
+    # ADR 062 Kalman shadow, wired by the ADR 086 workflow: differences from the last reading, ages and counts.
+    "data/adr062_kalman_shadow.json": {
+        "category": "Kalman shadow entries: differences from the last reading in Rs/g, ages and counts (ADR 062); encrypted because with the public prices they recover levels"
+    },
     # ADR 083 live record of the hourly model: base fix, forecast and the target fix per decision.
     "data/hourly_live_record.json": {
         "category": "raw IBJA fix levels (base, forecast, target) per live decision (ADR 083)"
