@@ -19,10 +19,9 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pandas as pd
-
 from ml.data_sanity import sanitize_ibja
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parent.parent.parent
 DATA_DIR = ROOT / "data"
 CHRONOS_PROBE_JSON = DATA_DIR / "chronos_probe.json"
 IBJA_PARQUET = DATA_DIR / "ibja_rates.parquet"

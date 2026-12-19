@@ -17,8 +17,7 @@ graph TD
         IBJA --> CAL[ml/calibration.py\nrefit if due]
         CAL --> DER[scripts/build_ibja_derived_prices.py\ntrend chart's IBJA-based series]
         DER --> SM[ml/scrape_metrics.py\nrolling Tanishq success rate]
-        SM --> PROBE[ml/chronos_forecast.py --probe\nChronos-Bolt-Tiny, zero-shot]
-        PROBE --> NOTIF[ml/notifications.py\nntfy alerts, DARK-gated]
+        SM --> NOTIF[ml/notifications.py\nntfy alerts, DARK-gated]
         NOTIF --> MET[ml/metrics.py --record]
         MET --> CAD[ml/cadence_metrics.py\nrolling data cadence]
         CAD --> FS[ml/feature_store.py\nappend-only snapshot]
@@ -61,9 +60,11 @@ Downloads daily macro data (gold spot GC=F, USD/INR, 10Y yield, DXY, Sensex, VIX
 ### Inference (`ml/inference.py`)
 The production forecast orchestrator, run once per cycle. In order: reads the latest `prices.json` reading for the current price; computes the displayed conformal prediction interval at `horizon_idx=0` (h=1, next trading day — see ADR 022/023 below) from the last 30 `backtest.json` folds, and a separate h=5 interval purely to floor `ml/volatility.py`'s realized-vol estimate; selects the displayed price per **ADR 025**'s source hierarchy — IBJA-calibrated by default, upgraded to the Tanishq scrape only when it's fresher than `_STALE_THRESHOLD_H` (8h; Tanishq being older than that is the expected steady state under its sustained Cloudflare block, not an error — see ADR 021 for the underlying calibration mechanics); builds the **naive headline** (`predicted_22k = current price` — a flat-hold forecast, ADR 012); reads (never computes) the Chronos-directional companion block from `data/chronos_probe.json`; calls `ml/drivers.py` for driver attribution (non-blocking — a failure here never breaks inference); writes `data/forecast.json`.
 
-**Ordering note:** this step runs *before* the IBJA-append, calibration-refit, and Chronos-probe steps later in the same cycle (`check-price.yml`), so each cycle's `forecast.json` reads `chronos_probe.json`/`calibration.json` as they stood at the *end of the previous* cycle, not values refreshed this cycle. Observed directly from step order, not a documented design decision.
+**Ordering note:** this step runs *before* the IBJA-append and calibration-refit steps later in the same cycle (`check-price.yml`), so each cycle's `forecast.json` reads `calibration.json` as it stood at the *end of the previous* cycle, not values refreshed this cycle. Observed directly from step order, not a documented design decision.
 
-### Forecast engine — Chronos (`ml/chronos_forecast.py`)
+### Forecast engine — Chronos (retired, [ADR 084](adr/084-retire-the-chronos-5-day-model.md))
+**History, not the live pipeline.** Five days ahead the model was less accurate than assuming no change (306 folds), so it was retired in 2026-12: nothing runs the probe or reads `data/chronos_probe.json` (kept as a frozen record), and the code is in `archive/chronos/`. The paragraph below describes it as it ran.
+
 `amazon/chronos-bolt-tiny`, pinned revision, loaded **zero-shot via `from_pretrained`** — there is no training step for the price forecast. `run_probe()` (the CI entry point, `python -m ml.chronos_forecast --probe`) loads the IBJA daily series, produces a p10/p50/p90 5-day-ahead quantile forecast (single deterministic call, not multi-sampled — ADR 020), classifies a lean direction, optionally applies the IBJA→Tanishq calibration, and always writes `data/chronos_probe.json` — even on failure, with a `status` field (`insufficient_context` / `model_load_failed` / `forecast_failed` / `success`) so downstream consumers can tell degraded from healthy. This module writes exclusively to `chronos_probe.json`; it never touches `forecast.json` directly — `ml/inference.py` reads the probe and folds it in as a secondary "lean" companion alongside the naive headline.
 
 ### Direction classifier (`ml/direction/{gate.py, models.py, dataset.py, evaluate.py}`)
@@ -107,9 +108,8 @@ Tanishq page ──(scrape, every 3h)──► prices.json
 ibjarates.com ──(fetch, every 3h + monthly PDF backfill)──► ibja_rates.parquet ──► calibration.json (HuberRegressor refit)
 yfinance ──► macro_cache.parquet / macro_status.json
 
-prices.json + backtest.json (h=1 conformal PI) + calibration.json + chronos_probe.json[prior cycle]
-  ──► ml/inference.py ──► forecast.json (naive headline + Chronos companion + IBJA fallback)
-  ──► ml/chronos_forecast.py --probe (Chronos-Bolt-Tiny, zero-shot) ──► chronos_probe.json
+prices.json + backtest.json (h=1 conformal PI) + calibration.json
+  ──► ml/inference.py ──► forecast.json (naive headline + IBJA fallback)
   ──► ml/notifications.py (DARK-gated triggers) ──► ntfy push + notification_state.json
   ──► ml/metrics.py --record ──► metrics_history.json
   ──► ml/feature_store.py ──► feature_store/snapshots.parquet
@@ -125,7 +125,7 @@ forecast.json + prices.json + backtest.json + coverage_metrics.json
 
 | Constraint | Reason |
 |---|---|
-| Chronos-Bolt-Tiny, zero-shot | No training step for the price forecast; CPU-runnable, ~10s model-deserialization dominated cost per cycle (ADR 015) |
+| No AI forecasting model in the pipeline | Chronos-Bolt-Tiny (ADR 015) lost to "no change" at 5 days and was retired (ADR 084); a new model needs its own pre-registered test |
 | Naive headline as the primary forecast | Matched/beat LightGBM on walk-forward MAE; honest-baseline norm (ADR 005) — the baseline IS the model when it wins |
 | Direction signal gated behind statistical checks, currently DARK | Neither gate clears; shipping an ungated directional claim would misrepresent confidence the model doesn't have |
 | Conformal PI at h=1 | Matches what's actually validated (ADR 022) — the displayed band and the coverage check must agree on horizon |

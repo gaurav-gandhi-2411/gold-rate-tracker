@@ -59,7 +59,6 @@ on:
       - "ml/features.py"
       - "ml/macro.py"
       - "ml/ibja.py"
-      - "ml/chronos_forecast.py"
       - "ml/calibration.py"
       - "ml/notifications.py"
       - "scripts/build_ibja_derived_prices.py"
@@ -275,20 +274,6 @@ jobs:
         continue-on-error: true
         run: python -m ml.scrape_metrics
 
-      - name: Cache Chronos model weights
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cache/huggingface/hub
-          key: chronos-bolt-tiny-${{ env.CHRONOS_BOLT_TINY_REVISION }}
-        env:
-          CHRONOS_BOLT_TINY_REVISION: a0e552de83495b5c28c14c71c374f3e33280b340
-
-      - name: Run Chronos probe
-        continue-on-error: true
-        env:
-          CHRONOS_BOLT_TINY_REVISION: a0e552de83495b5c28c14c71c374f3e33280b340
-        run: python -m ml.chronos_forecast --probe
-
       - name: Restore notification state
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -359,7 +344,7 @@ jobs:
           # are untracked and gitignored; if one is also missing, a multi-path `git add` aborts and
           # stages NOTHING (verified), taking the public files with it. One line each, literal paths
           # (check_bot_pr_sync_allowlist.py cannot resolve a loop).
-          git add data/forecast.json data/drift_metrics.json data/chronos_probe.json data/calibration.json data/tanishq_scrape_success_rate.json data/cadence_metrics.json data/ibja_derived_prices.json data/model_demotion_state.json data/nextfix_intraday_backtest.json || true
+          git add data/forecast.json data/drift_metrics.json data/calibration.json data/tanishq_scrape_success_rate.json data/cadence_metrics.json data/ibja_derived_prices.json data/model_demotion_state.json data/nextfix_intraday_backtest.json || true
           git add data/metrics_history.json || true
           git add data/ibja_rates.parquet || true
           git add data/feature_store/snapshots.parquet || true

@@ -43,24 +43,8 @@ jobs:
         with:
           key: ${{ secrets.DATA_ENC_KEY }}
 
-      - name: Cache Chronos model weights
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cache/huggingface/hub
-          key: chronos-bolt-tiny-${{ env.CHRONOS_BOLT_TINY_REVISION }}
-        env:
-          CHRONOS_BOLT_TINY_REVISION: a0e552de83495b5c28c14c71c374f3e33280b340
-
       - name: Run walk-forward backtest
         run: python -m ml.backtest --run
-
-      - name: Run integration tests (non-gating)
-        # @pytest.mark.integration tests make live HuggingFace calls — excluded from the
-        # gating Lint suite (norm #11). Chronos weights are already cached by the step
-        # above. continue-on-error: true so a HuggingFace outage never blocks the gate,
-        # but a genuine model/pin regression still appears in workflow logs.
-        continue-on-error: true
-        run: pytest -m "integration" tests/ -v
 
       - name: Resolve metrics outcomes
         continue-on-error: true

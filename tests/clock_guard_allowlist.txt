@@ -15,7 +15,6 @@ tests/test_calibration_unlock_chain.py ml.notifications  # alert checks take an 
 tests/test_champion_alerts.py ml.notifications  # alert checks take an explicit now_ist or compare timestamps made in the same test; outcome did not vary across the sweep instants
 tests/test_champion_alerts.py ml.promotion  # reads the clock only to stamp or date a record the test compares against the same clock; outcome independent of hour/date in the sweep
 tests/test_champion_switch.py ml.promotion  # reads the clock only to stamp or date a record the test compares against the same clock; outcome independent of hour/date in the sweep
-tests/test_chronos_forecast.py ml.chronos_forecast  # reads the clock only to stamp or date a record the test compares against the same clock; outcome independent of hour/date in the sweep
 tests/test_degradation_chain.py ml.drivers  # reads the clock only to stamp or date a record the test compares against the same clock; outcome independent of hour/date in the sweep
 tests/test_degradation_chain.py ml.notifications  # alert checks take an explicit now_ist or compare timestamps made in the same test; outcome did not vary across the sweep instants
 tests/test_demotion_wired.py ml.notifications  # alert checks take an explicit now_ist or compare timestamps made in the same test; outcome did not vary across the sweep instants

@@ -8,7 +8,10 @@
 > - IBJA is the primary price source ([ADR 025](docs/adr/025-ibja-primary-source-decision.md));
 > - no direction model ships ([ADR 019](docs/adr/019-direction-signal-below-base-rate.md),
 >   [ADR 040](docs/adr/040-why-direction-is-noise.md)), so the 55.8% direction figure below is not
->   a current claim.
+>   a current claim;
+> - the Chronos 5-day model is retired ([ADR 084](docs/adr/084-retire-the-chronos-5-day-model.md)):
+>   no probe runs, `data/chronos_probe.json` is a frozen record nothing reads, `forecast.json` has no
+>   `chronos_companion` block, and the code lives in `archive/chronos/`.
 >
 > For the live picture, read [README.md](README.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md),
 > [docs/RUNBOOK.md](docs/RUNBOOK.md) and [docs/SESSION_AUDIT_2026-08.md](docs/SESSION_AUDIT_2026-08.md).

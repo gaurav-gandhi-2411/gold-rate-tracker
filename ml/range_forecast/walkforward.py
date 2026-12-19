@@ -2,7 +2,7 @@
 model in this package produces, plus small assembly helpers.
 
 Every model walk-forward loop below (baselines.py, garch.py, har.py,
-quantile_gbm.py, chronos_model.py) yields the SAME dict shape so
+quantile_gbm.py; chronos_model.py, now in archive/chronos/) yields the SAME dict shape so
 conformal.py and metrics.py, and the analysis script's aggregation, need
 only one code path regardless of which model produced the numbers:
 

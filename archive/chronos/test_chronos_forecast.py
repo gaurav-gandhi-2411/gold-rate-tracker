@@ -7,7 +7,7 @@ from datetime import timedelta
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
-import ml.chronos_forecast as cf
+import archive.chronos.chronos_forecast as cf
 import numpy as np
 import pandas as pd
 import pytest
@@ -201,7 +201,7 @@ def _write_stub_parquet(path: Path, n: int = 25) -> None:
     df.to_parquet(path, index=False)
 
 
-@patch("ml.chronos_forecast.load_chronos_pipeline")
+@patch("archive.chronos.chronos_forecast.load_chronos_pipeline")
 def test_run_probe_success(mock_load, tmp_path):
     mock_load.return_value = _stub_pipeline()
     parquet_path = tmp_path / "ibja.parquet"
@@ -219,7 +219,7 @@ def test_run_probe_success(mock_load, tmp_path):
     assert result["calibration_applied"] is False  # calib is invalid stub
 
 
-@patch("ml.chronos_forecast.load_chronos_pipeline")
+@patch("archive.chronos.chronos_forecast.load_chronos_pipeline")
 def test_run_probe_calibration_applied_when_valid(mock_load, tmp_path):
     mock_load.return_value = _stub_pipeline()
     parquet_path = tmp_path / "ibja.parquet"
@@ -262,7 +262,7 @@ def test_run_probe_missing_parquet_gives_insufficient(tmp_path):
     assert out_path.exists()
 
 
-@patch("ml.chronos_forecast.load_chronos_pipeline")
+@patch("archive.chronos.chronos_forecast.load_chronos_pipeline")
 def test_run_probe_model_load_failure(mock_load, tmp_path):
     mock_load.side_effect = RuntimeError("model not found")
     parquet_path = tmp_path / "ibja.parquet"
@@ -278,7 +278,7 @@ def test_run_probe_model_load_failure(mock_load, tmp_path):
     assert out_path.exists()
 
 
-@patch("ml.chronos_forecast.load_chronos_pipeline")
+@patch("archive.chronos.chronos_forecast.load_chronos_pipeline")
 def test_run_probe_output_has_required_keys(mock_load, tmp_path):
     mock_load.return_value = _stub_pipeline()
     parquet_path = tmp_path / "ibja.parquet"
@@ -307,7 +307,7 @@ def test_run_probe_output_has_required_keys(mock_load, tmp_path):
     assert required <= set(result.keys())
 
 
-@patch("ml.chronos_forecast.load_chronos_pipeline")
+@patch("archive.chronos.chronos_forecast.load_chronos_pipeline")
 def test_run_probe_wall_clock_keys_present(mock_load, tmp_path):
     mock_load.return_value = _stub_pipeline()
     parquet_path = tmp_path / "ibja.parquet"
@@ -427,7 +427,7 @@ def _stub_pipeline_counted(counter: list[int], horizon: int = 5) -> MagicMock:
     return mock
 
 
-@patch("ml.chronos_forecast.load_chronos_pipeline")
+@patch("archive.chronos.chronos_forecast.load_chronos_pipeline")
 def test_run_probe_writes_schema_v2(mock_load, tmp_path):
     """Successful probe must write schema_version == 2."""
     mock_load.return_value = _stub_pipeline()
@@ -443,7 +443,7 @@ def test_run_probe_writes_schema_v2(mock_load, tmp_path):
     assert result["schema_version"] == 2
 
 
-@patch("ml.chronos_forecast.load_chronos_pipeline")
+@patch("archive.chronos.chronos_forecast.load_chronos_pipeline")
 def test_run_probe_calls_forecast_num_samples_times(mock_load, tmp_path):
     """predict_quantiles must be called exactly DEFAULT_NUM_SAMPLES times."""
     call_counter: list[int] = [0]
@@ -461,7 +461,7 @@ def test_run_probe_calls_forecast_num_samples_times(mock_load, tmp_path):
     assert call_counter[0] == cf.DEFAULT_NUM_SAMPLES
 
 
-@patch("ml.chronos_forecast.load_chronos_pipeline")
+@patch("archive.chronos.chronos_forecast.load_chronos_pipeline")
 def test_run_probe_sample_directions_length(mock_load, tmp_path):
     """num_samples == DEFAULT_NUM_SAMPLES and sample_directions has matching length."""
     mock_load.return_value = _stub_pipeline()
@@ -510,7 +510,7 @@ def _stub_pipeline_alternating(up_count: int, down_count: int, horizon: int = 5)
     return mock
 
 
-@patch("ml.chronos_forecast.load_chronos_pipeline")
+@patch("archive.chronos.chronos_forecast.load_chronos_pipeline")
 def test_run_probe_single_sample_direction_up(mock_load, tmp_path):
     """Single-sample probe: pipeline returning 'up' forecast => majority_direction='up'.
 
@@ -531,7 +531,7 @@ def test_run_probe_single_sample_direction_up(mock_load, tmp_path):
     assert result["sample_directions"] == ["up"]
 
 
-@patch("ml.chronos_forecast.load_chronos_pipeline")
+@patch("archive.chronos.chronos_forecast.load_chronos_pipeline")
 def test_run_probe_single_sample_direction_down(mock_load, tmp_path):
     """Single-sample probe: pipeline returning 'down' forecast => majority_direction='down'."""
     mock_load.return_value = _stub_pipeline_alternating(up_count=0, down_count=1)
@@ -549,7 +549,7 @@ def test_run_probe_single_sample_direction_down(mock_load, tmp_path):
     assert result["sample_directions"] == ["down"]
 
 
-@patch("ml.chronos_forecast.load_chronos_pipeline")
+@patch("archive.chronos.chronos_forecast.load_chronos_pipeline")
 def test_direction_consensus_is_constant_1_0_on_success(mock_load, tmp_path):
     """direction_consensus must be exactly 1.0 on a successful probe — ADR 020 schema contract.
 
@@ -592,7 +592,7 @@ def _stub_pipeline_neutral(ibja_last: float, horizon: int = 5) -> MagicMock:
     return mock
 
 
-@patch("ml.chronos_forecast.load_chronos_pipeline")
+@patch("archive.chronos.chronos_forecast.load_chronos_pipeline")
 def test_run_probe_all_neutral(mock_load, tmp_path):
     """Single neutral sample => majority_direction='neutral', direction_consensus=1.0."""
     parquet_path = tmp_path / "ibja.parquet"
@@ -631,7 +631,7 @@ def test_run_probe_insufficient_context_has_default_fields(tmp_path):
     assert result["direction_consensus"] == 0.0
 
 
-@patch("ml.chronos_forecast.load_chronos_pipeline")
+@patch("archive.chronos.chronos_forecast.load_chronos_pipeline")
 def test_run_probe_wall_clock_sanity(mock_load, tmp_path):
     """wall_clock_ms total must be present, a non-negative int, and < 5000 with mocked pipeline.
 

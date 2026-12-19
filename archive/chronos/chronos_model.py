@@ -32,8 +32,7 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
-
-from ml.chronos_forecast import CHRONOS_BOLT_TINY_MODEL_ID, CHRONOS_BOLT_TINY_REVISION
+from archive.chronos.chronos_forecast import CHRONOS_BOLT_TINY_MODEL_ID, CHRONOS_BOLT_TINY_REVISION
 from ml.range_forecast.metrics import implied_normal_scale
 from ml.range_forecast.walkforward import (
     assemble_forecast_set,
