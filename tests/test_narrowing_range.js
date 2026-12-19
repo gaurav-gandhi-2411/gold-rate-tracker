@@ -64,6 +64,14 @@ const INVALID = {
   "slot lo is a string": (b) => { b.slots[0].lo = "13852"; },
   "slot lo is NaN": (b) => { b.slots[0].lo = NaN; },
   "slot lo equals hi": (b) => { b.slots[1].hi = b.slots[1].lo; },
+  // verifier 2026-12-20: these three were untested
+  "slot lo above hi": (b) => { const s = b.slots[1]; [s.lo, s.hi] = [s.hi, s.lo]; },
+  "slot hi missing": (b) => { delete b.slots[0].hi; },
+  "slot hi is Infinity": (b) => { b.slots[0].hi = Infinity; },
+  // markup in any string field is refused before it could reach innerHTML
+  "issued_at is markup": (b) => { b.issued_at = "<img src=x onerror=alert(1)>"; },
+  "next_issue_at is markup": (b) => { b.next_issue_at = "<script>alert(1)</script>"; },
+  "band is markup": (b) => { b.band = "<b>E3c</b>"; },
   "slot centre outside range": (b) => { b.slots[1].centre = b.slots[1].hi + 1; },
   "slot lo zero": (b) => { b.slots[0].lo = 0; },
   "slots out of order": (b) => { b.slots.reverse(); },
@@ -85,6 +93,13 @@ for (const [name, mutate] of Object.entries(INVALID)) {
     ctx.dispose();
   });
 }
+
+test("escape: narrowingEsc neutralises every HTML-significant character", () => {
+  const ctx = app();
+  const esc = ctx.pure("narrowingEsc");
+  assert.equal(esc(`<img src="x" onerror='a()'>&`), "&lt;img src=&quot;x&quot; onerror=&#39;a()&#39;&gt;&amp;");
+  ctx.dispose();
+});
 
 test("validate: exactly 3 h old is still fresh, 3 h and a minute is not", () => {
   const ctx = app();
