@@ -124,10 +124,14 @@ def put_files(
     message: str,
     gh: GhFn = run_gh,
     sleep: Callable[[float], None] = time.sleep,
+    require_absent: bool = False,
 ) -> None:
     """Commit ``files`` (repo path -> bytes) to the data branch as one commit; raises on failure.
 
-    Only ciphertext paths are accepted. A rejected (non-fast-forward) ref update is retried from a fresh head."""
+    Only ciphertext paths are accepted. A rejected (non-fast-forward) ref update is retried from a fresh head.
+    ``require_absent`` (a record get never read): every attempt re-reads the full tree of the head it builds
+    on and refuses if any of the paths is there, so a record stored by another writer between the status
+    check and an attempt (or between retries) is never overwritten."""
     bad = [p for p in files if not p.startswith(ALLOWED_PREFIX) or ".." in p.split("/")]
     if bad or not files:
         raise BranchError(f"refusing to write: only paths under {ALLOWED_PREFIX} are allowed")
@@ -135,6 +139,10 @@ def put_files(
     for attempt in range(1, MAX_TRIES + 1):
         head = _head(repo, gh)
         base_tree = None
+        if head is not None and require_absent:
+            found = sorted(set(files) & tree_paths(repo, head, gh))
+            if found:
+                raise BranchError(f"refusing to write: {found} appeared on the branch since get")
         if head is not None:
             rc, out, err = gh([f"repos/{repo}/git/commits/{head}"], None)
             if rc != 0:
@@ -178,9 +186,36 @@ def put_files(
     raise BranchError(f"gave up after {MAX_TRIES} tries: {last}")
 
 
+def tree_paths(repo: str, head: str, gh: GhFn) -> set[str]:
+    """Every file path in the full tree of commit ``head``; raises if the listing is truncated or unreadable.
+
+    A truncated listing cannot prove a path is absent, so it is an error, never a partial answer."""
+    rc, out, err = gh([f"repos/{repo}/git/commits/{head}"], None)
+    if rc != 0:
+        raise BranchError(f"commit read failed: {err.strip()[:200]}")
+    try:
+        tree_sha = str(_json(out, "commit read")["tree"]["sha"])
+    except (KeyError, TypeError) as exc:
+        raise BranchError("commit read returned an unreadable response") from exc
+    rc, out, err = gh([f"repos/{repo}/git/trees/{tree_sha}?recursive=1"], None)
+    if rc != 0:
+        raise BranchError(f"tree read failed: {err.strip()[:200]}")
+    tree = _json(out, "tree read")
+    if tree.get("truncated") is not False:
+        raise BranchError("tree listing is truncated or unreadable: cannot prove a path is absent")
+    items = tree.get("tree")
+    if not isinstance(items, list):
+        raise BranchError("tree read returned an unreadable response")
+    try:
+        return {str(item["path"]) for item in items}
+    except (KeyError, TypeError) as exc:
+        raise BranchError("tree read returned an unreadable response") from exc
+
+
 PRESENT = "present"
 ABSENT_NO_BRANCH = "absent-no-branch"
-ABSENT_BRANCH_EXISTS = "absent-branch-exists"
+ABSENT_BRANCH_EXISTS = "absent-branch-exists"  # old status files only: put always refuses it
+ABSENT_NEW_RECORD = "absent-new-record"
 
 
 def check_path(path: str) -> None:
@@ -189,23 +224,32 @@ def check_path(path: str) -> None:
         raise BranchError(f"refusing path {path!r}: only paths under {ALLOWED_PREFIX} are allowed")
 
 
-def check_status(status_file: Path, repo: str, gh: GhFn) -> None:
+def check_status(status_file: Path, repo: str, gh: GhFn, paths: list[str] | None = None) -> str:
     """Refuse a put that could overwrite a stored record the earlier get never saw.
 
     ``present``: the record was read, writing the update is expected. ``absent-no-branch``: the branch did not
-    exist at get time; allowed only if it still does not. ``absent-branch-exists`` (the branch was there but the
-    record was not read, which is also what a spurious 404 looks like) is always refused. A missing or unknown
-    status is refused."""
+    exist at get time; allowed only if it still does not. ``absent-new-record``: the branch existed and its full
+    tree held none of the paths at get time; allowed only if a fresh full tree of the CURRENT head still holds
+    none of ``paths``. ``absent-branch-exists`` (old status files: a 404 that was never cross-checked, which is
+    also what a spurious 404 looks like) is always refused. A missing or unknown status is refused."""
     try:
         status = status_file.read_text(encoding="utf-8").strip()
     except OSError as exc:
         raise BranchError("refusing to write: no status file from get") from exc
     if status == PRESENT:
-        return
+        return status
     if status == ABSENT_NO_BRANCH:
         if _head(repo, gh) is not None:
             raise BranchError("refusing to write: the branch appeared since get saw none")
-        return
+        return status
+    if status == ABSENT_NEW_RECORD and paths:
+        head = _head(repo, gh)
+        if head is None:
+            raise BranchError("refusing to write: the branch vanished since get saw it")
+        found = sorted(set(paths) & tree_paths(repo, head, gh))
+        if found:
+            raise BranchError(f"refusing to write: {found} appeared on the branch since get")
+        return status
     raise BranchError(
         f"refusing to write: get saw status {status!r} (the branch exists but the record was not read)"
     )
@@ -235,12 +279,24 @@ def main(argv: list[str] | None = None, gh: GhFn = run_gh) -> int:
             got = {path: get_file(args.repo, path, gh) for path in args.paths}
             present = [path for path, data in got.items() if data is not None]
             if not present:
-                status = ABSENT_NO_BRANCH if _head(args.repo, gh) is None else ABSENT_BRANCH_EXISTS
+                head = _head(args.repo, gh)
+                status = ABSENT_NO_BRANCH
+                if head is not None:
+                    # Every 404 must be cross-checked against the full tree: a spurious 404 for a stored record
+                    # would otherwise let put overwrite it.
+                    found = sorted(set(args.paths) & tree_paths(args.repo, head, gh))
+                    if found:
+                        print(
+                            f"shadow-data: ERROR: read said not found but the branch tree holds {found}",
+                            file=sys.stderr,
+                        )
+                        return 1
+                    status = ABSENT_NEW_RECORD
                 args.status_file.parent.mkdir(parents=True, exist_ok=True)
                 args.status_file.write_text(status + "\n", encoding="utf-8")
                 print(f"shadow-data: nothing stored yet ({status}); starting empty")
                 return 0
-            if len(present) != len(got):
+            if len(present) != len(got):  # some read, some 404: inconsistent pair, never guess
                 print(
                     "shadow-data: ERROR: only some of the files exist on the branch",
                     file=sys.stderr,
@@ -254,9 +310,11 @@ def main(argv: list[str] | None = None, gh: GhFn = run_gh) -> int:
             args.status_file.write_text(PRESENT + "\n", encoding="utf-8")
             print(f"shadow-data: fetched {len(got)} file(s)")
             return 0
-        check_status(args.status_file, args.repo, gh)
+        status = check_status(args.status_file, args.repo, gh, args.paths)
         files = {path: (args.root / path).read_bytes() for path in args.paths}
-        put_files(args.repo, files, args.message, gh)
+        # Only an update of a record get actually read may replace it; any other write must find it absent
+        # on every attempt (a branch created by another writer since an absent-no-branch get included).
+        put_files(args.repo, files, args.message, gh, require_absent=status != PRESENT)
         print(f"shadow-data: stored {len(files)} file(s)")
         return 0
     except (BranchError, OSError) as exc:

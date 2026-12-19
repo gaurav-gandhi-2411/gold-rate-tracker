@@ -18,6 +18,10 @@ import shadow_data_branch as sdb
 REPO = "owner/repo"
 ENC = "data/encrypted/data/adr085_shadow.json.enc"
 META = "data/encrypted/data/adr085_shadow.json.sha256.json"
+ENC_B = "data/encrypted/data/second_record.json.enc"
+META_B = "data/encrypted/data/second_record.json.sha256.json"
+OTHER = "data/encrypted/data/other.json.enc"
+OMIT = object()
 
 
 class FakeGh:
@@ -29,11 +33,20 @@ class FakeGh:
         has_branch: bool = False,
         patch_failures: int = 0,
         big: bool = False,
+        truncated: object = False,  # OMIT drops the key from the tree response
+        hide_contents: bool = False,
+        on_patch_fail: object = None,  # called on each failed ref update (another writer acting meanwhile)
     ) -> None:
+        self.on_patch_fail = on_patch_fail
         self.files = dict(files or {})
         self.head: str | None = "head0" if has_branch or files else None
         self.patch_failures = patch_failures
         self.big = big
+        self.truncated = truncated
+        self.hide_contents = (
+            hide_contents  # contents API 404s for files that ARE in the tree (spurious 404)
+        )
+        self.tree_bases: list[str | None] = []
         self.calls: list[list[str]] = []
         self.blobs: dict[str, bytes] = {}
         self.commits: dict[str, dict] = {}
@@ -56,7 +69,7 @@ class FakeGh:
         miss = (1, "", "gh: Not Found (HTTP 404)")
         if method == "GET" and tail.startswith("contents/"):
             p = tail[len("contents/") :].split("?")[0]
-            if self.head is None or p not in self.files:
+            if self.head is None or self.hide_contents or p not in self.files:
                 return miss
             data = self.files[p]
             sha = self._id("blob")
@@ -70,6 +83,14 @@ class FakeGh:
             return (0, json.dumps({"object": {"sha": self.head}}), "") if self.head else miss
         if method == "GET" and tail.startswith("git/commits/"):
             return 0, json.dumps({"tree": {"sha": "tree-of-" + tail[12:]}}), ""
+        if method == "GET" and tail.startswith("git/trees/"):
+            # the listing must be the tree of the CURRENT head's commit, never the branch name or a stale sha
+            assert tail == f"git/trees/tree-of-{self.head}?recursive=1", tail
+            items = [{"path": p, "type": "blob"} for p in sorted(self.files)]
+            body: dict = {"tree": items}
+            if self.truncated is not OMIT:
+                body["truncated"] = self.truncated
+            return 0, json.dumps(body), ""
         if method == "POST" and tail == "git/blobs":
             sha = self._id("blob")
             self.blobs[sha] = base64.b64decode(payload["content"])
@@ -77,6 +98,7 @@ class FakeGh:
         if method == "POST" and tail == "git/trees":
             sha = self._id("tree")
             self.trees[sha] = payload["tree"]
+            self.tree_bases.append(payload.get("base_tree"))
             return 0, json.dumps({"sha": sha}), ""
         if method == "POST" and tail == "git/commits":
             sha = self._id("commit")
@@ -89,6 +111,8 @@ class FakeGh:
                 self.refs_patched.append(payload)
                 if self.patch_failures:
                     self.patch_failures -= 1
+                    if callable(self.on_patch_fail):
+                        self.on_patch_fail(self)
                     return 1, "", "gh: Update is not a fast forward (HTTP 422)"
             else:
                 assert payload["ref"] == "refs/heads/shadow-data"
@@ -188,7 +212,7 @@ def test_cli_get_writes_files_only_when_all_exist_and_records_what_it_saw(tmp_pa
     assert not empty.exists()  # a first run starts empty
     assert st.read_text(encoding="utf-8").strip() == sdb.ABSENT_NO_BRANCH
     assert sdb.main(_argv("get", empty, st, ENC, META), FakeGh(has_branch=True)) == 0
-    assert st.read_text(encoding="utf-8").strip() == sdb.ABSENT_BRANCH_EXISTS
+    assert st.read_text(encoding="utf-8").strip() == sdb.ABSENT_NEW_RECORD
     partial = tmp_path / "partial"
     assert sdb.main(_argv("get", partial, st, ENC, META), FakeGh({ENC: b"x"})) == 1
     assert not partial.exists()
@@ -204,8 +228,11 @@ def test_get_refuses_an_output_path_outside_data_encrypted(tmp_path: Path, path:
     assert gh.calls == [] and not (tmp_path / "st").exists()
 
 
-def _prepared(tmp_path: Path) -> None:
-    for p, b in ((ENC, b"SECRET-CIPHERTEXT"), (META, b"{}")):
+def _prepared(
+    tmp_path: Path,
+    files: tuple[tuple[str, bytes], ...] = ((ENC, b"SECRET-CIPHERTEXT"), (META, b"{}")),
+) -> None:
+    for p, b in files:
         (tmp_path / p).parent.mkdir(parents=True, exist_ok=True)
         (tmp_path / p).write_bytes(b)
 
@@ -233,21 +260,127 @@ def test_put_on_a_first_run_creates_the_branch(tmp_path: Path) -> None:
     assert gh.files[ENC] == b"SECRET-CIPHERTEXT"
 
 
-def test_a_spurious_404_at_get_time_can_never_overwrite_a_stored_record(
+def test_a_spurious_404_at_get_time_fails_get_and_writes_no_status(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """The branch exists and holds a record, but `get` saw 404 for the file: put must refuse and send nothing."""
+    """The branch holds the record but the contents API said 404: get must fail, leave no status, send no write."""
+    st = tmp_path / "status"
+    spurious = FakeGh({ENC: b"STORED", META: b"{stored}"}, hide_contents=True)
+    assert sdb.main(_argv("get", tmp_path / "w", st, ENC, META), spurious) == 1
+    assert not st.exists() and not (tmp_path / "w").exists()
+    assert not any(c[:2] == ["-X", "POST"] or c[:2] == ["-X", "PATCH"] for c in spurious.calls)
+    assert "holds" in capsys.readouterr().err
+
+
+def test_get_fails_on_a_truncated_tree_or_a_tree_read_error(tmp_path: Path) -> None:
+    st = tmp_path / "status"
+    cut = FakeGh({OTHER: b"x"}, truncated=True)
+    assert sdb.main(_argv("get", tmp_path, st, ENC, META), cut) == 1
+    assert not st.exists()
+
+    class Broken(FakeGh):
+        def __call__(self, args, stdin=None, timeout=60.0):
+            if "git/trees/" in args[0]:
+                return 1, "", "gh: Server Error (HTTP 500)"
+            return super().__call__(args, stdin, timeout)
+
+    assert sdb.main(_argv("get", tmp_path, st, ENC, META), Broken({OTHER: b"x"})) == 1
+    assert not st.exists()
+
+
+def test_get_fails_on_a_pair_where_only_one_path_is_present(tmp_path: Path) -> None:
+    st = tmp_path / "status"
+    assert sdb.main(_argv("get", tmp_path, st, ENC, META), FakeGh({ENC: b"x"})) == 1
+    assert not st.exists()
+
+
+def test_a_genuine_new_record_is_stored_and_the_other_records_files_are_kept(
+    tmp_path: Path,
+) -> None:
+    """Record A (ADR 085) is on the branch; record B (second record) is new: get says absent-new-record, put keeps A."""
+    _prepared(tmp_path, ((ENC_B, b"B-CIPHER"), (META_B, b"{b}")))
+    st = tmp_path / "status"
+    gh = FakeGh({ENC: b"A-CIPHER", META: b"{a}"})
+    assert sdb.main(_argv("get", tmp_path / "w", st, ENC_B, META_B), gh) == 0
+    assert st.read_text(encoding="utf-8").strip() == sdb.ABSENT_NEW_RECORD
+    assert sdb.main(_argv("put", tmp_path, st, "--message", "m", ENC_B, META_B), gh) == 0
+    assert gh.files == {ENC: b"A-CIPHER", META: b"{a}", ENC_B: b"B-CIPHER", META_B: b"{b}"}
+    assert gh.tree_bases == ["tree-of-head0"]  # the new tree is layered on the head's tree
+    assert gh.commits[gh.head]["parents"] == ["head0"]
+    assert gh.refs_patched == [{"sha": gh.head, "force": False}]
+    assert [i["path"] for i in gh.trees[gh.commits[gh.head]["tree"]]] == [ENC_B, META_B]
+
+
+def test_put_refuses_a_new_record_whose_path_appeared_since_get(tmp_path: Path) -> None:
+    _prepared(tmp_path, ((ENC_B, b"B-CIPHER"), (META_B, b"{b}")))
+    st = tmp_path / "status"
+    st.write_text(sdb.ABSENT_NEW_RECORD + "\n", encoding="utf-8")
+    appeared = FakeGh({ENC: b"A", META: b"{a}", ENC_B: b"RACED", META_B: b"{raced}"})
+    assert sdb.main(_argv("put", tmp_path, st, "--message", "m", ENC_B, META_B), appeared) == 1
+    assert appeared.files[ENC_B] == b"RACED"
+    assert not any(c[:2] == ["-X", "POST"] or c[:2] == ["-X", "PATCH"] for c in appeared.calls)
+    # one of two paths appearing is enough, and a truncated or vanished tree refuses too
+    one = FakeGh({ENC: b"A", META_B: b"{raced}"})
+    assert sdb.main(_argv("put", tmp_path, st, "--message", "m", ENC_B, META_B), one) == 1
+    cut = FakeGh({ENC: b"A"}, truncated=True)
+    assert sdb.main(_argv("put", tmp_path, st, "--message", "m", ENC_B, META_B), cut) == 1
+    assert sdb.main(_argv("put", tmp_path, st, "--message", "m", ENC_B, META_B), FakeGh()) == 1
+
+
+@pytest.mark.parametrize("flag", [OMIT, None, "false", 0])
+def test_a_tree_without_an_explicit_false_truncated_flag_proves_nothing(
+    tmp_path: Path, flag: object
+) -> None:
+    """Only ``truncated: false`` exactly makes a listing complete; missing, null or a look-alike is refused."""
+    st = tmp_path / "status"
+    assert (
+        sdb.main(_argv("get", tmp_path, st, ENC_B, META_B), FakeGh({ENC: b"A"}, truncated=flag))
+        == 1
+    )
+    assert not st.exists()
+    _prepared(tmp_path, ((ENC_B, b"B"), (META_B, b"{b}")))
+    st.write_text(sdb.ABSENT_NEW_RECORD + "\n", encoding="utf-8")
+    gh = FakeGh({ENC: b"A"}, truncated=flag)
+    assert sdb.main(_argv("put", tmp_path, st, "--message", "m", ENC_B, META_B), gh) == 1
+    assert ENC_B not in gh.files
+
+
+def test_a_new_record_stored_by_another_writer_during_a_retry_is_never_overwritten(
+    tmp_path: Path,
+) -> None:
+    """The status check passes, the first ref update is rejected because another writer stored the same record
+    meanwhile; the retry builds on the new head and must refuse instead of overwriting it."""
+    _prepared(tmp_path, ((ENC_B, b"MINE"), (META_B, b"{mine}")))
+    st = tmp_path / "status"
+    st.write_text(sdb.ABSENT_NEW_RECORD + "\n", encoding="utf-8")
+
+    def other_writer(fake: FakeGh) -> None:
+        fake.files.update({ENC_B: b"THEIRS", META_B: b"{theirs}"})
+        fake.head = "head-other"
+
+    gh = FakeGh({ENC: b"A"}, patch_failures=1, on_patch_fail=other_writer)
+    assert sdb.main(_argv("put", tmp_path, st, "--message", "m", ENC_B, META_B), gh) == 1
+    assert gh.files[ENC_B] == b"THEIRS" and gh.files[META_B] == b"{theirs}"
+    assert len(gh.refs_patched) == 1  # no second ref update
+
+
+def test_a_present_record_is_still_updated_after_a_rejected_ref_update(tmp_path: Path) -> None:
+    """An update of a record get read keeps the retry (no absence check): the existing behaviour."""
     _prepared(tmp_path)
     st = tmp_path / "status"
-    stored = {ENC: b"STORED", META: b"{stored}"}
-    spurious = FakeGh(has_branch=True)  # get: head exists, file reads 404
-    assert sdb.main(_argv("get", tmp_path / "w", st, ENC, META), spurious) == 0
-    assert st.read_text(encoding="utf-8").strip() == sdb.ABSENT_BRANCH_EXISTS
-    real = FakeGh(stored)  # what is really on the branch
-    rc = sdb.main(_argv("put", tmp_path, st, "--message", "m", ENC, META), real)
-    assert rc == 1 and real.files == stored
-    assert not any(c[:2] == ["-X", "POST"] or c[:2] == ["-X", "PATCH"] for c in real.calls)
-    assert "refusing" in capsys.readouterr().err
+    st.write_text(sdb.PRESENT + "\n", encoding="utf-8")
+    gh = FakeGh({ENC: b"OLD", META: b"{old}"}, patch_failures=1)
+    assert sdb.main(_argv("put", tmp_path, st, "--message", "m", ENC, META), gh) == 0
+    assert gh.files[ENC] == b"SECRET-CIPHERTEXT" and len(gh.refs_patched) == 2
+
+
+def test_put_still_refuses_an_old_absent_branch_exists_status(tmp_path: Path) -> None:
+    _prepared(tmp_path)
+    st = tmp_path / "status"
+    st.write_text(sdb.ABSENT_BRANCH_EXISTS + "\n", encoding="utf-8")
+    gh = FakeGh(has_branch=True)
+    assert sdb.main(_argv("put", tmp_path, st, "--message", "m", ENC, META), gh) == 1
+    assert not any(c[:2] == ["-X", "POST"] for c in gh.calls)
 
 
 def test_put_refuses_when_the_branch_appeared_after_get_saw_none(tmp_path: Path) -> None:
