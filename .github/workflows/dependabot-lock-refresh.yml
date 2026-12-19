@@ -221,7 +221,7 @@ jobs:
           else
             # Dependabot acknowledges a command it accepts with a +1 reaction
             ack=$(gh api "repos/$GITHUB_REPOSITORY/issues/comments/$asked/reactions" \
-              --jq '[.[] | select(.user.login == "dependabot[bot]" and .content == "+1")] | length')
+              --jq '[.[] | select(.user.login == "dependabot[bot]" and .content == "+1")] | length') || ack="unknown (could not read the reactions)"
             echo "#$PR: already asked for head $HEAD_SHA (comment $asked); Dependabot acknowledged: $ack" | tee -a "$GITHUB_STEP_SUMMARY"
             if [ "$ack" = "0" ]; then
               echo "::warning::#$PR: Dependabot has not acknowledged the rebase request; comment \`@dependabot rebase\` on the PR by hand"

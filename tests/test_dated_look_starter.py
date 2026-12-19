@@ -80,6 +80,7 @@ def test_the_lock_refresh_sweep_is_started_daily_after_its_first_cron_of_the_day
     assert cron and "workflow_dispatch:" in text
     s = _step()
     after = re.search(r"^\s+start_dated dependabot-lock-refresh\.yml (\d{4})$", s, re.M)
-    assert after and int(after.group(1)) > int(cron.group(1))  # trails the 00:MM slot
+    first_slot = 0 * 100 + int(cron.group(1))  # */N hours starts at hour 00, so HHMM = 00MM
+    assert after and int(after.group(1)) > first_slot
     # its dispatch input is optional, so the starter's bare `gh workflow run` sweeps every PR
     assert "required: false" in text

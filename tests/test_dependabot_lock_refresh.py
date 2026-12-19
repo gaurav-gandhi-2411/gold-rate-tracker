@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import os
+import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -335,6 +338,76 @@ def test_the_sweep_selects_only_dependabot_pip_ml_prs_touching_only_the_two_file
     assert ref["strategy"]["matrix"]["pr"] == "${{ fromJSON(needs.list.outputs.prs) }}"
     # one sweep at a time, never cancelled mid-push
     assert wf["concurrency"]["cancel-in-progress"] is False
+
+
+STUB_GH = """#!/usr/bin/env bash
+# stand-in for gh: the PR listing prints $STUB_CANDS; pulls/N/files prints $STUB_DIR/files_N
+for a in "$@"; do
+  case "$a" in
+    *"pulls?state=open"*) printf '%s\\n' $STUB_CANDS; exit 0 ;;
+    */pulls/*/files) n=${a%/files}; n=${n##*/}; cat "$STUB_DIR/files_$n" 2>/dev/null; exit 0 ;;
+  esac
+done
+exit 1
+"""
+
+
+def _run_list_step(tmp_path: Path, cands: str, files: dict[int, str], one: str = "") -> tuple:
+    bash = shutil.which("bash")
+    if bash is None or "system32" in bash.lower():  # WSL's bash.exe cannot see this tmp path
+        pytest.skip("no POSIX bash")
+    run = yaml.safe_load(WF.read_text(encoding="utf-8"))["jobs"]["list"]["steps"][0]["run"]
+    (tmp_path / "step.sh").write_text(run, encoding="utf-8", newline="\n")
+    (tmp_path / "gh").write_text(STUB_GH, encoding="utf-8", newline="\n")
+    (tmp_path / "gh").chmod(0o755)
+    for n, text in files.items():
+        (tmp_path / f"files_{n}").write_text(text, encoding="utf-8", newline="\n")
+    out = tmp_path / "out.txt"
+    env = {
+        **os.environ,
+        "PATH": f"{tmp_path}{os.pathsep}{os.environ['PATH']}",
+        "STUB_CANDS": cands,
+        "STUB_DIR": tmp_path.as_posix(),
+        "ONE": one,
+        "GITHUB_REPOSITORY": "o/r",
+        "GITHUB_OUTPUT": out.as_posix(),
+        "GITHUB_STEP_SUMMARY": (tmp_path / "sum.txt").as_posix(),
+    }
+    p = subprocess.run(
+        [bash, (tmp_path / "step.sh").as_posix()],
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
+    )
+    return p.returncode, (out.read_text(encoding="utf-8") if out.exists() else ""), p.stdout
+
+
+def test_the_sweep_list_step_keeps_only_prs_touching_the_two_files(tmp_path: Path) -> None:
+    both = f"{d.REQ}\n{d.LOCK}\n"
+    rc, out, log = _run_list_step(
+        tmp_path,
+        "11 12 13",
+        {11: f"{d.REQ}\n", 12: f"{d.REQ}\nscraper/package.json\n", 13: both},
+    )
+    assert rc == 0 and out.strip() == "prs=[11,13]", (out, log)
+    assert "#12: skip" in log
+
+
+def test_the_sweep_list_step_with_nothing_open_gives_an_empty_list(tmp_path: Path) -> None:
+    rc, out, _ = _run_list_step(tmp_path, "", {})
+    assert rc == 0 and out.strip() == "prs=[]"
+
+
+def test_the_sweep_list_step_stops_when_a_file_list_cannot_be_read(tmp_path: Path) -> None:
+    rc, out, _ = _run_list_step(tmp_path, "21", {})  # no files_21: the listing comes back empty
+    assert rc != 0 and "prs=" not in out
+
+
+def test_the_sweep_list_step_rejects_a_non_numeric_input(tmp_path: Path) -> None:
+    rc, out, _ = _run_list_step(tmp_path, "", {}, one="1;rm")
+    assert rc != 0 and "prs=" not in out
 
 
 def test_a_stale_branch_is_green_and_asked_to_rebase_once_per_head() -> None:
