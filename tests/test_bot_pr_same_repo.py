@@ -101,6 +101,13 @@ ALLOWED_LISTINGS = {
         "only build the check's own error messages (the worst outcome is a false flag, fail-safe); "
         "none merges, closes, labels or comments, and its bot exemptions need isCrossRepository == false",
     ),
+    ".github/workflows/dependabot-lock-refresh.yml": (
+        1,
+        "the lock-refresh sweep (GG 2026-12-19) lists open PRs by author and branch prefix, which the "
+        "by-branch helper cannot do. It keeps only dependabot[bot] PRs on dependabot/pip/ml/* whose head "
+        "repo is not a fork (a fork PR's author is never dependabot[bot] anyway), and its refresh job "
+        "re-checks head repo == GITHUB_REPOSITORY before reading the branch; it pushes only a lock commit",
+    ),
     "worker-deadman/src/index.mjs": (
         2,
         "dead code: fetchOpenPrTriggerHealth/fetchRecentlyMergedPrs are never called since #3602 "

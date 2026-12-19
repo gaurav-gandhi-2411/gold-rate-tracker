@@ -30,8 +30,12 @@ def test_it_starts_each_workflow_only_after_its_slot_and_in_dependency_order() -
         ("adr076-look.yml", "0750"),
         ("adr077-look.yml", "0820"),
         ("w2-read.yml", "0850"),
+        ("dependabot-lock-refresh.yml", "0930"),
     ]
     for wf, after in calls:
+        if wf == "dependabot-lock-refresh.yml":
+            continue  # a 2-hourly sweep, not a once-a-day slot: its own test below
+
         cron = re.search(r'cron: "(\d+) (\d+) \* \* \*"', (WF / wf).read_text(encoding="utf-8"))
         assert cron, wf
         slot = int(cron.group(2)) * 100 + int(cron.group(1))
@@ -67,3 +71,16 @@ def test_every_started_workflow_is_a_dispatchable_workflow_with_its_own_daily_cr
     for wf in ("adr076-look.yml", "adr077-look.yml", "w2-read.yml"):
         text = (WF / wf).read_text(encoding="utf-8")
         assert "workflow_dispatch:" in text and "schedule:" in text, wf
+
+
+def test_the_lock_refresh_sweep_is_started_daily_after_its_first_cron_of_the_day() -> None:
+    # GG 2026-12-19: the sweep replaces pull_request_target; the starter covers skipped crons.
+    text = (WF / "dependabot-lock-refresh.yml").read_text(encoding="utf-8")
+    cron = re.search(r'cron: "(\d+) \*/(\d+) \* \* \*"', text)
+    assert cron and "workflow_dispatch:" in text
+    s = _step()
+    after = re.search(r"^\s+start_dated dependabot-lock-refresh\.yml (\d{4})$", s, re.M)
+    first_slot = 0 * 100 + int(cron.group(1))  # */N hours starts at hour 00, so HHMM = 00MM
+    assert after and int(after.group(1)) > first_slot
+    # its dispatch input is optional, so the starter's bare `gh workflow run` sweeps every PR
+    assert "required: false" in text
