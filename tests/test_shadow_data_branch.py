@@ -1,0 +1,270 @@
+"""scripts/shadow_data_branch.py: reading and writing encrypted files on the orphan branch shadow-data, with a fake
+`gh api` (same idea as tests/test_ops_log.py). No network."""
+
+from __future__ import annotations
+
+import base64
+import json
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+
+import shadow_data_branch as sdb
+
+REPO = "owner/repo"
+ENC = "data/encrypted/data/adr085_shadow.json.enc"
+META = "data/encrypted/data/adr085_shadow.json.sha256.json"
+
+
+class FakeGh:
+    """A tiny stateful stand-in for the git data API on one branch."""
+
+    def __init__(
+        self,
+        files: dict[str, bytes] | None = None,
+        has_branch: bool = False,
+        patch_failures: int = 0,
+        big: bool = False,
+    ) -> None:
+        self.files = dict(files or {})
+        self.head: str | None = "head0" if has_branch or files else None
+        self.patch_failures = patch_failures
+        self.big = big
+        self.calls: list[list[str]] = []
+        self.blobs: dict[str, bytes] = {}
+        self.commits: dict[str, dict] = {}
+        self.trees: dict[str, list] = {}
+        self.n = 0
+        self.refs_patched: list[dict] = []
+
+    def _id(self, prefix: str) -> str:
+        self.n += 1
+        return f"{prefix}{self.n}"
+
+    def __call__(
+        self, args: list[str], stdin: str | None = None, timeout: float = 60.0
+    ) -> tuple[int, str, str]:
+        self.calls.append(list(args))
+        payload = json.loads(stdin) if stdin else None
+        method = args[1] if args[0] == "-X" else "GET"
+        path = args[2] if args[0] == "-X" else args[0]
+        tail = path.split(f"repos/{REPO}/", 1)[1]
+        miss = (1, "", "gh: Not Found (HTTP 404)")
+        if method == "GET" and tail.startswith("contents/"):
+            p = tail[len("contents/") :].split("?")[0]
+            if self.head is None or p not in self.files:
+                return miss
+            data = self.files[p]
+            sha = self._id("blob")
+            self.blobs[sha] = data
+            body = {"sha": sha, "encoding": "none" if self.big else "base64"}
+            body["content"] = "" if self.big else base64.b64encode(data).decode()
+            return 0, json.dumps(body), ""
+        if method == "GET" and tail.startswith("git/blobs/"):
+            return 0, json.dumps({"content": base64.b64encode(self.blobs[tail[10:]]).decode()}), ""
+        if method == "GET" and tail == "git/ref/heads/shadow-data":
+            return (0, json.dumps({"object": {"sha": self.head}}), "") if self.head else miss
+        if method == "GET" and tail.startswith("git/commits/"):
+            return 0, json.dumps({"tree": {"sha": "tree-of-" + tail[12:]}}), ""
+        if method == "POST" and tail == "git/blobs":
+            sha = self._id("blob")
+            self.blobs[sha] = base64.b64decode(payload["content"])
+            return 0, json.dumps({"sha": sha}), ""
+        if method == "POST" and tail == "git/trees":
+            sha = self._id("tree")
+            self.trees[sha] = payload["tree"]
+            return 0, json.dumps({"sha": sha}), ""
+        if method == "POST" and tail == "git/commits":
+            sha = self._id("commit")
+            self.commits[sha] = payload
+            return 0, json.dumps({"sha": sha}), ""
+        if (method, tail) == ("POST", "git/refs") or (
+            method == "PATCH" and tail == "git/refs/heads/shadow-data"
+        ):
+            if method == "PATCH":
+                self.refs_patched.append(payload)
+                if self.patch_failures:
+                    self.patch_failures -= 1
+                    return 1, "", "gh: Update is not a fast forward (HTTP 422)"
+            else:
+                assert payload["ref"] == "refs/heads/shadow-data"
+            commit = self.commits[payload["sha"]]
+            tree = self.trees[commit["tree"]]
+            for item in tree:
+                self.files[item["path"]] = self.blobs[item["sha"]]
+            self.head = payload["sha"]
+            return 0, "{}", ""
+        raise AssertionError(f"unexpected call {args}")
+
+
+def _no_sleep(_s: float) -> None:
+    return None
+
+
+def test_get_returns_none_when_the_branch_or_the_file_is_not_there() -> None:
+    assert sdb.get_file(REPO, ENC, FakeGh()) is None
+    assert sdb.get_file(REPO, ENC, FakeGh(has_branch=True)) is None
+
+
+def test_get_returns_the_bytes_and_falls_back_to_the_blob_for_a_big_file() -> None:
+    data = bytes(range(256))
+    assert sdb.get_file(REPO, ENC, FakeGh({ENC: data})) == data
+    assert sdb.get_file(REPO, ENC, FakeGh({ENC: data}, big=True)) == data
+
+
+def test_get_raises_on_any_error_other_than_not_found() -> None:
+    def broken(_a, _s=None, timeout=60.0):
+        return 1, "", "gh: Server Error (HTTP 500)"
+
+    with pytest.raises(sdb.BranchError):
+        sdb.get_file(REPO, ENC, broken)
+
+
+def test_put_creates_the_orphan_branch_with_no_parent() -> None:
+    gh = FakeGh()
+    sdb.put_files(REPO, {ENC: b"cipher", META: b"{}"}, "msg", gh, _no_sleep)
+    assert gh.files == {ENC: b"cipher", META: b"{}"} and gh.head is not None
+    commit = gh.commits[gh.head]
+    assert commit["parents"] == [] and commit["message"] == "msg"
+    assert any(c[:3] == ["-X", "POST", f"repos/{REPO}/git/refs"] for c in gh.calls)
+
+
+def test_put_on_an_existing_branch_adds_one_commit_on_top_and_never_forces() -> None:
+    gh = FakeGh({ENC: b"old", META: b"{}"})
+    sdb.put_files(REPO, {ENC: b"new", META: b"{1}"}, "msg", gh, _no_sleep)
+    assert gh.files[ENC] == b"new" and gh.files[META] == b"{1}"
+    assert gh.commits[gh.head]["parents"] == ["head0"]
+    tree_calls = [c for c in gh.calls if c[2:3] == [f"repos/{REPO}/git/trees"]]
+    assert len(tree_calls) == 1
+    assert gh.refs_patched == [{"sha": gh.head, "force": False}]
+
+
+def test_a_rejected_update_is_retried_from_a_fresh_head_and_then_given_up() -> None:
+    gh = FakeGh({ENC: b"old"}, patch_failures=1)
+    sdb.put_files(REPO, {ENC: b"new"}, "msg", gh, _no_sleep)
+    assert gh.files[ENC] == b"new" and len(gh.refs_patched) == 2
+    stuck = FakeGh({ENC: b"old"}, patch_failures=99)
+    with pytest.raises(sdb.BranchError, match="gave up"):
+        sdb.put_files(REPO, {ENC: b"new"}, "msg", stuck, _no_sleep)
+    assert stuck.files[ENC] == b"old" and len(stuck.refs_patched) == sdb.MAX_TRIES
+
+
+@pytest.mark.parametrize(
+    "path",
+    ["data/adr085_shadow.json", "ml/shadow_085.py", "data/encrypted/../ibja.json", "README.md"],
+)
+def test_put_refuses_anything_but_ciphertext_paths(path: str) -> None:
+    gh = FakeGh()
+    with pytest.raises(sdb.BranchError, match="refusing"):
+        sdb.put_files(REPO, {path: b"x"}, "msg", gh, _no_sleep)
+    assert gh.calls == []  # nothing was sent
+
+
+def test_every_call_names_only_the_data_branch_never_master_or_a_pull_request() -> None:
+    gh = FakeGh({ENC: b"old"})
+    sdb.put_files(REPO, {ENC: b"new"}, "msg", gh, _no_sleep)
+    sdb.get_file(REPO, ENC, gh)
+    text = json.dumps(gh.calls)
+    assert "master" not in text and "main" not in text and "pulls" not in text
+    assert sdb.BRANCH == "shadow-data"
+
+
+def _argv(cmd: str, root: Path, status: Path, *rest: str) -> list[str]:
+    return [cmd, "--repo", REPO, "--root", str(root), "--status-file", str(status), *rest]
+
+
+def test_cli_get_writes_files_only_when_all_exist_and_records_what_it_saw(tmp_path: Path) -> None:
+    st = tmp_path / "status"
+    both = FakeGh({ENC: b"cipher", META: b"{}"})
+    assert sdb.main(_argv("get", tmp_path, st, ENC, META), both) == 0
+    assert (tmp_path / ENC).read_bytes() == b"cipher" and (tmp_path / META).read_bytes() == b"{}"
+    assert st.read_text(encoding="utf-8").strip() == sdb.PRESENT
+    empty = tmp_path / "empty"
+    assert sdb.main(_argv("get", empty, st, ENC, META), FakeGh()) == 0
+    assert not empty.exists()  # a first run starts empty
+    assert st.read_text(encoding="utf-8").strip() == sdb.ABSENT_NO_BRANCH
+    assert sdb.main(_argv("get", empty, st, ENC, META), FakeGh(has_branch=True)) == 0
+    assert st.read_text(encoding="utf-8").strip() == sdb.ABSENT_BRANCH_EXISTS
+    partial = tmp_path / "partial"
+    assert sdb.main(_argv("get", partial, st, ENC, META), FakeGh({ENC: b"x"})) == 1
+    assert not partial.exists()
+
+
+@pytest.mark.parametrize(
+    "path",
+    ["data/adr085_shadow.json", "data/encrypted/../../evil", "/etc/passwd", "../data/encrypted/x"],
+)
+def test_get_refuses_an_output_path_outside_data_encrypted(tmp_path: Path, path: str) -> None:
+    gh = FakeGh({ENC: b"cipher"})
+    assert sdb.main(_argv("get", tmp_path, tmp_path / "st", path), gh) == 1
+    assert gh.calls == [] and not (tmp_path / "st").exists()
+
+
+def _prepared(tmp_path: Path) -> None:
+    for p, b in ((ENC, b"SECRET-CIPHERTEXT"), (META, b"{}")):
+        (tmp_path / p).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / p).write_bytes(b)
+
+
+def test_cli_put_reads_the_files_and_prints_no_content(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _prepared(tmp_path)
+    st = tmp_path / "status"
+    st.write_text("present\n", encoding="utf-8")
+    gh = FakeGh({ENC: b"old", META: b"{}"})
+    rc = sdb.main(_argv("put", tmp_path, st, "--message", "m", ENC, META), gh)
+    assert rc == 0 and gh.files[ENC] == b"SECRET-CIPHERTEXT"
+    out = capsys.readouterr()
+    assert "SECRET" not in out.out + out.err
+    assert sdb.main(_argv("put", tmp_path, st, "--message", "m", "data/x"), gh) == 1
+
+
+def test_put_on_a_first_run_creates_the_branch(tmp_path: Path) -> None:
+    _prepared(tmp_path)
+    st = tmp_path / "status"
+    st.write_text(sdb.ABSENT_NO_BRANCH + "\n", encoding="utf-8")
+    gh = FakeGh()
+    assert sdb.main(_argv("put", tmp_path, st, "--message", "m", ENC, META), gh) == 0
+    assert gh.files[ENC] == b"SECRET-CIPHERTEXT"
+
+
+def test_a_spurious_404_at_get_time_can_never_overwrite_a_stored_record(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The branch exists and holds a record, but `get` saw 404 for the file: put must refuse and send nothing."""
+    _prepared(tmp_path)
+    st = tmp_path / "status"
+    stored = {ENC: b"STORED", META: b"{stored}"}
+    spurious = FakeGh(has_branch=True)  # get: head exists, file reads 404
+    assert sdb.main(_argv("get", tmp_path / "w", st, ENC, META), spurious) == 0
+    assert st.read_text(encoding="utf-8").strip() == sdb.ABSENT_BRANCH_EXISTS
+    real = FakeGh(stored)  # what is really on the branch
+    rc = sdb.main(_argv("put", tmp_path, st, "--message", "m", ENC, META), real)
+    assert rc == 1 and real.files == stored
+    assert not any(c[:2] == ["-X", "POST"] or c[:2] == ["-X", "PATCH"] for c in real.calls)
+    assert "refusing" in capsys.readouterr().err
+
+
+def test_put_refuses_when_the_branch_appeared_after_get_saw_none(tmp_path: Path) -> None:
+    _prepared(tmp_path)
+    st = tmp_path / "status"
+    st.write_text(sdb.ABSENT_NO_BRANCH + "\n", encoding="utf-8")
+    gh = FakeGh({ENC: b"STORED", META: b"{}"})
+    assert sdb.main(_argv("put", tmp_path, st, "--message", "m", ENC, META), gh) == 1
+    assert gh.files[ENC] == b"STORED"
+
+
+@pytest.mark.parametrize("content", [None, "garbage\n", "\n"])
+def test_put_refuses_a_missing_or_unknown_status(tmp_path: Path, content: str | None) -> None:
+    _prepared(tmp_path)
+    st = tmp_path / "status"
+    if content is not None:
+        st.write_text(content, encoding="utf-8")
+    gh = FakeGh()
+    assert sdb.main(_argv("put", tmp_path, st, "--message", "m", ENC, META), gh) == 1
+    assert gh.calls == [] or all(c[0] != "-X" for c in gh.calls)
