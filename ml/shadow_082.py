@@ -468,6 +468,43 @@ def update(
     return rec
 
 
+BAND_DAYS_NEEDED, P4_DAYS_NEEDED = 15, 20  # RULE["promotion"] and RULE["look"]["earliest"]
+
+
+def paired_day_counts(rec: dict[str, Any], p3_folds: list[dict[str, Any]]) -> dict[str, Any]:
+    """Counts only (RULE["pairing"]): no price, no error and no hit is read or returned.
+
+    A paired forward day is a target PM fix that is published, has at least one non-void entry and a
+    live (not retro) P3 fold with the same target day (``d1``). P4's count (rule v7 at the
+    after-close issue) also needs the after-close slot's entry (PM slot 0, 22:15 the day before)."""
+    live_targets = {str(f.get("d1")) for f in p3_folds if f.get("d1") and not f.get("retro", False)}
+    pm = [
+        e
+        for e in rec.get("entries", [])
+        if e["kind"] == "PM" and not e["void"] and e["target"] is not None
+    ]
+    band_days = sorted({e["target_date"] for e in pm if e["target_date"] in live_targets})
+    p4_days = sorted(
+        {e["target_date"] for e in pm if e["slot"] == 0 and e["target_date"] in live_targets}
+    )
+    by_kind = {
+        k: sum(1 for e in rec.get("entries", []) if e["kind"] == k and not e["void"])
+        for k in ("AM", "PM")
+    }
+    return {"band_days": band_days, "p4_days": p4_days, "entries_by_kind": by_kind}
+
+
+def projected_look_day(have: int, need: int, today: datetime) -> str:
+    """The first UTC weekday on which ``need`` would be reached if every later weekday adds one paired
+    day (no IBJA holiday and no missed slot): a projection, not a promise."""
+    day = today.date()
+    while have < need:
+        day += timedelta(days=1)
+        if day.weekday() < 5:
+            have += 1
+    return day.isoformat()
+
+
 def fetch_gvz(cache: dict[str, float]) -> dict[str, float]:  # pragma: no cover - network
     """Daily ^GVZ closes (public data). Falls back to the cache if Yahoo is unreachable."""
     try:
@@ -512,6 +549,21 @@ def run(now: datetime | None = None, data_dir: Path = DATA_DIR) -> int:
         len(rec["entries"]),
         sum(1 for e in rec["entries"] if e["target"] is None and not e["void"]),
         rec["skipped"],
+    )
+    c = paired_day_counts(rec, nextfix.load_oos(data_dir / nextfix.P3_OOS_PATH.name))
+    nb, np4 = len(c["band_days"]), len(c["p4_days"])
+    logger.info(
+        "ADR 082 paired forward days: bands %d/%d, P4 %d/%d; entries AM %d, PM %d; "
+        "projected look (every later weekday paired): bands %s, P4 %s; band days %s",
+        nb,
+        BAND_DAYS_NEEDED,
+        np4,
+        P4_DAYS_NEEDED,
+        c["entries_by_kind"]["AM"],
+        c["entries_by_kind"]["PM"],
+        projected_look_day(nb, BAND_DAYS_NEEDED, now),
+        projected_look_day(np4, P4_DAYS_NEEDED, now),
+        ",".join(c["band_days"]) or "none",
     )
     return len(rec["entries"])
 
