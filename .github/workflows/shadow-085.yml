@@ -1,0 +1,92 @@
+name: Shadow 085
+
+# ADR 085: forecasts issued in the last 3 hours before each IBJA fix, measured by minutes to the fix. Shadow
+# and measurement only: nothing a user sees reads the record, and nothing here promotes a forecast.
+#
+# One run a day (weekdays 13:10 UTC, after both fixes are published) computes every slot of the last 7 weekdays
+# that is not yet in the record (ml/shadow_085.py). The record is encrypted (ADR 060) and kept on the orphan branch
+# `shadow-data`, written through the GitHub API with the job token (scripts/shadow_data_branch.py). It is never
+# committed to master and no pull request is opened, so the data-sync path is untouched. Logs carry counts only.
+
+on:
+  schedule:
+    - cron: "10 13 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: shadow-085
+  cancel-in-progress: false
+
+jobs:
+  shadow:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write # the encrypted record goes to the shadow-data branch only (scripts/shadow_data_branch.py)
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+
+      - name: Install the writer's dependencies
+        # Exactly the versions in ml/requirements-inference.lock (tests/test_workflow_pins_match_lock.py), without the
+        # heavy model stack: the writer needs only numpy, pandas, pyarrow, yfinance and cryptography.
+        run: pip install -q numpy==2.4.6 pandas==3.1.1 pyarrow==26.0.1 yfinance==1.8.0 cryptography==51.0.1
+
+      - name: Decrypt raw data files (ADR 060)
+        uses: ./.github/actions/decrypt-data
+        with:
+          key: ${{ secrets.DATA_ENC_KEY }}
+
+      - name: Fetch the encrypted record from the shadow-data branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/shadow_data_branch.py get --repo "$GITHUB_REPOSITORY" --status-file "$RUNNER_TEMP/shadow_data_status" data/encrypted/data/adr085_shadow.json.enc data/encrypted/data/adr085_shadow.json.sha256.json
+
+      - name: Decrypt the record (a first run has none)
+        env:
+          DATA_ENC_KEY: ${{ secrets.DATA_ENC_KEY }}
+        run: |
+          if [ -f data/encrypted/data/adr085_shadow.json.enc ]; then
+            python scripts/data_crypt.py decrypt data/adr085_shadow.json
+          else
+            echo "No stored record yet; the writer starts an empty one."
+          fi
+
+      - name: Run the ADR 085 writer (counts only in the log)
+        run: python -m ml.shadow_085
+
+      - name: Encrypt the record
+        id: encrypt
+        env:
+          DATA_ENC_KEY: ${{ secrets.DATA_ENC_KEY }}
+        run: |
+          set -euo pipefail
+          echo "changed=false" >> "$GITHUB_OUTPUT"
+          if [ -f data/adr085_shadow.json ]; then
+            > "$RUNNER_TEMP/encrypt.out" python scripts/data_crypt.py encrypt data/adr085_shadow.json
+            cat "$RUNNER_TEMP/encrypt.out"
+            python scripts/data_crypt.py scan-key --changed
+            # data_crypt prints `<path>: encrypted` or `<path>: unchanged`; an unchanged record is not pushed again
+            if grep -qx "data/adr085_shadow.json: encrypted" "$RUNNER_TEMP/encrypt.out"; then
+              echo "changed=true" >> "$GITHUB_OUTPUT"
+            fi
+          else
+            echo "No record to store (the writer wrote none this run)."
+          fi
+
+      - name: Store the encrypted record on the shadow-data branch
+        if: steps.encrypt.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/shadow_data_branch.py put --repo "$GITHUB_REPOSITORY" --status-file "$RUNNER_TEMP/shadow_data_status" --message "shadow-085: update record [skip ci]" data/encrypted/data/adr085_shadow.json.enc data/encrypted/data/adr085_shadow.json.sha256.json
