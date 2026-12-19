@@ -71,7 +71,7 @@ jobs:
             cands="$ONE"
           else
             cands=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls?state=open&base=master&per_page=100" \
-              --jq '.[] | select(.user.login == "dependabot[bot]" and (.head.ref | startswith("dependabot/pip/ml/"))) | .number')
+              --jq '.[] | select(.user.login == "dependabot[bot]" and (.head.ref | startswith("dependabot/pip/ml/")) and .head.repo.fork == false) | .number')
           fi
           keep=()
           for n in $cands; do

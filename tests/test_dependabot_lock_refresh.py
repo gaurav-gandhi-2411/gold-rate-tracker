@@ -329,6 +329,7 @@ def test_the_sweep_selects_only_dependabot_pip_ml_prs_touching_only_the_two_file
     run = wf["jobs"]["list"]["steps"][0]["run"]
     assert '.user.login == "dependabot[bot]"' in run
     assert 'startswith("dependabot/pip/ml/")' in run and "base=master" in run
+    assert ".head.repo.fork == false" in run  # no fork PR is ever listed
     assert f"-e '{d.REQ}' -e '{d.LOCK}'" in run  # the same two files as ALLOWED_FILES
     assert {d.REQ, d.LOCK} == d.ALLOWED_FILES
     # a file list it could not read stops the sweep instead of passing the PR as in scope
