@@ -124,10 +124,14 @@ def put_files(
     message: str,
     gh: GhFn = run_gh,
     sleep: Callable[[float], None] = time.sleep,
+    require_absent: bool = False,
 ) -> None:
     """Commit ``files`` (repo path -> bytes) to the data branch as one commit; raises on failure.
 
-    Only ciphertext paths are accepted. A rejected (non-fast-forward) ref update is retried from a fresh head."""
+    Only ciphertext paths are accepted. A rejected (non-fast-forward) ref update is retried from a fresh head.
+    ``require_absent`` (a record get never read): every attempt re-reads the full tree of the head it builds
+    on and refuses if any of the paths is there, so a record stored by another writer between the status
+    check and an attempt (or between retries) is never overwritten."""
     bad = [p for p in files if not p.startswith(ALLOWED_PREFIX) or ".." in p.split("/")]
     if bad or not files:
         raise BranchError(f"refusing to write: only paths under {ALLOWED_PREFIX} are allowed")
@@ -135,6 +139,10 @@ def put_files(
     for attempt in range(1, MAX_TRIES + 1):
         head = _head(repo, gh)
         base_tree = None
+        if head is not None and require_absent:
+            found = sorted(set(files) & tree_paths(repo, head, gh))
+            if found:
+                raise BranchError(f"refusing to write: {found} appeared on the branch since get")
         if head is not None:
             rc, out, err = gh([f"repos/{repo}/git/commits/{head}"], None)
             if rc != 0:
@@ -216,7 +224,7 @@ def check_path(path: str) -> None:
         raise BranchError(f"refusing path {path!r}: only paths under {ALLOWED_PREFIX} are allowed")
 
 
-def check_status(status_file: Path, repo: str, gh: GhFn, paths: list[str] | None = None) -> None:
+def check_status(status_file: Path, repo: str, gh: GhFn, paths: list[str] | None = None) -> str:
     """Refuse a put that could overwrite a stored record the earlier get never saw.
 
     ``present``: the record was read, writing the update is expected. ``absent-no-branch``: the branch did not
@@ -229,11 +237,11 @@ def check_status(status_file: Path, repo: str, gh: GhFn, paths: list[str] | None
     except OSError as exc:
         raise BranchError("refusing to write: no status file from get") from exc
     if status == PRESENT:
-        return
+        return status
     if status == ABSENT_NO_BRANCH:
         if _head(repo, gh) is not None:
             raise BranchError("refusing to write: the branch appeared since get saw none")
-        return
+        return status
     if status == ABSENT_NEW_RECORD and paths:
         head = _head(repo, gh)
         if head is None:
@@ -241,7 +249,7 @@ def check_status(status_file: Path, repo: str, gh: GhFn, paths: list[str] | None
         found = sorted(set(paths) & tree_paths(repo, head, gh))
         if found:
             raise BranchError(f"refusing to write: {found} appeared on the branch since get")
-        return
+        return status
     raise BranchError(
         f"refusing to write: get saw status {status!r} (the branch exists but the record was not read)"
     )
@@ -302,9 +310,11 @@ def main(argv: list[str] | None = None, gh: GhFn = run_gh) -> int:
             args.status_file.write_text(PRESENT + "\n", encoding="utf-8")
             print(f"shadow-data: fetched {len(got)} file(s)")
             return 0
-        check_status(args.status_file, args.repo, gh, args.paths)
+        status = check_status(args.status_file, args.repo, gh, args.paths)
         files = {path: (args.root / path).read_bytes() for path in args.paths}
-        put_files(args.repo, files, args.message, gh)
+        # Only an update of a record get actually read may replace it; any other write must find it absent
+        # on every attempt (a branch created by another writer since an absent-no-branch get included).
+        put_files(args.repo, files, args.message, gh, require_absent=status != PRESENT)
         print(f"shadow-data: stored {len(files)} file(s)")
         return 0
     except (BranchError, OSError) as exc:

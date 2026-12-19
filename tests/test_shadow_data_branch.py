@@ -21,6 +21,7 @@ META = "data/encrypted/data/adr085_shadow.json.sha256.json"
 ENC_B = "data/encrypted/data/second_record.json.enc"
 META_B = "data/encrypted/data/second_record.json.sha256.json"
 OTHER = "data/encrypted/data/other.json.enc"
+OMIT = object()
 
 
 class FakeGh:
@@ -32,9 +33,11 @@ class FakeGh:
         has_branch: bool = False,
         patch_failures: int = 0,
         big: bool = False,
-        truncated: bool = False,
+        truncated: object = False,  # OMIT drops the key from the tree response
         hide_contents: bool = False,
+        on_patch_fail: object = None,  # called on each failed ref update (another writer acting meanwhile)
     ) -> None:
+        self.on_patch_fail = on_patch_fail
         self.files = dict(files or {})
         self.head: str | None = "head0" if has_branch or files else None
         self.patch_failures = patch_failures
@@ -81,9 +84,13 @@ class FakeGh:
         if method == "GET" and tail.startswith("git/commits/"):
             return 0, json.dumps({"tree": {"sha": "tree-of-" + tail[12:]}}), ""
         if method == "GET" and tail.startswith("git/trees/"):
-            assert tail.endswith("?recursive=1")
+            # the listing must be the tree of the CURRENT head's commit, never the branch name or a stale sha
+            assert tail == f"git/trees/tree-of-{self.head}?recursive=1", tail
             items = [{"path": p, "type": "blob"} for p in sorted(self.files)]
-            return 0, json.dumps({"tree": items, "truncated": self.truncated}), ""
+            body: dict = {"tree": items}
+            if self.truncated is not OMIT:
+                body["truncated"] = self.truncated
+            return 0, json.dumps(body), ""
         if method == "POST" and tail == "git/blobs":
             sha = self._id("blob")
             self.blobs[sha] = base64.b64decode(payload["content"])
@@ -104,6 +111,8 @@ class FakeGh:
                 self.refs_patched.append(payload)
                 if self.patch_failures:
                     self.patch_failures -= 1
+                    if callable(self.on_patch_fail):
+                        self.on_patch_fail(self)
                     return 1, "", "gh: Update is not a fast forward (HTTP 422)"
             else:
                 assert payload["ref"] == "refs/heads/shadow-data"
@@ -316,6 +325,53 @@ def test_put_refuses_a_new_record_whose_path_appeared_since_get(tmp_path: Path) 
     cut = FakeGh({ENC: b"A"}, truncated=True)
     assert sdb.main(_argv("put", tmp_path, st, "--message", "m", ENC_B, META_B), cut) == 1
     assert sdb.main(_argv("put", tmp_path, st, "--message", "m", ENC_B, META_B), FakeGh()) == 1
+
+
+@pytest.mark.parametrize("flag", [OMIT, None, "false", 0])
+def test_a_tree_without_an_explicit_false_truncated_flag_proves_nothing(
+    tmp_path: Path, flag: object
+) -> None:
+    """Only ``truncated: false`` exactly makes a listing complete; missing, null or a look-alike is refused."""
+    st = tmp_path / "status"
+    assert (
+        sdb.main(_argv("get", tmp_path, st, ENC_B, META_B), FakeGh({ENC: b"A"}, truncated=flag))
+        == 1
+    )
+    assert not st.exists()
+    _prepared(tmp_path, ((ENC_B, b"B"), (META_B, b"{b}")))
+    st.write_text(sdb.ABSENT_NEW_RECORD + "\n", encoding="utf-8")
+    gh = FakeGh({ENC: b"A"}, truncated=flag)
+    assert sdb.main(_argv("put", tmp_path, st, "--message", "m", ENC_B, META_B), gh) == 1
+    assert ENC_B not in gh.files
+
+
+def test_a_new_record_stored_by_another_writer_during_a_retry_is_never_overwritten(
+    tmp_path: Path,
+) -> None:
+    """The status check passes, the first ref update is rejected because another writer stored the same record
+    meanwhile; the retry builds on the new head and must refuse instead of overwriting it."""
+    _prepared(tmp_path, ((ENC_B, b"MINE"), (META_B, b"{mine}")))
+    st = tmp_path / "status"
+    st.write_text(sdb.ABSENT_NEW_RECORD + "\n", encoding="utf-8")
+
+    def other_writer(fake: FakeGh) -> None:
+        fake.files.update({ENC_B: b"THEIRS", META_B: b"{theirs}"})
+        fake.head = "head-other"
+
+    gh = FakeGh({ENC: b"A"}, patch_failures=1, on_patch_fail=other_writer)
+    assert sdb.main(_argv("put", tmp_path, st, "--message", "m", ENC_B, META_B), gh) == 1
+    assert gh.files[ENC_B] == b"THEIRS" and gh.files[META_B] == b"{theirs}"
+    assert len(gh.refs_patched) == 1  # no second ref update
+
+
+def test_a_present_record_is_still_updated_after_a_rejected_ref_update(tmp_path: Path) -> None:
+    """An update of a record get read keeps the retry (no absence check): the existing behaviour."""
+    _prepared(tmp_path)
+    st = tmp_path / "status"
+    st.write_text(sdb.PRESENT + "\n", encoding="utf-8")
+    gh = FakeGh({ENC: b"OLD", META: b"{old}"}, patch_failures=1)
+    assert sdb.main(_argv("put", tmp_path, st, "--message", "m", ENC, META), gh) == 0
+    assert gh.files[ENC] == b"SECRET-CIPHERTEXT" and len(gh.refs_patched) == 2
 
 
 def test_put_still_refuses_an_old_absent_branch_exists_status(tmp_path: Path) -> None:
