@@ -251,3 +251,54 @@ def test_a_full_run_writes_only_its_own_file_and_leaves_the_live_files_untouched
     assert after - before == {"adr082_shadow.json"}
     for name, body in live.items():
         assert (tmp_path / name).read_bytes() == body
+
+
+def _entry(kind: str, day: str, slot: int, target: float | None = 1.0, void: bool = False) -> dict:
+    return {"kind": kind, "target_date": day, "slot": slot, "target": target, "void": void}
+
+
+def test_paired_days_need_a_published_pm_target_and_a_live_p3_fold() -> None:
+    rec = {
+        "entries": [
+            _entry("PM", "2026-12-15", 0),
+            _entry("PM", "2026-12-15", 1),  # same fix twice: one day
+            _entry("PM", "2026-12-16", 2),  # no after-close slot: a band day, not a P4 day
+            _entry("PM", "2026-12-17", 0, target=None),  # not yet published
+            _entry("PM", "2026-12-18", 0, void=True),  # a holiday
+            _entry("PM", "2026-12-19", 0),  # P3 fold is retro
+            _entry("PM", "2026-12-22", 0),  # no P3 fold at all
+            _entry("AM", "2026-12-15", 0),  # AM never pairs
+        ]
+    }
+    folds = [
+        {"d1": "2026-12-15", "retro": False},
+        {"d1": "2026-12-16"},
+        {"d1": "2026-12-17", "retro": False},
+        {"d1": "2026-12-18", "retro": False},
+        {"d1": "2026-12-19", "retro": True},
+    ]
+    c = sh.paired_day_counts(rec, folds)
+    assert c["band_days"] == ["2026-12-15", "2026-12-16"]
+    assert c["p4_days"] == ["2026-12-15"]
+    assert c["entries_by_kind"] == {"AM": 1, "PM": 6}
+
+
+def test_paired_day_counts_read_no_price_or_error() -> None:
+    """The count must not depend on the forecast or the target's value (nothing is scored)."""
+    base = {"entries": [_entry("PM", "2026-12-15", 0, target=100.0)]}
+    other = {"entries": [{**_entry("PM", "2026-12-15", 0, target=999.0), "p4_value": 5.0}]}
+    folds = [{"d1": "2026-12-15", "retro": False}]
+    assert sh.paired_day_counts(base, folds) == sh.paired_day_counts(other, folds)
+
+
+@pytest.mark.parametrize(
+    ("have", "need", "today", "want"),
+    [
+        (15, 15, datetime(2026, 12, 19, 20, tzinfo=UTC), "2026-12-19"),  # already met: today
+        (0, 1, datetime(2026, 12, 19, 20, tzinfo=UTC), "2026-12-21"),  # Sat -> Mon
+        (4, 15, datetime(2026, 12, 19, 20, tzinfo=UTC), "2027-01-04"),  # 11 weekdays later
+        (4, 20, datetime(2026, 12, 19, 20, tzinfo=UTC), "2027-01-11"),
+    ],
+)
+def test_projected_look_day_counts_weekdays_only(have, need, today, want) -> None:
+    assert sh.projected_look_day(have, need, today) == want
