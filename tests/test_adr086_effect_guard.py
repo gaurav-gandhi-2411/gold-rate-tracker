@@ -7,8 +7,11 @@ from __future__ import annotations
 
 import ast
 import re
+import shlex
 import subprocess
 from pathlib import Path
+
+import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 NAMES = re.compile(r"adr086_shadow|shadow_086|experiment_family_086")
@@ -30,6 +33,7 @@ ALLOWED = {
 }
 # Words that mean "compute an effect or a score": none may appear as a function name in the writer.
 SCORING_WORDS = ("score", "mae", "winkler", "coverage", "wilson", "diebold", "p_value", "dm_")
+WORKFLOW = ROOT / ".github" / "workflows" / "shadow-086.yml"
 
 
 def _tracked_text_files() -> list[str]:
@@ -123,3 +127,48 @@ def test_the_writer_imports_nothing_that_scores_or_reads_a_live_model() -> None:
             elif parts[0] == "ml":
                 mods.add(parts[1])
     assert mods == {"nextfix", "experiment_family_086", "leak_guard", "demotion", "macro"}, mods
+
+
+def test_the_workflow_writes_only_the_data_branch_and_never_master_or_a_pull_request() -> None:
+    text = WORKFLOW.read_text(encoding="utf-8")
+    wf = yaml.safe_load(text)
+    on = wf.get(True) or wf.get("on")
+    assert set(on) == {"schedule", "workflow_dispatch"}  # no push or pull_request trigger
+    assert on["schedule"] == [{"cron": "50 */2 * * *"}]
+    assert wf["permissions"] == {"contents": "read"}
+    for forbidden in (
+        "git push",
+        "git commit",
+        "gh pr ",
+        "create-pull-request",
+        "bot-pr-sync",
+        "pull-requests: write",
+        "git add",
+        "refs/heads/master",
+        "refs/heads/main",
+    ):
+        assert forbidden not in text, forbidden
+    job = wf["jobs"]["shadow"]
+    puts = [s["run"] for s in job["steps"] if "shadow_data_branch.py put" in str(s.get("run", ""))]
+    assert len(puts) == 2  # one independent put per record, each with its own status file
+    plaintext = {"data/adr086_shadow.json", "data/adr062_kalman_shadow.json"}
+    statuses = []
+    for run in puts:
+        (put_line,) = [ln for ln in run.splitlines() if "shadow_data_branch.py put" in ln]
+        tokens = shlex.split(put_line)
+        stored = [t for t in tokens if t.endswith((".enc", ".sha256.json"))]
+        assert len(stored) == 2 and all(t.startswith("data/encrypted/") for t in stored), stored
+        assert not plaintext & set(tokens)  # never the plaintext
+        statuses.append(tokens[tokens.index("--status-file") + 1])
+    assert len(set(statuses)) == 2
+    assert job["permissions"] == {"contents": "write"}
+    assert wf["concurrency"] == {"group": "shadow-086", "cancel-in-progress": False}
+    runs = " ".join(str(s.get("run", "")) for s in job["steps"])
+    assert "python -m ml.shadow_086" in runs
+    by_run = {str(s.get("run", "")): s for s in job["steps"]}
+    (kalman,) = [s for r, s in by_run.items() if "run_kalman_shadow.py" in r]
+    assert (
+        kalman.get("continue-on-error") is True
+    )  # the frozen ADR 062 script never blocks the 086 record
+    (writer,) = [s for r, s in by_run.items() if "python -m ml.shadow_086" in r]
+    assert "continue-on-error" not in writer
