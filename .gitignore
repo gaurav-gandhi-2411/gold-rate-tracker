@@ -66,6 +66,7 @@ scripts/screenshot_*.mjs
 /data/metrics_history.json
 /data/nextfix_intraday_shadow.json
 /data/adr082_shadow.json
+/data/adr085_shadow.json
 /data/hourly_live_record.json
 /data/weekly_range_shadow_log.json
 /reports/tanishq_update_times/kalyan_city_identity.json
