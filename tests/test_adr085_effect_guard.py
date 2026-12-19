@@ -7,8 +7,11 @@ from __future__ import annotations
 
 import ast
 import re
+import shlex
 import subprocess
 from pathlib import Path
+
+import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 NAMES = re.compile(r"adr085_shadow|shadow_085|experiment_family_085")
@@ -31,6 +34,7 @@ ALLOWED = {
 }
 # Words that mean "compute an effect or a score": none may appear as a function name in the writer.
 SCORING_WORDS = ("score", "mae", "winkler", "coverage", "wilson", "diebold", "p_value", "dm_")
+WORKFLOW = ROOT / ".github" / "workflows" / "shadow-085.yml"
 
 
 def _tracked_text_files() -> list[str]:
@@ -107,3 +111,40 @@ def test_the_writer_does_not_use_the_hourly_models_effect_code_or_records() -> N
             "_cluster_" + "ci",
         ):
             assert banned not in src, (rel, banned)
+
+
+def test_the_workflow_writes_only_the_data_branch_and_never_master_or_a_pull_request() -> None:
+    text = WORKFLOW.read_text(encoding="utf-8")
+    wf = yaml.safe_load(text)
+    on = wf.get(True) or wf.get("on")
+    assert set(on) == {"schedule", "workflow_dispatch"}  # no push or pull_request trigger
+    assert on["schedule"] == [{"cron": "10 13 * * 1-5"}]
+    assert wf["permissions"] == {"contents": "read"}
+    for forbidden in (
+        "git push",
+        "git commit",
+        "gh pr ",
+        "create-pull-request",
+        "bot-pr-sync",
+        "pull-requests: write",
+        "git add",
+        "refs/heads/master",
+        "refs/heads/main",
+    ):
+        assert forbidden not in text, forbidden
+    pushes = [
+        s["run"]
+        for job in wf["jobs"].values()
+        for s in job["steps"]
+        if "shadow_data_branch.py put" in str(s.get("run", ""))
+    ]
+    assert len(pushes) == 1
+    (put_line,) = [ln for ln in pushes[0].splitlines() if "shadow_data_branch.py put" in ln]
+    stored = [t for t in shlex.split(put_line) if t.endswith((".enc", ".sha256.json"))]
+    assert len(stored) == 2 and all(t.startswith("data/encrypted/") for t in stored), stored
+    assert "data/adr085_shadow.json" not in shlex.split(put_line)  # never the plaintext
+    job = wf["jobs"]["shadow"]
+    assert job["permissions"] == {"contents": "write"}
+    assert wf["concurrency"] == {"group": "shadow-085", "cancel-in-progress": False}
+    runs = " ".join(str(s.get("run", "")) for s in job["steps"])
+    assert "python -m ml.shadow_085" in runs
