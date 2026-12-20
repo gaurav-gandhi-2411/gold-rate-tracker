@@ -36,6 +36,7 @@ import numpy as np
 from ml.calibration import NOMINAL_COVERAGE_PCT
 from ml.data_sanity import sanitize_ibja
 from ml.drivers import compute_driver_attribution
+from ml.narrowing_block import attach as attach_narrowing
 from ml.volatility import compute_vol_context
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -861,6 +862,10 @@ def main(now: datetime | None = None) -> None:
         "warmup": False,
         "next_fix": next_fix,
     }
+
+    # Narrowing-range card data (#4682): added only when flags.js turns narrowing_range on AND the
+    # promoted band's source file exists; today neither holds, so `result` comes back unchanged.
+    result = attach_narrowing(result, predicted_at)
 
     _assert_positive_forecast(
         current_22k=current_22k, predicted_22k=predicted_22k, lower=lower, upper=upper
