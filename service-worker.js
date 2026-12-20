@@ -218,7 +218,8 @@ const SHELL_CACHE = `gold-shell-${VERSION}`;
 const SHELL_FILES = [
   "./",
   "./index.html",
-  "./hi/index.html", // the Hindi URL (scripts/build_hi_page.py); /hi/ itself is cached on visit
+  "./hi/", // the Hindi URL as a navigation asks for it (scripts/sw_shell_files.py reads it as hi/index.html)
+  "./hi/index.html", // the same page by file name (scripts/build_hi_page.py)
   "./style.css",
   "./flags.js",
   "./analytics.js",

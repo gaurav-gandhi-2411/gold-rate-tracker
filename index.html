@@ -22,20 +22,23 @@
         var lang = "en";
         // hi/index.html (the Hindi URL) is generated with data-forced-lang="hi": its language is
         // the URL's, whatever is stored (docs/design/SEARCH_DISCOVERY.md 3.1).
+        // Read outside the try: blocked storage must not cost /hi/ its language.
         var forced = document.documentElement.getAttribute("data-forced-lang");
-        try {
-          var stored = localStorage.getItem("lang");
-          if (forced === "hi" || forced === "en") {
-            lang = forced;
-          } else if (stored === "hi" || stored === "en") {
-            lang = stored;
-          } else {
-            var langs = navigator.languages || [navigator.language || ""];
-            for (var i = 0; i < langs.length; i++) {
-              if (langs[i].toLowerCase().indexOf("hi") === 0) { lang = "hi"; break; }
+        if (forced === "hi" || forced === "en") {
+          lang = forced;
+        } else {
+          try {
+            var stored = localStorage.getItem("lang");
+            if (stored === "hi" || stored === "en") {
+              lang = stored;
+            } else {
+              var langs = navigator.languages || [navigator.language || ""];
+              for (var i = 0; i < langs.length; i++) {
+                if (langs[i].toLowerCase().indexOf("hi") === 0) { lang = "hi"; break; }
+              }
             }
-          }
-        } catch (e) { /* default to en */ }
+          } catch (e) { /* default to en */ }
+        }
         document.documentElement.lang = lang;
         if (lang === "hi") {
           var devanagariFonts = [
