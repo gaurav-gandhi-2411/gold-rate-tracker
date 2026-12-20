@@ -1,6 +1,33 @@
 # For GG: things only your account or decision can clear
 
-## READY 2026-12-18: merge Dependabot #4474 (cryptography 50.0.2 -> 51.0.1)
+## DECISION 2026-12-20: two check-price runs so the ADR 082 shadow stops losing slots
+
+A slot of the ADR 082 shadow is logged only by a check-price run that starts within 90 minutes after it. That window is the frozen `slot_lateness_minutes`, and it must not change. Check-price's cron (`37 1-22/3 * * *`) has no run in the window of two of the eight daily slots:
+- AM slot 05:30 UTC: window 05:30-06:30, because the AM fix is published at 06:30.
+- PM slot 08:30 UTC: window 08:30-10:00.
+
+Those slots are logged only when the laptop happens to start a run. Today the paired-day count does not depend on them, but the per-slot error curve (and ADR 085's near-fix question) does.
+
+Option A: add two weekday cron lines to `check-price.yml`. This makes 10 more runs a week at $0, because the repo is public:
+
+```yaml
+    - cron: "45 5 * * 1-5"
+    - cron: "45 8 * * 1-5"
+```
+
+GitHub may start a scheduled run late. A delay over 45 min still misses the AM slot.
+
+Option B: leave it as it is.
+
+`check-price.yml` is yours to change, so CC has not touched it.
+
+## DRAFT 2026-12-20: #4912 narrowing-range card (flag OFF) and #4913 encrypted visitor history
+
+Both drafts have all checks green, or green locally (#4913's CI is still running at the time of writing). Both are drafts only because the merge gate refuses them:
+- **#4912:** about 1,530 lines, about 800 of them tests. Merging changes nothing visible: the flag stays off and the DOM was measured equal to master's.
+- **#4913:** 421 lines, and it reads the `GOATCOUNTER_TOKEN` secret. After you merge it, CC dispatches it with a one-time public key and reports the weekly trend (brief B0).
+
+## DONE (merged; state VERIFIED 2026-12-20): Dependabot #4474 (cryptography 50.0.2 -> 51.0.1)
 
 All 14 checks are green on head `b2a82b94`, and `scripts/check_required_checks_positive.py --pr 4474` passes. The merge gate refuses it for two reasons, both by design:
 

@@ -5,6 +5,32 @@ One entry per task per session. Status: DONE / IN PROGRESS / BLOCKED / WAITING O
 Numbers are VERIFIED (measured in the session, source named) or INFERRED (reasoned).
 Newest session first. Rules: `.claude/CLAUDE.md`; operating model and decision rules: the brief of 2026-11-25.
 
+## Session 2026-12-19 to 2026-12-20 (UTC), brief "FULL AUTONOMOUS MODE" (GG 2026-12-20: forecast accuracy first)
+
+- **Merged 12-19: 7 of 10.** All passed both merge gates, and a verifier ran before each live-effect merge. Master `lint` was green after each one (VERIFIED, gh run list).
+  - #4901: ADR 082 paired-day log line.
+  - #4904: ADR 085 registration and writer.
+  - #4906: shadow-085 workflow. Run 50544176843 created the orphan `shadow-data` branch, holding ciphertext only.
+  - #4905: ADR 086 registration and writer.
+  - #4907: ADR 087 registration, P4 against the live hourly model in the morning window.
+  - #4908: shadow-data branch new-record fix, plus a per-attempt absence re-check.
+  - #4909: shadow-086 workflow. It also wired ADR 062's Kalman shadow, which had never run. Run 50548727046 wrote the first Kalman entry.
+- **A1, ADR 082 shadow** (VERIFIED, check-price run 50551046406, 2026-12-19 23:01Z):
+  - Paired days: bands 4/15, P4 4/20, band days 12-15..12-18.
+  - Entries: 19 (AM 10, PM 9), none unresolved. Skipped: `stale_bars` 2.
+  - Projected looks, if every later weekday pairs: bands 2027-01-04, P4 2027-01-11.
+  - The two skips (VERIFIED, log scan of every check-price run since 12-14): AM|2026-12-16|3 (run 49729097986) and AM|2026-12-17|1 (run 49956415990).
+  - Yahoo's 1 h bars fetched now show no gap over 3 h at either slot, or at either last fix. So the CI copy was behind at fetch time (INFERRED). Known-at discipline means that cannot be repaired after the fact.
+  - The structural loss is bigger. A slot is logged only by a run starting within 90 min after it (frozen `slot_lateness_minutes`). Check-price's cron `37 1-22/3` has no run in the window of AM slot 05:30Z (05:30-06:30) or PM slot 08:30Z (08:30-10:00). Those two slots depend on laptop-started runs. The fix is a schedule change, so it is in FOR_GG.
+- **A3, narrowing card:** DRAFT #4912.
+  - Flag `narrowing_range` is OFF. With the flag off and a valid block served, the DOM equals master's (452 elements, same tag/class hash; VERIFIED in Chrome).
+  - Design review: SIGN OFF WITH CONDITIONS, all six conditions PASS. Its copy fixes are done: "official 22K rate ... not the shop price", "Estimate issued", "the latest estimate's range".
+  - Verifier: no blocking findings. The six validation tests and the escape test it found missing are added (50/50 pass).
+  - CI all green. It is a draft because of size (about 1,530 lines).
+  - Before the flip: native Hindi review, and a producer for the `narrowing` block.
+- **A6:** the site already shows the P3 live record (live monitor n_live 46, coverage 0.717; VERIFIED, live forecast.json at 23:01Z). The hourly block is absent outside its windows; re-check on a weekday.
+- **B0:** DRAFT #4913 (dispatch-only encrypted visitor history). It must be merged before it can run. visitors-weekly.yml and its no-upload guard are unchanged.
+
 ## Session 2026-12-16 to 2026-12-17 (UTC), brief of 12-17: ADR 083 live check, clean-day count, small fixes
 
 | Item | Status | Evidence |
