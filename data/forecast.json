@@ -1,5 +1,5 @@
 {
-  "predicted_at": "2026-12-19T23:01:03.337360+00:00",
+  "predicted_at": "2026-12-20T01:22:57.810495+00:00",
   "target_window": "5d",
   "headline": {
     "method": "nextfix_p3_v1",
@@ -26,7 +26,7 @@
     }
   },
   "driver_context": {
-    "computed_at": "2026-12-19T23:01:12.453815+00:00",
+    "computed_at": "2026-12-20T01:23:06.933378+00:00",
     "macro_staleness_days": 0.0,
     "macro_fresh": true,
     "premium_threshold_pct": 15.0,
@@ -91,7 +91,7 @@
   "predicted_22k": 11704,
   "lower": 11493,
   "upper": 11915,
-  "target_time": "2026-12-20T00:00:00+00:00",
+  "target_time": "2026-12-21T00:00:00+00:00",
   "model_status": "nextfix_headline",
   "model_version": "nextfix_p3_v1",
   "warmup": false,
