@@ -22,7 +22,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-TAGGED_PAGES = ("index.html", "how-we-know.html")
+TAGGED_PAGES = ("index.html", "how-we-know.html", "hi/index.html")
 
 # A local script or stylesheet reference: no scheme, no slash, ends in .js or .css.
 _REF = re.compile(r'((?:src|href)=")([A-Za-z0-9_.-]+\.(?:js|css))(\?v=([^"&]*))?(")')

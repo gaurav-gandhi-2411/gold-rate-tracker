@@ -1022,6 +1022,13 @@ const STRINGS = {
 // ── Language state + helpers ───────────────────────────────────────────────────
 
 function getLang() {
+  // hi/index.html carries data-forced-lang="hi": the URL decides, whatever is stored.
+  try {
+    const forced = document.documentElement.getAttribute("data-forced-lang");
+    if (forced && SUPPORTED_LANGS.includes(forced)) return forced;
+  } catch {
+    // No document (a test harness): fall through to the stored or browser language.
+  }
   try {
     const stored = localStorage.getItem(LANG_STORAGE_KEY);
     if (stored && SUPPORTED_LANGS.includes(stored)) return stored;
