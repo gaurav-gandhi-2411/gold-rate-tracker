@@ -1,0 +1,14 @@
+{"id": "b01", "model": "llama3.1:8b", "scores": {"natural": 4, "correct": 5, "glossary": 5, "grammar": 5}, "note": "Literal translation, but correct and grammatical", "raw": null}
+{"id": "b02", "model": "llama3.1:8b", "scores": {"natural": 4, "correct": 5, "glossary": 5, "grammar": 5}, "note": "uses अनुमान instead of अनुमानित", "raw": null}
+{"id": "b03", "model": "llama3.1:8b", "scores": {"natural": 4, "correct": 5, "glossary": 5, "grammar": 5}, "note": "uses 'आख़िरी अनुमान' instead of 'अनुमानित रेंज'", "raw": null}
+{"id": "b04", "model": "llama3.1:8b", "scores": {"natural": 4, "correct": 5, "glossary": 5, "grammar": 5}, "note": "Minor variation in phrase order, but overall natural and idiomatic.", "raw": null}
+{"id": "b05", "model": "llama3.1:8b", "scores": {"natural": 4, "correct": 5, "glossary": 5, "grammar": 5}, "note": "Literal translation, but correct and grammatical", "raw": null}
+{"id": "b06", "model": "llama3.1:8b", "scores": {"natural": 4, "correct": 5, "glossary": 5, "grammar": 5}, "note": "Uses 'अनुमान' instead of 'अनुमानित'", "raw": null}
+{"id": "b07", "model": "llama3.1:8b", "scores": {"natural": 5, "correct": 5, "glossary": 5, "grammar": 5}, "note": "Literal translation, but common usage in Hindi", "raw": null}
+{"id": "b08", "model": "llama3.1:8b", "scores": {"natural": 4, "correct": 5, "glossary": 5, "grammar": 5}, "note": "Minor deviation in phrase order, but accurate translation.", "raw": null}
+{"id": "b09", "model": "llama3.1:8b", "scores": {"natural": 4, "correct": 5, "glossary": 5, "grammar": 5}, "note": "uses अनुमान instead of अनुमानित, but still correct", "raw": null}
+{"id": "b10", "model": "llama3.1:8b", "scores": {"natural": 4, "correct": 5, "glossary": 5, "grammar": 5}, "note": "uses अनुमानित instead of अनुमान", "raw": null}
+{"id": "b11", "model": "llama3.1:8b", "scores": {"natural": 4, "correct": 5, "glossary": 5, "grammar": 5}, "note": "Literal translation, but correct and grammatical", "raw": null}
+{"id": "b12", "model": "llama3.1:8b", "scores": {"natural": 4, "correct": 5, "glossary": 5, "grammar": 5}, "note": "Literal translation, but correct and grammatically sound.", "raw": null}
+{"id": "b13", "model": "llama3.1:8b", "scores": {"natural": 4, "correct": 5, "glossary": 5, "grammar": 5}, "note": "uses अनुमान instead of अनुमानित", "raw": null}
+{"id": "b14", "model": "llama3.1:8b", "scores": {"natural": 5, "correct": 5, "glossary": 5, "grammar": 5}, "note": "Literal translation, but common phrase", "raw": null}

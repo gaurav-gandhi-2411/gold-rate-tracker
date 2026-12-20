@@ -1,5 +1,22 @@
 # For GG: things only your account or decision can clear
 
+## DECISION 2026-12-20: two readings of the ADR 082 band look, to fix before anyone looks (brief A2)
+
+The frozen ADR 082 rule defines the bands' promotion by ADR 079's criteria. ADR 079 was written for one band per day. ADR 082 has up to 4 entries per paired PM fix, and says only that "entries of one target fix are averaged within the fix". Two points are therefore open. They must be fixed in a dated amendment BEFORE the look; nobody has scored any entry, and the effect guard pins that.
+
+1. **Coverage and the Wilson interval: per entry or per day?**
+   - (a) Per entry, as ADR 081's backtest counted coverage, e.g. "R4 83.4%" over origins.
+   - (b) Per day, with a day's hit taken as the share of its entries that hit. The Wilson interval then needs whole counts, so it would be the majority rule or the after-close entry only.
+   - CC's suggestion: (a), so the forward test measures what the backtest measured. The per-fix averaging is kept for the Winkler Diebold-Mariano test, where it removes the within-day correlation.
+2. **Width: against what?** The live P3 band is one band per day, issued after the US close (about 14 h before the PM fix). Shadow entries run 1 to 14 h before the fix, so the near-fix ones are narrower by construction.
+   - (a) Compare only the after-close entry (PM slot 0) with the live band, like for like. This is the same slot P4 is judged at.
+   - (b) Compare the mean over all entries with the live band. That flatters the bands.
+   - CC's suggestion: (a) for width and Winkler, and (a) of question 1 for coverage. Reply "A2: 1a 2a", or your own reading. CC then writes the amendment (rule hash unchanged; a dated note) and the look tooling as a DRAFT. The tooling needs the effect guard's allow-list changed, which is your decision.
+
+## TODO for GG: delete two scratch folders CC was not allowed to delete
+
+Auto mode denied CC's `rm -rf` of the B0 one-time key and the decrypted visitor file. They are in CC's session scratchpad: `C:\Users\gaura\AppData\Local\Temp\claude\f85a3b0e4966fc74\a3f06dc3-3fad-4c75-8612-80c994ed4cd9\scratchpad\b0key` (the private key) and `...\scratchpad\b0dl` (ciphertext, unwrapped key, decrypted weekly totals). The artifact on GitHub expires on its own after 1 day.
+
 ## DECISION 2026-12-20: price alerts (brief B4), Web Push or Telegram
 
 Design only; nothing is built, and CC created no account, key or secret. The full comparison is in `docs/design/PRICE_ALERTS.md`.

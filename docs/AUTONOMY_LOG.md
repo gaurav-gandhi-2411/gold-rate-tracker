@@ -5,6 +5,32 @@ One entry per task per session. Status: DONE / IN PROGRESS / BLOCKED / WAITING O
 Numbers are VERIFIED (measured in the session, source named) or INFERRED (reasoned).
 Newest session first. Rules: `.claude/CLAUDE.md`; operating model and decision rules: the brief of 2026-11-25.
 
+## Session 2026-12-20 03:57Z onward, GG status brief (merged #4912/#4913; schedule: Worker, not cron)
+
+- **Merged 12-20: 3 of 10.** #4914 (docs), #4922 (Worker slot windows; verifier PASS on 6 items, all 3 mutations caught; both gates) and #4924 (B4 design, docs). Both gates passed on each.
+- **B0, visitors** (VERIFIED, run 50578249405; decrypted locally, aggregates only):
+  - Weekly visitors, Monday-start UTC weeks: 10-05 (tracking began Fri 10-09) 18; then 43, 30, 37, 39, 23, 37, 29, 38, 26; week of 12-14 to Sun 03:00Z 27 (partial).
+  - Over the 9 full weeks 10-12..12-07: mean 33.6, range 23-43. Linear slope -1.03 visitors a week, p 0.26; Spearman -0.44, p 0.23. That is no measurable trend.
+  - No referrer host reached the 3-visit naming floor in any week.
+  - The scratch deletion of the one-time key and the decrypted file was denied in auto mode. See FOR_GG.
+- **Item 2, Worker windows:** #4922 merged (27530982).
+  - `shadow_am_0530` and `shadow_pm_0830`: Mon-Fri, 60 min, opening at ADR 082's 05:30Z and 08:30Z slots, with two ticks each.
+  - No frozen rule changed: no file under `ml/` is touched, and the tests read the frozen file.
+  - `/status` lists all six windows. Still one Cron Trigger.
+  - It takes effect only after GG's redeploy (FOR_GG). The first dispatches come Mon 12-21 at 05:30Z and 08:30Z.
+- **Item 3, narrowing card:** DRAFT #4923, the producer (`ml/narrowing_block.py`).
+  - It is gated by the flag and by a source file. `forecast.json` is byte-identical today.
+  - The real `app.js` validator agrees with it on 7 blocks.
+  - The source writer is left to the A2 promotion PR, because of the ADR 082 effect guard.
+  - Hindi round 3, blind LLM consensus: 9 of 14 strings pass every kept judge; 5 are contested by one judge each. llama3.1:8b was dropped at calibration (0.844, down from 0.906 on 12-14).
+- **A1:** unchanged over the weekend (VERIFIED, run 50568506599): bands 4/15, P4 4/20.
+- **A2:** BLOCKED on two interpretation questions for GG; the ADR 082 rule is silent on both (FOR_GG). Nobody has scored any entry.
+- **B1, silver:** not built.
+  - VERIFIED from ibjarates.com, 2026-12-20: the dated AM/PM history tables carry `Silver 999` in Rs/kg.
+  - Several readers loop over every `am_*`/`pm_*` column (`ml/ibja.py`, `ml/ingest_checks.py`, `scripts/ibja_store_counts.py`), so silver needs another prefix.
+  - Storing it in `ibja_rates.parquet` (already encrypted and committed) and in `ibja_derived_prices.json` needs no workflow change.
+- **Weekly backtest:** not yet run at 04:21Z. It is scheduled for Sunday 02:00Z and GitHub has delivered it 7-13 h late.
+
 ## Session 2026-12-19 to 2026-12-20 (UTC), brief "FULL AUTONOMOUS MODE" (GG 2026-12-20: forecast accuracy first)
 
 - **Merged 12-19: 7 of 10.** All passed both merge gates, and a verifier ran before each live-effect merge. Master `lint` was green after each one (VERIFIED, gh run list).

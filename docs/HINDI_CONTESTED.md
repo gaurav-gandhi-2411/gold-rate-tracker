@@ -130,3 +130,16 @@ Not changed on one vote: opus noted (not required) that `directionWhy`'s second 
 as "we do not estimate today's world price", and offered हम यह अंदाज़ा नहीं लगाते कि दुनिया के बाज़ार में
 सोने का भाव आगे बढ़ेगा या घटेगा। The applied string is correct under the glossary (अंदाज़ा लगाना = to
 guess the future); a native speaker may prefer the longer form.
+
+Round 5 (2026-12-20): the narrowing-range card's final build strings. The card is behind the flag `narrowing_range`, which is OFF. The check was a blind LLM consensus, not a native review (GG's decision 2026-12-20).
+- Judges: qwen2.5:14b, gemma3:4b and Claude. llama3.1:8b was dropped at calibration, 0.844.
+- 9 of 14 strings passed every kept judge; 5 are contested, each by one judge.
+- Evidence: `reports/hindi_audit_2026-12-narrowing-build/`. Details: `docs/design/NARROWING_RANGE_CARD.md`, Hindi section.
+
+| Key | English | Hindi (in i18n.js) | Flagged by | Judge note / alternative |
+|---|---|---|---|---|
+| `nrLead` | Estimated range for India's official 22K rate at {fix}, per gram (not the shop price at the top). | {fix} के भारत के 22 कैरेट आधिकारिक भाव की अनुमानित रेंज, प्रति ग्राम (ऊपर दिखाए दुकान के भाव की नहीं)। | Claude (natural 3, grammar 3) | "के भारत के" is awkward; "दिखाए" should be "दिखे" or "दिखाए गए". Alternative: {fix} पर भारत के आधिकारिक 22 कैरेट भाव की अनुमानित रेंज, प्रति ग्राम (ऊपर दिखे दुकान के भाव की नहीं)। Proposed for the flag-flip PR, re-judged first. |
+| `nrUpdated` | Estimate issued {at} | अनुमान {at} पर जारी | qwen2.5:14b (natural 3, correct 2, grammar 3) | Suggested "अनुमान {at} पर जारी दिया गया", which is itself ungrammatical (the usual form is "जारी किया गया"). |
+| `nrEmpty` | No estimate for the next official rate yet. | अगले आधिकारिक भाव का अनुमान अभी नहीं है। | qwen2.5:14b (natural 3) | No alternative. Claude passed it and suggested "अभी तक कोई अनुमान नहीं" as slightly more idiomatic. |
+| `nrError` | We could not load the estimate just now. The price above is unaffected. | अनुमान अभी लोड नहीं हो सका। ऊपर का भाव प्रभावित नहीं है। | qwen2.5:14b (natural 3) | No alternative. Claude passed it and suggested "इस पर कोई असर नहीं पड़ा है". |
+| `nrRowsAria` | Estimated range at each update time | अपडेट के समय के हिसाब से अनुमानित रेंज | qwen2.5:14b (natural 3) | Screen-reader label only. Claude passed it and suggested "हर अपडेट के समय की अनुमानित रेंज". |

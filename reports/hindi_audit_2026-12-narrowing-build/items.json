@@ -1,0 +1,128 @@
+[
+ {
+  "id": "b01",
+  "key": "nrLoading",
+  "kind": "status message",
+  "screen": "main page",
+  "which": "new",
+  "en": "Loading the latest estimate…",
+  "hi": "ताज़ा अनुमान लोड हो रहा है…"
+ },
+ {
+  "id": "b02",
+  "key": "nrEmptyNext",
+  "kind": "sentence",
+  "screen": "main page",
+  "which": "new",
+  "en": "The next estimate is due around {at}.",
+  "hi": "अगला अनुमान {at} के आसपास आएगा।"
+ },
+ {
+  "id": "b03",
+  "key": "nrLiveRecord",
+  "kind": "sentence",
+  "screen": "main page",
+  "which": "new",
+  "en": "In the last {n} live days the official rate landed inside the latest estimate's range {k} times.",
+  "hi": "पिछले {n} लाइव दिनों में आधिकारिक भाव {k} बार आख़िरी अनुमान की रेंज के अंदर रहा।"
+ },
+ {
+  "id": "b04",
+  "key": "nrNote",
+  "kind": "sentence",
+  "screen": "main page",
+  "which": "new",
+  "en": "Closer to the official update there is less time for the price to move, so the range tends to be narrower. It is an estimate, not a promise.",
+  "hi": "आधिकारिक अपडेट जितना पास आता है, भाव के हिलने का समय उतना कम बचता है, इसलिए रेंज आम तौर पर छोटी होती है। यह एक अनुमान है, वादा नहीं।"
+ },
+ {
+  "id": "b05",
+  "key": "nrEmptyNeutral",
+  "kind": "sentence",
+  "screen": "main page",
+  "which": "new",
+  "en": "It will appear here when the next estimate is ready.",
+  "hi": "अगला अनुमान तैयार होते ही यहाँ दिखेगा।"
+ },
+ {
+  "id": "b06",
+  "key": "nrEmpty",
+  "kind": "sentence",
+  "screen": "main page",
+  "which": "new",
+  "en": "No estimate for the next official rate yet.",
+  "hi": "अगले आधिकारिक भाव का अनुमान अभी नहीं है।"
+ },
+ {
+  "id": "b07",
+  "key": "nrLatest",
+  "kind": "badge",
+  "screen": "main page",
+  "which": "new",
+  "en": "Latest",
+  "hi": "ताज़ा"
+ },
+ {
+  "id": "b08",
+  "key": "nrLead",
+  "kind": "sentence",
+  "screen": "main page",
+  "which": "new",
+  "en": "Estimated range for India's official 22K rate at {fix}, per gram (not the shop price at the top).",
+  "hi": "{fix} के भारत के 22 कैरेट आधिकारिक भाव की अनुमानित रेंज, प्रति ग्राम (ऊपर दिखाए दुकान के भाव की नहीं)।"
+ },
+ {
+  "id": "b09",
+  "key": "nrError",
+  "kind": "error message",
+  "screen": "main page",
+  "which": "new",
+  "en": "We could not load the estimate just now. The price above is unaffected.",
+  "hi": "अनुमान अभी लोड नहीं हो सका। ऊपर का भाव प्रभावित नहीं है।"
+ },
+ {
+  "id": "b10",
+  "key": "nrRowsAria",
+  "kind": "screen-reader label",
+  "screen": "main page",
+  "which": "new",
+  "en": "Estimated range at each update time",
+  "hi": "अपडेट के समय के हिसाब से अनुमानित रेंज"
+ },
+ {
+  "id": "b11",
+  "key": "nrRowHours",
+  "kind": "short label",
+  "screen": "main page",
+  "which": "new",
+  "en": "{h} h before the official rate",
+  "hi": "आधिकारिक भाव से {h} घंटे पहले"
+ },
+ {
+  "id": "b12",
+  "key": "nrTitle",
+  "kind": "heading",
+  "screen": "main page",
+  "which": "new",
+  "en": "Where the next official rate may land",
+  "hi": "अगला आधिकारिक भाव कहाँ आ सकता है"
+ },
+ {
+  "id": "b13",
+  "key": "nrUpdated",
+  "kind": "short label",
+  "screen": "main page",
+  "which": "new",
+  "en": "Estimate issued {at}",
+  "hi": "अनुमान {at} पर जारी"
+ },
+ {
+  "id": "b14",
+  "key": "nrRetry",
+  "kind": "button",
+  "screen": "main page",
+  "which": "new",
+  "en": "Try again",
+  "hi": "फिर कोशिश करें"
+ }
+]

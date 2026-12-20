@@ -1,0 +1,14 @@
+{"id": "b01", "model": "qwen2.5:14b", "scores": {"natural": 4, "correct": 5, "glossary": 5, "grammar": 5}, "note": "Uses glossary term, natural flow, correct grammar", "raw": null}
+{"id": "b02", "model": "qwen2.5:14b", "scores": {"natural": 5, "correct": 5, "glossary": 5, "grammar": 5}, "note": "Perfect match to glossary and context", "raw": null}
+{"id": "b03", "model": "qwen2.5:14b", "scores": {"natural": 4, "correct": 5, "glossary": 5, "grammar": 5}, "note": "Slight improvement in flow would help", "raw": null}
+{"id": "b04", "model": "qwen2.5:14b", "scores": {"natural": 4, "correct": 5, "glossary": 4, "grammar": 5}, "note": "Improves glossary, natural flow", "raw": null}
+{"id": "b05", "model": "qwen2.5:14b", "scores": {"natural": 4, "correct": 5, "glossary": 5, "grammar": 5}, "note": "Slightly formal, but acceptable", "raw": null}
+{"id": "b06", "model": "qwen2.5:14b", "scores": {"natural": 3, "correct": 4, "glossary": 5, "grammar": 5}, "note": "Improves natural flow", "raw": null}
+{"id": "b07", "model": "qwen2.5:14b", "scores": {"natural": 5, "correct": 5, "glossary": 5, "grammar": 5}, "note": "Perfect match for context", "raw": null}
+{"id": "b08", "model": "qwen2.5:14b", "scores": {"natural": 4, "correct": 5, "glossary": 5, "grammar": 5}, "note": "Slight awkwardness, otherwise perfect", "raw": null}
+{"id": "b09", "model": "qwen2.5:14b", "scores": {"natural": 3, "correct": 4, "glossary": 5, "grammar": 5}, "note": "Improve natural flow", "raw": null}
+{"id": "b10", "model": "qwen2.5:14b", "scores": {"natural": 3, "correct": 4, "glossary": 5, "grammar": 5}, "note": "Improve natural flow, keep glossary terms.", "raw": null}
+{"id": "b11", "model": "qwen2.5:14b", "scores": {"natural": 4, "correct": 5, "glossary": 5, "grammar": 5}, "note": "Slightly formal, but correct", "raw": null}
+{"id": "b12", "model": "qwen2.5:14b", "scores": {"natural": 4, "correct": 5, "glossary": 5, "grammar": 5}, "note": "Slightly formal, but acceptable", "raw": null}
+{"id": "b13", "model": "qwen2.5:14b", "scores": {"natural": 3, "correct": 2, "glossary": 5, "grammar": 3}, "note": "अनुमान {at} पर जारी दिया गया", "raw": null}
+{"id": "b14", "model": "qwen2.5:14b", "scores": {"natural": 5, "correct": 5, "glossary": 5, "grammar": 5}, "note": "Perfect match, natural and correct.", "raw": null}
