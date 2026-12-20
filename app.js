@@ -310,7 +310,9 @@ let shareState        = null;  // what the hero shows, for a shared message (nul
 function shareMessage({ eyebrow, date, price, approx, sourceLine, changeLine, url }) {
   const lines = [];
   if (typeof price === "number" && Number.isFinite(price) && price > 0) {
-    lines.push(`${eyebrow} · ${date}: ${approx ? "≈ " : ""}₹${fmtINR(price)}`);
+    // date is null for an old reading: its source line already says when it was checked, and
+    // stamping today's date on it would overstate how fresh it is.
+    lines.push(`${eyebrow}${date ? ` · ${date}` : ""}: ${approx ? "≈ " : ""}₹${fmtINR(price)}`);
     if (sourceLine) lines.push(sourceLine);
     if (changeLine) lines.push(changeLine);
   }
@@ -1435,6 +1437,7 @@ function renderHero(readings, forecast) {
   shareState = hs.kind === "empty" ? null : {
     price: hs.price,
     approx: Boolean(hs.approx),
+    dated: hs.kind !== "tanishq_last_only", // an old reading is not stamped with today's date
     sourceLine: locEl && !locEl.hidden && locEl.textContent ? locEl.textContent : null,
     changeLine,
   };
@@ -4068,10 +4071,11 @@ function applyLanguage(lang) {
   // The hero's facts as message text (url optional: the Web Share API takes the link separately).
   function currentShareText(url) {
     if (!shareState) return url ? `${t("shareTextGeneric")}\n${url}` : t("shareTextGeneric");
+    const { dated, ...facts } = shareState;
     return shareMessage({
       eyebrow: t("eyebrow"),
-      date: fmtDateShort(new Date().toISOString(), true),
-      ...shareState,
+      date: dated ? fmtDateShort(new Date().toISOString(), true) : null,
+      ...facts,
       url,
     });
   }

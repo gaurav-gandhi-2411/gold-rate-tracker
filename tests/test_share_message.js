@@ -104,6 +104,38 @@ for (const lang of ["en", "hi"]) {
   });
 }
 
+test("render: the change line is exactly the chip's amount and label", () => {
+  const r = rendered(tanishqRows(1, 14040, 14000), tier1(14040, 1), "en");
+  assert.equal(r.state.changeLine, "+₹40 today");
+  assert.equal(r.state.dated, true);
+});
+
+test("render: an old Tanishq reading is shared without today's date (its line says when)", () => {
+  const r = rendered(tanishqRows(30, 14040, 14000), null, "en");
+  assert.equal(r.state.dated, false);
+  assert.ok(r.state.sourceLine, "the source line carries when it was checked");
+  const app = loadApp({ nowMs: NOW });
+  try {
+    const msg = app.pure("shareMessage")({ eyebrow: "E", date: null, price: 14040, approx: false, sourceLine: "L", changeLine: null, url: URL_ });
+    assert.equal(msg, `E: ₹14,040\nL\n${URL_}`);
+  } finally {
+    app.dispose();
+  }
+});
+
+test("render: readings with no usable figure (kind empty) hide the button too", () => {
+  const app = loadApp({ nowMs: NOW });
+  try {
+    const rows = [{ timestamp: iso(1), "22k": null, "24k": null, "18k": null }];
+    assert.equal(app.pure("heroDisplayState")(rows, null, NOW).kind, "empty");
+    app.renderHero(rows, null);
+    assert.equal(app.run("shareState"), null);
+    assert.equal(app.element("share-wa").hidden, true);
+  } finally {
+    app.dispose();
+  }
+});
+
 test("render: no readings means nothing to share and the button stays hidden", () => {
   const r = rendered([], null, "en");
   assert.equal(r.state, null);
