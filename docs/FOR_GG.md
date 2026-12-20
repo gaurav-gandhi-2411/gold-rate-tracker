@@ -1,5 +1,26 @@
 # For GG: things only your account or decision can clear
 
+## DECISION 2026-12-20: two more points of the ADR 082 looks to fix before anyone looks (A2)
+
+CC found both while building the look tools; nobody has scored any entry. Both are about how the frozen rule is applied, not what it says.
+
+1. **Bands (look ~2027-01-04): the Diebold-Mariano test at 15 days.** ADR 082 requires one-sided DM p < 0.025 at the band look, which comes after 15 paired days. ADR 081's implementation of that test (`scripts/analysis_range_methods.hac_dm`) returns "no result" below 30 observations. Applied literally, no band could pass at 15 to 29 days.
+   - (a) Use the frozen formula with no minimum n. The Newey-West lag is 2 at n = 15. The test is noisier at 15 days, but its size is controlled by the t distribution with n - 1 df and the HLN correction.
+   - (b) Wait until 30 paired days (late January at the earliest) before the band look.
+   - CC's suggestion: (a). The ADR names 15 days, so the 30 floor, which is an implementation detail of an analysis script, cannot be meant to apply. `scripts/look_adr082.py` implements (a), and a test pins that it equals `hac_dm` wherever both are defined.
+2. **P4 (look ~2027-01-11): rule v7 cannot promote P4 as it stands.** Rule v7's `decide()` requires three things P4 doesn't have.
+   - `coverage_ok`: the challenger's own walk-forward 80% range, which needs 20 earlier folds before the first scored day. P4 has only its forward days, so its coverage count is 0 at day 20 and `coverage_ok` is False.
+   - `direction_ok`: needs `p_up`. P4 has a point forecast only.
+   - `live_capable`: P4 has no live predictor in `ml/nextfix.py`.
+
+   Options:
+   - (a) Judge P4 at its look on rule v7's error test only, at the after-close slot: the confidence-sequence lower bound clears the 5% gain. Direction is taken as sign(P4 - pm0), compared with P3's, and must not be worse. Coverage is not a P4 gate, because a promoted P4 keeps the live band (P3's, or the band promoted on 01-04) re-centred. If P4 passes, a separate PR adds its live predictor, with a verifier and your decision on wording.
+   - (b) Give P4 a conformal history from ADR 081's backtest after-close origins, flagged retro, so rule v7 runs unchanged. That mixes backtest errors into a forward gate.
+   - (c) Treat the 01-11 look as information only, and register P4 as a full rule v7 challenger with a live predictor, starting a fresh 20-day clock.
+   - CC's suggestion: (a). It is what ADR 082 wrote ("rule v7 against P3 on MAE at the after-close issue"), and coverage belongs to the band test.
+
+Reply e.g. "A2b: 1a 2a". CC then records it as Interpretation 2 (own hash, like Interpretation 1) and finishes the P4 look tool. Nothing is scored before the look either way.
+
 ## TODO for GG (2026-12-20, brief item 3a): Google Search Console, about 10 minutes
 
 The site has never been registered with Google Search Console, so nobody knows which searches show it, or whether Google has even indexed it. Checked 2026-12-20: `https://gaurav-gandhi-2411.github.io/gold-rate-tracker/sitemap.xml` returned 404.

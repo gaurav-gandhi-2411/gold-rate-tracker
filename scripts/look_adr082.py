@@ -1,0 +1,245 @@
+"""ADR 082's one look at the two bands, E3c and R4c, read as Interpretation 1 (GG, 2026-12-20).
+
+Run once, by GG's decision, from a checkout that has the decrypted record. It refuses to score
+anything before 15 paired forward days, and it counts those days without reading a price.
+
+    python scripts/look_adr082.py --record data/adr082_shadow.json --out reports/adr082_band_look.json
+
+What it computes (ADR 082 "Promotion" + "Interpretation 1"):
+- Paired entries: non-void, resolved entries whose target is a PM fix that has a live (not retro) P3
+  fold. AM-target entries have no live band and are not in the band test.
+- Coverage: the mean of the entry hits. The Wilson 95% interval uses n = distinct target fixes and
+  k = coverage x n.
+- Width: the mean of 2 x half-width over the paired entries, against the mean width of the live P3 fold
+  band (one per target, the same at every slot), both in ln-price units (ADR 081). Passes at <= 1.10.
+  The after-close-only ratio (PM slot 0) is reported, informational only.
+- Winkler (alpha 0.2, ln-price): the band's mean must be strictly lower than the live band's, and the
+  one-sided Diebold-Mariano test on the per-fix mean loss differential must give p < 0.025.
+- If both bands pass, the lower mean Winkler wins; never both.
+
+The P4 look (rule v7 at the after-close slot, 20 days) is not here: see docs/FOR_GG.md, P4 question.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import sys
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+ROOT = Path(__file__).resolve().parent.parent
+RECORD_DEFAULT = ROOT / "data" / "adr082_shadow.json"
+RULE_SHA256 = "ebe26ed3c7f272f09c8b4f7a963a65ee7ab818fa848e68ccb7fe53a127efa682"
+INTERPRETATION_1_SHA256 = "ffb9bb89b1dcddc0c0580c606535b8b289817b4c1adc01bc69d0818c4b835a20"
+
+BAND_DAYS_NEEDED = 15
+COVERAGE_RANGE = (0.72, 0.88)
+NOMINAL = 0.80
+WIDTH_MAX_RATIO = 1.10
+ALPHA = 0.2  # Winkler alpha: 80% band
+DM_P_MAX = 0.025  # 0.05 one-sided, Bonferroni over the 2 bands
+BANDS = {"E3c": "half_e3c", "R4c": "half_r4c"}
+
+
+class TooEarlyError(Exception):
+    """Raised when the look is attempted before the registered number of paired days."""
+
+
+def live_band_by_target(folds: list[dict[str, Any]]) -> dict[str, dict[str, float]]:
+    """Live P3 fold band per target PM fix day (d1), rebuilt walk-forward exactly as ADR 081 did.
+
+    Retro folds feed the conformal history; only live (not retro) folds pair."""
+    from scripts.analysis_range_diagnosis import walk_forward_rows
+
+    by_d0 = {str(f["d0"]): f for f in folds}
+    out: dict[str, dict[str, float]] = {}
+    for r in walk_forward_rows(folds):
+        f = by_d0[str(r["d0"])]
+        if f.get("retro") is True or not f.get("d1"):
+            continue
+        pred = math.exp(f["ret"]) - 1.0
+        half = float(r["half"])
+        out[str(f["d1"])[:10]] = {
+            "pm0": float(f["pm0"]),
+            "lo": math.log(max(1.0 + pred - half, 1e-9)),
+            "hi": math.log(1.0 + pred + half),
+        }
+    return out
+
+
+def paired_entries(rec: dict[str, Any], live: dict[str, dict[str, float]]) -> list[dict[str, Any]]:
+    return [
+        e
+        for e in rec.get("entries", [])
+        if e["kind"] == "PM"
+        and not e["void"]
+        and e["target"] is not None
+        and e["target_date"] in live
+    ]
+
+
+def _winkler(lo: float, hi: float, y: float) -> float:
+    return (hi - lo) + (2.0 / ALPHA) * (max(lo - y, 0.0) + max(y - hi, 0.0))
+
+
+def wilson(k: float, n: int, z: float = 1.96) -> tuple[float, float]:
+    """Wilson score interval; k may be fractional (coverage x distinct fixes, Interpretation 1)."""
+    p = k / n
+    d = 1 + z * z / n
+    c = (p + z * z / (2 * n)) / d
+    h = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d
+    return c - h, c + h
+
+
+def dm_one_sided(d: np.ndarray, max_h: int = 1) -> dict[str, float]:
+    """The frozen ADR 081 test spec, with no minimum n (ADR 082 looks at 15 days; see FOR_GG).
+
+    d = loss(live) - loss(band), positive favours the band. Newey-West (Bartlett) long-run variance,
+    lag floor(4 (n/100)^(2/9)), Harvey-Leybourne-Newbold correction, Student t with n-1 df.
+    Identical to scripts/analysis_range_methods.hac_dm for n >= 30 (a test pins it)."""
+    from scipy import stats
+
+    d = np.asarray(d, float)
+    d = d[np.isfinite(d)]
+    n = len(d)
+    if n < 3:
+        return {"n": n, "stat": float("nan"), "p": float("nan"), "mean_diff": float("nan")}
+    lag = math.floor(4 * (n / 100) ** (2 / 9))
+    dm = d - d.mean()
+    lrv = float(np.dot(dm, dm) / n)
+    for j in range(1, lag + 1):
+        lrv += 2 * (1 - j / (lag + 1)) * float(np.dot(dm[j:], dm[:-j]) / n)
+    if lrv <= 0:
+        return {"n": n, "stat": float("nan"), "p": float("nan"), "mean_diff": float(d.mean())}
+    stat = float(d.mean() / math.sqrt(lrv / n))
+    stat *= math.sqrt((n + 1 - 2 * max_h + max_h * (max_h - 1) / n) / n)
+    p = float(1 - stats.t.cdf(stat, n - 1))
+    return {"n": n, "stat": stat, "p": p, "mean_diff": float(d.mean()), "lag": lag}
+
+
+def score_rows(
+    entries: list[dict[str, Any]], live: dict[str, dict[str, float]]
+) -> list[dict[str, Any]]:
+    rows = []
+    for e in entries:
+        lb = live[e["target_date"]]
+        y = math.log(e["target"] / lb["pm0"])  # Y = ln(pF / pm0), the live fold's own target
+        err = math.log(e["target"] / e["last_fix"]) - e["centre_logret"]
+        row: dict[str, Any] = {
+            "target_date": e["target_date"],
+            "slot": e["slot"],
+            "w_live": lb["hi"] - lb["lo"],
+            "hit_live": lb["lo"] <= y <= lb["hi"],
+            "wk_live": _winkler(lb["lo"], lb["hi"], y),
+        }
+        for name, key in BANDS.items():
+            h = float(e[key])
+            row[f"w_{name}"] = 2 * h
+            row[f"hit_{name}"] = abs(err) <= h
+            row[f"wk_{name}"] = _winkler(-h, h, err)
+        rows.append(row)
+    return rows
+
+
+def _per_fix_mean(rows: list[dict[str, Any]], key: str) -> np.ndarray:
+    groups: dict[str, list[float]] = {}
+    for r in rows:
+        groups.setdefault(r["target_date"], []).append(r[key])
+    return np.array([float(np.mean(groups[k])) for k in sorted(groups)])
+
+
+def band_look(rec: dict[str, Any], folds: list[dict[str, Any]]) -> dict[str, Any]:
+    if rec.get("rule_sha256") != RULE_SHA256:
+        raise ValueError("not an ADR 082 record for the registered rule hash")
+    live = live_band_by_target(folds)
+    entries = paired_entries(rec, live)
+    n_fix = len({e["target_date"] for e in entries})
+    if n_fix < BAND_DAYS_NEEDED:  # counted before any price is read
+        raise TooEarlyError(f"{n_fix} paired days; the look needs {BAND_DAYS_NEEDED}")
+    rows = score_rows(entries, live)
+    live_w = float(np.mean([r["w_live"] for r in rows]))
+    live_wk = float(np.mean([r["wk_live"] for r in rows]))
+    ac = [r for r in rows if r["slot"] == 0]
+    out: dict[str, Any] = {
+        "rule_sha256": RULE_SHA256,
+        "interpretation_1_sha256": INTERPRETATION_1_SHA256,
+        "paired_days": n_fix,
+        "paired_entries": len(rows),
+        "first_day": min(r["target_date"] for r in rows),
+        "last_day": max(r["target_date"] for r in rows),
+        "live": {
+            "coverage": float(np.mean([r["hit_live"] for r in rows])),
+            "mean_width_ln": live_w,
+            "mean_winkler": live_wk,
+        },
+        "bands": {},
+    }
+    for name in BANDS:
+        cov = float(np.mean([r[f"hit_{name}"] for r in rows]))
+        lo, hi = wilson(cov * n_fix, n_fix)
+        w = float(np.mean([r[f"w_{name}"] for r in rows]))
+        wk = float(np.mean([r[f"wk_{name}"] for r in rows]))
+        for r in rows:
+            r[f"d_{name}"] = r["wk_live"] - r[f"wk_{name}"]
+        dm = dm_one_sided(_per_fix_mean(rows, f"d_{name}"))
+        ac_ratio = (
+            float(np.mean([r[f"w_{name}"] for r in ac]) / np.mean([r["w_live"] for r in ac]))
+            if ac
+            else None
+        )
+        gates = {
+            "coverage_in_range": COVERAGE_RANGE[0] <= cov <= COVERAGE_RANGE[1],
+            "wilson_contains_0.80": lo <= NOMINAL <= hi,
+            "width_ratio_le_1.10": w / live_w <= WIDTH_MAX_RATIO,
+            "winkler_lower": wk < live_wk,
+            "dm_p_lt_0.025": bool(dm["p"] < DM_P_MAX),  # nan compares False: fails closed
+        }
+        out["bands"][name] = {
+            "coverage": cov,
+            "wilson_n_fixes": [lo, hi],
+            "mean_width_ln": w,
+            "width_ratio": w / live_w,
+            "width_ratio_after_close_only_informational": ac_ratio,
+            "after_close_entries": len(ac),
+            "mean_winkler": wk,
+            "dm": dm,
+            "gates": gates,
+            "passes": all(gates.values()),
+        }
+    out["promoted"] = pick(out["bands"])
+    return out
+
+
+def pick(bands: dict[str, dict[str, Any]]) -> str | None:
+    """At most one band: of those passing every gate, the lower mean Winkler (ADR 082 rule 4)."""
+    passing = [b for b in BANDS if bands[b]["passes"]]
+    return min(passing, key=lambda b: bands[b]["mean_winkler"]) if passing else None
+
+
+def main(argv: list[str] | None = None) -> int:
+    from ml import nextfix
+
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--record", type=Path, default=RECORD_DEFAULT)
+    ap.add_argument("--folds", type=Path, default=nextfix.P3_OOS_PATH)
+    ap.add_argument("--out", type=Path, required=True)
+    args = ap.parse_args(argv)
+    rec = json.loads(args.record.read_text(encoding="utf-8"))
+    try:
+        res = band_look(rec, nextfix.load_oos(args.folds))
+    except TooEarlyError as exc:
+        print(f"ADR 082 band look refused: {exc}")
+        return 2
+    args.out.write_text(json.dumps(res, indent=1, default=float) + "\n", encoding="utf-8")
+    print(f"ADR 082 band look written to {args.out}; promoted: {res['promoted']}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
