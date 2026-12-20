@@ -24,6 +24,9 @@ const FEATURE_FLAGS = Object.freeze({
   // also shows 2022 - May 2026 as monthly samples (unjoined dots, data/long_history_monthly.json).
   // Turning it off again needs a SW VERSION bump.
   long_history: true,
+  // Narrowing-range card (design: docs/design/NARROWING_RANGE_CARD.md): turned on only when an
+  // ADR 082 band passes its promotion rule; GG pre-approved turning it on then. Needs a SW VERSION bump.
+  narrowing_range: false,
 });
 
 // Returns true only if:

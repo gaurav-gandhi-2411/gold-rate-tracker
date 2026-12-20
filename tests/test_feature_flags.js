@@ -95,3 +95,16 @@ test("isFeatureOn: FEATURE_FLAGS[name] === true wins on every host, no ?ff= need
   assert.equal(ctx.isFeatureOn("markup_meter"), true);
   assert.equal(ctx.isFeatureOn("wait_or_buy"), false, "unrelated flags stay off");
 });
+
+test("narrowing_range is declared, false, and unreachable from a production-host ?ff=", () => {
+  // Turned on only when an ADR 082 band passes its promotion rule (GG pre-approved turning it on
+  // then); flipping it is a deliberate, visible change to this assertion AND to SHIPPED_ON above.
+  const ctx = loadFlags();
+  assert.ok("narrowing_range" in ctx.FEATURE_FLAGS, "flag must be declared");
+  assert.strictEqual(ctx.FEATURE_FLAGS.narrowing_range, false);
+  assert.equal(SHIPPED_ON.has("narrowing_range"), false);
+  const prod = loadFlags({ hostname: "gaurav-gandhi-2411.github.io", search: "?ff=narrowing_range" });
+  assert.equal(prod.isFeatureOn("narrowing_range"), false);
+  const local = loadFlags({ hostname: "127.0.0.1", search: "?ff=narrowing_range" });
+  assert.equal(local.isFeatureOn("narrowing_range"), true, "local preview works");
+});

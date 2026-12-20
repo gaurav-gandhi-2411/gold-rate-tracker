@@ -367,6 +367,7 @@ jobs:
             tests/test_hero_display_state.js \
             tests/test_hwk_computed_numbers.js \
             tests/test_page_v2.js \
+            tests/test_narrowing_range.js \
             tests/test_pvalue_format.js \
             tests/test_scrape.js \
             tests/test_track_record_caption.js \
@@ -431,6 +432,11 @@ jobs:
         run: node tests/test_analytics_off_headless.js
       - name: Run the page_v2 (item 6) headless test
         run: node tests/test_page_v2_headless.js
+      - name: Run the narrowing-range card headless test (flag narrowing_range, OFF; 360 px EN + HI)
+        # New check: starts non-blocking (GG 2026-10-30) until 5 clean real runs over 24 h;
+        # tests/test_narrowing_range_wiring.py pins this, so flipping it is a deliberate change.
+        continue-on-error: true
+        run: node tests/test_narrowing_range_headless.js
       - name: Run the retailer-takedown fallback render test (ADR 059)
         run: node tests/test_retailer_takedown_headless.js
       - name: Run the hero display-state test (E2 + ADR 059 gates)

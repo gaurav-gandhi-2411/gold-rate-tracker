@@ -2698,3 +2698,111 @@ html.ptr-pulling {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ═══════════════════════════════════════════════════════════════
+   NARROWING-RANGE CARD (flag narrowing_range, OFF) -- docs/design/NARROWING_RANGE_CARD.md
+   Tokens only (--space-*, --radius-*, --ts-*, colour and font vars). Literal values left, each
+   with a reason: 1px/2px borders (no border-width token exists anywhere in this file), the
+   0.875rem Hindi note size (no 14px type token; --ts-sm is 13px and the design review asks for
+   at least 14px in Hindi), and the 44px-class tap target (--space-8 is 48px, used below).
+═══════════════════════════════════════════════════════════════ */
+.nr-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: var(--space-4) var(--space-4) var(--space-3);
+  margin-bottom: var(--space-5);
+  box-shadow: var(--shadow-sm);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.nr-title { font-size: var(--ts-md); line-height: var(--lh-snug); margin: 0 0 var(--space-1); }
+.nr-updated { margin: 0 0 var(--space-3); color: var(--cream-dim); font-size: var(--ts-sm); }
+.nr-lead { margin: 0; color: var(--cream); font-size: var(--ts-base); line-height: var(--lh-snug); }
+.nr-range {
+  margin: var(--space-1) 0 var(--space-4);
+  font-family: var(--display);
+  font-size: var(--ts-lg);
+  line-height: var(--lh-snug);
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+.nr-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.nr-row {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  color: var(--cream-dim);
+  font-size: var(--ts-sm);
+  line-height: var(--lh-snug);
+}
+/* The highlighted row never carries muted text (cream-mute on --gold-glow fails AA, design review). */
+.nr-row--current { background: var(--gold-glow); color: var(--cream); }
+.nr-row-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+}
+.nr-badge {
+  display: inline-block;
+  margin-inline-start: var(--space-1);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--gold);
+  border-radius: var(--radius-sm);
+  color: var(--cream);
+  font-size: var(--ts-xs);
+}
+.nr-row-range { font-variant-numeric: tabular-nums; }
+.nr-track { position: relative; height: var(--space-3); margin: var(--space-2) 0 var(--space-1); }
+.nr-track::before { /* the shared axis line, so every row reads against the same scale */
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  border-top: 1px solid var(--line-strong);
+}
+.nr-bar { /* earlier slots: a ghost bracket, no fill */
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 2px solid var(--cream-mute);
+  border-right: 2px solid var(--cream-mute);
+  border-radius: var(--radius-sm);
+}
+.nr-bar--current { background: var(--gold-glow); border-color: var(--gold); }
+.nr-tick { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--cream-mute); }
+.nr-tick--current { background: var(--gold); }
+.nr-axis {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+  padding: 0 var(--space-3); /* same inset as .nr-row, so the end labels sit under the track ends */
+  color: var(--cream-dim);
+  font-size: var(--ts-sm);
+  font-variant-numeric: tabular-nums;
+}
+.nr-note,
+.nr-live-record { margin: var(--space-3) 0 0; color: var(--cream-dim); font-size: var(--ts-sm); line-height: var(--lh-body); }
+html[lang="hi"] .nr-note,
+html[lang="hi"] .nr-live-record { font-size: 0.875rem; }
+.nr-state { margin: var(--space-2) 0 0; color: var(--cream-dim); line-height: var(--lh-body); }
+.nr-retry {
+  margin-top: var(--space-3);
+  min-height: var(--space-8);
+  padding: 0 var(--space-4);
+  background: var(--surface-2);
+  color: var(--cream);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  font: inherit;
+  cursor: pointer;
+}
+.nr-retry:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.nr-card .skel { background: var(--surface-2); } /* --surface (the .skel default) is the card colour: invisible here */
+.nr-skel-line { height: var(--space-5); width: 70%; }
+.nr-skel-bar { height: var(--space-3); width: 100%; margin-top: var(--space-3); }
+@media (prefers-reduced-motion: reduce) {
+  .nr-card .skel::after { animation: none; }
+}
