@@ -19,6 +19,14 @@ def test_the_rule_hash_is_the_registered_one_and_appears_in_the_adr() -> None:
     assert ef.RULE_SHA256 in ADR.read_text(encoding="utf-8")
 
 
+def test_the_look_script_carries_the_registered_hashes() -> None:
+    # scripts/look_adr082.py may not import the registry (effect guard), so its copies are pinned here.
+    from scripts import look_adr082 as lk
+
+    assert lk.RULE_SHA256 == ef.RULE_SHA256
+    assert lk.INTERPRETATION_1_SHA256 == ef.INTERPRETATION_1_SHA256
+
+
 def test_earlier_registrations_stay_frozen() -> None:
     assert ef80.rule_hash() == ef80.RULE_SHA256
     assert ef80.RULE_SHA256.startswith("6c0f70fa")

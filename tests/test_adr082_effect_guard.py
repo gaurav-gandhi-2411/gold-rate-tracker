@@ -31,6 +31,10 @@ ALLOWED = {
     "docs/AUTONOMY_LOG.md",
     "docs/FOR_GG.md",
     "docs/analysis/ADR082_REGISTRATION_2026-12.md",
+    # The one look (GG 2026-12-20, Interpretation 1): run by hand, never by a workflow, and it refuses
+    # before 15 paired days (tests/test_look_adr082.py pins both).
+    "scripts/look_adr082.py",
+    "tests/test_look_adr082.py",
 }
 # Words that mean "compute an effect or a score": none may appear as a function name in the writer.
 SCORING_WORDS = ("score", "mae", "winkler", "coverage", "wilson", "diebold", "p_value", "dm_")
