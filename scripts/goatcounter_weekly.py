@@ -52,9 +52,16 @@ def host_of(name: str) -> str:
     return host.removeprefix("www.")
 
 
+def visitors_excluding_events(total: dict[str, Any]) -> int:
+    """Visitors only. GoatCounter's ``/stats/total`` documents ``total`` as "Total number of visitors
+    (including events)" and ``total_events`` as the events part (api.json, read 2026-12-20), so a
+    share event would otherwise count as a visitor."""
+    return max(0, int(total.get("total", 0)) - int(total.get("total_events", 0) or 0))
+
+
 def summarise(total: dict[str, Any], refs: dict[str, Any], days: int = DAYS) -> str:
     """One plain sentence from the two API answers; counts only, hosts only."""
-    visitors = int(total.get("total", 0))
+    visitors = visitors_excluding_events(total)
     by_host: dict[str, int] = {}
     for row in refs.get("stats", []):
         host = host_of(str(row.get("name", "")))
