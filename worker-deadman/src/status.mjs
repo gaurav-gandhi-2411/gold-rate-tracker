@@ -4,11 +4,11 @@
 // thresholds or secrets' presence flags are ever included, and the route makes no GitHub call, so a
 // hit spends no API quota.
 
-import { KV_DISPATCH_KEY, KV_TICK_KEY, WINDOWS, WINDOW_LENGTH_MIN, windowStartUtc } from "./dispatch_check_price.mjs";
+import { KV_DISPATCH_KEY, KV_TICK_KEY, WINDOWS, windowLengthMin, windowStartUtc } from "./dispatch_check_price.mjs";
 
 // Hand-bumped on every Worker change (a test pins its shape). It is how a viewer tells which source
 // is deployed: compare it with the value on master.
-export const BUILD_ID = "worker-status-2-20261217";
+export const BUILD_ID = "worker-status-3-20261220";
 
 async function readJson(env, key) {
   try {
@@ -31,7 +31,12 @@ export async function buildStatus(env, nowMs) {
     nowIso: new Date(nowMs).toISOString(),
     // The dispatch windows this build runs (fixed config, not state): lets anyone confirm a redeploy
     // picked up a window change without Cloudflare credentials.
-    windows: WINDOWS.map((w) => ({ name: w.name, startUtc: windowStartUtc(w), lengthMin: WINDOW_LENGTH_MIN })),
+    windows: WINDOWS.map((w) => ({
+      name: w.name,
+      startUtc: windowStartUtc(w),
+      lengthMin: windowLengthMin(w),
+      days: w.weekdaysOnly ? "Mon-Fri" : "daily",
+    })),
     lastTick: tick
       ? { atIso: str(tick.atIso), outcome: str(tick.outcome), window: str(tick.window), httpStatus: int(tick.httpStatus) }
       : null,

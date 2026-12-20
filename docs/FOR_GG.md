@@ -1,31 +1,14 @@
 # For GG: things only your account or decision can clear
 
-## DECISION 2026-12-20: two check-price runs so the ADR 082 shadow stops losing slots
+## REDEPLOY (after the Worker slot-window PR merges): two weekday Worker windows for the ADR 082 slots
 
-A slot of the ADR 082 shadow is logged only by a check-price run that starts within 90 minutes after it. That window is the frozen `slot_lateness_minutes`, and it must not change. Check-price's cron (`37 1-22/3 * * *`) has no run in the window of two of the eight daily slots:
-- AM slot 05:30 UTC: window 05:30-06:30, because the AM fix is published at 06:30.
-- PM slot 08:30 UTC: window 08:30-10:00.
+Your decision (2026-12-20): Worker, not cron. The Worker now also opens two weekday-only windows, `shadow_am_0530` (05:30-06:30 UTC) and `shadow_pm_0830` (08:30-09:30 UTC), so ADR 082's 05:30Z and 08:30Z slots are logged without GitHub's cron or the laptop. No frozen rule changed; the same 30-minute tick and dedup are used, so there is no new Cron Trigger and nothing to pay. It takes effect only after a redeploy:
 
-Those slots are logged only when the laptop happens to start a run. Today the paired-day count does not depend on them, but the per-slot error curve (and ADR 085's near-fix question) does.
-
-Option A: add two weekday cron lines to `check-price.yml`. This makes 10 more runs a week at $0, because the repo is public:
-
-```yaml
-    - cron: "45 5 * * 1-5"
-    - cron: "45 8 * * 1-5"
+```
+cd C:\Users\gaura\ml-projects\gold-rate-tracker; git switch master; git pull --ff-only; npx wrangler deploy --config worker-deadman/wrangler.toml
 ```
 
-GitHub may start a scheduled run late. A delay over 45 min still misses the AM slot.
-
-Option B: leave it as it is.
-
-`check-price.yml` is yours to change, so CC has not touched it.
-
-## DRAFT 2026-12-20: #4912 narrowing-range card (flag OFF) and #4913 encrypted visitor history
-
-Both drafts have all checks green, or green locally (#4913's CI is still running at the time of writing). Both are drafts only because the merge gate refuses them:
-- **#4912:** about 1,530 lines, about 800 of them tests. Merging changes nothing visible: the flag stays off and the DOM was measured equal to master's.
-- **#4913:** 421 lines, and it reads the `GOATCOUNTER_TOKEN` secret. After you merge it, CC dispatches it with a one-time public key and reports the weekly trend (brief B0).
+Then open the Worker's `/status` URL and paste the JSON to CC. It should show `buildId` `worker-status-3-20261220` and six windows, the last two with `"days": "Mon-Fri"`.
 
 ## DONE (merged; state VERIFIED 2026-12-20): Dependabot #4474 (cryptography 50.0.2 -> 51.0.1)
 
