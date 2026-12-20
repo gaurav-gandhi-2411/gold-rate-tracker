@@ -65,6 +65,9 @@
     <!-- One URL for search engines (docs/design/SEARCH_DISCOVERY.md section 2): folds index.html,
          ?ff=... and other variants into the home URL. -->
     <link rel="canonical" href="https://gaurav-gandhi-2411.github.io/gold-rate-tracker/" />
+    <!-- Google Search Console ownership (URL-prefix property, HTML-tag method; GG 2026-12-20).
+         A public token by design: it proves ownership, it grants no access. Removing it un-verifies. -->
+    <meta name="google-site-verification" content="YxQ6SZ1EQrSYvxbRQNo8__fkRkko51akL6-y66B36s4" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Gold Rate Today · Is it a good price?" />
     <meta name="twitter:description" content="22K gold rate — closely matched to real shop prices, compared with Tanishq's listed rate when reachable. See if today's price is high or low compared to recent weeks." />
@@ -122,7 +125,7 @@
     <link rel="preload" href="fonts/fraunces-variable-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="fonts/dmsans-variable-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="fonts/rupee-sign.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="style.css?v=v116-20261220-whatsapp-share" />
+    <link rel="stylesheet" href="style.css?v=v117-20261220-gsc-tag" />
   </head>
   <body>
     <div class="grain" aria-hidden="true"></div>
@@ -618,14 +621,14 @@
             onload="if (window.__onChartReady) window.__onChartReady()"></script>
     <!-- flags.js must execute before app.js (both deferred; document order preserves this) --
          renderFlaggedFeatures() reads FEATURE_FLAGS/isFeatureOn() from it. -->
-    <script src="flags.js?v=v116-20261220-whatsapp-share" defer></script>
+    <script src="flags.js?v=v117-20261220-gsc-tag" defer></script>
     <!-- i18n.js must execute before app.js (both deferred; document order preserves this) --
          app.js calls t()/getLang()/setLang() at its own top level (currentLang = getLang()). -->
-    <script src="i18n.js?v=v116-20261220-whatsapp-share" defer></script>
-    <script src="app.js?v=v116-20261220-whatsapp-share" defer></script>
+    <script src="i18n.js?v=v117-20261220-gsc-tag" defer></script>
+    <script src="app.js?v=v117-20261220-gsc-tag" defer></script>
     <!-- analytics.js: inert (no request, no DOM, no storage) unless FEATURE_FLAGS.analytics is on
          AND its endpoint is set. After app.js so it can never delay first render. -->
-    <script src="analytics.js?v=v116-20261220-whatsapp-share" defer></script>
+    <script src="analytics.js?v=v117-20261220-gsc-tag" defer></script>
     <script>
       if ("serviceWorker" in navigator) {
         window.addEventListener("load", () => {
