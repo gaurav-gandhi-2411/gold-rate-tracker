@@ -214,6 +214,12 @@
           <span class="hero-change-amount"></span>
           <span class="hero-change-label" data-i18n="todayLabel">today</span>
         </div>
+        <!-- One-tap WhatsApp share (docs/design/SEARCH_DISCOVERY.md section 4). app.js sets the
+             href at click time from what the hero shows, and the aria-label per language. -->
+        <a class="share-wa" id="share-wa" href="https://wa.me/" target="_blank" rel="noopener noreferrer" hidden aria-label="Share: WhatsApp">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
+          <span>WhatsApp</span>
+        </a>
 
         <!-- VERDICT BANNER -->
         <div class="verdict-banner" id="verdict-banner" hidden role="status" aria-live="polite">

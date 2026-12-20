@@ -1031,6 +1031,27 @@ main { overflow-x: clip; }
 .hero-change-arrow { font-weight: 700; font-size: 15px; }
 .hero-change-label { color: var(--cream-mute); font-size: var(--ts-xs); letter-spacing: 0.04em; font-weight: 400; }
 
+/* One-tap WhatsApp share (item 3d): a quiet outline pill beside the change chip, 44px tall
+   for touch. Outline, not filled: sharing is secondary to the price. */
+.share-wa {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  margin: 0 0 var(--space-5) var(--space-2);
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  color: var(--cream-dim);
+  font-size: var(--ts-sm);
+  font-weight: var(--fw-medium);
+  text-decoration: none;
+  vertical-align: middle;
+}
+.share-wa:hover { border-color: var(--gold); color: var(--gold); }
+.share-wa:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.share-wa[hidden] { display: none !important; }
+
 /* ─── Verdict banner ─── */
 .verdict-banner {
   border-radius: var(--radius-lg);
