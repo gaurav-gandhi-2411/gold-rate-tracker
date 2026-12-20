@@ -99,3 +99,38 @@ def rule_hash(rule: dict[str, Any] | None = None) -> str:
 
 
 RULE_SHA256 = "ebe26ed3c7f272f09c8b4f7a963a65ee7ab818fa848e68ccb7fe53a127efa682"
+
+
+# ── Interpretation 1 (GG's decision, 2026-12-20, before any look) ────────────────────────────────────
+# RULE above is NOT changed: its hash is stored in the encrypted shadow record and checked on every
+# load (ml/shadow_082.py load_record), so a new RULE hash would stop the shadow. The two points ADR 079's
+# one-band-per-day wording leaves open for ADR 082's several entries per fix are fixed here, with their
+# own hash, before anybody has scored an entry (the effect guard pins that nothing reads the record).
+INTERPRETATION_1: dict[str, Any] = {
+    "adr": "082",
+    "interpretation": 1,
+    "decided": "2026-12-20",
+    "decided_by": "GG",
+    "made_before_any_look": True,
+    "applies_to": "RULE['promotion']['bands'] (E3c and R4c); RULE itself is unchanged (hash ebe26ed3...)",
+    "coverage": "the mean, over all logged non-void entries of the paired forward days, of the entry's hit "
+    "(target fix inside the entry's band, ends inclusive); its Wilson 95% interval uses n = the number of "
+    "distinct target fixes (entries of one fix are not independent) and k = coverage x n",
+    "width": "compared on ALL paired entries at the same issue slots (what the narrowing card shows): the mean "
+    "band width over the paired entries against the mean width of the live band in effect at each entry's "
+    "issue slot, in IBJA rupees per gram; the promotion test is that ratio <= 1.10",
+    "width_after_close_only": "reported alongside, informational only: the same ratio on the after-close "
+    "entries (PM slot 0, 22:15 the day before) against the live band issued after the US close",
+    "unchanged": "15 paired forward days; coverage in [0.72, 0.88]; Wilson interval contains 0.80; the "
+    "Winkler criteria and the Diebold-Mariano multiplicity rule; P4's rule v7 test; demotion",
+}
+
+
+def interpretation_hash(interp: dict[str, Any] | None = None) -> str:
+    blob = json.dumps(
+        INTERPRETATION_1 if interp is None else interp, sort_keys=True, separators=(",", ":")
+    )
+    return hashlib.sha256(blob.encode("utf-8")).hexdigest()
+
+
+INTERPRETATION_1_SHA256 = "e9607d893738e3584836f5e21e6036b15420330b8deee0e7db29de923a116d41"
