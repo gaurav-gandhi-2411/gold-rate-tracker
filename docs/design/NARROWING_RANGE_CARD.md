@@ -81,7 +81,19 @@ Should-fix, lower priority: show earlier ranges as ghost brackets so the narrowi
 
 ## Build (2026-12-20, branch `feat/narrowing-range-card`): flag `narrowing_range`, OFF
 
-What exists: flag `narrowing_range: false` in `flags.js` (turned on only when an ADR 082 band passes its promotion rule; GG pre-approved turning it on then; a SW `VERSION` bump goes with the flip); the card in `app.js` (`NARROWING-RANGE CARD` section); strings in `i18n.js` (`nr*` keys, EN and HI); styles at the end of `style.css`; tests (below). **Nothing produces the data yet**, so even with the flag on the card draws nothing until `forecast.json` carries the `narrowing` block. No file under `data/` changed.
+What exists: flag `narrowing_range: false` in `flags.js` (turned on only when an ADR 082 band passes its promotion rule; GG pre-approved turning it on then; a SW `VERSION` bump goes with the flip); the card in `app.js` (`NARROWING-RANGE CARD` section); strings in `i18n.js` (`nr*` keys, EN and HI); styles at the end of `style.css`; tests (below). No file under `data/` changed.
+
+**Producer (2026-12-20, `ml/narrowing_block.py`, behind the same flag).** `ml/inference.py` passes the forecast through `attach_narrowing` just before writing `forecast.json`. The block is added only when BOTH hold: `flags.js` has `narrowing_range: true` (the producer reads the same flag as the page), and `data/narrowing_source.json` exists. Today neither holds, so `forecast.json` is byte-identical (pinned by `tests/test_narrowing_block.py`). The builder:
+- computes `hours_to_fix` from the times, rounds prices to whole rupees, and computes `live_record` from the live days (`k` counts a fix on either end as inside);
+- validates the block with a Python copy of `narrowingValidate`, whose constants are pinned against `app.js`;
+- has a test that runs the REAL `app.js` validator under node on the built blocks (`tests/helpers/narrowing_validate_cli.js`);
+- never writes an invalid block.
+
+Units: IBJA's 916 (22K) rate in rupees per gram, the unit of `next_fix.base_ibja`. Not the shop price.
+
+**What is still missing, on purpose: the writer of `data/narrowing_source.json`.** It needs the promoted band's value at each slot. The ADR 082 effect guard (`tests/test_adr082_effect_guard.py`) forbids any module except the shadow writer from reading the shadow before its look. So that writer belongs to the band promotion PR (brief A2), which changes the guard by GG's decision; that PR also flips the flag and bumps the SW `VERSION`.
+
+That writer must also pick which fix the card shows: the nearest unpublished one. The page hides a block whose last slot is over 3 h old, and the gap between slots for the PM fix is up to 8 h 15 (22:15 to 06:30). So outside the AM fix's slots, the card can be empty or absent for hours.
 
 ### Data contract: `forecast.json` -> `narrowing`
 
