@@ -174,3 +174,153 @@ def test_a_band_that_hits_every_time_fails_the_coverage_gate() -> None:
 def test_no_workflow_runs_the_look() -> None:
     for wf in (ROOT / ".github" / "workflows").glob("*.yml"):
         assert "look_adr082" not in wf.read_text(encoding="utf-8"), wf.name
+
+
+# --- P4 look (ADR 082 Interpretation 2, GG 2026-12-20) ------------------------------------------------
+
+
+def _pm_entry(
+    d1: str,
+    slot: int,
+    target: float,
+    last: float,
+    last_at: str,
+    issued: str,
+    w_pre: float,
+    centre: float,
+) -> dict[str, Any]:
+    return {
+        "kind": "PM", "target_date": d1, "slot": slot, "void": False, "target": target,
+        "last_fix": last, "last_fix_at": last_at, "issued_for": issued, "w_pre": w_pre,
+        "centre_logret": centre, "half_e3c": 0.01, "half_r4c": 0.01,
+    }  # fmt: skip
+
+
+def p4_world(n_days: int = 22, p4_better: bool = True, seed: int = 42) -> tuple[dict, list[dict]]:
+    """Live P3 folds and PM-target entries in both tested windows: slot 0 at 22:15Z the day before
+    (last fix = the previous PM, after_us_close) and slots 1-3 on the target day (last fix = that
+    day's AM fix at 06:30Z, after_morning_rate). In each window one forecast is `small` away from
+    the truth and the other `big` (P4 is the small one when p4_better)."""
+    rng = np.random.default_rng(seed)
+    days = _weekdays(date(2026, 9, 1), n_days + 1)
+    small, big = (0.001, 0.010) if p4_better else (0.010, 0.001)
+    folds, entries, price = [], [], 11000.0
+    for i in range(n_days):
+        d0, d1 = days[i], days[i + 1]
+        ret = float(rng.normal(0, 0.004))
+        ln_y = math.log(price) + ret + float(rng.normal(0, big))  # P3's point is ln pm0 + ret
+        folds.append({"d0": d0, "d1": d1, "pm0": price, "ret": ret, "retro": False})
+        target = round(math.exp(ln_y), 2)
+        before = (date.fromisoformat(d1) - timedelta(days=1)).isoformat()
+        centre = ln_y - math.log(price) + float(rng.normal(0, small))
+        entries.append(
+            _pm_entry(d1, 0, target, price, f"{d0}T11:30:00Z", f"{before}T22:15:00Z", 0.0, centre)
+        )
+        am = price * math.exp(float(rng.normal(0, 0.003)))
+        for slot, hhmm in ((1, "06:30"), (2, "08:30"), (3, "10:30")):
+            w_pre = 2.0 * (ln_y - math.log(am) + float(rng.normal(0, big)))  # hourly = 0.5 x w_pre
+            centre = ln_y - math.log(am) + float(rng.normal(0, small))
+            entries.append(
+                _pm_entry(
+                    d1, slot, target, am, f"{d1}T06:30:00Z", f"{d1}T{hhmm}:00Z", w_pre, centre
+                )
+            )
+        entries.append({**entries[-1], "kind": "AM", "slot": 0})  # never in the P4 test
+        price = target
+    return {"rule_sha256": lk.RULE_SHA256, "entries": entries}, folds
+
+
+@pytest.mark.parametrize(
+    ("last_fix_at", "issued_for", "want"),
+    [
+        ("2026-12-21T06:30:00Z", "2026-12-21T06:30:00Z", "after_morning_rate"),
+        ("2026-12-21T06:30:00Z", "2026-12-21T10:30:00Z", "after_morning_rate"),
+        ("2026-12-18T11:30:00Z", "2026-12-20T22:15:00Z", "after_us_close"),  # over a weekend
+        ("2026-12-21T11:30:00Z", "2026-12-21T22:15:00Z", "after_us_close"),  # exactly at the close
+        ("2026-12-21T11:30:00Z", "2026-12-21T22:14:00Z", "after_afternoon_rate"),
+    ],
+)
+def test_an_entry_belongs_to_the_window_live_at_its_slot(
+    last_fix_at: str, issued_for: str, want: str
+) -> None:
+    assert lk.window_of({"last_fix_at": last_fix_at, "issued_for": issued_for}) == want
+
+
+def test_p4_refuses_before_20_days_in_every_window_without_reading_a_price() -> None:
+    rec, folds = p4_world(n_days=19)
+    for e in rec["entries"]:
+        del e["last_fix"]  # any scoring would raise KeyError, not TooEarlyError
+    with pytest.raises(lk.TooEarlyError, match="after_us_close: 19 paired days"):
+        lk.p4_look(rec, folds)
+
+
+def test_p4_rejects_a_record_for_another_rule_hash() -> None:
+    rec, folds = p4_world()
+    rec["rule_sha256"] = "0" * 64
+    with pytest.raises(ValueError, match="registered rule hash"):
+        lk.p4_look(rec, folds)
+
+
+def test_p4_pairs_only_pm_targets_and_live_p3_folds_in_the_close_window() -> None:
+    rec, folds = p4_world()
+    folds[0]["retro"] = True  # its target loses its after-close comparator only
+    by = lk.p4_rows(rec, lk.p4_live_point(folds))
+    assert set(by) == set(lk.P4_WINDOWS)
+    assert all(e["kind"] == "PM" for w in by for e in by[w])
+    assert {e["target_date"] for e in by["after_us_close"]} == {f["d1"] for f in folds[1:]}
+    assert len(by["after_morning_rate"]) == 22 * 3
+
+
+def test_p4_n_is_distinct_target_fixes_per_window() -> None:
+    out = lk.p4_look(*p4_world())
+    for w in lk.P4_WINDOWS:
+        assert out["windows"][w]["paired_days"] == 22
+        assert out["windows"][w]["dm"]["n"] == 22  # the 3 morning entries of a fix count once
+    assert out["windows"]["after_morning_rate"]["paired_entries"] == 66
+
+
+def test_p4_comparators_are_p3_after_the_close_and_the_hourly_model_in_the_morning() -> None:
+    rec, folds = p4_world()
+    p3 = lk.p4_live_point(folds)
+    close = next(e for e in rec["entries"] if e["slot"] == 0 and e["kind"] == "PM")
+    f = next(f for f in folds if f["d1"] == close["target_date"])
+    s = lk.p4_score(close, "after_us_close", p3)
+    assert s["ae_live"] == pytest.approx(
+        abs(math.log(close["target"]) - math.log(f["pm0"]) - f["ret"])
+    )
+    morning = next(e for e in rec["entries"] if e["slot"] == 2)
+    s = lk.p4_score(morning, "after_morning_rate", p3)
+    ln_move = math.log(morning["target"] / morning["last_fix"])
+    assert s["ae_live"] == pytest.approx(abs(ln_move - 0.5 * morning["w_pre"]))
+    assert s["ae_p4"] == pytest.approx(abs(ln_move - morning["centre_logret"]))
+
+
+def test_a_clearly_better_p4_is_promoted_in_both_windows_and_a_worse_one_in_none() -> None:
+    good = lk.p4_look(*p4_world(p4_better=True))
+    assert good["promoted_in"] == list(lk.P4_WINDOWS)
+    for w in lk.P4_WINDOWS:
+        assert good["windows"][w]["mae_ln_p4"] < good["windows"][w]["mae_ln_live"]
+    bad = lk.p4_look(*p4_world(p4_better=False))
+    assert bad["promoted_in"] == []
+    assert "after_afternoon_rate" in bad["not_testable"]
+
+
+@pytest.mark.parametrize(
+    ("pvals", "want"),
+    [
+        ({"a": 0.01, "b": 0.04}, {"a": True, "b": True}),
+        ({"a": 0.03, "b": 0.04}, {"a": True, "b": True}),  # step-up: 0.04 <= 0.05 carries 0.03
+        ({"a": 0.03, "b": 0.20}, {"a": False, "b": False}),  # 0.03 > 0.05 x 1/2
+        ({"a": 0.02, "b": 0.20}, {"a": True, "b": False}),
+        ({"a": float("nan"), "b": 0.001}, {"a": False, "b": True}),  # NaN fails, still counts in m
+    ],
+)
+def test_benjamini_hochberg_across_the_windows(
+    pvals: dict[str, float], want: dict[str, bool]
+) -> None:
+    assert lk.bh_reject(pvals, 0.05) == want
+
+
+def test_the_look_tool_needs_an_explicit_look_choice() -> None:
+    with pytest.raises(SystemExit):
+        lk.main(["--out", "x.json"])

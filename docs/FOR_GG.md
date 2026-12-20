@@ -1,6 +1,8 @@
 # For GG: things only your account or decision can clear
 
-## DECISION 2026-12-20: two more points of the ADR 082 looks to fix before anyone looks (A2)
+## DONE 2026-12-20: GG answered "A2b" (HLN-corrected DM with n = distinct fixes; P4 per window against the live model, BH, 20 days). Recorded as ADR 082 Interpretation 2 (hash 68adfdb9...); the P4 look is in `scripts/look_adr082.py --look p4`. The CC readings it had to add are listed in the ADR; correct any before 2027-01-11.
+
+### (record) DECISION 2026-12-20: two more points of the ADR 082 looks to fix before anyone looks (A2)
 
 CC found both while building the look tools; nobody has scored any entry. Both are about how the frozen rule is applied, not what it says.
 
