@@ -171,7 +171,9 @@ INTERPRETATION_2: dict[str, Any] = {
     "given the latest fix published by then (ml.nextfix_intraday._window): after_morning_rate when "
     "that fix is an AM fix; after_us_close when it is a PM fix and the slot is at or after 22:15Z of "
     "that PM fix's day; after_afternoon_rate otherwise. The fix's kind is read from the entry's "
-    "last_fix_at, whose clock is the publish time (06:30Z AM, 11:30Z PM, ml.nextfix)",
+    "last_fix_at, whose clock is the publish time (06:30Z AM, 11:30Z PM, ml.nextfix). An "
+    "after_morning_rate entry counts only when that AM fix is the target day's own; an earlier day's "
+    "AM fix (its PM missing) has no live forecast of this target",
     "p4_comparators": "after_us_close: P3's live (not retro) fold for the same target PM fix, point "
     "ln pm0 + ret; after_morning_rate: the hourly model, ln last_fix + 0.5 x w_pre, which equals "
     "ml.nextfix_intraday.forecast_at's beta 0.5 forecast at the slot (same bar series, same base fix, same "
@@ -195,4 +197,4 @@ INTERPRETATION_2: dict[str, Any] = {
     "its first live day, on its own live record; nothing goes live without a verifier and GG's decision",
 }
 
-INTERPRETATION_2_SHA256 = "68adfdb9c8c327be618c5cfbcd7dd9c45a2fcceec7856f8ca6a3d9c3696682f7"
+INTERPRETATION_2_SHA256 = "1aa9c560ad475251c6641b9de9485aec80b0e355b79b35af37a260c3de4e1c5a"

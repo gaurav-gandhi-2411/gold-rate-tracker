@@ -55,7 +55,7 @@ ALPHA = 0.2  # Winkler alpha: 80% band
 DM_P_MAX = 0.025  # 0.05 one-sided, Bonferroni over the 2 bands
 BANDS = {"E3c": "half_e3c", "R4c": "half_r4c"}
 
-INTERPRETATION_2_SHA256 = "68adfdb9c8c327be618c5cfbcd7dd9c45a2fcceec7856f8ca6a3d9c3696682f7"
+INTERPRETATION_2_SHA256 = "1aa9c560ad475251c6641b9de9485aec80b0e355b79b35af37a260c3de4e1c5a"
 P4_DAYS_NEEDED = 20  # per tested window (Interpretation 2)
 BH_Q = 0.05  # Benjamini-Hochberg level across the windows (ADR 081's level)
 HOURLY_BETA = 0.5  # ADR 083's live hourly model
@@ -283,6 +283,10 @@ def p4_rows(
         w = window_of(e)
         if w == "after_us_close" and e["target_date"] not in p3:
             continue  # no live P3 fold for this fix (retro or missing): nothing to compare with
+        if w == "after_morning_rate" and e["last_fix_at"][:10] != e["target_date"]:
+            # an AM fix of an earlier day (that day's PM missing): the live hourly model forecasts
+            # that day's PM from it, not this target, so there is no comparable live forecast
+            continue
         if w in by:
             by[w].append(e)
     return by

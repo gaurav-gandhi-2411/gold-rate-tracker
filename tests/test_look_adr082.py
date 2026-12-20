@@ -271,6 +271,21 @@ def test_p4_pairs_only_pm_targets_and_live_p3_folds_in_the_close_window() -> Non
     assert len(by["after_morning_rate"]) == 22 * 3
 
 
+def test_band_dm_n_is_distinct_target_fixes_not_entries() -> None:
+    out = lk.band_look(*world())  # 16 fixes x 4 PM entries
+    for name in lk.BANDS:
+        assert out["bands"][name]["dm"]["n"] == 16
+
+
+def test_a_morning_entry_off_an_earlier_days_am_fix_has_no_comparator() -> None:
+    rec, folds = p4_world()
+    late = next(e for e in rec["entries"] if e["slot"] == 0 and e["kind"] == "PM")
+    late["last_fix_at"] = late["issued_for"][:10] + "T06:30:00Z"  # day before: its PM was missing
+    assert lk.window_of(late) == "after_morning_rate"
+    by = lk.p4_rows(rec, lk.p4_live_point(folds))
+    assert late not in by["after_morning_rate"] and late not in by["after_us_close"]
+
+
 def test_p4_n_is_distinct_target_fixes_per_window() -> None:
     out = lk.p4_look(*p4_world())
     for w in lk.P4_WINDOWS:
@@ -313,6 +328,7 @@ def test_a_clearly_better_p4_is_promoted_in_both_windows_and_a_worse_one_in_none
         ({"a": 0.03, "b": 0.20}, {"a": False, "b": False}),  # 0.03 > 0.05 x 1/2
         ({"a": 0.02, "b": 0.20}, {"a": True, "b": False}),
         ({"a": float("nan"), "b": 0.001}, {"a": False, "b": True}),  # NaN fails, still counts in m
+        ({"a": 0.03, "b": float("nan")}, {"a": False, "b": False}),  # m = 2: 0.03 > 0.025
     ],
 )
 def test_benjamini_hochberg_across_the_windows(
