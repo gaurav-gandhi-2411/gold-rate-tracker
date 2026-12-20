@@ -1,6 +1,29 @@
 # For GG: things only your account or decision can clear
 
-## DECISION 2026-12-20: two readings of the ADR 082 band look, to fix before anyone looks (brief A2)
+## TODO for GG (2026-12-20, brief item 3a): Google Search Console, about 10 minutes
+
+The site has never been registered with Google Search Console, so nobody knows which searches show it, or whether Google has even indexed it. Checked 2026-12-20: `https://gaurav-gandhi-2411.github.io/gold-rate-tracker/sitemap.xml` returned 404.
+
+**What applies to this site:**
+- The site is a GitHub *project* page at `https://gaurav-gandhi-2411.github.io/gold-rate-tracker/`.
+- You do not control DNS for `github.io`, so the **Domain** property type (DNS TXT record) is impossible. Use the **URL prefix** property.
+- Google reads `robots.txt` only at the host root (`gaurav-gandhi-2411.github.io/robots.txt`, also 404 today). That file would belong to a separate repo named `gaurav-gandhi-2411.github.io`, so CC adds no robots.txt here. Nothing blocks crawling today, so it isn't needed. The sitemap is submitted directly in Search Console instead.
+- Both verification methods below work on GitHub Pages under a URL prefix. **Use the HTML tag**: it is one line in `index.html`. The file method works too, but adds a file to the site root.
+
+**Steps:**
+1. Open https://search.google.com/search-console and sign in with the Google account you want to own the property.
+2. Click **Add property**, choose **URL prefix** (the right-hand box), enter exactly `https://gaurav-gandhi-2411.github.io/gold-rate-tracker/` (with the trailing slash), and click **Continue**.
+3. Under **Other verification methods**, open **HTML tag** and copy the `content="..."` value only: the long code inside `<meta name="google-site-verification" content="...">`. Do **not** click Verify yet.
+4. Paste the code to CC in a message. CC opens one PR that adds the tag to `index.html`; the PR body says exactly that. You merge it.
+5. About 2 minutes after the Pages build finishes, go back to the same dialog and click **Verify**.
+6. In the left menu open **Sitemaps**, enter `sitemap.xml` (the box already shows the prefix), and click **Submit**. CC adds `sitemap.xml` in a separate PR before then.
+7. Optional: **URL inspection** -> paste the home URL -> **Request indexing**.
+
+Data appears after 2 to 3 days. CC then reads the **Performance** report's queries (aggregate counts only) when you paste or export them. CC has no access to your Google account and won't ask for any.
+
+## DONE 2026-12-20: ADR 082 band look read as GG decided (Interpretation 1, PR #4936); B4 = Web Push if the CPU test passes, else Telegram; Worker redeployed (`worker-status-3-20261220`); b0key/b0dl deleted by GG
+
+## (record) DECISION 2026-12-20: two readings of the ADR 082 band look, to fix before anyone looks (brief A2)
 
 The frozen ADR 082 rule defines the bands' promotion by ADR 079's criteria. ADR 079 was written for one band per day. ADR 082 has up to 4 entries per paired PM fix, and says only that "entries of one target fix are averaged within the fix". Two points are therefore open. They must be fixed in a dated amendment BEFORE the look; nobody has scored any entry, and the effect guard pins that.
 
