@@ -122,7 +122,7 @@
     <link rel="preload" href="fonts/fraunces-variable-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="fonts/dmsans-variable-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="fonts/rupee-sign.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="style.css?v=v115-20261220-canonical" />
+    <link rel="stylesheet" href="style.css?v=v116-20261220-whatsapp-share" />
   </head>
   <body>
     <div class="grain" aria-hidden="true"></div>
@@ -217,6 +217,12 @@
           <span class="hero-change-amount"></span>
           <span class="hero-change-label" data-i18n="todayLabel">today</span>
         </div>
+        <!-- One-tap WhatsApp share (docs/design/SEARCH_DISCOVERY.md section 4). app.js sets the
+             href at click time from what the hero shows, and the aria-label per language. -->
+        <a class="share-wa" id="share-wa" href="https://wa.me/" target="_blank" rel="noopener noreferrer" hidden aria-label="Share: WhatsApp">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
+          <span>WhatsApp</span>
+        </a>
 
         <!-- VERDICT BANNER -->
         <div class="verdict-banner" id="verdict-banner" hidden role="status" aria-live="polite">
@@ -612,14 +618,14 @@
             onload="if (window.__onChartReady) window.__onChartReady()"></script>
     <!-- flags.js must execute before app.js (both deferred; document order preserves this) --
          renderFlaggedFeatures() reads FEATURE_FLAGS/isFeatureOn() from it. -->
-    <script src="flags.js?v=v115-20261220-canonical" defer></script>
+    <script src="flags.js?v=v116-20261220-whatsapp-share" defer></script>
     <!-- i18n.js must execute before app.js (both deferred; document order preserves this) --
          app.js calls t()/getLang()/setLang() at its own top level (currentLang = getLang()). -->
-    <script src="i18n.js?v=v115-20261220-canonical" defer></script>
-    <script src="app.js?v=v115-20261220-canonical" defer></script>
+    <script src="i18n.js?v=v116-20261220-whatsapp-share" defer></script>
+    <script src="app.js?v=v116-20261220-whatsapp-share" defer></script>
     <!-- analytics.js: inert (no request, no DOM, no storage) unless FEATURE_FLAGS.analytics is on
          AND its endpoint is set. After app.js so it can never delay first render. -->
-    <script src="analytics.js?v=v115-20261220-canonical" defer></script>
+    <script src="analytics.js?v=v116-20261220-whatsapp-share" defer></script>
     <script>
       if ("serviceWorker" in navigator) {
         window.addEventListener("load", () => {

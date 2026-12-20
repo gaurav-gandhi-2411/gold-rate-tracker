@@ -301,6 +301,29 @@ let longHistory       = null;  // data/long_history_monthly.json (only fetched w
 let chartIsEstimate   = false; // what the chart currently plots (drives the ≈ in its callout)
 let trackRecordChart  = null;  // Chart.js instance for forecast-vs-actual section
 let displayedPrice    = null;  // Φ16-4: last rendered hero price; drives number tick
+let shareState        = null;  // what the hero shows, for a shared message (null: nothing to share)
+
+// Pure (brief item 3d, 2026-12-20): the text a shared message carries. Only what the hero itself
+// shows, in the page's language: the figure, its source/time line, the change chip, the date, and
+// the link. Never the verdict or anything that reads as advice. Every phrase is an existing,
+// already-reviewed page string, so no new wording (or Hindi) is introduced here.
+function shareMessage({ eyebrow, date, price, approx, sourceLine, changeLine, url }) {
+  const lines = [];
+  if (typeof price === "number" && Number.isFinite(price) && price > 0) {
+    // date is null for an old reading: its source line already says when it was checked, and
+    // stamping today's date on it would overstate how fresh it is.
+    lines.push(`${eyebrow}${date ? ` · ${date}` : ""}: ${approx ? "≈ " : ""}₹${fmtINR(price)}`);
+    if (sourceLine) lines.push(sourceLine);
+    if (changeLine) lines.push(changeLine);
+  }
+  if (url) lines.push(url);
+  return lines.join("\n");
+}
+
+// Pure: WhatsApp's documented click-to-chat share link (no SDK, no account, nothing stored).
+function whatsappHref(text) {
+  return "https://wa.me/?text=" + encodeURIComponent(text);
+}
 let _heroTickRaf      = null;  // Φ16-4: RAF handle; cancelled when a new tick starts
 let lastForecast      = null;  // Φ16-2: stored for stale-banner re-evaluation on online restore
 let lastBacktest      = null;  // cached so applyLanguage() can re-render methodology/track-record without re-fetching
@@ -1298,7 +1321,10 @@ function renderHero(readings, forecast) {
   // Label line: revealed only once heroDisplayState() has decided what the figure is.
   const locEl = document.getElementById("hero-location");
 
+  const waEl = document.getElementById("share-wa");
   if (readings.length === 0) {
+    shareState = null;
+    if (waEl) waEl.hidden = true;
     if (locEl) locEl.hidden = true;
     priceEl.innerHTML = "—"; // XSS-safe: static literal string, no external data
     priceEl.hidden    = false;
@@ -1386,6 +1412,7 @@ function renderHero(readings, forecast) {
   // Today's change: Tanishq rows only (never an IBJA-derived row), and only when the hero
   // shows Tanishq's own latest reading (hs.showChange, see heroDisplayState).
   const change = hs.showChange ? computeTodayChange(readings.filter(r => !isDerivedReading(r))) : null;
+  let changeLine = null;
   if (change === null) {
     if (changeEl) changeEl.hidden = true;
   } else {
@@ -1393,15 +1420,30 @@ function renderHero(readings, forecast) {
     const dir    = todayDelta > 0 ? "up" : todayDelta < 0 ? "down" : "flat";
     const arrow  = dir === "up" ? "↑" : dir === "down" ? "↓" : "→";
     const sign   = dir === "up" ? "+" : dir === "down" ? "−" : "";
-    changeEl.dataset.direction = dir;
-    changeEl.querySelector(".hero-change-arrow").textContent  = arrow;
-    changeEl.querySelector(".hero-change-amount").textContent =
-      todayDelta === 0 ? t("noChangeLabel") : `${sign}₹${fmtINR(Math.abs(todayDelta))}`;
+    const amountText = todayDelta === 0 ? t("noChangeLabel") : `${sign}₹${fmtINR(Math.abs(todayDelta))}`;
     // Honest label: "today" only when measured within the same IST day; otherwise
     // "since last" (the prior reading may be from yesterday when scrapes have gapped).
+    const labelText = t(change.basis === "today" ? "todayLabel" : "sinceLastLabel");
+    changeEl.dataset.direction = dir;
+    changeEl.querySelector(".hero-change-arrow").textContent  = arrow;
+    changeEl.querySelector(".hero-change-amount").textContent = amountText;
     const labelEl = changeEl.querySelector(".hero-change-label");
-    if (labelEl) labelEl.textContent = t(change.basis === "today" ? "todayLabel" : "sinceLastLabel");
+    if (labelEl) labelEl.textContent = labelText;
     changeEl.hidden = false;
+    changeLine = `${amountText} ${labelText}`;
+  }
+
+  // The share message mirrors exactly what is on screen now (applyLanguage re-runs renderHero).
+  shareState = hs.kind === "empty" ? null : {
+    price: hs.price,
+    approx: Boolean(hs.approx),
+    dated: hs.kind !== "tanishq_last_only", // an old reading is not stamped with today's date
+    sourceLine: locEl && !locEl.hidden && locEl.textContent ? locEl.textContent : null,
+    changeLine,
+  };
+  if (waEl) {
+    waEl.hidden = shareState === null;
+    waEl.setAttribute("aria-label", `${t("shareLabel")}: WhatsApp`);
   }
 
   // Verdict and sparkline read multi-day history, so they use the chart's series (historyRows).
@@ -4026,13 +4068,23 @@ function applyLanguage(lang) {
     }, 2200);
   }
 
+  // The hero's facts as message text (url optional: the Web Share API takes the link separately).
+  function currentShareText(url) {
+    if (!shareState) return url ? `${t("shareTextGeneric")}\n${url}` : t("shareTextGeneric");
+    const { dated, ...facts } = shareState;
+    return shareMessage({
+      eyebrow: t("eyebrow"),
+      date: dated ? fmtDateShort(new Date().toISOString(), true) : null,
+      ...facts,
+      url,
+    });
+  }
+
   async function shareSnapshot() {
-    const shareText = displayedPrice != null
-      ? t("shareTextWithPrice", { price: fmtINR(displayedPrice) })
-      : t("shareTextGeneric");
     // Strip query/hash -- this page has none that matter to a recipient, and a
     // bare canonical URL is what actually matches og:url in the OG tags.
     const shareUrl = `${window.location.origin}${window.location.pathname}`;
+    const shareText = currentShareText(null);
 
     if (navigator.share) {
       try {
@@ -4055,6 +4107,18 @@ function applyLanguage(lang) {
 
   const shareBtn = document.getElementById("share-btn");
   if (shareBtn) shareBtn.addEventListener("click", shareSnapshot);
+
+  // One tap to WhatsApp (item 3d). The link is built at click time, so it carries what is on
+  // screen now. Counted as one cookieless analytics event: a path name only, no personal data;
+  // Do Not Track and Global Privacy Control are respected by analyticsSend.
+  const waBtn = document.getElementById("share-wa");
+  if (waBtn) {
+    waBtn.addEventListener("click", () => {
+      const url = `${window.location.origin}${window.location.pathname}`;
+      waBtn.href = whatsappHref(currentShareText(url));
+      if (typeof analyticsSend === "function") analyticsSend({ kind: "event", path: "share-whatsapp" });
+    });
+  }
 
   // Kick off every data fetch immediately, in parallel — none of them has a real
   // dependency on another fetch's *result*, only on the RENDER order below. This
