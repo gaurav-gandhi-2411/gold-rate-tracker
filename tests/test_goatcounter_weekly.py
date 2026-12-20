@@ -50,6 +50,20 @@ def test_no_sources_still_gives_the_total() -> None:
     assert gw.summarise({"total": 0}, {"stats": []}) == "Visitors in the last 7 days: 0."
 
 
+@pytest.mark.parametrize(
+    "total, want",
+    [
+        ({"total": 40, "total_events": 6}, 34),  # a share event is not a visitor
+        ({"total": 40}, 40),  # field absent: nothing to subtract
+        ({"total": 40, "total_events": None}, 40),
+        ({"total": 3, "total_events": 5}, 0),  # never negative
+    ],
+)
+def test_visitors_exclude_events(total: dict, want: int) -> None:
+    assert gw.visitors_excluding_events(total) == want
+    assert gw.summarise(total, {"stats": []}) == f"Visitors in the last 7 days: {want}."
+
+
 def test_without_a_token_it_is_quiet_and_writes_nothing(tmp_path: Path) -> None:
     out = tmp_path / "v.txt"
     status = gw.run(None, out, NOW, fetch=lambda *_: pytest.fail("must not call the API"))

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Indexable pages only (how-we-know.html is noindex). Submitted in Google Search Console by GG
+     (docs/FOR_GG.md). No lastmod: the home page changes every few hours, and a stale lastmod is
+     worse than none. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://gaurav-gandhi-2411.github.io/gold-rate-tracker/</loc>
+  </url>
+</urlset>

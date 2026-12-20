@@ -106,7 +106,7 @@ def run(
                     "week_start": start.date().isoformat(),
                     "end": end.strftime(fmt),
                     "partial": partial,
-                    "visitors": int(total.get("total", 0)),
+                    "visitors": gw.visitors_excluding_events(total),
                     "top_sources": top_hosts(refs),
                 }
             )
