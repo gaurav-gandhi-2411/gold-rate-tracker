@@ -56,6 +56,32 @@ What this means:
 
 **Gate before the build:** a test Worker run that encrypts and signs 10 pushes. Read its CPU time from the Worker's own logs. If 10 do not fit well inside 10 ms, A needs batching over many ticks; then choose B, or accept fewer sends per tick.
 
+GG decided on 2026-12-20: A if this test passes, otherwise B.
+
+### Local estimate, 2026-12-20 (not the gate)
+
+CC timed the per-subscriber work on the laptop, using Node 24.15 WebCrypto, which is the same Web Crypto API that Workers expose. Script: `b4_push_cpu.mjs`, kept in the session scratchpad and not committed.
+
+The work timed:
+- RFC 8291 aes128gcm: an ephemeral P-256 ECDH key pair and `deriveBits`, two HKDF derivations, and AES-128-GCM over a 200-byte payload;
+- RFC 8292 VAPID: one ES256 signature.
+
+Results, as CPU time per operation over a batch of 2,000 after 20 warm-ups (VERIFIED, local):
+
+| Operation | CPU ms per op | Wall ms per op |
+|---|---|---|
+| Encrypt one push (RFC 8291) | 1.203 | 1.074 |
+| VAPID signature (ES256) | 0.125 | 0.131 |
+
+Per-call timings were not usable: Windows reports process CPU in about 15 ms ticks.
+
+**What this suggests (INFERRED):**
+- About 8 encrypted pushes fit in 10 ms. The VAPID JWT can be signed once per push service and reused until it expires. RFC 8292 caps a JWT at 24 h.
+- Each push is also one subrequest, against a limit of 50 per invocation. So a tick sends at most about 8.
+- At today's traffic (about 34 visitors a week), the subscriber count would be small, and spreading the sends over two or three `*/30` ticks would cover it.
+
+**This is not the gate.** Workers measure CPU in their own way and on other hardware. The gate stays a real Worker measurement: `wrangler dev` locally, or a test deploy, which is GG's call. P-256 ECDH support in Workers also still has to be confirmed in that run.
+
 ## Steps for GG, option A (nothing is done until GG does them)
 
 1. Generate a VAPID key pair on your own machine. The private key never leaves it except into the Worker secret:

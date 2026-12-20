@@ -5,6 +5,38 @@ One entry per task per session. Status: DONE / IN PROGRESS / BLOCKED / WAITING O
 Numbers are VERIFIED (measured in the session, source named) or INFERRED (reasoned).
 Newest session first. Rules: `.claude/CLAUDE.md`; operating model and decision rules: the brief of 2026-11-25.
 
+## Session 2026-12-20 06:25Z onward, GG status and decisions (Worker redeployed; #4923 merged by GG; A2 decided)
+
+- **Merged 12-20 by CC: 9 of 10 before this PR.** Two came earlier (#4914, #4922); the rest are below. Both gates passed on each.
+  - #4924 and #4925: docs.
+  - #4936: ADR 082 Interpretation 1.
+  - #4937: Search Console steps and the search design.
+  - #4938: canonical link and sitemap. Verifier PASS; headed check.
+  - #4942: visitor totals exclude GoatCounter events.
+  - #4944: WhatsApp share. Verifier PASS, two test gaps fixed; headed EN/HI at 360/390/1280.
+  - DRAFT for GG: #4940 (ADR 082 band look tool and the effect-guard allow-list).
+- **Item 1, A2: DONE (record), tool DRAFT, two more questions.**
+  - GG's reading is recorded as Interpretation 1 in ADR 082. It has its own frozen hash, `ffb9bb89...`, while RULE's hash `ebe26ed3` is unchanged.
+    - Why a separate hash: the encrypted record stores RULE's hash and `load_record` refuses any other, so changing RULE would stop the shadow.
+    - The second commit made two points explicit, both following the frozen pairing and ADR 081: AM-target entries are outside the band test, and widths are in ln-price units.
+  - No shadow data was read: there is no plaintext record in either checkout, and the effect guard passes.
+  - #4940 adds `scripts/look_adr082.py`. It refuses before 15 paired days, counting before reading any price, and no workflow runs it. 11 tests use synthetic records only.
+  - New questions in FOR_GG:
+    - (1) ADR 081's DM implementation needs n >= 30, but the band look comes at 15.
+    - (2) P4 can't pass rule v7 as written: no coverage history, no p_up, not live-capable.
+- **Item 2, Worker check: WAITING ON DATE.** The first weekday slots are Mon 12-21: 05:30Z and 08:30Z.
+- **Item 3, discovery: 3a/3b done; 3c designed; 3d live after merge.**
+  - Search Console steps are in FOR_GG. They use a URL-prefix property, because `github.io` DNS isn't ours, and the HTML-tag method.
+  - Live since `b732c2e5` (VERIFIED with curl 07:15Z): `sitemap.xml` returns 200, the canonical link is served, and the SW is v115.
+  - Lighthouse (mobile, snapshot mode, local copy with GPC on): SEO 100, Accessibility 100, Best Practices 100. Performance was not measured.
+  - Hindi has no URL of its own, so Google only sees English. The design proposes `/hi/` first, and no city pages until there is true per-city data (doorway-page risk).
+  - GoatCounter's API counts events inside `total`, so the visitor reports now subtract `total_events` (#4942). The site sends no events before #4944, so the B0 numbers are unchanged (INFERRED from the code).
+- **Item 4, B4: local CPU estimate recorded in `docs/design/PRICE_ALERTS.md`.** About 1.2 ms CPU per encrypted push in Node WebCrypto, roughly 8 per 10 ms. It is not the gate: a real Worker measurement is GG's call.
+- **Item 6, weekly backtest: DONE.** Run 50595998307 was 5 h late (scheduled 02:00Z, ran 07:22Z). It was the first naive-only run: 311 folds, naive flat-hold MAE averaged over 5 days ₹242.3 (h1 124, h2 193, h3 249, h4 299, h5 347; VERIFIED from the run log). Bot PR #4943 merged 07:28Z.
+- **Mistakes:**
+  - A `sed` on the CRLF `lint.yml` rewrote every line ending. I repaired it in place with a script, and the diff was back to one line. The hook forbids `git restore` while the tree is dirty, so I made a WIP commit first, and that commit carried a needless `--no-gpg-sign`. No signing is configured, so the flag had no effect.
+  - A stray `python -` in one command was refused by the hook; nothing ran.
+
 ## Session 2026-12-20 03:57Z onward, GG status brief (merged #4912/#4913; schedule: Worker, not cron)
 
 - **Merged 12-20: 3 of 10.** #4914 (docs), #4922 (Worker slot windows; verifier PASS on 6 items, all 3 mutations caught; both gates) and #4924 (B4 design, docs). Both gates passed on each.
