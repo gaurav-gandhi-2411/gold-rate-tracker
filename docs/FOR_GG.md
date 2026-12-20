@@ -1,6 +1,15 @@
 # For GG: things only your account or decision can clear
 
-## REDEPLOY (after the Worker slot-window PR merges): two weekday Worker windows for the ADR 082 slots
+## DECISION 2026-12-20: price alerts (brief B4), Web Push or Telegram
+
+Design only; nothing is built, and CC created no account, key or secret. The full comparison is in `docs/design/PRICE_ALERTS.md`.
+
+- **A, Web Push** (recommended if a CPU test passes): stores no personal data, needs no account for visitors, and the alert text is end-to-end encrypted. On iPhone it works only after "Add to Home Screen". It needs a VAPID key pair (you generate it locally) and a new KV namespace.
+- **B, Telegram bot**: simpler and works on every phone. But it stores each subscriber's Telegram chat id, and Telegram sees every alert. It needs a new bot token and a webhook secret.
+
+Both cost $0 on the free plans. The exact steps for each are in the design doc. Reply with A or B (or "neither"); CC then builds behind a flag that stays OFF.
+
+## REDEPLOY (now: the Worker slot-window PR #4922 merged as 27530982): two weekday Worker windows for the ADR 082 slots
 
 Your decision (2026-12-20): Worker, not cron. The Worker now also opens two weekday-only windows, `shadow_am_0530` (05:30-06:30 UTC) and `shadow_pm_0830` (08:30-09:30 UTC), so ADR 082's 05:30Z and 08:30Z slots are logged without GitHub's cron or the laptop. No frozen rule changed; the same 30-minute tick and dedup are used, so there is no new Cron Trigger and nothing to pay. It takes effect only after a redeploy:
 
