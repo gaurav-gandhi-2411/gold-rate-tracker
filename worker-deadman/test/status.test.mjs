@@ -22,15 +22,25 @@ test("status: build id has the pinned shape", () => {
   assert.match(BUILD_ID, /^worker-status-\d+-\d{8}$/);
 });
 
-test("status: lists the four dispatch windows this build runs (fixed config, no state)", async () => {
+test("status: lists all six dispatch windows this build runs, with length and days (fixed config, no state)", async () => {
   const s = await buildStatus({}, at("2026-12-17T17:30:00Z"));
   assert.deepEqual(s.windows, [
-    { name: "after_us_close", startUtc: "22:45", lengthMin: 90 },
-    { name: "ibja_am", startUtc: "06:40", lengthMin: 90 },
-    { name: "ibja_pm", startUtc: "11:40", lengthMin: 90 },
-    { name: "us_session", startUtc: "17:15", lengthMin: 90 },
+    { name: "after_us_close", startUtc: "22:45", lengthMin: 90, days: "daily" },
+    { name: "ibja_am", startUtc: "06:40", lengthMin: 90, days: "daily" },
+    { name: "ibja_pm", startUtc: "11:40", lengthMin: 90, days: "daily" },
+    { name: "us_session", startUtc: "17:15", lengthMin: 90, days: "daily" },
+    { name: "shadow_am_0530", startUtc: "05:30", lengthMin: 60, days: "Mon-Fri" },
+    { name: "shadow_pm_0830", startUtc: "08:30", lengthMin: 60, days: "Mon-Fri" },
   ]);
-  assert.equal(s.buildId, "worker-status-2-20261217");
+  assert.equal(s.buildId, "worker-status-3-20261220");
+});
+
+test("status: a slot-window dispatch is reported under its own window name", async () => {
+  const env = { GITHUB_DISPATCH_TOKEN: "t", DEADMAN_STATE: kv() };
+  await maybeDispatchCheckPrice(env, mockGithub({ runs: [gh("2026-12-21T04:59:00Z")] }), at("2026-12-21T05:30:00Z"));
+  const s = await buildStatus(env, at("2026-12-21T05:31:00Z"));
+  assert.equal(s.lastTick.outcome, "dispatched");
+  assert.equal(s.lastDispatch.window, "shadow_am_0530");
 });
 
 test("status: empty KV gives nulls, not an error; PR health is reported as retired", async () => {

@@ -30,12 +30,29 @@ const MINUTE = 60_000;
 // slots and the laptop (a third trigger) was off, so the forecast went 11.0 h without a refresh
 // (12:01Z to 23:01Z) against the clean-day 9 h limit. 17:15 splits that stretch into 5 h 35 + 5 h 30,
 // leaving 22:45 -> 06:40 (7 h 55) as the largest gap between window starts; the tests pin the bound.
+//
+// shadow_am_0530 / shadow_pm_0830 (GG 2026-12-20, "Worker, not cron"): ADR 082's frozen issue slots
+// AM 05:30Z and PM 08:30Z (ml/experiment_family_082.py params.issues) are logged only by a check-price
+// run whose shadow step runs within slot_lateness_minutes (90) after the slot and before the target fix
+// (AM 06:30Z, PM 11:30Z). GitHub's cron `37 1-22/3` has no run in either span, so those slots depended
+// on the laptop. Each window opens AT its slot, so the tick at the slot time and the next one (+30 min)
+// both fall inside the span: two chances, the second still 30 min before the AM target. Weekdays only,
+// because the shadow logs a slot only for a weekday target fix (ml/shadow_082.py candidate_slots), and
+// both targets are on the slot's own day. 60 min, not 90: a third tick (06:30) would be AM's target
+// time, and the PM window keeps the same shape. No frozen rule changes; this only adds runs.
 export const WINDOWS = [
   { name: "after_us_close", startMinuteUtc: 22 * 60 + 45 },
   { name: "ibja_am", startMinuteUtc: 6 * 60 + 40 },
   { name: "ibja_pm", startMinuteUtc: 11 * 60 + 40 },
   { name: "us_session", startMinuteUtc: 17 * 60 + 15 },
+  { name: "shadow_am_0530", startMinuteUtc: 5 * 60 + 30, lengthMin: 60, weekdaysOnly: true },
+  { name: "shadow_pm_0830", startMinuteUtc: 8 * 60 + 30, lengthMin: 60, weekdaysOnly: true },
 ];
+
+/** A window's length in minutes (WINDOW_LENGTH_MIN unless it sets its own). */
+export function windowLengthMin(win) {
+  return Number.isInteger(win.lengthMin) ? win.lengthMin : WINDOW_LENGTH_MIN;
+}
 
 /** "HH:MM" UTC of a window's start, for /status. */
 export function windowStartUtc(win) {
@@ -51,11 +68,14 @@ export function latestWindowStart(win, nowMs) {
   return todayStart <= nowMs ? todayStart : todayStart - 24 * 60 * MINUTE;
 }
 
-/** The window nowMs is inside (started within WINDOW_LENGTH_MIN), or null. */
+/** The window nowMs is inside (started within its length, on a weekday if it is weekday-only), or null. */
 export function activeWindow(nowMs, windows = WINDOWS) {
   for (const w of windows) {
     const start = latestWindowStart(w, nowMs);
-    if (nowMs - start < WINDOW_LENGTH_MIN * MINUTE) return { ...w, startMs: start };
+    if (nowMs - start >= windowLengthMin(w) * MINUTE) continue;
+    const dow = new Date(start).getUTCDay(); // 0 Sunday .. 6 Saturday, of the day the window opened
+    if (w.weekdaysOnly && (dow === 0 || dow === 6)) continue;
+    return { ...w, startMs: start };
   }
   return null;
 }
