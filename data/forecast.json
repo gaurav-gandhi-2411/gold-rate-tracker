@@ -1,5 +1,5 @@
 {
-  "predicted_at": "2026-12-20T13:42:15.286101+00:00",
+  "predicted_at": "2026-12-20T17:31:06.148109+00:00",
   "target_window": "5d",
   "headline": {
     "method": "nextfix_p3_v1",
@@ -26,7 +26,7 @@
     }
   },
   "driver_context": {
-    "computed_at": "2026-12-20T13:42:23.060458+00:00",
+    "computed_at": "2026-12-20T17:31:13.763860+00:00",
     "macro_staleness_days": 0.0,
     "macro_fresh": true,
     "premium_threshold_pct": 15.0,
@@ -53,16 +53,16 @@
         "t0_date": "2026-11-18",
         "t1_date": "2026-12-18",
         "delta_pct_ibja": -4.834,
-        "delta_pct_gold_usd": -2.785,
+        "delta_pct_gold_usd": -2.791,
         "delta_pct_usdinr": -1.217,
-        "delta_pct_premium": -0.832,
+        "delta_pct_premium": -0.827,
         "total_move_rs_per_g": 175.0,
-        "gold_usd_contrib_rs_per_g": 100.8,
+        "gold_usd_contrib_rs_per_g": 101.0,
         "usdinr_contrib_rs_per_g": 44.0,
-        "premium_contrib_rs_per_g": 30.1,
-        "premium_share_pct": 17.2,
+        "premium_contrib_rs_per_g": 29.9,
+        "premium_share_pct": 17.1,
         "attribution_valid": false,
-        "attribution_valid_reason": "premium share 17.2% exceeds 15% threshold"
+        "attribution_valid_reason": "premium share 17.1% exceeds 15% threshold"
       }
     },
     "driver_state": {
