@@ -243,6 +243,6 @@ def test_inference_attaches_the_block_just_before_writing_forecast_json() -> Non
     assert 0 < write_at - call < 600
 
 
-def test_the_producer_never_reads_the_adr082_shadow() -> None:
-    src = (ROOT / "ml" / "narrowing_block.py").read_text(encoding="utf-8")
-    assert not re.search(r"adr082_shadow|shadow_082|experiment_family_082", src)
+# That the producer never names or reads the ADR 082 shadow is enforced by the existing effect guard
+# (tests/test_adr082_effect_guard.py): ml/narrowing_block.py is not on its allow-list. A second copy of
+# that check here would itself have to name the shadow, which the guard rightly refuses.
