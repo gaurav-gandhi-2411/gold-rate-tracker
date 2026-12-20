@@ -50,6 +50,21 @@ pooled k of 1.0209 (bootstrap 0.943 to 1.078); neither is shadowed. Coverage of 
 SHA-256 of `ml/experiment_family_082.RULE` (sorted-key compact JSON): `ebe26ed3c7f272f09c8b4f7a963a65ee7ab818fa848e68ccb7fe53a127efa682`.
 No number changes after the first forward entry exists.
 
+## Interpretation 1 (2026-12-20, GG's decision, made before any look)
+
+ADR 079's band criteria were written for one band per day. This ADR has up to four entries per paired PM fix. GG fixed the two points that leaves open on 2026-12-20, before anyone had scored an entry. Nothing read the record: the effect guard pins that only the writer, its tests and the registry name it. The only figures seen are the counts the writer prints to the public run log: paired days, entries per kind, and skips.
+
+The paired entries are the logged, non-void entries whose target is a paired PM fix (point 3 above). AM-target entries have no live band, so they are not in the band test.
+
+1. **Coverage:** the mean of the entry hits over all paired entries. A hit means the fix is inside the entry's band, ends included. Its Wilson 95% interval uses **n = the number of distinct target fixes**, because entries for the same fix are not independent, and k = coverage x n.
+2. **Width:** compared on **all** paired entries at the same issue slots, which is what the narrowing card shows. The test is the mean band width over the paired entries against the mean width of the live band in effect at each entry's issue slot. That live band is the live P3 fold's band for the target: one per target, the same at every slot. Both are measured in ln-price units, as ADR 081 measured them. The test passes at a ratio of 1.10 or less. The after-close-only comparison (PM slot 0 only) is reported alongside, **informational only**.
+
+Everything else is unchanged: 15 paired days, coverage in [0.72, 0.88], the Wilson interval containing 0.80, the Winkler and Diebold-Mariano rules, P4's rule v7 test, and demotion.
+
+The frozen `RULE`, and its hash `ebe26ed3...` above, are **not** changed. That hash is stored in the encrypted record and checked on every load, so a new `RULE` hash would stop the shadow. The interpretation is a separate frozen dict, `ml/experiment_family_082.INTERPRETATION_1`:
+
+SHA-256 of `INTERPRETATION_1` (sorted-key compact JSON): `ffb9bb89b1dcddc0c0580c606535b8b289817b4c1adc01bc69d0818c4b835a20`.
+
 ## Implementation (what is merged with this ADR)
 
 - `ml/shadow_082.py`: the writer, run by one new `check-price.yml` step that is `continue-on-error` (a new check starts non-blocking, `.claude/CLAUDE.md`).

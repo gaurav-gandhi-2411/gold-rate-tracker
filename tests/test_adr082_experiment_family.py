@@ -68,3 +68,43 @@ def test_any_change_to_a_frozen_number_changes_the_hash(
         node = node[key]
     node[path[-1]] = value
     assert ef.rule_hash(rule) != ef.RULE_SHA256
+
+
+# --- Interpretation 1 (GG, 2026-12-20) -----------------------------------------------------------------
+
+
+def test_interpretation_1_is_frozen_by_its_own_hash_and_appears_in_the_adr() -> None:
+    assert ef.interpretation_hash() == ef.INTERPRETATION_1_SHA256
+    text = ADR.read_text(encoding="utf-8")
+    assert ef.INTERPRETATION_1_SHA256 in text
+    assert "## Interpretation 1 (2026-12-20" in text
+
+
+def test_the_interpretation_leaves_the_rule_and_its_record_hash_unchanged() -> None:
+    # The shadow record stores RULE_SHA256 and refuses any other on load: the interpretation must not move it.
+    assert ef.RULE_SHA256.startswith("ebe26ed3")
+    assert ef.rule_hash() == ef.RULE_SHA256
+    assert "INTERPRETATION" not in str(ef.RULE)
+
+
+def test_interpretation_1_says_what_gg_decided() -> None:
+    i = ef.INTERPRETATION_1
+    assert (
+        i["decided"] == "2026-12-20"
+        and i["decided_by"] == "GG"
+        and i["made_before_any_look"] is True
+    )
+    assert "mean, over all paired entries" in i["coverage"]
+    assert "logged non-void entries" in i["paired_entries"]
+    assert "n = the number of distinct target fixes" in i["coverage"]
+    assert "ALL paired entries at the same issue slots" in i["width"]
+    assert "<= 1.10" in i["width"] and "ln-price units as ADR 081" in i["width"]
+    assert "AM-target entries have no live band" in i["paired_entries"]
+    assert "informational only" in i["width_after_close_only"]
+
+
+@pytest.mark.parametrize("key", ["coverage", "width", "width_after_close_only", "decided"])
+def test_any_change_to_the_interpretation_changes_its_hash(key: str) -> None:
+    interp = copy.deepcopy(ef.INTERPRETATION_1)
+    interp[key] = "changed"
+    assert ef.interpretation_hash(interp) != ef.INTERPRETATION_1_SHA256
