@@ -94,10 +94,12 @@ def test_interpretation_1_says_what_gg_decided() -> None:
         and i["decided_by"] == "GG"
         and i["made_before_any_look"] is True
     )
-    assert "mean, over all logged non-void entries" in i["coverage"]
+    assert "mean, over all paired entries" in i["coverage"]
+    assert "logged non-void entries" in i["paired_entries"]
     assert "n = the number of distinct target fixes" in i["coverage"]
     assert "ALL paired entries at the same issue slots" in i["width"]
-    assert "<= 1.10" in i["width"]
+    assert "<= 1.10" in i["width"] and "ln-price units as ADR 081" in i["width"]
+    assert "AM-target entries have no live band" in i["paired_entries"]
     assert "informational only" in i["width_after_close_only"]
 
 

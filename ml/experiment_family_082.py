@@ -113,14 +113,18 @@ INTERPRETATION_1: dict[str, Any] = {
     "decided_by": "GG",
     "made_before_any_look": True,
     "applies_to": "RULE['promotion']['bands'] (E3c and R4c); RULE itself is unchanged (hash ebe26ed3...)",
-    "coverage": "the mean, over all logged non-void entries of the paired forward days, of the entry's hit "
-    "(target fix inside the entry's band, ends inclusive); its Wilson 95% interval uses n = the number of "
-    "distinct target fixes (entries of one fix are not independent) and k = coverage x n",
+    "paired_entries": "the logged non-void entries whose target is a paired PM fix (RULE pairing: a PM fix "
+    "with at least one entry and a live P3 fold); AM-target entries have no live band and are not in the "
+    "band test",
+    "coverage": "the mean, over all paired entries, of the entry's hit (target fix inside the entry's band, "
+    "ends inclusive); its Wilson 95% interval uses n = the number of distinct target fixes (entries of one "
+    "fix are not independent) and k = coverage x n",
     "width": "compared on ALL paired entries at the same issue slots (what the narrowing card shows): the mean "
     "band width over the paired entries against the mean width of the live band in effect at each entry's "
-    "issue slot, in IBJA rupees per gram; the promotion test is that ratio <= 1.10",
+    "issue slot, which is the live P3 fold's band for that target (one per target, unchanged across slots), "
+    "both in ln-price units as ADR 081 measured them; the promotion test is that ratio <= 1.10",
     "width_after_close_only": "reported alongside, informational only: the same ratio on the after-close "
-    "entries (PM slot 0, 22:15 the day before) against the live band issued after the US close",
+    "entries only (PM slot 0, 22:15 the day before)",
     "unchanged": "15 paired forward days; coverage in [0.72, 0.88]; Wilson interval contains 0.80; the "
     "Winkler criteria and the Diebold-Mariano multiplicity rule; P4's rule v7 test; demotion",
 }
@@ -133,4 +137,4 @@ def interpretation_hash(interp: dict[str, Any] | None = None) -> str:
     return hashlib.sha256(blob.encode("utf-8")).hexdigest()
 
 
-INTERPRETATION_1_SHA256 = "e9607d893738e3584836f5e21e6036b15420330b8deee0e7db29de923a116d41"
+INTERPRETATION_1_SHA256 = "ffb9bb89b1dcddc0c0580c606535b8b289817b4c1adc01bc69d0818c4b835a20"

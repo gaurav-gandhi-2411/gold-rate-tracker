@@ -54,14 +54,16 @@ No number changes after the first forward entry exists.
 
 ADR 079's band criteria were written for one band per day. This ADR has up to four entries per paired PM fix. GG fixed the two points that leaves open on 2026-12-20, before anyone had scored an entry. Nothing read the record: the effect guard pins that only the writer, its tests and the registry name it. The only figures seen are the counts the writer prints to the public run log: paired days, entries per kind, and skips.
 
-1. **Coverage:** the mean of the entry hits over all logged, non-void entries of the paired forward days. A hit means the fix is inside the entry's band, ends included. Its Wilson 95% interval uses **n = the number of distinct target fixes**, because entries for the same fix are not independent, and k = coverage x n.
-2. **Width:** compared on **all** paired entries at the same issue slots, which is what the narrowing card shows. The test is the mean band width over the paired entries against the mean width of the live band in effect at each entry's issue slot, in IBJA rupees per gram, and passes at a ratio of 1.10 or less. The after-close-only comparison (PM slot 0 against the live band issued after the US close) is reported alongside, **informational only**.
+The paired entries are the logged, non-void entries whose target is a paired PM fix (point 3 above). AM-target entries have no live band, so they are not in the band test.
+
+1. **Coverage:** the mean of the entry hits over all paired entries. A hit means the fix is inside the entry's band, ends included. Its Wilson 95% interval uses **n = the number of distinct target fixes**, because entries for the same fix are not independent, and k = coverage x n.
+2. **Width:** compared on **all** paired entries at the same issue slots, which is what the narrowing card shows. The test is the mean band width over the paired entries against the mean width of the live band in effect at each entry's issue slot. That live band is the live P3 fold's band for the target: one per target, the same at every slot. Both are measured in ln-price units, as ADR 081 measured them. The test passes at a ratio of 1.10 or less. The after-close-only comparison (PM slot 0 only) is reported alongside, **informational only**.
 
 Everything else is unchanged: 15 paired days, coverage in [0.72, 0.88], the Wilson interval containing 0.80, the Winkler and Diebold-Mariano rules, P4's rule v7 test, and demotion.
 
 The frozen `RULE`, and its hash `ebe26ed3...` above, are **not** changed. That hash is stored in the encrypted record and checked on every load, so a new `RULE` hash would stop the shadow. The interpretation is a separate frozen dict, `ml/experiment_family_082.INTERPRETATION_1`:
 
-SHA-256 of `INTERPRETATION_1` (sorted-key compact JSON): `e9607d893738e3584836f5e21e6036b15420330b8deee0e7db29de923a116d41`.
+SHA-256 of `INTERPRETATION_1` (sorted-key compact JSON): `ffb9bb89b1dcddc0c0580c606535b8b289817b4c1adc01bc69d0818c4b835a20`.
 
 ## Implementation (what is merged with this ADR)
 
