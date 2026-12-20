@@ -130,7 +130,25 @@ Any invalid value, a missing block, a block older than 3 h, or `forecast.json` i
 
 Honesty choices beyond the six: the note says the range "tends to be narrower" closer to the fix (it does not assert that today's range is narrower); the "narrows" claim is not in the dim "Updated" line any more; the band id is never shown.
 
-### Hindi (LLM consensus pending; no native review, nothing here claims one)
+### Hindi (LLM consensus; no native review, by GG's decision of 2026-12-20; nothing here claims one)
+
+**Round 3 (2026-12-20), the build's final strings.** All 14 `nr*` keys of `i18n.js`, judged blind with the rubric, glossary and calibration cases of `scripts/hindi_audit_judge.py`, unchanged. The order was shuffled with seed 42, and no judge was told who wrote a string.
+
+Judges and calibration (32 expectation cells; a judge is kept at 0.90 or better):
+- qwen2.5:14b (Alibaba) 0.938, kept;
+- gemma3:4b (Google) 0.906, kept;
+- llama3.1:8b (Meta) 0.844, dropped. It scored 0.906 on 12-14 with the same cases and settings, so a local judge's calibration is not stable from run to run.
+- Claude (Anthropic; one blind subagent, which is not calibrated).
+
+Results (VERIFIED, `reports/hindi_audit_2026-12-narrowing-build/summary_r3.json`):
+- Every kept judge passes 9 of 14 strings.
+- 5 strings are contested, each by one judge:
+  - `nrLead`: Claude, natural 3, grammar 3. It reads "के भारत के" as awkward, and says "दिखाए" should be "दिखे" or "दिखाए गए".
+  - `nrUpdated`: qwen. Its own suggestion, "जारी दिया गया", is ungrammatical; the usual form is "जारी किया गया".
+  - `nrEmpty`, `nrError` and `nrRowsAria`: qwen, natural 3, with no alternative given.
+- Pass rates: qwen 50 of 56 cells, gemma 56 of 56, Claude 54 of 56. llama (dropped) 56 of 56.
+
+The contested list is in `docs/HINDI_CONTESTED.md`. Proposed for the flag-flip PR, which bumps the SW `VERSION` anyway: Claude's `nrLead` alternative, "{fix} पर भारत के आधिकारिक 22 कैरेट भाव की अनुमानित रेंज, प्रति ग्राम (ऊपर दिखे दुकान के भाव की नहीं)।", re-judged blind before it ships. No string was changed in this PR.
 
 Reused from the 2026-12-14 blind rounds ("LLM consensus"): `nrTitle`, `nrUpdated` (mockup form), `nrLead` (mockup form), `nrLoading`, `nrError` (first two sentences), the first sentence of `nrNote` and "यह एक अनुमान है, वादा नहीं।".
 

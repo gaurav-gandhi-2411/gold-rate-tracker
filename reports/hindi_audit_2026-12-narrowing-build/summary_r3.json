@@ -1,0 +1,109 @@
+{
+ "kept_judges": [
+  "qwen2.5:14b",
+  "gemma3:4b",
+  "claude"
+ ],
+ "dropped_judges": [
+  "llama3.1:8b"
+ ],
+ "per_judge_pass_rate": {
+  "qwen2.5:14b": {
+   "pass_cells": 50,
+   "cells": 56,
+   "parse_failures": 0
+  },
+  "gemma3:4b": {
+   "pass_cells": 56,
+   "cells": 56,
+   "parse_failures": 0
+  },
+  "claude": {
+   "pass_cells": 54,
+   "cells": 56,
+   "parse_failures": 0
+  },
+  "llama3.1:8b": {
+   "pass_cells": 56,
+   "cells": 56,
+   "parse_failures": 0
+  }
+ },
+ "contested": [
+  {
+   "id": "b06",
+   "key": "nrEmpty",
+   "en": "No estimate for the next official rate yet.",
+   "hi": "अगले आधिकारिक भाव का अनुमान अभी नहीं है।",
+   "flags": {
+    "qwen2.5:14b": {
+     "scores": {
+      "natural": 3
+     },
+     "note": "Improves natural flow"
+    }
+   }
+  },
+  {
+   "id": "b08",
+   "key": "nrLead",
+   "en": "Estimated range for India's official 22K rate at {fix}, per gram (not the shop price at the top).",
+   "hi": "{fix} के भारत के 22 कैरेट आधिकारिक भाव की अनुमानित रेंज, प्रति ग्राम (ऊपर दिखाए दुकान के भाव की नहीं)।",
+   "flags": {
+    "claude": {
+     "scores": {
+      "natural": 3,
+      "grammar": 3
+     },
+     "note": "Awkward 'के भारत के' and 'दिखाए' should be 'दिखे/दिखाए गए'; try '{fix} पर भारत के आधिकारिक 22 कैरेट भाव की अनुमानित रेंज, प्रति ग्राम (ऊपर दिखे दुकान के भाव की नहीं)।'"
+    }
+   }
+  },
+  {
+   "id": "b09",
+   "key": "nrError",
+   "en": "We could not load the estimate just now. The price above is unaffected.",
+   "hi": "अनुमान अभी लोड नहीं हो सका। ऊपर का भाव प्रभावित नहीं है।",
+   "flags": {
+    "qwen2.5:14b": {
+     "scores": {
+      "natural": 3
+     },
+     "note": "Improve natural flow"
+    }
+   }
+  },
+  {
+   "id": "b10",
+   "key": "nrRowsAria",
+   "en": "Estimated range at each update time",
+   "hi": "अपडेट के समय के हिसाब से अनुमानित रेंज",
+   "flags": {
+    "qwen2.5:14b": {
+     "scores": {
+      "natural": 3
+     },
+     "note": "Improve natural flow, keep glossary terms."
+    }
+   }
+  },
+  {
+   "id": "b13",
+   "key": "nrUpdated",
+   "en": "Estimate issued {at}",
+   "hi": "अनुमान {at} पर जारी",
+   "flags": {
+    "qwen2.5:14b": {
+     "scores": {
+      "natural": 3,
+      "correct": 2,
+      "grammar": 3
+     },
+     "note": "अनुमान {at} पर जारी दिया गया"
+    }
+   }
+  }
+ ],
+ "items": 14,
+ "passed_by_every_kept_judge": 9
+}

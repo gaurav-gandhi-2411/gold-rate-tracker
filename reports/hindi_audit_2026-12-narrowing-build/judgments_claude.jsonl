@@ -1,0 +1,14 @@
+{"id": "b01", "model": "claude", "scores": {"natural": 5, "correct": 5, "glossary": 5, "grammar": 5}, "note": "Natural and correct.", "raw": null}
+{"id": "b02", "model": "claude", "scores": {"natural": 5, "correct": 5, "glossary": 5, "grammar": 5}, "note": "Good; {at} kept.", "raw": null}
+{"id": "b03", "model": "claude", "scores": {"natural": 4, "correct": 5, "glossary": 5, "grammar": 5}, "note": "Slightly stiff 'लाइव दिनों' but understandable; acceptable.", "raw": null}
+{"id": "b04", "model": "claude", "scores": {"natural": 5, "correct": 5, "glossary": 5, "grammar": 5}, "note": "Reads naturally; uses रेंज and आम तौर पर correctly.", "raw": null}
+{"id": "b05", "model": "claude", "scores": {"natural": 5, "correct": 5, "glossary": 5, "grammar": 5}, "note": "Natural and accurate.", "raw": null}
+{"id": "b06", "model": "claude", "scores": {"natural": 4, "correct": 5, "glossary": 5, "grammar": 5}, "note": "Fine; 'अभी तक कोई अनुमान नहीं' would be slightly more idiomatic.", "raw": null}
+{"id": "b07", "model": "claude", "scores": {"natural": 5, "correct": 5, "glossary": 5, "grammar": 5}, "note": "Fine badge text.", "raw": null}
+{"id": "b08", "model": "claude", "scores": {"natural": 3, "correct": 4, "glossary": 5, "grammar": 3}, "note": "Awkward 'के भारत के' and 'दिखाए' should be 'दिखे/दिखाए गए'; try '{fix} पर भारत के आधिकारिक 22 कैरेट भाव की अनुमानित रेंज, प्रति ग्राम (ऊपर दिखे दुकान के भाव की नहीं)।'", "raw": null}
+{"id": "b09", "model": "claude", "scores": {"natural": 4, "correct": 5, "glossary": 5, "grammar": 5}, "note": "'प्रभावित नहीं है' slightly stiff; 'इस पर कोई असर नहीं पड़ा है' is more natural.", "raw": null}
+{"id": "b10", "model": "claude", "scores": {"natural": 4, "correct": 5, "glossary": 5, "grammar": 5}, "note": "Acceptable; 'हर अपडेट के समय की अनुमानित रेंज' would be tighter.", "raw": null}
+{"id": "b11", "model": "claude", "scores": {"natural": 5, "correct": 5, "glossary": 5, "grammar": 5}, "note": "Good; {h} kept.", "raw": null}
+{"id": "b12", "model": "claude", "scores": {"natural": 5, "correct": 5, "glossary": 5, "grammar": 5}, "note": "Natural heading.", "raw": null}
+{"id": "b13", "model": "claude", "scores": {"natural": 4, "correct": 5, "glossary": 5, "grammar": 5}, "note": "Terse but fine for a label; 'अनुमान जारी हुआ: {at}' also works.", "raw": null}
+{"id": "b14", "model": "claude", "scores": {"natural": 5, "correct": 5, "glossary": 5, "grammar": 5}, "note": "Standard button text.", "raw": null}
