@@ -12,7 +12,7 @@ pyarrow>=26.0.1
 # torch is the MLP leg of the nextfix ensemble (ml/nextfix.py _mlp_predict), not Chronos. It came in
 # through chronos-forecasting until that was retired (ADR 084), so it is listed directly now, at the
 # version the lock held.
-torch>=2.13.0
+torch>=2.16.0
 jsonschema>=4.26.0
 # Explicit minimum-version pins for transitive deps with published CVEs below
 # the version otherwise resolved (pip-audit finding, 2026-07-18).
