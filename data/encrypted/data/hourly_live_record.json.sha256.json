@@ -1,10 +1,10 @@
 {
  "category": "raw IBJA fix levels (base, forecast, target) per live decision (ADR 083)",
  "ciphertext": "data/encrypted/data/hourly_live_record.json.enc",
- "ciphertext_sha256": "bcd7ba8f7b556cd7098fc891ef7d9435209ba1c185c6be39eefe0005cc47d8d7",
+ "ciphertext_sha256": "259c6f86269746635e55225a9e1cd7e8e85d723506c1f24460bcc36dafbb8389",
  "format": "GRTENC v1, AES-256-GCM, scrypt",
  "key_id": "88fadeb62be0b8f4",
  "path": "data/hourly_live_record.json",
- "plaintext_bytes": 9027,
- "plaintext_sha256": "b7e6741398d4c489fcec2bd407374763888fb728aa2f29a6d4ecafec94f9581d"
+ "plaintext_bytes": 9349,
+ "plaintext_sha256": "5f3571ad02aa5bd7140f94175db73def23400f96d8bd80f2f5efa77d145c9480"
 }

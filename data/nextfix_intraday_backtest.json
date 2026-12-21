@@ -1,8 +1,8 @@
 {
- "generated_at": "2026-12-21T17:31:03.682281Z",
+ "generated_at": "2026-12-21T19:55:24.811729Z",
  "ready": true,
  "bars_from": "2026-10-12T05:00:00Z",
- "bars_to": "2026-12-21T17:00:00Z",
+ "bars_to": "2026-12-21T20:00:00Z",
  "n_decisions": 99,
  "n_decisions_after_adr076_cutoff": 1060,
  "scored_on_last_decision_per_fix": {
@@ -51,18 +51,18 @@
    "mae_beta_0.0": 21.2,
    "mae_beta_0.5": 18.6,
    "mae_beta_1.0": 24.8,
-   "change_beta_0.5_pct": -12.2,
+   "change_beta_0.5_pct": -12.3,
    "change_beta_0.5_ci95": [
-    -46.3,
-    65.3
+    -46.2,
+    65.0
    ],
-   "dm_p_beta_0.5": 0.4449,
-   "change_beta_1.0_pct": 17.3,
+   "dm_p_beta_0.5": 0.4413,
+   "change_beta_1.0_pct": 17.0,
    "change_beta_1.0_ci95": [
-    -34.2,
-    148.8
+    -34.4,
+    148.3
    ],
-   "dm_p_beta_1.0": 0.3888,
+   "dm_p_beta_1.0": 0.3964,
    "direction_hit_rate": 0.56,
    "direction_n": 25
   },
