@@ -1,21 +1,21 @@
 {
-  "slope": 1.0186210221547531,
-  "intercept": 8.391046096978486e-05,
-  "fit_date": "2026-12-07",
-  "n_observations": 145,
-  "residual_std": 78.90101746186735,
-  "r_squared": 0.983126704998187,
+  "slope": 1.020412927952417,
+  "intercept": 3.2633735511477293,
+  "fit_date": "2026-12-21",
+  "n_observations": 155,
+  "residual_std": 82.38718313918153,
+  "r_squared": 0.9820005033342628,
   "huber_epsilon": 1.35,
   "half_life": 10.0,
-  "r_squared_oos": 0.9953016014985003,
-  "residual_std_oos": 53.51667253576362,
-  "mae_oos": 42.42673791993394,
-  "n_oos": 115,
+  "r_squared_oos": 0.99624826156428,
+  "residual_std_oos": 52.860775765708084,
+  "mae_oos": 42.417532158936474,
+  "n_oos": 125,
   "oos_method": "expanding_window_walk_forward_recency_weighted",
   "residual_abs_quantiles": {
-    "68": 45.29168204760754,
-    "80": 54.02395244595937,
-    "90": 74.16315591521197
+    "68": 40.45759242076201,
+    "80": 65.87667223159951,
+    "90": 82.70252420922588
   },
   "valid": true,
   "schema_version": 3,
@@ -75,6 +75,10 @@
     {
       "from": "2026-12-07",
       "slope": 1.0186210221547531
+    },
+    {
+      "from": "2026-12-21",
+      "slope": 1.020412927952417
     }
   ]
 }
