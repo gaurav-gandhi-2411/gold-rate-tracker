@@ -1,10 +1,10 @@
 {
  "category": "raw Kalyan rates and invertible markups",
  "ciphertext": "data/encrypted/data/shadow_fusion_output.json.enc",
- "ciphertext_sha256": "dddbc2283d12c00d4181da43f6be66c048fdbdf53717a335b38f0d18881c8e59",
+ "ciphertext_sha256": "829b0d8f20c22bfad4bbaa15f3d2161b22091114871a0cb8c74ca83e2853ed87",
  "format": "GRTENC v1, AES-256-GCM, scrypt",
  "key_id": "88fadeb62be0b8f4",
  "path": "data/shadow_fusion_output.json",
  "plaintext_bytes": 425,
- "plaintext_sha256": "242d1705594eecf55445795b67c090252fa2f5ae369b4d339f543cae765c8228"
+ "plaintext_sha256": "645329aa4cd6f5372b4ae3b31208a6fcb146c338a21d6031c736883bbc8f1f41"
 }
