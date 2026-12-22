@@ -1,11 +1,11 @@
 {
-  "predicted_at": "2026-12-22T20:00:04.846879+00:00",
+  "predicted_at": "2026-12-22T23:01:00.738673+00:00",
   "target_window": "5d",
   "headline": {
-    "method": "hourly_pass_through_pm_to_am",
-    "predicted_22k": 11562,
-    "lower": 11343,
-    "upper": 11782,
+    "method": "nextfix_p3_v1",
+    "predicted_22k": 11559,
+    "lower": 11360,
+    "upper": 11758,
     "conformal_pi_half": 268.9,
     "naive_mae_recent_30": 170.6,
     "vol_context": {
@@ -26,7 +26,7 @@
     }
   },
   "driver_context": {
-    "computed_at": "2026-12-22T20:00:05.885548+00:00",
+    "computed_at": "2026-12-22T23:01:06.831736+00:00",
     "macro_staleness_days": 0.0,
     "macro_fresh": true,
     "premium_threshold_pct": 15.0,
@@ -88,12 +88,12 @@
   "band_half_width": 65.87667223159951,
   "band_unavailable_reason": null,
   "model_fallback": false,
-  "predicted_22k": 11562,
-  "lower": 11343,
-  "upper": 11782,
+  "predicted_22k": 11559,
+  "lower": 11360,
+  "upper": 11758,
   "target_time": "2026-12-23T00:00:00+00:00",
   "model_status": "nextfix_headline",
-  "model_version": "hourly_pass_through_pm_to_am",
+  "model_version": "nextfix_p3_v1",
   "warmup": false,
   "next_fix": {
     "active": true,
@@ -150,7 +150,7 @@
     },
     "leak_guard": {
       "checked": true,
-      "n_inputs": 3,
+      "n_inputs": 1589,
       "violations": []
     },
     "champion": {
@@ -190,39 +190,37 @@
         "range_mean_width": 341.2
       }
     },
-    "mode": "after_afternoon_rate",
-    "model_version": "hourly_pass_through_pm_to_am",
+    "mode": "after_us_close",
+    "model_version": "nextfix_p3_v1",
     "base_kind": "pm",
     "base_date": "2026-12-22",
     "base_ibja": 11325.5,
-    "predicted_ibja": 11327.87,
-    "target_kind": "am",
+    "predicted_ibja": 11324.6,
+    "target_kind": "pm",
     "range_record": {
-      "coverage": null,
-      "n": null
+      "coverage": 0.783,
+      "n": 184
     },
-    "predicted_22k": 11562,
-    "lower": 11343,
-    "upper": 11782,
-    "hourly_live": {
-      "window": "after_afternoon_rate",
-      "demoted": false,
-      "since": null,
-      "reasons": [],
-      "checked": true,
-      "n_live": 4,
-      "coverage_n_live": 4,
-      "coverage_live": 1.0,
-      "error_breach": false,
-      "coverage_alert": false,
-      "live": true,
-      "beta": 0.5,
-      "g_now_bar_end": "2026-12-22T19:00:00Z"
+    "predicted_22k": 11559,
+    "lower": 11360,
+    "upper": 11758,
+    "shadow_ensemble": {
+      "model_version": "nextfix_ridge_mlp_v1",
+      "predicted_ibja": 11336.99,
+      "p_up": 0.5192,
+      "track_record": {
+        "n": 204,
+        "mae_model": 110.0,
+        "mae_flat": 116.7,
+        "mae_change_pct": -5.7,
+        "last_d0": "2026-12-21"
+      }
     },
+    "p_up": 0.4977,
     "direction": {
-      "show": false,
+      "show": true,
       "side": "unclear",
-      "probability": null
+      "probability": 0.5023
     }
   }
 }
