@@ -1,80 +1,46 @@
 {
- "generated_at": "2026-12-22T03:29:07.353803Z",
+ "generated_at": "2026-12-22T05:31:06.174327Z",
  "ready": true,
- "bars_from": "2026-10-12T05:00:00Z",
- "bars_to": "2026-12-22T04:00:00Z",
- "n_decisions": 99,
+ "bars_from": "2026-10-13T05:00:00Z",
+ "bars_to": "2026-12-22T06:00:00Z",
+ "n_decisions": 75,
  "n_decisions_after_adr076_cutoff": 1060,
  "scored_on_last_decision_per_fix": {
   "after_morning_rate": {
-   "n_fixes": 5,
-   "n_decisions": 5,
-   "n_excluded_logged_after_target": 0,
-   "ready": true,
-   "mae_beta_0.0": 21.2,
-   "mae_beta_0.5": 14.4,
-   "mae_beta_1.0": 18.9,
-   "change_beta_0.5_pct": -31.7,
-   "change_beta_0.5_ci95": [
-    -63.1,
-    34.9
-   ],
-   "dm_p_beta_0.5": 0.0059,
-   "change_beta_1.0_pct": -10.7,
-   "change_beta_1.0_ci95": [
-    -61.6,
-    117.3
-   ],
-   "dm_p_beta_1.0": 0.5001,
-   "direction_hit_rate": 0.6,
-   "direction_n": 5
-  },
-  "after_afternoon_rate": {
    "n_fixes": 4,
    "n_decisions": 4,
    "n_excluded_logged_after_target": 0,
    "ready": false
   },
+  "after_afternoon_rate": {
+   "n_fixes": 3,
+   "n_decisions": 3,
+   "n_excluded_logged_after_target": 0,
+   "ready": false
+  },
   "after_us_close": {
-   "n_fixes": 4,
-   "n_decisions": 4,
+   "n_fixes": 3,
+   "n_decisions": 3,
    "n_excluded_logged_after_target": 0,
    "ready": false
   }
  },
  "scored_on_every_hour": {
   "after_morning_rate": {
-   "n_fixes": 5,
-   "n_decisions": 25,
+   "n_fixes": 4,
+   "n_decisions": 20,
    "n_excluded_logged_after_target": 0,
-   "ready": true,
-   "mae_beta_0.0": 21.2,
-   "mae_beta_0.5": 18.6,
-   "mae_beta_1.0": 24.8,
-   "change_beta_0.5_pct": -12.3,
-   "change_beta_0.5_ci95": [
-    -46.2,
-    65.0
-   ],
-   "dm_p_beta_0.5": 0.4413,
-   "change_beta_1.0_pct": 17.0,
-   "change_beta_1.0_ci95": [
-    -34.4,
-    148.3
-   ],
-   "dm_p_beta_1.0": 0.3964,
-   "direction_hit_rate": 0.56,
-   "direction_n": 25
+   "ready": false
   },
   "after_afternoon_rate": {
-   "n_fixes": 4,
-   "n_decisions": 40,
+   "n_fixes": 3,
+   "n_decisions": 30,
    "n_excluded_logged_after_target": 0,
    "ready": false
   },
   "after_us_close": {
-   "n_fixes": 4,
-   "n_decisions": 34,
+   "n_fixes": 3,
+   "n_decisions": 25,
    "n_excluded_logged_after_target": 0,
    "ready": false
   }
