@@ -1,10 +1,10 @@
 {
  "category": "raw Tanishq, IBJA and Yahoo Finance levels (ADR 054/059)",
  "ciphertext": "data/encrypted/data/feature_store/snapshots.parquet.enc",
- "ciphertext_sha256": "f57ab8ee0f5bb65faf20c37fdf483ceab1c1ddee67ebea1ace4010aa9df05467",
+ "ciphertext_sha256": "ab7c09aedbf22f7cbc076ee46b8244bd4b4b7431f1cec615d3312ec102ebe5f0",
  "format": "GRTENC v1, AES-256-GCM, scrypt",
  "key_id": "88fadeb62be0b8f4",
  "path": "data/feature_store/snapshots.parquet",
- "plaintext_bytes": 66713,
- "plaintext_sha256": "e62d91cfacc333254fda4c31b7e91c0cfc258bf651b2b7d1ef59788e0dad51f5"
+ "plaintext_bytes": 66777,
+ "plaintext_sha256": "8360eca63abb8efb35e176c0f6f86bb5be54b136f09653949c1efdb869c18fcf"
 }
