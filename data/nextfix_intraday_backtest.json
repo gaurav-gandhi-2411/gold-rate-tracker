@@ -1,46 +1,46 @@
 {
- "generated_at": "2026-12-23T02:51:28.595207Z",
+ "generated_at": "2026-12-23T05:31:13.295120Z",
  "ready": true,
- "bars_from": "2026-10-13T05:00:00Z",
- "bars_to": "2026-12-23T03:00:00Z",
- "n_decisions": 75,
+ "bars_from": "2026-10-14T05:00:00Z",
+ "bars_to": "2026-12-23T06:00:00Z",
+ "n_decisions": 53,
  "n_decisions_after_adr076_cutoff": 1082,
  "scored_on_last_decision_per_fix": {
   "after_morning_rate": {
-   "n_fixes": 4,
-   "n_decisions": 4,
+   "n_fixes": 3,
+   "n_decisions": 3,
    "n_excluded_logged_after_target": 0,
    "ready": false
   },
   "after_afternoon_rate": {
-   "n_fixes": 3,
-   "n_decisions": 3,
+   "n_fixes": 2,
+   "n_decisions": 2,
    "n_excluded_logged_after_target": 0,
    "ready": false
   },
   "after_us_close": {
-   "n_fixes": 3,
-   "n_decisions": 3,
+   "n_fixes": 2,
+   "n_decisions": 2,
    "n_excluded_logged_after_target": 0,
    "ready": false
   }
  },
  "scored_on_every_hour": {
   "after_morning_rate": {
-   "n_fixes": 4,
-   "n_decisions": 20,
+   "n_fixes": 3,
+   "n_decisions": 15,
    "n_excluded_logged_after_target": 0,
    "ready": false
   },
   "after_afternoon_rate": {
-   "n_fixes": 3,
-   "n_decisions": 30,
+   "n_fixes": 2,
+   "n_decisions": 20,
    "n_excluded_logged_after_target": 0,
    "ready": false
   },
   "after_us_close": {
-   "n_fixes": 3,
-   "n_decisions": 25,
+   "n_fixes": 2,
+   "n_decisions": 18,
    "n_excluded_logged_after_target": 0,
    "ready": false
   }
