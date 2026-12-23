@@ -1,12 +1,12 @@
 {
   "kind": "estimate",
-  "price": 11564,
-  "price_text": "≈ 11,564",
+  "price": 11601,
+  "price_text": "≈ 11,601",
   "approx": true,
   "label": "Our estimate for today, from India's official gold rate",
-  "as_of": "2026-12-23T08:31:07.165427+00:00",
-  "verdict": "down",
-  "verdict_text": "Getting cheaper this week",
-  "card_text": "Gold Tracker gaurav-gandhi-2411.github.io/gold-rate-tracker TODAY'S RATE AND THIS WEEK'S TREND ₹≈ 11,564 Our estimate for today, from India's official gold rate · per gram ↓ Getting cheaper this week 7-DAY TREND (ESTIMATE) ₹11,560 ₹11,738 Price as of 23 Dec, 14:01 IST 1099 readings since Apr 2026 Not financial advice · Rates indicative",
-  "built_at": "2026-12-23T08:36:36.290Z"
+  "as_of": "2026-12-23T11:46:12.144937+00:00",
+  "verdict": "flat",
+  "verdict_text": "Steady this week",
+  "card_text": "Gold Tracker gaurav-gandhi-2411.github.io/gold-rate-tracker TODAY'S RATE AND THIS WEEK'S TREND ₹≈ 11,601 Our estimate for today, from India's official gold rate · per gram → Steady this week 7-DAY TREND (ESTIMATE) ₹11,560 ₹11,738 Price as of 23 Dec, 17:16 IST 1099 readings since Apr 2026 Not financial advice · Rates indicative",
+  "built_at": "2026-12-23T11:51:18.689Z"
 }
