@@ -1,10 +1,10 @@
 {
  "category": "raw GRT/Malabar/Kalyan rates (ADR 059)",
  "ciphertext": "data/encrypted/data/fusion_snapshots.parquet.enc",
- "ciphertext_sha256": "e112976798e1b90507e87fab50688a14797df7ca97ec062608954f56a114e91e",
+ "ciphertext_sha256": "2e60275fc5a56ee6c5503351bf4a20bcd62791f4d692d8708090d7006bc711ba",
  "format": "GRTENC v1, AES-256-GCM, scrypt",
  "key_id": "88fadeb62be0b8f4",
  "path": "data/fusion_snapshots.parquet",
- "plaintext_bytes": 33634,
- "plaintext_sha256": "a592f9aec8d4910e25a386bdaf189ba33861cf1821f54b99e6ff5ae9acec2765"
+ "plaintext_bytes": 33664,
+ "plaintext_sha256": "b3bf908a656725043ff7413f88ec17f2593fca1ddc39cca60bd19eb665d80ba8"
 }
