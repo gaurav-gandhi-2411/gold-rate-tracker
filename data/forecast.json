@@ -1,11 +1,11 @@
 {
-  "predicted_at": "2026-12-24T23:01:04.265156+00:00",
+  "predicted_at": "2026-12-25T02:44:36.705367+00:00",
   "target_window": "5d",
   "headline": {
     "method": "nextfix_p3_v1",
     "predicted_22k": 11750,
     "lower": 11556,
-    "upper": 11943,
+    "upper": 11944,
     "conformal_pi_half": 268.9,
     "naive_mae_recent_30": 170.6,
     "vol_context": {
@@ -26,7 +26,7 @@
     }
   },
   "driver_context": {
-    "computed_at": "2026-12-24T23:01:12.897321+00:00",
+    "computed_at": "2026-12-25T02:44:45.559161+00:00",
     "macro_staleness_days": 0.0,
     "macro_fresh": true,
     "premium_threshold_pct": 15.0,
@@ -83,15 +83,15 @@
   "fusion_sources": null,
   "band_method": "empirical_quantile",
   "nominal_coverage": 80,
-  "freshness_stratum": "same_day",
+  "freshness_stratum": "carry_forward",
   "residual_quantile_source": "calibration.residual_abs_quantiles[80] (in_sample, fit_date=2026-12-21, n=155)",
   "band_half_width": 65.87667223159951,
   "band_unavailable_reason": null,
   "model_fallback": false,
   "predicted_22k": 11750,
   "lower": 11556,
-  "upper": 11943,
-  "target_time": "2026-12-25T00:00:00+00:00",
+  "upper": 11944,
+  "target_time": "2026-12-26T00:00:00+00:00",
   "model_status": "nextfix_headline",
   "model_version": "nextfix_p3_v1",
   "warmup": false,
@@ -195,7 +195,7 @@
     "base_kind": "pm",
     "base_date": "2026-12-24",
     "base_ibja": 11491.4,
-    "predicted_ibja": 11511.64,
+    "predicted_ibja": 11512.2,
     "target_kind": "pm",
     "range_record": {
       "coverage": 0.785,
@@ -203,11 +203,11 @@
     },
     "predicted_22k": 11750,
     "lower": 11556,
-    "upper": 11943,
+    "upper": 11944,
     "shadow_ensemble": {
       "model_version": "nextfix_ridge_mlp_v1",
-      "predicted_ibja": 11490.83,
-      "p_up": 0.4859,
+      "predicted_ibja": 11491.66,
+      "p_up": 0.4884,
       "track_record": {
         "n": 206,
         "mae_model": 109.8,
@@ -216,11 +216,11 @@
         "last_d0": "2026-12-23"
       }
     },
-    "p_up": 0.55,
+    "p_up": 0.5513,
     "direction": {
       "show": true,
       "side": "up",
-      "probability": 0.55
+      "probability": 0.5513
     }
   }
 }
