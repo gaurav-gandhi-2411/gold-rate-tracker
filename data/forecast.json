@@ -1,5 +1,5 @@
 {
-  "predicted_at": "2026-12-25T19:26:33.680075+00:00",
+  "predicted_at": "2026-12-25T23:01:03.788370+00:00",
   "target_window": "5d",
   "headline": {
     "method": "nextfix_p3_v1",
@@ -26,7 +26,7 @@
     }
   },
   "driver_context": {
-    "computed_at": "2026-12-25T19:26:42.900497+00:00",
+    "computed_at": "2026-12-25T23:01:11.422354+00:00",
     "macro_staleness_days": 0.0,
     "macro_fresh": true,
     "premium_threshold_pct": 15.0,
