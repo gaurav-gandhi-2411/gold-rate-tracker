@@ -63,18 +63,20 @@ def on(monkeypatch):
 
 
 def test_off_returns_the_same_object_and_touches_nothing(monkeypatch, tmp_path) -> None:
-    def boom(*_a, **_k):
-        raise AssertionError("used while off")
+    used: list[str] = []  # recorded, not raised: apply() would swallow an exception
 
-    for name in ("evaluate", "p4_at_latest_slot", "build_folds"):
-        monkeypatch.setattr(al, name, boom)
-    monkeypatch.setattr(sh, "fetch_gvz", boom)
+    def spy(name):
+        return lambda *_a, **_k: used.append(name)
+
+    for name in ("_apply", "evaluate", "p4_at_latest_slot", "build_folds"):
+        monkeypatch.setattr(al, name, spy(name))
+    monkeypatch.setattr(sh, "fetch_gvz", spy("fetch_gvz"))
     for now in (CLOSE, MORNING):
         out, ctx = _case(now)
         assert al.apply(out, ctx, now, rlg.LeakCheck(), tmp_path) is out
         al.record_decision(tmp_path, ctx, out, now)
     assert al.narrowing_source({"entries": []}, MORNING, "2026-01-01") is None
-    assert not list(tmp_path.iterdir())
+    assert not list(tmp_path.iterdir()) and used == []
 
 
 @pytest.mark.parametrize("now", [CLOSE, MORNING])
@@ -114,7 +116,19 @@ def test_a_later_fix_or_bar_does_not_change_the_number(on, tmp_path) -> None:
 
 
 @pytest.mark.parametrize(
-    "why", ["no_gvz", "stale_bars", "other_base", "failed_ctx", "leak", "weekend", "raise"]
+    "why",
+    [
+        "no_gvz",
+        "stale_bars",
+        "other_base",
+        "other_day",
+        "am_target",
+        "failed_ctx",
+        "leak",
+        "weekend",
+        "after_the_fix",
+        "raise",
+    ],
 )
 def test_every_failure_keeps_the_current_models_numbers(on, monkeypatch, tmp_path, why) -> None:
     now = MORNING
@@ -126,6 +140,12 @@ def test_every_failure_keeps_the_current_models_numbers(on, monkeypatch, tmp_pat
         ctx["g"] = G[G.index < pd.Timestamp(now) - pd.Timedelta(hours=9)]
     elif why == "other_base":
         out["base"] += 1.0
+    elif why == "other_day":
+        out["base_date"] = "2020-01-01"
+    elif why == "am_target":
+        out["target_kind"] = "am"
+    elif why == "after_the_fix":
+        now = TARGET[0] + timedelta(minutes=5)
     elif why == "failed_ctx":
         ctx["failed"] = True
     elif why == "leak":
@@ -146,6 +166,8 @@ def _entry(i: int, window: str, pred: float, target: float, band: str | None = "
         "window": al.record_window(window),
         "base_at": day,
         "base_date": day[:10],
+        "target_day": day[:10],
+        "target_date": day[:10],
         "base": 1000.0,
         "pred": pred,
         "half_width": 10.0,
@@ -168,6 +190,84 @@ def test_a_bad_live_record_demotes_and_stays_demoted(on, tmp_path) -> None:
     assert got["p4"] == {"live": False, "reason": "demoted"} and got["pred"] == out["pred"]
     ctx["entries"] = []  # sticky: a clean record later does not bring it back
     assert al.apply(out, ctx, MORNING, rlg.LeakCheck(), tmp_path, GVZ)["p4"]["reason"] == "demoted"
+
+
+def test_a_fix_on_another_day_than_forecast_is_void_not_scored() -> None:
+    ok = _entry(0, "after_us_close", 1001.0, 1002.0)
+    holiday = {**_entry(1, "after_us_close", 1001.0, 1050.0), "target_date": "2026-01-05"}
+    folds = al.build_folds([ok, holiday], "after_us_close")
+    assert [f["d0"] for f in folds] == ["2026-01-01"]
+
+
+def test_folds_are_per_window_and_the_last_decision_for_a_fix_counts() -> None:
+    first = _entry(0, "after_us_close", 1001.0, 1002.0)
+    last = {**first, "logged_at": "2026-01-01T09:00:00Z", "pred": 1005.0}
+    assert [f["pred"] for f in al.build_folds([last, first], "after_us_close")] == [1005.0]
+    assert al.build_folds([first, last], "after_morning_rate") == []
+
+
+def test_a_demoted_band_gives_the_old_width_back_and_leaves_p4_live(on, monkeypatch, tmp_path):
+    monkeypatch.setattr(al, "PROMOTED_BAND", "E3c")
+    out, ctx = _case(MORNING)
+    good_point = [  # P4 is right each day, but the band is 1.5x as wide as the one it replaced
+        {**_entry(i, "after_morning_rate", 1005.0, 1005.0 + (60 if i % 5 == 0 else 1)),
+         "half_width": 15.0}
+        for i in range(30)
+    ]  # fmt: skip
+    ctx["entries"] = good_point
+    got = al.apply(out, ctx, MORNING, rlg.LeakCheck(), tmp_path, GVZ)
+    assert got["p4"]["live"] is True and got["p4"]["band"] is None
+    assert got["half_width"] == out["half_width"]
+    # the other window has its own state
+    other = al.evaluate(tmp_path, "after_us_close", [], MORNING)
+    assert other["checked"] and not other["demoted"] and not other["band_demoted"]
+
+
+def test_a_fallback_run_records_nothing(on, tmp_path) -> None:
+    out, ctx = _case(MORNING)
+    al.record_decision(tmp_path, ctx, {**out, "p4": {"live": False, "reason": "x"}}, MORNING)
+    assert not (tmp_path / hl.RECORD_FILE).exists()
+
+
+def test_a_full_run_is_wired_off_unchanged_on_live_and_recorded_once(monkeypatch, tmp_path) -> None:
+    from ml import inference, nextfix
+
+    from tests.test_hourly_live import _run_world
+
+    monkeypatch.setattr(nextfix, "MIN_TRAIN", 40)
+    monkeypatch.setattr(sh, "fetch_gvz", lambda _c: {f"2026-{m:02d}-01": 15.0 for m in range(1, 8)})
+    now = datetime(2026, 7, 27, 8, 45, tzinfo=UTC)
+    (tmp_path / "off").mkdir()
+    (tmp_path / "on").mkdir()
+    off = _run_world(tmp_path / "off", now, blank_pm_of_last=True)["forecast"]
+    assert off["active"] is True and "p4" not in off
+    monkeypatch.setattr(al, "PROMOTED_P4", frozenset(al.P4_WINDOWS))
+    out = _run_world(tmp_path / "on", now, blank_pm_of_last=True)
+    fc = out["forecast"]
+    assert fc["p4"]["live"] is True, fc["p4"]
+    assert fc["pred"] != off["pred"] and fc["half_width"] == off["half_width"]
+    rec = hl.load_record(tmp_path / "on")
+    assert [e["window"] for e in rec] == ["p4_after_morning_rate"]  # the hourly model logs nothing
+
+    monkeypatch.setattr(nextfix, "run", lambda **_k: out)
+    block = inference._next_fix_block(now, 14000, {"slope": 1.0, "valid": True})
+    assert block["active"] is True and block["predicted_ibja"] == fc["pred"]
+    assert block["direction"] == {"show": False, "side": fc["p4"]["side"], "probability": None}
+    assert block["range_record"] == {"coverage": None, "n": None}
+    assert block["hourly_live"]["live"] is False
+
+
+def test_inference_after_the_us_close_needs_no_probability_from_p4(monkeypatch) -> None:
+    from ml import inference, nextfix
+
+    from tests.test_nextfix import _run_with
+
+    out, _ctx = _case(CLOSE)
+    fc = {**out, "p_up": None, "p4": {"live": True, "side": "down", "issued_at": "x", "band": None}}
+    monkeypatch.setattr(nextfix, "run", _run_with(fc))
+    block = inference._next_fix_block(datetime.now(UTC), 13725, {"slope": 1.0})
+    assert block["active"] is True and block["direction"]["show"] is False
+    assert block["direction"]["side"] == "down" and "p_up" not in block
 
 
 def test_an_unreadable_state_file_keeps_the_current_model(on, tmp_path) -> None:
@@ -215,6 +315,9 @@ def test_the_narrowing_source_makes_a_block_the_page_accepts(monkeypatch) -> Non
     src = al.narrowing_source(rec, MORNING, prev[2].strftime("%Y-%m-%d"))
     assert src is not None and len(src["slots"]) == 3 and len(src["live_days"]) == 1
     json.dumps(src)
+    last = max((e for e in rec["entries"] if e["target"] is None), key=lambda e: e["issued_for"])
+    assert src["slots"][-1]["centre"] == last["p4_value"]
+    assert src["slots"][-1]["hi"] == pytest.approx(last["p4_value"] * math.exp(last["half_r4c"]))
     block = nb.build(src, MORNING)
     assert block is not None and block["band"] == "R4c" and block["live_record"]["n"] == 1
     assert src["next_issue_at"] == f"{DAY:%Y-%m-%d}T10:30:00Z"

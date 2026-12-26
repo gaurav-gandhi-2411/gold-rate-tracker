@@ -107,6 +107,7 @@ def p4_at_latest_slot(
     return {
         **fc,
         "issued_at": t,
+        "target_day": d.strftime("%Y-%m-%d"),
         "last_fix": o["pl"],
         "last_fix_at": o["last_fix_at"],
         "inputs": inputs,
@@ -180,6 +181,7 @@ def _apply(
             "side": "up" if pred > out["base"] else "down" if pred < out["base"] else "unclear",
             "issued_at": fc["issued_at"].isoformat().replace("+00:00", "Z"),
             "base_at": fc["last_fix_at"].isoformat().replace("+00:00", "Z"),
+            "target_day": fc["target_day"],
             "band": band,
             "replaced_half_width": round(old_half, 2),
         },
@@ -210,6 +212,7 @@ def record_decision(data_dir: Path, ctx: dict | None, fc: dict, now: datetime) -
                 "base_date": fc["base_date"],
                 "base": float(fc["base"]),
                 "target_kind": "pm",
+                "target_day": p4["target_day"],
                 "pred": float(fc["pred"]),
                 "half_width": float(fc["half_width"]),
                 "band": p4["band"],
@@ -229,6 +232,8 @@ def build_folds(entries: list[dict], window: str) -> list[dict]:
     for e in entries:
         if e.get("window") != record_window(window) or e.get("target") is None:
             continue
+        if e.get("target_date") != e["target_day"]:
+            continue  # that day had no fix (a holiday): void, as in the shadow, never scored later
         base, target, pred = float(e["base"]), float(e["target"]), float(e["pred"])
         half, old = float(e["half_width"]), float(e["replaced_half_width"])
         if not (
