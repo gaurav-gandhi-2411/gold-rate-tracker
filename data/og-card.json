@@ -1,12 +1,12 @@
 {
-  "kind": "estimate",
-  "price": 11729,
-  "price_text": "≈ 11,729",
-  "approx": true,
-  "label": "Our estimate for today, from India's official gold rate",
-  "as_of": "2026-12-26T07:46:04.438699+00:00",
+  "kind": "tanishq",
+  "price": 11715,
+  "price_text": "11,715",
+  "approx": false,
+  "label": "Tanishq's listed 22K rate",
+  "as_of": "2026-12-26T11:13:37.313Z",
   "verdict": "flat",
   "verdict_text": "Steady this week",
-  "card_text": "Gold Tracker gaurav-gandhi-2411.github.io/gold-rate-tracker TODAY'S RATE AND THIS WEEK'S TREND ₹≈ 11,729 Our estimate for today, from India's official gold rate · per gram → Steady this week 7-DAY TREND (ESTIMATE) ₹11,560 ₹11,738 Price as of 26 Dec, 13:16 IST 1099 readings since Apr 2026 Not financial advice · Rates indicative",
-  "built_at": "2026-12-26T07:59:28.216Z"
+  "card_text": "Gold Tracker gaurav-gandhi-2411.github.io/gold-rate-tracker TODAY'S RATE AND THIS WEEK'S TREND ₹11,715 Tanishq's listed 22K rate · per gram → Steady this week 7-DAY TREND (ESTIMATE) ₹11,560 ₹11,738 Price as of 26 Dec, 16:43 IST 1100 readings since Apr 2026 Not financial advice · Rates indicative",
+  "built_at": "2026-12-26T11:29:03.009Z"
 }
