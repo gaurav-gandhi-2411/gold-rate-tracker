@@ -1,61 +1,5 @@
 [
   {
-    "ts": "2026-11-21T14:28:10.990942+00:00",
-    "target_time": "2026-11-22T00:00:00+00:00",
-    "actual_ts": "2026-11-21T14:21:13.390Z",
-    "residual": 50.0,
-    "model_version": "nextfix_p3_v1",
-    "baseline_mae": 240.35
-  },
-  {
-    "ts": "2026-11-25T14:01:28.226012+00:00",
-    "target_time": "2026-11-26T00:00:00+00:00",
-    "actual_ts": "2026-11-25T13:50:55.875Z",
-    "residual": -660.0,
-    "model_version": "nextfix_p3_v1",
-    "baseline_mae": 243.82
-  },
-  {
-    "ts": "2026-11-25T20:18:37.776045+00:00",
-    "target_time": "2026-11-26T00:00:00+00:00",
-    "actual_ts": "2026-11-25T20:11:26.648Z",
-    "residual": 0.0,
-    "model_version": "hold_latest_fix_pm_to_am",
-    "baseline_mae": 243.82
-  },
-  {
-    "ts": "2026-11-26T02:08:00.617231+00:00",
-    "target_time": "2026-11-27T00:00:00+00:00",
-    "actual_ts": "2026-11-26T02:01:25.488Z",
-    "residual": -28.0,
-    "model_version": "nextfix_p3_v1",
-    "baseline_mae": 243.82
-  },
-  {
-    "ts": "2026-11-26T05:16:58.755785+00:00",
-    "target_time": "2026-11-27T00:00:00+00:00",
-    "actual_ts": "2026-11-26T05:11:24.523Z",
-    "residual": -23.0,
-    "model_version": "nextfix_p3_v1",
-    "baseline_mae": 243.82
-  },
-  {
-    "ts": "2026-11-26T05:46:53.261248+00:00",
-    "target_time": "2026-11-27T00:00:00+00:00",
-    "actual_ts": "2026-11-26T05:41:03.418Z",
-    "residual": 26.0,
-    "model_version": "nextfix_p3_v1",
-    "baseline_mae": 243.82
-  },
-  {
-    "ts": "2026-11-26T10:11:08.210161+00:00",
-    "target_time": "2026-11-27T00:00:00+00:00",
-    "actual_ts": "2026-11-26T10:06:09.798Z",
-    "residual": -41.0,
-    "model_version": "hold_latest_fix_am_to_pm",
-    "baseline_mae": 243.82
-  },
-  {
     "ts": "2026-11-26T14:28:27.066501+00:00",
     "target_time": "2026-11-27T00:00:00+00:00",
     "actual_ts": "2026-11-26T14:21:34.308Z",
@@ -1109,6 +1053,14 @@
     "actual_ts": "2026-12-21T11:19:37.313Z",
     "residual": -39.0,
     "model_version": "hourly_pass_through_am_to_pm",
+    "baseline_mae": 242.26
+  },
+  {
+    "ts": "2026-12-26T11:22:06.207379+00:00",
+    "target_time": "2026-12-27T00:00:00+00:00",
+    "actual_ts": "2026-12-26T11:13:37.313Z",
+    "residual": -35.0,
+    "model_version": "nextfix_p3_v1",
     "baseline_mae": 242.26
   }
 ]
