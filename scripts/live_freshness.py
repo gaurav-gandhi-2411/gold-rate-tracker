@@ -90,6 +90,13 @@ RECOVERY_H = 1.0
 # While an incident stays open it pages again this often: at most one push a day.
 REPAGE_H = 24.0
 LABELS = {"forecast": "the forecast (predicted_at)", "tanishq": "the latest Tanishq reading"}
+# Added when the Tanishq reading is the ONLY stale signal. 2026-12-21..26: the laptop was off for
+# 119.5 h and four pages said "check check-price, bot PRs and Pages", none of which was at fault.
+LAPTOP_HINT = (
+    " The forecast is still fresh, so the most likely cause is the laptop that reads Tanishq's page: "
+    "if it is off, turn it on and sign in, and a new reading should follow within about 20 minutes. "
+    "Until then the page shows a labelled estimate."
+)
 RUNS_URL = "https://github.com/gaurav-gandhi-2411/gold-rate-tracker/actions"
 # Clock skew allowed before a published timestamp counts as "in the future" (runner vs. scraper).
 FUTURE_TOL = timedelta(minutes=5)
@@ -220,6 +227,8 @@ def decide(
                 )
     elif model is not None:  # active again: the streak is over (an unjudged run keeps it)
         new.pop("model_since", None)
+    if set(bad) == {"tanishq"}:  # the forecast is fresh, so the pipeline itself is running
+        detail["tanishq"] += LAPTOP_HINT
     if inc is not None and not _valid_incident(inc):
         # Damaged state is no incident, never a silently wrong one: if the site is stale this opens
         # a new incident and pages like a first run (a duplicate, never a silence); if it is fresh

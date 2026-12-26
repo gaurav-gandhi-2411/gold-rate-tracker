@@ -1,5 +1,21 @@
 # For GG: things only your account or decision can clear
 
+## TODO for GG (2026-12-26): Search Console, 2 minutes. The tag is live
+
+1. Open https://search.google.com/search-console and the property `https://gaurav-gandhi-2411.github.io/gold-rate-tracker/`.
+2. Click **Verify** (HTML tag method).
+3. Open **Sitemaps**, enter `sitemap.xml`, click **Submit**.
+
+## DECISION for GG before 2027-01-05 (DRAFT #5144, ADR 082 live path, OFF)
+
+#5144 prepares what goes live if a look passes. It adds one module to the effect guard's allow-list, so it is yours to merge. While off it changes nothing. Four of CC's readings to confirm or correct:
+1. **A band passes on about 01-05, but P4 is only decided on about 01-13.** The band was scored around P4. CC's reading: it feeds only the narrowing card, and the headline range stays as it is until P4 passes.
+2. **P4's number holds between issue slots** (22:15, 06:30, 08:30, 10:30 UTC), because only slot forecasts are scored.
+3. **The band's demotion rule is first judged at 30 live days.** ADR 082 says "rolling 30-day" and gives no smaller count.
+4. **P4's up or down side is not shown** until you decide the wording.
+
+Reply "A2c: ok", or say which one to change.
+
 ## DONE 2026-12-20: GG answered "A2b" (HLN-corrected DM with n = distinct fixes; P4 per window against the live model, BH, 20 days). Recorded as ADR 082 Interpretation 2 (hash 1aa9c560...); the P4 look is in `scripts/look_adr082.py --look p4`. The CC readings it had to add are listed in the ADR; correct any before 2027-01-11.
 
 ### (record) DECISION 2026-12-20: two more points of the ADR 082 looks to fix before anyone looks (A2)
@@ -23,7 +39,7 @@ CC found both while building the look tools; nobody has scored any entry. Both a
 
 Reply e.g. "A2b: 1a 2a". CC then records it as Interpretation 2 (own hash, like Interpretation 1) and finishes the P4 look tool. Nothing is scored before the look either way.
 
-## TODO for GG (2026-12-20, brief item 3a): Google Search Console, about 10 minutes
+## (record; steps 1-4 done, tag live since #4949) 2026-12-20, brief item 3a: Google Search Console
 
 The site has never been registered with Google Search Console, so nobody knows which searches show it, or whether Google has even indexed it. Checked 2026-12-20: `https://gaurav-gandhi-2411.github.io/gold-rate-tracker/sitemap.xml` returned 404.
 
@@ -59,7 +75,7 @@ The frozen ADR 082 rule defines the bands' promotion by ADR 079's criteria. ADR 
    - (b) Compare the mean over all entries with the live band. That flatters the bands.
    - CC's suggestion: (a) for width and Winkler, and (a) of question 1 for coverage. Reply "A2: 1a 2a", or your own reading. CC then writes the amendment (rule hash unchanged; a dated note) and the look tooling as a DRAFT. The tooling needs the effect guard's allow-list changed, which is your decision.
 
-## TODO for GG: delete two scratch folders CC was not allowed to delete
+## (record) DONE 2026-12-20 by GG: delete two scratch folders CC was not allowed to delete
 
 Auto mode denied CC's `rm -rf` of the B0 one-time key and the decrypted visitor file. They are in CC's session scratchpad: `C:\Users\gaura\AppData\Local\Temp\claude\f85a3b0e4966fc74\a3f06dc3-3fad-4c75-8612-80c994ed4cd9\scratchpad\b0key` (the private key) and `...\scratchpad\b0dl` (ciphertext, unwrapped key, decrypted weekly totals). The artifact on GitHub expires on its own after 1 day.
 
@@ -72,7 +88,7 @@ Design only; nothing is built, and CC created no account, key or secret. The ful
 
 Both cost $0 on the free plans. The exact steps for each are in the design doc. Reply with A or B (or "neither"); CC then builds behind a flag that stays OFF.
 
-## REDEPLOY (now: the Worker slot-window PR #4922 merged as 27530982): two weekday Worker windows for the ADR 082 slots
+## (record) DONE 2026-12-20, redeployed by GG (#4922 merged as 27530982): two weekday Worker windows for the ADR 082 slots
 
 Your decision (2026-12-20): Worker, not cron. The Worker now also opens two weekday-only windows, `shadow_am_0530` (05:30-06:30 UTC) and `shadow_pm_0830` (08:30-09:30 UTC), so ADR 082's 05:30Z and 08:30Z slots are logged without GitHub's cron or the laptop. No frozen rule changed; the same 30-minute tick and dedup are used, so there is no new Cron Trigger and nothing to pay. It takes effect only after a redeploy:
 

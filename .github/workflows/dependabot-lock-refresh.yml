@@ -29,7 +29,8 @@ name: Dependabot lock refresh
 #
 # Not a check: it fails no required context and stops no production run. Its push uses GITHUB_TOKEN,
 # which does not start pull_request workflows, so it dispatches lint.yml and scraper-dependency-guard.yml
-# itself (both forward their results as commit statuses, as for bot-pr-sync's PAT-pushed branches).
+# itself, on the exact commit (scripts/start_required_checks.sh); both forward their results as commit
+# statuses, as for bot-pr-sync's PAT-pushed branches.
 
 on:
   schedule:
@@ -228,7 +229,7 @@ jobs:
             fi
           fi
 
-      - name: Push the refreshed lock and start the required checks
+      - name: Push the refreshed lock
         if: steps.refresh.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -248,13 +249,21 @@ jobs:
           echo "::add-mask::$auth"
           git -C pr -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" \
             push origin "HEAD:refs/heads/$HEAD_REF"
-          gh workflow run lint.yml --repo "$GITHUB_REPOSITORY" --ref "$HEAD_REF"
-          gh workflow run scraper-dependency-guard.yml --repo "$GITHUB_REPOSITORY" --ref "$HEAD_REF" -f pr="$PR"
+
+      - name: Make sure the required checks run on this exact commit
+        # Also after "NOTHING TO DO": a head whose checks never started (#5001, 2026-12-21) is picked
+        # up by the next sweep. A head that has its runs is left alone.
+        if: steps.pr.outputs.ok == 'true' && steps.refresh.outcome == 'success' && steps.refresh.outputs.behind != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_REF: ${{ steps.pr.outputs.head_ref }}
+          PR: ${{ steps.pr.outputs.number }}
+        run: bash base/scripts/start_required_checks.sh "$HEAD_REF" "$(git -C pr rev-parse HEAD)" "$PR"
 
       - name: Flag inline pins this workflow cannot change
         # GITHUB_TOKEN may not edit workflow files, so an inline `pip install pkg==old` elsewhere
         # needs a hand commit; fail this run loudly instead of leaving lint to fail later (#4474).
-        if: steps.refresh.outputs.changed == 'true'
+        if: ${{ !cancelled() && steps.refresh.outputs.changed == 'true' }}
         run: |
           if grep '^NEEDS HAND FIX' "$RUNNER_TEMP/refresh.txt"; then
             echo "::error::$(grep '^NEEDS HAND FIX' "$RUNNER_TEMP/refresh.txt")"

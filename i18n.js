@@ -414,6 +414,10 @@ const STRINGS = {
     // ── State banners ────────────────────────────────────────────────────────────
     bannerIbjaToday: "This is today's estimated price, from India's official gold rate — we couldn't check it against the shop rate just now.",
     bannerIbjaCarryForward: ({ weekday }) => `This is an estimated price, from India's official gold rate on ${weekday} (the latest one) — we couldn't check it against the shop rate just now.`,
+    // 2026-12-26: while the shop rate has been unread for days, bannerTanishqLongSilent says so with
+    // the real age, so "just now" is dropped rather than said next to "5d ago".
+    bannerIbjaTodaySilent: "This is today's estimated price, from India's official gold rate.",
+    bannerIbjaCarryForwardSilent: ({ weekday }) => `This is an estimated price, from India's official gold rate on ${weekday} (the latest one).`,
     // AE1 (audit 2026-09-10): coverage/n now come from data/calibration_band_coverage.json's
     // actual walk-forward measurement (app.js's deriveMeasuredBandCoverage), never
     // ml.calibration.NOMINAL_COVERAGE_PCT (a hardcoded design target) -- coverage/n are
@@ -849,6 +853,8 @@ const STRINGS = {
     // ── State banners ────────────────────────────────────────────────────────────
     bannerIbjaToday: "यह आज का अनुमानित भाव है, जो भारत के आधिकारिक रोज़ के भाव से निकाला गया है — हम इसे अभी दुकान के भाव से मिला नहीं पाए।",
     bannerIbjaCarryForward: ({ weekday }) => `यह एक अनुमानित भाव है, जो ${weekday} के भारत के आधिकारिक भाव (सबसे ताज़ा) से निकाला गया है — हम इसे अभी दुकान के भाव से मिला नहीं पाए।`,
+    bannerIbjaTodaySilent: "यह आज का अनुमानित भाव है, जो भारत के आधिकारिक रोज़ के भाव से निकाला गया है।",
+    bannerIbjaCarryForwardSilent: ({ weekday }) => `यह एक अनुमानित भाव है, जो ${weekday} के भारत के आधिकारिक भाव (सबसे ताज़ा) से निकाला गया है।`,
     bannerTanishqLongSilent: ({ rel }) => ` हाल में हम Tanishq का बताया भाव पढ़ नहीं पाए — आख़िरी बार सफलतापूर्वक ${rel} देखा था।`,
     bannerFusion: ({ sources }) => `यह दूसरे ज्वेलर्स के भाव (${sources}) पर आधारित अनुमानित भाव है — हम अभी Tanishq या आधिकारिक भाव तक नहीं पहुंच पाए।`,
     bannerStaleConfirmed: ({ rel }) => `ताज़ा भाव नहीं मिल पाया — यह आख़िरी पक्का भाव है, जो ${rel} का है।`,
@@ -1026,6 +1032,13 @@ const STRINGS = {
 // ── Language state + helpers ───────────────────────────────────────────────────
 
 function getLang() {
+  // hi/index.html carries data-forced-lang="hi": the URL decides, whatever is stored.
+  try {
+    const forced = document.documentElement.getAttribute("data-forced-lang");
+    if (forced && SUPPORTED_LANGS.includes(forced)) return forced;
+  } catch {
+    // No document (a test harness): fall through to the stored or browser language.
+  }
   try {
     const stored = localStorage.getItem(LANG_STORAGE_KEY);
     if (stored && SUPPORTED_LANGS.includes(stored)) return stored;
