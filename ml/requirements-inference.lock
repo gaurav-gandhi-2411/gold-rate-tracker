@@ -102,7 +102,7 @@ python-dateutil==2.9.0.post0
     # via pandas
 pytz==2026.2
     # via yfinance
-pyyaml==6.0.4
+pyyaml==6.0.5
     # via -r ml/requirements.txt
 referencing==0.37.0
     # via
