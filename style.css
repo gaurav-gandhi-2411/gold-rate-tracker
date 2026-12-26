@@ -794,8 +794,46 @@ main {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* ─── SHARE TOAST — clipboard-fallback confirmation only (Web Share API needs
-   no visual feedback of its own; the native share sheet IS the feedback). ─── */
+/* ─── SHARE MENU — opens under the header's share icon on browsers without the native share
+   sheet. Items are 44px tall for touch; colours and depth come from the elevated-surface tokens. ─── */
+.share-wrap { position: relative; flex-shrink: 0; }
+.share-menu {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  min-width: 176px;
+  padding: var(--space-1);
+  background: var(--surface-2);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--space-3);
+  box-shadow: var(--shadow-lg);
+}
+.share-menu[hidden] { display: none; }
+.share-menu-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  background: none;
+  border: none;
+  border-radius: var(--space-2);
+  color: var(--cream);
+  font-family: var(--sans);
+  font-size: var(--ts-sm);
+  text-align: left;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.share-menu-item svg { color: var(--cream-mute); flex-shrink: 0; }
+.share-menu-item:hover { background: var(--surface); }
+.share-menu-item:focus-visible,
+.share-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
+
+/* ─── SHARE TOAST — "Copy link" confirmation only (the native share sheet is its
+   own feedback). ─── */
 .toast {
   position: fixed;
   bottom: calc(72px + env(safe-area-inset-bottom, 0px));
@@ -1030,27 +1068,6 @@ main { overflow-x: clip; }
 .hero-change[data-direction="flat"] { background: var(--surface-2);       color: var(--cream-mute); }
 .hero-change-arrow { font-weight: 700; font-size: 15px; }
 .hero-change-label { color: var(--cream-mute); font-size: var(--ts-xs); letter-spacing: 0.04em; font-weight: 400; }
-
-/* One-tap WhatsApp share (item 3d): a quiet outline pill beside the change chip, 44px tall
-   for touch. Outline, not filled: sharing is secondary to the price. */
-.share-wa {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: 44px;
-  padding: 0 var(--space-4);
-  margin: 0 0 var(--space-5) var(--space-2);
-  border: 1px solid var(--line-strong);
-  border-radius: 999px;
-  color: var(--cream-dim);
-  font-size: var(--ts-sm);
-  font-weight: var(--fw-medium);
-  text-decoration: none;
-  vertical-align: middle;
-}
-.share-wa:hover { border-color: var(--gold); color: var(--gold); }
-.share-wa:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
-.share-wa[hidden] { display: none !important; }
 
 /* ─── Verdict banner ─── */
 .verdict-banner {

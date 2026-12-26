@@ -1321,10 +1321,8 @@ function renderHero(readings, forecast) {
   // Label line: revealed only once heroDisplayState() has decided what the figure is.
   const locEl = document.getElementById("hero-location");
 
-  const waEl = document.getElementById("share-wa");
   if (readings.length === 0) {
     shareState = null;
-    if (waEl) waEl.hidden = true;
     if (locEl) locEl.hidden = true;
     priceEl.innerHTML = "—"; // XSS-safe: static literal string, no external data
     priceEl.hidden    = false;
@@ -1441,10 +1439,6 @@ function renderHero(readings, forecast) {
     sourceLine: locEl && !locEl.hidden && locEl.textContent ? locEl.textContent : null,
     changeLine,
   };
-  if (waEl) {
-    waEl.hidden = shareState === null;
-    waEl.setAttribute("aria-label", `${t("shareLabel")}: WhatsApp`);
-  }
 
   // Verdict and sparkline read multi-day history, so they use the chart's series (historyRows).
   // The flat-hold forecast is the displayed price: compare it only with a series it belongs to.
@@ -4046,14 +4040,11 @@ function applyLanguage(lang) {
     }
   }
 
-  // Share-a-snapshot: Web Share API where available (mobile browsers, most
-  // desktop browsers as of 2026), clipboard-copy + toast fallback otherwise
-  // (older desktop browsers). Shares the current displayed price as text plus
-  // the page URL -- NOT an attached image; letting the URL carry the share
-  // means WhatsApp/Telegram/etc. pull the live og:image preview themselves via
-  // the existing OG pipeline (og.html -> og.png, refreshed every cycle) rather
-  // than this needing to fetch/attach a static image file, which would also
-  // go stale the moment the price next updates.
+  // Share: ONE control, the header's share icon (GG 2026-12-26). Where the browser has the Web Share
+  // API it opens the native share sheet; otherwise a small menu with WhatsApp and Copy link. All
+  // three carry what the hero shows. NOT an attached image: the URL lets WhatsApp/Telegram/etc. pull
+  // the live og:image preview themselves (og.html -> og.png, refreshed every cycle), which cannot go
+  // stale the way an attached file would.
   let shareToastTimeout = null;
   function showToast(message) {
     const el = document.getElementById("share-toast");
@@ -4064,7 +4055,8 @@ function applyLanguage(lang) {
     if (shareToastTimeout) clearTimeout(shareToastTimeout);
     shareToastTimeout = setTimeout(() => {
       el.classList.remove("toast--visible");
-      setTimeout(() => { el.hidden = true; }, 250);
+      // same handle, so a second message during the fade cancels this hide
+      shareToastTimeout = setTimeout(() => { el.hidden = true; }, 250);
     }, 2200);
   }
 
@@ -4080,43 +4072,106 @@ function applyLanguage(lang) {
     });
   }
 
-  async function shareSnapshot() {
-    // Strip query/hash -- this page has none that matter to a recipient, and a
-    // bare canonical URL is what actually matches og:url in the OG tags.
-    const shareUrl = `${window.location.origin}${window.location.pathname}`;
-    const shareText = currentShareText(null);
+  // Strip query/hash -- this page has none that matter to a recipient, and a bare canonical URL is
+  // what actually matches og:url in the OG tags.
+  const shareUrl = () => `${window.location.origin}${window.location.pathname}`;
+  // One cookieless analytics event per share: a path name only, no personal data. Do Not Track and
+  // Global Privacy Control are respected by analyticsSend.
+  const countShare = (path) => {
+    if (typeof analyticsSend === "function") analyticsSend({ kind: "event", path });
+  };
 
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: t("pageTitle"), text: shareText, url: shareUrl });
-      } catch (err) {
-        // AbortError fires when the visitor just closes the native share sheet
-        // without picking anything -- expected, not a failure worth logging.
-        if (err.name !== "AbortError") console.error("Share failed:", err);
-      }
+  const shareBtn  = document.getElementById("share-btn");
+  const shareMenu = document.getElementById("share-menu");
+  const shareItems = shareMenu ? [...shareMenu.querySelectorAll('[role="menuitem"]')] : [];
+
+  function closeShareMenu({ refocus = false } = {}) {
+    if (!shareMenu || shareMenu.hidden) return;
+    shareMenu.hidden = true;
+    shareBtn.setAttribute("aria-expanded", "false");
+    if (refocus) shareBtn.focus();
+  }
+  function openShareMenu() {
+    if (!shareMenu) return;
+    shareBtn.setAttribute("aria-haspopup", "menu");
+    shareBtn.setAttribute("aria-controls", "share-menu");
+    shareBtn.setAttribute("aria-expanded", "true");
+    shareMenu.hidden = false;
+    shareItems[0]?.focus();
+  }
+
+  async function onShareClick() {
+    if (typeof navigator.share !== "function") {
+      if (shareMenu && !shareMenu.hidden) closeShareMenu({ refocus: true });
+      else openShareMenu();
       return;
     }
-
     try {
-      await navigator.clipboard.writeText(shareUrl);
-      showToast(t("shareCopied"));
+      await navigator.share({ title: t("pageTitle"), text: currentShareText(null), url: shareUrl() });
+      countShare("share-native");
     } catch (err) {
-      console.error("Clipboard copy failed:", err);
+      // AbortError: the visitor closed the sheet without picking anything. InvalidStateError: a
+      // second tap while the sheet is still open. Neither is a failure. Anything else means the sheet
+      // could not be used here, so offer the menu instead of doing nothing.
+      if (err.name === "AbortError" || err.name === "InvalidStateError") return;
+      openShareMenu();
     }
   }
 
-  const shareBtn = document.getElementById("share-btn");
-  if (shareBtn) shareBtn.addEventListener("click", shareSnapshot);
+  if (shareBtn) {
+    if (typeof navigator.share !== "function") {
+      shareBtn.setAttribute("aria-haspopup", "menu");
+      shareBtn.setAttribute("aria-controls", "share-menu");
+      shareBtn.setAttribute("aria-expanded", "false");
+    }
+    shareBtn.addEventListener("click", onShareClick);
+  }
+  if (shareMenu) {
+    // WAI-ARIA menu keys: arrows move (wrapping), Home/End jump, Escape closes back to the button,
+    // Tab closes and moves on.
+    shareMenu.addEventListener("keydown", (e) => {
+      const i = shareItems.indexOf(document.activeElement);
+      const n = shareItems.length;
+      const to = { ArrowDown: (i + 1) % n, ArrowUp: (i - 1 + n) % n, Home: 0, End: n - 1 }[e.key];
+      if (to !== undefined) {
+        e.preventDefault();
+        shareItems[to].focus();
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        closeShareMenu({ refocus: true });
+      } else if (e.key === "Tab") {
+        // Focus goes back to the button first, so Tab continues from there and never from a hidden item.
+        closeShareMenu({ refocus: true });
+      } else if (e.key === " " && document.activeElement?.id === "share-wa") {
+        e.preventDefault(); // a link does not activate on Space by itself; a menu item must
+        document.activeElement.click();
+      }
+    });
+    document.addEventListener("pointerdown", (e) => {
+      if (!document.getElementById("share-wrap")?.contains(e.target)) closeShareMenu();
+    });
+  }
 
-  // One tap to WhatsApp (item 3d). The link is built at click time, so it carries what is on
-  // screen now. Counted as one cookieless analytics event: a path name only, no personal data;
-  // Do Not Track and Global Privacy Control are respected by analyticsSend.
-  const waBtn = document.getElementById("share-wa");
-  if (waBtn) {
-    waBtn.addEventListener("click", () => {
-      const url = `${window.location.origin}${window.location.pathname}`;
-      waBtn.href = whatsappHref(currentShareText(url));
-      if (typeof analyticsSend === "function") analyticsSend({ kind: "event", path: "share-whatsapp" });
+  const waLink = document.getElementById("share-wa");
+  if (waLink) {
+    waLink.addEventListener("click", () => {
+      // Built at click time, so it carries what is on screen now.
+      waLink.href = whatsappHref(currentShareText(shareUrl()));
+      countShare("share-whatsapp");
+      closeShareMenu({ refocus: true });
+    });
+  }
+  const copyBtn = document.getElementById("share-copy");
+  if (copyBtn) {
+    copyBtn.addEventListener("click", async () => {
+      closeShareMenu({ refocus: true });
+      try {
+        await navigator.clipboard.writeText(shareUrl());
+        showToast(t("shareCopied"));
+        countShare("share-copy");
+      } catch {
+        showToast(t("shareCopyFailed")); // clipboard blocked or missing: say so, never silence
+      }
     });
   }
 
