@@ -35,6 +35,10 @@ ALLOWED = {
     # before 15 paired days (tests/test_look_adr082.py pins both).
     "scripts/look_adr082.py",
     "tests/test_look_adr082.py",
+    # The live path prepared before the looks, OFF (tests/test_adr082_live.py pins that it reads nothing
+    # while no look has passed). Naming it here is GG's decision: that is why its PR is GG's to merge.
+    "ml/adr082_live.py",
+    "tests/test_adr082_live.py",
 }
 # Words that mean "compute an effect or a score": none may appear as a function name in the writer.
 SCORING_WORDS = ("score", "mae", "winkler", "coverage", "wilson", "diebold", "p_value", "dm_")
@@ -77,7 +81,17 @@ def test_no_module_imports_the_writer_except_its_own_tests() -> None:
                 names = [(node.module or "")] + [f"{node.module}.{a.name}" for a in node.names]
             if any(n.endswith(("shadow_082", "experiment_family_082")) for n in names):
                 importers.append(p)
-    assert set(importers) <= {"tests/test_adr082_experiment_family.py"}, importers
+    assert set(importers) <= {
+        "tests/test_adr082_experiment_family.py",
+        "ml/adr082_live.py",
+        "tests/test_adr082_live.py",
+    }, importers
+
+
+def test_the_live_path_scores_nothing_and_is_off_until_a_look_passes() -> None:
+    from ml import adr082_live
+
+    assert frozenset() == adr082_live.PROMOTED_P4 and adr082_live.PROMOTED_BAND is None
 
 
 def test_the_writer_defines_no_scoring_function() -> None:
