@@ -34,8 +34,25 @@ test("the three ways of quoting the same making charge agree", () => {
   }
 });
 
-test("other charges are taxed with the rest", () => {
+test("the tax department's own example: Rs 28,000 gold + Rs 2,000 making is 3% of 30,000 (FAQ, question 7)", () => {
+  const r = check({ grams: 10, ratePerGram: 2800, makingValue: 2000, makingUnit: "total", billTotal: 30900 });
+  assert.deepEqual([r.gst, r.expected, r.addsUp], [900, 30900, true]);
+});
+
+test("stones are taxed with the rest; hallmarking as the bill shows it", () => {
+  assert.equal(check({ ...BILL, stones: 1000 }).expected, 132561 + 1030);
   assert.equal(check({ ...BILL, other: 1000 }).expected, 132561 + 1030);
+  assert.equal(check({ ...BILL, other: 1000, otherGst: "with" }).expected, 132561 + 1030);
+  assert.equal(check({ ...BILL, other: 1000, otherGst: "own" }).expected, 132561 + 1000); // never taxed twice
+  assert.equal(check({ ...BILL, other: 1000, otherGst: "own" }).gst, 3861);
+});
+
+test("a bill that taxes making at 5% is recognised, and nothing else is", () => {
+  // making 11,700: 5% instead of 3% adds Rs 234
+  assert.equal(check({ ...BILL, billTotal: 132561 + 234 }).makingAtJobRate, true);
+  for (const gap of [0, 200, 2439, -234]) assert.equal(check({ ...BILL, billTotal: 132561 + gap }).makingAtJobRate, false, `gap ${gap}`);
+  // a small making charge: 5% would add Rs 20 or less, which rounding could explain
+  assert.equal(check({ ...BILL, makingValue: 1000, makingUnit: "total", billTotal: (118000 * 1.03) + 20 }).makingAtJobRate, false);
 });
 
 test("a gap is signed, and only rounding (Rs 10) is forgiven", () => {
@@ -48,7 +65,7 @@ test("a gap is signed, and only rounding (Rs 10) is forgiven", () => {
 test("bad input names its field and never returns a number", () => {
   const bad = [
     ["grams", 0], ["grams", -1], ["grams", NaN], ["ratePerGram", 0], ["ratePerGram", Infinity],
-    ["makingValue", -1], ["makingValue", NaN], ["other", -5], ["billTotal", 0], ["makingUnit", "x"],
+    ["makingValue", -1], ["makingValue", NaN], ["other", -5], ["stones", -1], ["stones", NaN], ["otherGst", "x"], ["billTotal", 0], ["makingUnit", "x"],
   ];
   for (const [field, v] of bad) assert.deepEqual(check({ ...BILL, [field]: v }), { error: field }, `${field}=${v}`);
 });
@@ -72,6 +89,26 @@ test("no reading or no rate for the purity gives no comparison", () => {
   assert.equal(ref(18, [{ ...READING, "18k": null }], null), null);
 });
 
-test("the flag ships off", () => {
-  assert.match(fs.readFileSync(new URL("../flags.js", import.meta.url), "utf8"), /^  bill_checker: false,\r?$/m);
+test("every bill string exists in Hindi with the same numbers and links", () => {
+  const src = fs.readFileSync(new URL("../i18n.js", import.meta.url), "utf8");
+  const lines = (lang) => Object.fromEntries([...lang.matchAll(/^    (bill\w+): (.*)$/gm)].map((m) => [m[1], m[2]]));
+  const cut = src.indexOf('billHeading: "ज्वेलर');
+  const [en, hi] = [lines(src.slice(0, cut)), lines("    " + src.slice(cut))];
+  assert.ok(Object.keys(en).length >= 30, "found the English strings");
+  assert.deepEqual(Object.keys(hi).sort(), Object.keys(en).sort());
+  const marks = (s) => (s.match(/\$\{\w+\}|https?:[^"]+|\d+%/g) || []).sort();
+  for (const k of Object.keys(en)) {
+    assert.match(hi[k], /[\u0900-\u097F]/, k);
+    assert.deepEqual(marks(hi[k]), marks(en[k]), k);
+  }
+});
+
+test("no advice and no verdict on the seller in either language", () => {
+  const src = fs.readFileSync(new URL("../i18n.js", import.meta.url), "utf8");
+  const bill = src.split("\n").filter((l) => /^    bill\w+:/.test(l)).join("\n");
+  assert.doesNotMatch(bill, /should|must pay|refuse|overcharg|cheat|unfair|ask (the|your|for|what)|don't (buy|pay)|धोखा|लूट|ठग|सावधान|मांगें|न खरीदें/i);
+});
+
+test("the flag is a plain boolean", () => {
+  assert.match(fs.readFileSync(new URL("../flags.js", import.meta.url), "utf8"), /^  bill_checker: (true|false),\r?$/m);
 });

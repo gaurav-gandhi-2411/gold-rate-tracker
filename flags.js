@@ -27,9 +27,10 @@ const FEATURE_FLAGS = Object.freeze({
   // Narrowing-range card (design: docs/design/NARROWING_RANGE_CARD.md): turned on only when an
   // ADR 082 band passes its promotion rule; GG pre-approved turning it on then. Needs a SW VERSION bump.
   narrowing_range: false,
-  // Bill checker (brief B2): redoes a jeweller's bill from its own numbers. Turning it on needs reviewed
-  // Hindi strings and GG's go-ahead, plus a SW VERSION bump.
-  bill_checker: false,
+  // Bill checker (brief B2): redoes a jeweller's bill from its own numbers. ON 2026-12-26: GG approved it
+  // once GST was confirmed from official texts (docs/GST_ON_JEWELLERY.md), the Hindi was checked and it
+  // was reviewed. Turning it off again needs a SW VERSION bump.
+  bill_checker: true,
 });
 
 // Returns true only if:

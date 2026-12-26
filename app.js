@@ -1643,32 +1643,46 @@ function bindCalculatorInputs() {
   });
 }
 
-// ─── BILL CHECKER (flag bill_checker, OFF) ────────────────────────────────────
+// ─── BILL CHECKER (flag bill_checker) ─────────────────────────────────────────
 // Redoes a jeweller's bill from the numbers printed on it. It answers three questions and nothing
 // else: does the bill add up, how does its gold rate compare with this page's rate for the same
 // purity, and what is its making charge as a % of the gold value. It never says a bill is fair or a
 // jeweller is dishonest: stones, wastage and store policy are not visible here.
-// GST: the same 3% on (gold + making + other charges) that computePurchaseCost() uses.
 //
-// Input: { grams, ratePerGram, makingValue, makingUnit: "pct" | "perGram" | "total", other, billTotal }.
+// GST, from official texts read on 2026-12-26 (docs/GST_ON_JEWELLERY.md quotes them):
+//   * finished jewellery (heading 7113) is 3% of the TOTAL value, whether making is shown separately
+//     or not (CBIC FAQ on gems and jewellery, Q7). Stones set in the piece are part of that value.
+//   * charges the seller makes up to delivery are part of the value (CGST Act s.15(2)(c)), but some bills
+//     show hallmarking with its own GST. That is the bill's choice, so the reader says which.
+// Not covered, and said on the page: loose stones, and making on gold the buyer brings.
+//
+// Input: { grams, ratePerGram, makingValue, makingUnit: "pct" | "perGram" | "total", stones, other,
+//          otherGst: "with" (3% with the rest) | "own" (GST already in the amount), billTotal }.
 // Returns { error: field } for the first bad field, else the recomputed bill.
 const BILL_TOLERANCE_RS = 10; // per-line rounding on a printed bill; anything above is shown as a gap
+const JOB_WORK_GST_PCT = 5; // for a goldsmith's job work, not for selling jewellery; some bills use it on making
 
-function computeBillCheck({ grams, ratePerGram, makingValue, makingUnit, other = 0, billTotal, gstPct = CALC_GST_PCT }) {
+function computeBillCheck({ grams, ratePerGram, makingValue, makingUnit, stones = 0, other = 0, otherGst = "with", billTotal, gstPct = CALC_GST_PCT }) {
   const positive = { grams, ratePerGram, billTotal };
   for (const [field, v] of Object.entries(positive)) {
     if (!Number.isFinite(v) || v <= 0) return { error: field };
   }
   if (!Number.isFinite(makingValue) || makingValue < 0) return { error: "makingValue" };
+  if (!Number.isFinite(stones) || stones < 0) return { error: "stones" };
   if (!Number.isFinite(other) || other < 0) return { error: "other" };
+  if (!["with", "own"].includes(otherGst)) return { error: "otherGst" };
   if (!["pct", "perGram", "total"].includes(makingUnit)) return { error: "makingUnit" };
   const goldValue = grams * ratePerGram;
   const making = makingUnit === "pct" ? goldValue * (makingValue / 100)
     : makingUnit === "perGram" ? grams * makingValue : makingValue;
-  const gst = (goldValue + making + other) * (gstPct / 100);
-  const expected = goldValue + making + other + gst;
+  const gst = (goldValue + making + stones + (otherGst === "with" ? other : 0)) * (gstPct / 100);
+  const expected = goldValue + making + stones + other + gst;
   const gap = billTotal - expected; // positive: the bill asks for more than its own numbers give
+  const extraAtJobRate = making * ((JOB_WORK_GST_PCT - gstPct) / 100);
   return {
+    // the gap is what 5% instead of 3% on the making charge would add (and is not just rounding)
+    makingAtJobRate: extraAtJobRate > 2 * BILL_TOLERANCE_RS && Math.abs(gap - extraAtJobRate) <= BILL_TOLERANCE_RS,
+    stones: Math.round(stones),
     goldValue: Math.round(goldValue),
     making: Math.round(making),
     makingPct: (making / goldValue) * 100,
@@ -1701,11 +1715,13 @@ function billNumber(id) {
 function renderBillResults() {
   const out = document.getElementById("bill-results");
   if (!out) return;
-  const ids = { grams: "bill-grams", ratePerGram: "bill-rate", makingValue: "bill-making", other: "bill-other", billTotal: "bill-total" };
+  const ids = { grams: "bill-grams", ratePerGram: "bill-rate", makingValue: "bill-making", stones: "bill-stones", other: "bill-other", billTotal: "bill-total" };
   const input = Object.fromEntries(Object.entries(ids).map(([k, id]) => [k, billNumber(id)]));
-  const otherEl = document.getElementById("bill-other");
-  if (otherEl && String(otherEl.value).trim() === "") input.other = 0; // optional field
+  for (const k of ["stones", "other"]) { // optional fields
+    if (document.getElementById(ids[k]).value.trim() === "" && !document.getElementById(ids[k]).validity.badInput) input[k] = 0;
+  }
   input.makingUnit = document.getElementById("bill-making-unit").value;
+  input.otherGst = document.getElementById("bill-other-gst").value;
   const r = computeBillCheck(input);
   const filled = ["grams", "ratePerGram", "makingValue", "billTotal"].every((k) => !Number.isNaN(input[k]));
   // Only a value the reader typed can be wrong; an empty field is simply not filled in yet.
@@ -1738,10 +1754,12 @@ function renderBillResults() {
     <div class="calc-result-card">
       ${row(t("calcRowGoldValue"), rs(r.goldValue))}
       ${row(t("calcRowMakingWithPct", { pct: r.makingPct.toFixed(1) }), rs(r.making))}
-      ${r.other > 0 ? row(t("billOtherLabel"), rs(r.other)) : ""}
+      ${r.stones > 0 ? row(t("billStonesRow"), rs(r.stones)) : ""}
+      ${r.other > 0 ? row(t(input.otherGst === "own" ? "billOtherRowOwnGst" : "billOtherRow"), rs(r.other)) : ""}
       ${row(t("calcRowGst", { pct: CALC_GST_PCT }), rs(r.gst))}
       ${row(t("billRecomputed"), rs(r.expected), " calc-result-row--total")}
     </div>
+    ${r.makingAtJobRate ? `<p class="calc-disclaimer" data-bill-job-rate>${t("billMakingAt5")}</p>` : ""}
     <p class="calc-disclaimer">${rateLine}</p>
     <p class="calc-disclaimer">${t("billMakingNote", { pct: r.makingPct.toFixed(1) })}</p>
     <p class="calc-disclaimer">${t("billDisclaimer")}</p>`;
@@ -1774,7 +1792,7 @@ function renderBillChecker() {
         <div class="calc-input-group">
           <label for="bill-karat">${t("billKaratLabel")}</label>
           <select id="bill-karat" class="calc-input">
-            <option value="22">22K (916)</option><option value="24">24K (999)</option><option value="18">18K (750)</option>
+            ${[[22, 916], [24, 999], [18, 750]].map(([karat, fineness]) => `<option value="${karat}">${t("billKaratOption", { karat, fineness })}</option>`).join("")}
           </select>
         </div>
         ${field("bill-grams", "billGramsLabel")}
@@ -1788,10 +1806,20 @@ function renderBillChecker() {
             <option value="total">${t("billMakingUnitTotal")}</option>
           </select>
         </div>
+        ${field("bill-stones", "billStonesLabel")}
         ${field("bill-other", "billOtherLabel")}
+        <div class="calc-input-group">
+          <label for="bill-other-gst">${t("billOtherGstLabel")}</label>
+          <select id="bill-other-gst" class="calc-input">
+            <option value="with">${t("billOtherGstWith")}</option>
+            <option value="own">${t("billOtherGstOwn")}</option>
+          </select>
+        </div>
         ${field("bill-total", "billTotalLabel")}
       </div>
       <div id="bill-results" aria-live="polite"></div>
+      <p class="calc-disclaimer">${t("billGstNote")}</p>
+      <p class="calc-disclaimer">${t("billScope")}</p>
     </div>`;
   if (old) old.replaceWith(section);
   else calc.after(section);

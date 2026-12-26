@@ -448,7 +448,7 @@ jobs:
         # New check: starts non-blocking (GG 2026-10-30) until 5 clean real runs over 24 h.
         continue-on-error: true
         run: node tests/test_share_menu_headless.js
-      - name: Run the bill-checker headless test (flag bill_checker, OFF)
+      - name: Run the bill-checker headless test
         # New check: starts non-blocking (GG 2026-10-30) until 5 clean real runs over 24 h.
         continue-on-error: true
         run: node tests/test_bill_checker_headless.js

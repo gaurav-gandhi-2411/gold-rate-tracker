@@ -1424,7 +1424,10 @@ main { overflow-x: clip; }
 /* Labels wrap to two lines at some widths: line the fields up, not the labels. */
 #bill-section .calc-inputs { align-items: flex-end; }
 #bill-section select.calc-input { padding: 0 var(--space-2); }
-#bill-section .calc-input-group:has(#bill-making-unit) { min-width: 150px; }
+/* The choices must be readable in full, in Hindi too (tests/test_bill_checker_headless.js measures them). */
+#bill-section .calc-input-group:has(#bill-karat) { min-width: 165px; }
+#bill-section .calc-input-group:has(#bill-making-unit) { min-width: 205px; }
+#bill-section .calc-input-group:has(#bill-other-gst) { min-width: 270px; }
 
 /* CLS fix, same absolute-overlay pattern as commentary-body/model-signal-wrap
    above -- calc-skeleton is hidden without ever changing calc-wrap's height,

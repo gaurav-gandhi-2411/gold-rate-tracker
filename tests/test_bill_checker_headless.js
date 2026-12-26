@@ -41,18 +41,31 @@ function assert(label, cond, detail = "") {
   if (!cond) failures++;
 }
 
-async function open(browser, width, query) {
+async function open(browser, width, { off = false } = {}) {
   const ctx = await browser.newContext({ viewport: { width, height: 900 }, serviceWorkers: "block" });
   const requests = [];
   await ctx.route("**/*", (r) => (r.request().url().startsWith(base) ? r.continue() : r.abort()));
+  if (off) {
+    const src = fs.readFileSync(path.join(ROOT, "flags.js"), "utf8").replace("bill_checker: true", "bill_checker: false");
+    await ctx.route("**/flags.js*", (r) => r.fulfill({ contentType: "application/javascript", body: src }));
+  }
   const page = await ctx.newPage();
   page.on("request", (r) => requests.push(r.url() + (r.postData() || "")));
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto(base + query, { waitUntil: "load" });
+  await page.goto(base, { waitUntil: "load" });
   await page.waitForFunction(() => /\d/.test(document.getElementById("hero-price").textContent), null, { timeout: 20000 });
   return { ctx, page, requests, errors };
 }
+
+// The choices of every select that do not fit their box (30 px is left for the arrow).
+const clipped = (page) => page.evaluate(() => [...document.querySelectorAll("#bill-section select")].flatMap((s) => {
+  const css = getComputedStyle(s);
+  const c = document.createElement("canvas").getContext("2d");
+  c.font = `${css.fontWeight} ${css.fontSize} ${css.fontFamily}`;
+  const room = s.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight) - 30;
+  return [...s.options].filter((o) => c.measureText(o.text).width > room).map((o) => `${o.text} (room ${Math.round(room)})`);
+}));
 
 const browser = await chromium.launch({
   headless: process.env.HEADED !== "1",
@@ -61,18 +74,19 @@ const browser = await chromium.launch({
 });
 try {
   {
-    const { ctx, page } = await open(browser, 390, "");
+    const { ctx, page } = await open(browser, 390, { off: true });
     assert("flag off: no section, no field, no text", await page.evaluate(() =>
       !document.querySelector("#bill-section, [id^=bill-]") && !document.body.textContent.includes("Check a jeweller's bill")));
     await ctx.close();
   }
   for (const width of [360, 390, 1280]) {
     console.log(`\n${width} px`);
-    const { ctx, page, requests, errors } = await open(browser, width, "?ff=bill_checker");
+    const { ctx, page, requests, errors } = await open(browser, width);
     const sum = () => page.evaluate(() => document.querySelector("[data-bill-sum]")?.dataset.billSum ?? null);
     await page.locator("#bill-section").scrollIntoViewIfNeeded();
     assert("empty form asks for the numbers, shows no result and marks nothing", (await sum()) === null
       && (await page.locator("#bill-section [aria-invalid=true]").count()) === 0);
+    assert("no choice is cut off", (await clipped(page)).length === 0, (await clipped(page)).join("; "));
     await page.waitForTimeout(600);
     const before = requests.length;
     await page.fill("#bill-grams", "10");
@@ -83,6 +97,16 @@ try {
     await page.fill("#bill-total", "135000");
     const text = await page.textContent("#bill-results");
     assert("a padded bill shows the gap", (await sum()) === "higher" && text.includes("2,439"), text);
+    await page.fill("#bill-total", "132795");
+    assert("5% GST on making is named as the extra", (await page.locator("[data-bill-job-rate]").count()) === 1);
+    await page.fill("#bill-other", "1000");
+    await page.fill("#bill-total", "133561");
+    await page.selectOption("#bill-other-gst", "own");
+    assert("hallmarking with its own GST is not taxed again", (await sum()) === "ok");
+    await page.selectOption("#bill-other-gst", "with");
+    assert("the choice changes the result", (await sum()) === "lower");
+    await page.fill("#bill-other", "");
+    await page.fill("#bill-total", "135000");
     assert("the rate is compared with this page's", /Gold rate: .*22K/.test(text), text);
     if (process.env.SCREENSHOT_DIR) {
       await page.locator("#bill-section").screenshot({ path: path.join(process.env.SCREENSHOT_DIR, `bill-${width}.png`) });
@@ -93,11 +117,17 @@ try {
     await page.fill("#bill-grams", "10");
     await page.click("#lang-toggle");
     assert("a language switch keeps what was typed", (await page.inputValue("#bill-total")) === "135000" && (await sum()) === "higher");
+    assert("no choice is cut off in Hindi", (await clipped(page)).length === 0, (await clipped(page)).join("; "));
+    const hi = await page.locator("#bill-section").innerText();
+    assert("the section is in Hindi", /बिल/.test(hi) && !/[A-Za-z]{4,}/.test(hi.replace(/Tanishq/g, "")), hi);
+    if (process.env.SCREENSHOT_DIR) {
+      await page.locator("#bill-section").screenshot({ path: path.join(process.env.SCREENSHOT_DIR, `bill-hi-${width}.png`) });
+    }
     assert("one section after the switch", (await page.locator("#bill-section").count()) === 1);
     assert("nothing typed is sent anywhere", !requests.slice(before).some((u) => /135000|132561|11700/.test(u)));
     const a11y = await page.evaluate(() => [...document.querySelectorAll("#bill-section input, #bill-section select")]
       .map((e) => ({ id: e.id, label: e.labels.length, h: e.getBoundingClientRect().height })));
-    assert("every field has a label and is at least 44 px tall", a11y.length === 7 && a11y.every((f) => f.label === 1 && f.h >= 44), JSON.stringify(a11y));
+    assert("every field has a label and is at least 44 px tall", a11y.length === 9 && a11y.every((f) => f.label === 1 && f.h >= 44), JSON.stringify(a11y));
     assert("no sideways scroll", await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
     assert("no page errors", errors.length === 0, errors.join("; "));
     await ctx.close();
