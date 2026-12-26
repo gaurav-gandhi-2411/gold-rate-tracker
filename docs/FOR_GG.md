@@ -1,20 +1,26 @@
 # For GG: things only your account or decision can clear
 
-## TODO for GG (2026-12-26): Search Console, 2 minutes. The tag is live
+## TODO for GG before 2027-01-06: merge #5144 (ADR 082 live path, stays OFF)
 
-1. Open https://search.google.com/search-console and the property `https://gaurav-gandhi-2411.github.io/gold-rate-tracker/`.
-2. Click **Verify** (HTML tag method).
-3. Open **Sitemaps**, enter `sitemap.xml`, click **Submit**.
+1. Open https://github.com/gaurav-gandhi-2411/gold-rate-tracker/pull/5144
+2. Click **Squash and merge**, then **Confirm**. It is yours because it adds modules to the effect guard's allow-list and is over the size gate. Nothing on the site changes.
 
-## DECISION for GG before 2027-01-05 (DRAFT #5144, ADR 082 live path, OFF)
+## DECISION for GG before a band goes live: keep the 30-day check as a demotion, or make it alert-only?
 
-#5144 prepares what goes live if a look passes. It adds one module to the effect guard's allow-list, so it is yours to merge. While off it changes nothing. Four of CC's readings to confirm or correct:
-1. **A band passes on about 01-05, but P4 is only decided on about 01-13.** The band was scored around P4. CC's reading: it feeds only the narrowing card, and the headline range stays as it is until P4 passes.
-2. **P4's number holds between issue slots** (22:15, 06:30, 08:30, 10:30 UTC), because only slot forecasts are scored.
-3. **The band's demotion rule is first judged at 30 live days.** ADR 082 says "rolling 30-day" and gives no smaller count.
-4. **P4's up or down side is not shown** until you decide the wording.
+You allowed the fixed 30-day check to stay as an additional check. The simulation (run 51976580531, 180 live days, 10,000 paths per case) shows what it costs:
 
-Reply "A2c: ok", or say which one to change.
+| True coverage of the band | Demoted by the new monitor | Demoted by the 30-day check |
+|---|---|---|
+| 80% (works as promised) | 0.2 to 2.1% | 25.5 to 51.4% |
+| 70% | 55.5 to 56.9% | 83.8 to 85.6% |
+| 60% | 98.9 to 99.6% | 99.4 to 99.7% |
+
+- (a) Alert only: the monitor alone demotes. CC's suggestion, because the 30-day check would remove a good band in a quarter to a half of cases.
+- (b) Keep it as a second way to demote (what #5144 does now).
+
+Reply "30-day: a" or "30-day: b".
+
+## DONE 2026-12-26: GG answered "A2c" (a ok, range only until P4 passes; b ok; c changed to an anytime-valid monitor from 10 live days; d ok). Recorded in ADR 082 as Interpretation 3 (#5144). Search Console verified and sitemap submitted by GG; #4954 (/hi/) merged by GG.
 
 ## DONE 2026-12-20: GG answered "A2b" (HLN-corrected DM with n = distinct fixes; P4 per window against the live model, BH, 20 days). Recorded as ADR 082 Interpretation 2 (hash 1aa9c560...); the P4 look is in `scripts/look_adr082.py --look p4`. The CC readings it had to add are listed in the ADR; correct any before 2027-01-11.
 
