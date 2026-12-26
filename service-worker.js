@@ -212,7 +212,7 @@
 // can never be paired with a freshly fetched script; a request tagged with another build goes to the
 // network (that page came from a newer deploy than this worker). install fails, and is retried on the
 // next update check, if the page it just cached is not tagged with this VERSION (deploy caught mid-way).
-const VERSION = "v117-20261220-gsc-tag";
+const VERSION = "v118-20261226-share-in-header";
 const SHELL_CACHE = `gold-shell-${VERSION}`;
 
 const SHELL_FILES = [

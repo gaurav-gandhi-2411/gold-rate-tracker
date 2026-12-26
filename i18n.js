@@ -161,6 +161,8 @@ const STRINGS = {
     shareTextWithPrice: ({ price }) => `Today's 22K gold price is ₹${price}/gram — check Gold Tracker`,
     shareTextGeneric: "Check today's gold price on Gold Tracker",
     shareCopied: "Link copied!",
+    shareCopyLink: "Copy link",
+    shareCopyFailed: "Could not copy the link",
     heroAriaLabel: "Current 22K gold price and buying verdict",
     eyebrow: "22K gold · per gram",
     todayLabel: "today",
@@ -262,7 +264,7 @@ const STRINGS = {
     footerMuted: "Not financial advice. Rates are indicative.",
     // Shown only while visit counting is on (analytics.js adds it to the footer). English only: Hindi falls back to this
     // through t() (no Hindi key on purpose; do not machine-translate it).
-    privacyNote: "We count visits to this page. The count uses no cookies and stores nothing in your browser. Each visit is counted once, with which page was opened (and whether it was opened from the installed app), your browser's language setting, the website you came from, and the hour. GoatCounter, the free service that keeps the counts, says it does not store your internet address or your full browser details: it uses them only in memory, for up to 8 hours, so that one visit to a page is not counted twice. Nothing is sent, and nothing is counted, if your browser sends a Do Not Track or Global Privacy Control signal.",
+    privacyNote: "We count visits to this page. The count uses no cookies and stores nothing in your browser. Each visit is counted once, with which page was opened (and whether it was opened from the installed app), your browser's language setting, the website you came from, and the hour. If you use the share button, that is counted too, with only which way of sharing was used. GoatCounter, the free service that keeps the counts, says it does not store your internet address or your full browser details: it uses them only in memory, for up to 8 hours, so that one visit to a page is not counted twice. Nothing is sent, and nothing is counted, if your browser sends a Do Not Track or Global Privacy Control signal.",
     bottomNavAriaLabel: "Page sections",
     navHome: "Home",
     navTrend: "Trend",
@@ -652,6 +654,8 @@ const STRINGS = {
     shareTextWithPrice: ({ price }) => `आज 22 कैरेट सोने का भाव ₹${price}/ग्राम है — Gold Tracker पर देखें`,
     shareTextGeneric: "Gold Tracker पर आज का सोने का भाव देखें",
     shareCopied: "लिंक कॉपी हो गया!",
+    shareCopyLink: "लिंक कॉपी करें",
+    shareCopyFailed: "लिंक कॉपी नहीं हो सका",
     heroAriaLabel: "22 कैरेट सोने का आज का भाव और ख़रीदने का सुझाव",
     eyebrow: "22 कैरेट सोना · प्रति ग्राम",
     todayLabel: "आज",
