@@ -16,6 +16,22 @@
 
 Reply "A2c: ok", or say which one to change.
 
+## TODO for GG (2026-12-26): Search Console, 2 minutes. The tag is live
+
+1. Open https://search.google.com/search-console and the property `https://gaurav-gandhi-2411.github.io/gold-rate-tracker/`.
+2. Click **Verify** (HTML tag method).
+3. Open **Sitemaps**, enter `sitemap.xml`, click **Submit**.
+
+## DECISION for GG before 2027-01-05 (DRAFT #5144, ADR 082 live path, OFF)
+
+#5144 prepares what goes live if a look passes. It adds one module to the effect guard's allow-list, so it is yours to merge. While off it changes nothing. Four of CC's readings to confirm or correct:
+1. **A band passes on about 01-05, but P4 is only decided on about 01-13.** The band was scored around P4. CC's reading: it feeds only the narrowing card, and the headline range stays as it is until P4 passes.
+2. **P4's number holds between issue slots** (22:15, 06:30, 08:30, 10:30 UTC), because only slot forecasts are scored.
+3. **The band's demotion rule is first judged at 30 live days.** ADR 082 says "rolling 30-day" and gives no smaller count.
+4. **P4's up or down side is not shown** until you decide the wording.
+
+Reply "A2c: ok", or say which one to change.
+
 ## DONE 2026-12-20: GG answered "A2b" (HLN-corrected DM with n = distinct fixes; P4 per window against the live model, BH, 20 days). Recorded as ADR 082 Interpretation 2 (hash 1aa9c560...); the P4 look is in `scripts/look_adr082.py --look p4`. The CC readings it had to add are listed in the ADR; correct any before 2027-01-11.
 
 ### (record) DECISION 2026-12-20: two more points of the ADR 082 looks to fix before anyone looks (A2)
