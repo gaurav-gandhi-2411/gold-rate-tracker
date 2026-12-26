@@ -32,6 +32,18 @@ def test_bare_root_entry_is_not_emitted() -> None:
     assert "" not in mod.shell_files(REPO_ROOT)
 
 
+def test_a_directory_entry_means_its_index_html_listed_once(tmp_path: Path) -> None:
+    sw = 'const SHELL_FILES = [\n  "./",\n  "./hi/",\n  "./hi/index.html",\n  "./app.js",\n];\n'
+    repo = _repo(tmp_path, sw, ["hi/index.html", "app.js"])
+    assert mod.shell_files(repo) == ["hi/index.html", "app.js"]
+
+
+def test_a_directory_entry_without_an_index_html_fails(tmp_path: Path) -> None:
+    repo = _repo(tmp_path, 'const SHELL_FILES = [\n  "./hi/",\n  "./app.js",\n];\n', ["app.js"])
+    with pytest.raises(mod.ShellFilesError, match=r"hi/index\.html"):
+        mod.shell_files(repo)
+
+
 def _repo(tmp_path: Path, sw_body: str, files: list[str]) -> Path:
     (tmp_path / "service-worker.js").write_text(sw_body, encoding="utf-8")
     for f in files:

@@ -212,12 +212,14 @@
 // can never be paired with a freshly fetched script; a request tagged with another build goes to the
 // network (that page came from a newer deploy than this worker). install fails, and is retried on the
 // next update check, if the page it just cached is not tagged with this VERSION (deploy caught mid-way).
-const VERSION = "v119-20261226-stale-reading-banner";
+const VERSION = "v120-20261226-hindi-url";
 const SHELL_CACHE = `gold-shell-${VERSION}`;
 
 const SHELL_FILES = [
   "./",
   "./index.html",
+  "./hi/", // the Hindi URL as a navigation asks for it (scripts/sw_shell_files.py reads it as hi/index.html)
+  "./hi/index.html", // the same page by file name (scripts/build_hi_page.py)
   "./style.css",
   "./flags.js",
   "./analytics.js",

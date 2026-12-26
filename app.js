@@ -3920,9 +3920,14 @@ function applyLanguage(lang) {
   // covers the actual text content, which needs the DOM (post-parse) to exist.
   applyStaticStrings();
   applyDevanagariFont();
+  const forcedLang = document.documentElement.getAttribute("data-forced-lang");
+  // A visit to /hi/ is a language choice: remember it, so the root page and "How we know" follow.
+  if (SUPPORTED_LANGS.includes(forcedLang)) setLang(forcedLang);
   const langToggle = document.getElementById("lang-toggle");
   if (langToggle) {
     langToggle.textContent = currentLang === "hi" ? "EN" : "हिं";
+    // Switches in place on both pages (no navigation between / and hi/): the page keeps its state
+    // and the live region announces the change (tests/test_narrowing_range_headless.js).
     langToggle.addEventListener("click", () => {
       applyLanguage(currentLang === "hi" ? "en" : "hi");
     });
