@@ -318,8 +318,9 @@ def test_workflow_scope_guards_stay_in_place() -> None:
 def test_workflow_never_force_pushes_and_starts_the_required_checks() -> None:
     text = WF.read_text(encoding="utf-8")
     assert "--force" not in text and " -f origin" not in text
-    assert "gh workflow run lint.yml" in text
-    assert "gh workflow run scraper-dependency-guard.yml" in text
+    starter = (ROOT / "scripts" / "start_required_checks.sh").read_text(encoding="utf-8")
+    assert "bash base/scripts/start_required_checks.sh" in text
+    assert "ensure lint.yml" in starter and "ensure scraper-dependency-guard.yml" in starter
     # a pin it could not fix fails the run after the push, never silently
     assert "grep '^NEEDS HAND FIX'" in text and "exit 1" in text
 
