@@ -32,13 +32,15 @@ def test_the_window_check_is_the_live_modules_rule() -> None:
     ) == (sim.WINDOW, sim.COV_LO, sim.COV_HI, sim.WIDTH_RATIO)
 
 
+@pytest.mark.parametrize("rep", [0.015, 0.01])
 @pytest.mark.parametrize("misses", [0, 6, 13])
-def test_a_batch_path_equals_the_live_rule_day_by_day(misses: int) -> None:
+def test_a_batch_path_equals_the_live_rule_day_by_day(misses: int, rep: float) -> None:
     r = _days(50)
+    r["rep"] = np.full(50, rep)
     r["err"] = np.where(np.arange(50) % 30 < misses, 0.03, 0.001)
-    k, thr = 2.0, 30.0
-    rule = {**bm.BAND_LIVE_RULE, "variance_inflation": k, "coverage_threshold": thr}
-    cov = score = window = -1
+    thr = 30.0
+    rule = {**bm.BAND_LIVE_RULE, "coverage_threshold": thr}
+    cov = width = window = -1
     for n in range(1, 51):
         days = [
             {"err": e, "half": h, "replaced_half": p}
@@ -46,7 +48,7 @@ def test_a_batch_path_equals_the_live_rule_day_by_day(misses: int) -> None:
         ]
         s = bm.status(days, rule)
         cov = n - 1 if cov < 0 and s["coverage_breach"] else cov
-        score = n - 1 if score < 0 and s["score_breach"] else score
+        width = n - 1 if width < 0 and s["width_breach"] else width
         folds = [
             {"pm1": 1 + d["err"], "pred": 1.0, "half_width": d["half"], "band": "E3c",
              "replaced_half_width": d["replaced_half"]}
@@ -55,7 +57,8 @@ def test_a_batch_path_equals_the_live_rule_day_by_day(misses: int) -> None:
         window = n - 1 if window < 0 and al.band_breach(folds)["breach"] else window
     hits = np.abs(r["err"]) <= r["half"]
     assert sim.first_coverage(hits[None, :], thr)[0] == cov
-    assert sim.first_score(sim.diff(r)[None, :], k)[0] == score
+    assert sim.first_width(r["half"][None, :], r["rep"][None, :])[0] == width
+    assert (width == 9) == (rep == 0.01)
     assert sim.first_window(hits[None, :], r["half"][None, :], r["rep"][None, :])[0] == window
 
 
