@@ -139,7 +139,7 @@
     <link rel="preload" href="fonts/fraunces-variable-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="fonts/dmsans-variable-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="fonts/rupee-sign.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="style.css?v=v122-20261226-bill-checker" />
+    <link rel="stylesheet" href="style.css?v=v123-20261227-offline-first-visit" />
   </head>
   <body>
     <div class="grain" aria-hidden="true"></div>
@@ -642,14 +642,14 @@
             onload="if (window.__onChartReady) window.__onChartReady()"></script>
     <!-- flags.js must execute before app.js (both deferred; document order preserves this) --
          renderFlaggedFeatures() reads FEATURE_FLAGS/isFeatureOn() from it. -->
-    <script src="flags.js?v=v122-20261226-bill-checker" defer></script>
+    <script src="flags.js?v=v123-20261227-offline-first-visit" defer></script>
     <!-- i18n.js must execute before app.js (both deferred; document order preserves this) --
          app.js calls t()/getLang()/setLang() at its own top level (currentLang = getLang()). -->
-    <script src="i18n.js?v=v122-20261226-bill-checker" defer></script>
-    <script src="app.js?v=v122-20261226-bill-checker" defer></script>
+    <script src="i18n.js?v=v123-20261227-offline-first-visit" defer></script>
+    <script src="app.js?v=v123-20261227-offline-first-visit" defer></script>
     <!-- analytics.js: inert (no request, no DOM, no storage) unless FEATURE_FLAGS.analytics is on
          AND its endpoint is set. After app.js so it can never delay first render. -->
-    <script src="analytics.js?v=v122-20261226-bill-checker" defer></script>
+    <script src="analytics.js?v=v123-20261227-offline-first-visit" defer></script>
     <script>
       if ("serviceWorker" in navigator) {
         window.addEventListener("load", () => {
@@ -691,9 +691,20 @@
             // race that reload and page URGENT on a site that was fine (2026-09-21).
             let refreshing = false;
             navigator.serviceWorker.addEventListener("controllerchange", () => {
-              if (!hadController || refreshing) return;
+              if (refreshing) return;
               refreshing = true;
-              window.location.reload();
+              if (hadController) {
+                window.location.reload();
+                return;
+              }
+              // First visit: the price data was fetched before the worker took over, so the worker has no
+              // copy and the page would open offline without a price. Ask for the same files again through
+              // it; force-cache answers from the browser's own cache, so nothing is downloaded twice.
+              setTimeout(() => {
+                const urls = performance.getEntriesByType("resource").map((r) => r.name)
+                  .filter((u) => u.startsWith(location.origin) && /\/data\/[^?]+\.json(\?|$)/.test(u));
+                for (const u of new Set(urls)) fetch(u, { cache: "force-cache" }).catch(() => {});
+              }, 2000);
             });
 
           }).catch(() => {});
