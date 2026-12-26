@@ -17,8 +17,10 @@ name: Dependabot lock refresh
 # lists the open dependabot[bot] PRs on dependabot/pip/ml/* whose files are only the two ml files and
 # refreshes each one exactly as a single-PR run does. A manual dispatch with `pr` set refreshes one PR.
 #
-# Idempotent: a PR whose lock already satisfies its floors is "NOTHING TO DO" (no push), and a stale
-# branch (BEHIND) gets one `@dependabot rebase` comment per head commit, never a second.
+# Idempotent: a PR whose lock already satisfies its floors is "NOTHING TO DO" (no push). A stale branch
+# is rebuilt on master once, after which it is no longer stale (GG 2026-12-27). It posts no comments.
+# A PR that cannot be rebuilt safely, or whose push GitHub refuses, is listed as BY HAND in the run
+# summary with a warning; docs/WEEKLY_ROUTINE.md says what to do with it.
 #
 # Safety: no code from the PR branch is ever run. The script comes from the master checkout; the PR
 # checkout is only read as data by `uv pip compile` (UV_NO_CONFIG=1, so a uv.toml or pyproject.toml
@@ -103,7 +105,7 @@ jobs:
     permissions:
       contents: write # push the refreshed lock to the Dependabot branch
       actions: write # dispatch lint.yml and scraper-dependency-guard.yml on it
-      pull-requests: write # the one `@dependabot rebase` comment on a stale branch (nothing else)
+      pull-requests: read
     steps:
       - name: Resolve and check the PR
         id: pr
@@ -157,9 +159,9 @@ jobs:
           [[ "$got" == "$WANT" ]] || { echo "::error::branch moved ($got != $WANT); the next event reruns this"; exit 1; }
 
       - name: List what master changed since the branch was cut
-        # The script stops (BEHIND, nothing pushed) when master has since changed the requirements,
-        # the lock or an inline pin: the refresh and the lint it starts would test a stale branch
-        # (#4475, 2026-12-18). compare/<head>...master lists master's side from the merge base.
+        # When master has since changed the requirements, the lock or an inline pin, a refresh and the
+        # lint it starts would test a stale branch (#4475, 2026-12-18), so the script rebuilds it on
+        # master instead. compare/<head>...master lists master's side from the merge base.
         if: steps.pr.outputs.ok == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -172,6 +174,10 @@ jobs:
           # the compare API lists at most 300 files: a full page may be cut, so it counts as stale
           if [ "$n" -ge 300 ]; then echo "__TRUNCATED__" >> "$out"; fi
           echo "master changed $n file(s) since the merge base"
+          mb=$(gh api "repos/$GITHUB_REPOSITORY/compare/${HEAD_SHA}...master" --jq .merge_base_commit.sha)
+          [[ "$mb" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::no merge base: $mb"; exit 1; }
+          gh api -H "Accept: application/vnd.github.raw" \
+            "repos/$GITHUB_REPOSITORY/contents/ml/requirements.txt?ref=$mb" > "$RUNNER_TEMP/merge_base_req.txt"
 
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         if: steps.pr.outputs.ok == 'true'
@@ -189,7 +195,8 @@ jobs:
           set +e
           python base/scripts/dependabot_lock_refresh.py --pr-dir pr --base-req base/ml/requirements.txt \
             --changed-files "$RUNNER_TEMP/files.txt" --uv uv \
-            --base-dir base --master-changed "$RUNNER_TEMP/master_changed.txt" | tee "$RUNNER_TEMP/refresh.txt"
+            --base-dir base --master-changed "$RUNNER_TEMP/master_changed.txt" \
+            --merge-base-req "$RUNNER_TEMP/merge_base_req.txt" | tee "$RUNNER_TEMP/refresh.txt"
           rc=${PIPESTATUS[0]}
           set -e
           echo "rc=$rc" >> "$GITHUB_OUTPUT"
@@ -198,62 +205,76 @@ jobs:
             echo "### Dependabot lock refresh (PR #${{ steps.pr.outputs.number }})"
             echo '```'; cat "$RUNNER_TEMP/refresh.txt"; echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
-          # BEHIND (3) is not a failure: nothing was compiled or pushed, and the next step asks
-          # Dependabot to rebase. REFUSED (2) and FAILED (1) still fail the run.
-          if [ "$rc" -eq 3 ]; then echo "behind=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if head -1 "$RUNNER_TEMP/refresh.txt" | grep -q '^REBUILT'; then echo "rebuilt=true" >> "$GITHUB_OUTPUT"; fi
+          # BY HAND (3) is not a failure: nothing was compiled or pushed, and the PR is listed.
+          # REFUSED (2) and FAILED (1) still fail the run.
+          if [ "$rc" -eq 3 ]; then
+            echo "byhand=true" >> "$GITHUB_OUTPUT"
+            echo "::warning::#${{ steps.pr.outputs.number }} needs a rebuild by hand: $(head -1 "$RUNNER_TEMP/refresh.txt")"
+            exit 0
+          fi
           exit "$rc"
 
-      - name: Ask Dependabot to rebase a stale branch (once per head commit)
-        if: steps.refresh.outputs.behind == 'true'
+      - name: Commit a rebuilt branch as a merge of master
+        # GG 2026-12-27: Dependabot ignored the rebase requests this workflow used to post, so it posts
+        # none any more. The commit is master's tree plus the two rebuilt files, with the PR head and
+        # master as parents: a plain push, no force, and the PR's diff is the two files again.
+        if: steps.refresh.outputs.rebuilt == 'true'
         env:
-          GH_TOKEN: ${{ github.token }}
-          PR: ${{ steps.pr.outputs.number }}
           HEAD_SHA: ${{ steps.pr.outputs.head_sha }}
-        run: |
-          set -euo pipefail
-          since=$(gh api "repos/$GITHUB_REPOSITORY/commits/$HEAD_SHA" --jq '.commit.committer.date')
-          # our own earlier ask for this head: a github-actions[bot] comment newer than the head commit
-          asked=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments" \
-            --jq ".[] | select(.user.login == \"github-actions[bot]\" and .body == \"@dependabot rebase\" and .created_at >= \"$since\") | .id" | sed -n 1p)
-          if [ -z "$asked" ]; then
-            # the comment is the command alone: Dependabot reads the whole comment as the command
-            gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body "@dependabot rebase"
-            echo "#$PR: asked Dependabot to rebase (head $HEAD_SHA)" | tee -a "$GITHUB_STEP_SUMMARY"
-          else
-            # Dependabot acknowledges a command it accepts with a +1 reaction
-            ack=$(gh api "repos/$GITHUB_REPOSITORY/issues/comments/$asked/reactions" \
-              --jq '[.[] | select(.user.login == "dependabot[bot]" and .content == "+1")] | length') || ack="unknown (could not read the reactions)"
-            echo "#$PR: already asked for head $HEAD_SHA (comment $asked); Dependabot acknowledged: $ack" | tee -a "$GITHUB_STEP_SUMMARY"
-            if [ "$ack" = "0" ]; then
-              echo "::warning::#$PR: Dependabot has not acknowledged the rebase request; comment \`@dependabot rebase\` on the PR by hand"
-            fi
-          fi
-
-      - name: Push the refreshed lock
-        if: steps.refresh.outputs.changed == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          HEAD_REF: ${{ steps.pr.outputs.head_ref }}
-          PR: ${{ steps.pr.outputs.number }}
         run: |
           set -euo pipefail
           git -C pr config user.name "github-actions[bot]"
           git -C pr config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git -C pr add ml/requirements-inference.lock
-          git -C pr diff --cached --stat
-          git -C pr commit -q -m "chore(deps): refresh the inference lock for this PR's floor change" \
-            -m "Written by dependabot-lock-refresh.yml: uv pip compile --upgrade-package for the changed packages only."
+          master=$(git -C base rev-parse HEAD)
+          git -C pr fetch --quiet --depth=1 origin "$master"
+          req=$(git -C pr hash-object -w ml/requirements.txt)
+          lock=$(git -C pr hash-object -w ml/requirements-inference.lock)
+          git -C pr read-tree "$master"
+          git -C pr update-index --cacheinfo "100644,$req,ml/requirements.txt"
+          git -C pr update-index --cacheinfo "100644,$lock,ml/requirements-inference.lock"
+          tree=$(git -C pr write-tree)
+          commit=$(git -C pr commit-tree "$tree" -p "$HEAD_SHA" -p "$master" \
+            -m "chore(deps): rebuild this PR's floor change on current master" \
+            -m "Written by dependabot-lock-refresh.yml: master's files with only this PR's raised floors, and the lock refreshed for them.")
+          git -C pr diff --stat "$master" "$commit"
+          git -C pr update-ref HEAD "$commit"
+
+      - name: Push the refreshed lock
+        id: push
+        if: steps.refresh.outputs.changed == 'true' || steps.refresh.outputs.rebuilt == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_REF: ${{ steps.pr.outputs.head_ref }}
+          PR: ${{ steps.pr.outputs.number }}
+          REBUILT: ${{ steps.refresh.outputs.rebuilt }}
+        run: |
+          set -euo pipefail
+          if [ "$REBUILT" != "true" ]; then
+            git -C pr config user.name "github-actions[bot]"
+            git -C pr config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git -C pr add ml/requirements-inference.lock
+            git -C pr diff --cached --stat
+            git -C pr commit -q -m "chore(deps): refresh the inference lock for this PR's floor change" \
+              -m "Written by dependabot-lock-refresh.yml: uv pip compile --upgrade-package for the changed packages only."
+          fi
           # Plain push: if Dependabot rewrote the branch meanwhile, this fails and the new event reruns.
           # The token goes in an extra header for this one command only, never into pr/.git/config.
           auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
           echo "::add-mask::$auth"
-          git -C pr -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" \
-            push origin "HEAD:refs/heads/$HEAD_REF"
+          if git -C pr -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" \
+            push origin "HEAD:refs/heads/$HEAD_REF"; then exit 0; fi
+          # A merge of master can carry master's own workflow edits, which GitHub may refuse from this
+          # token. That is a PR for the by-hand list, not a broken workflow.
+          [ "$REBUILT" = "true" ] || exit 1
+          echo "byhand=true" >> "$GITHUB_OUTPUT"
+          echo "::warning::#$PR needs a rebuild by hand: GitHub refused the push of the rebuilt branch"
+          echo "BY HAND: #$PR, GitHub refused the push of the rebuilt branch" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Make sure the required checks run on this exact commit
         # Also after "NOTHING TO DO": a head whose checks never started (#5001, 2026-12-21) is picked
         # up by the next sweep. A head that has its runs is left alone.
-        if: steps.pr.outputs.ok == 'true' && steps.refresh.outcome == 'success' && steps.refresh.outputs.behind != 'true'
+        if: steps.pr.outputs.ok == 'true' && steps.refresh.outcome == 'success' && steps.refresh.outputs.byhand != 'true' && steps.push.outputs.byhand != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           HEAD_REF: ${{ steps.pr.outputs.head_ref }}
@@ -263,7 +284,7 @@ jobs:
       - name: Flag inline pins this workflow cannot change
         # GITHUB_TOKEN may not edit workflow files, so an inline `pip install pkg==old` elsewhere
         # needs a hand commit; fail this run loudly instead of leaving lint to fail later (#4474).
-        if: ${{ !cancelled() && steps.refresh.outputs.changed == 'true' }}
+        if: ${{ !cancelled() && (steps.refresh.outputs.changed == 'true' || steps.refresh.outputs.rebuilt == 'true') }}
         run: |
           if grep '^NEEDS HAND FIX' "$RUNNER_TEMP/refresh.txt"; then
             echo "::error::$(grep '^NEEDS HAND FIX' "$RUNNER_TEMP/refresh.txt")"
