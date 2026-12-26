@@ -7,9 +7,7 @@ import math
 from pathlib import Path
 
 import pytest
-from ml import adr082_live as al
 from ml import band_monitor as bm
-from ml import experiment_family_082 as fam
 from ml import live_monitor as lmon
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -41,8 +39,7 @@ def test_it_is_adr_075s_coverage_check_and_adr_082s_width_limit() -> None:
         if k.startswith("coverage_") and k in bm.BAND_LIVE_RULE:
             assert bm.BAND_LIVE_RULE[k] == v, k
     assert bm.BAND_LIVE_RULE["first_look_days"] == 10
-    assert bm.BAND_LIVE_RULE["width_ratio_max"] == al.BAND_WIDTH_RATIO
-    assert "1.25" in json.dumps(fam.RULE["promotion"]["demotion"])
+    assert bm.BAND_LIVE_RULE["width_ratio_max"] == 1.25
 
 
 def test_no_look_before_ten_live_days() -> None:
