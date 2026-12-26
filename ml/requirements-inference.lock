@@ -136,7 +136,7 @@ sympy==1.14.0
     # via torch
 threadpoolctl==3.6.0
     # via scikit-learn
-torch==2.13.0
+torch==2.16.0
     # via -r ml/requirements.txt
 typing-extensions==4.15.0
     # via
