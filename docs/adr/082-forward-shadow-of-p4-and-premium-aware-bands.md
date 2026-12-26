@@ -65,6 +65,52 @@ The frozen `RULE`, and its hash `ebe26ed3...` above, are **not** changed. That h
 
 SHA-256 of `INTERPRETATION_1` (sorted-key compact JSON): `ffb9bb89b1dcddc0c0580c606535b8b289817b4c1adc01bc69d0818c4b835a20`.
 
+## Interpretation 2 (2026-12-20, GG's decision "A2b", made before any look)
+
+GG answered the two points in `docs/FOR_GG.md` on 2026-12-20, after Interpretation 1 and before anyone had scored an entry. As before, nothing read the record. No plaintext record exists in either checkout, and the effect guard pins which files may name it.
+
+GG's words:
+
+> 1. Significance at the 15-day band look: use the Harvey-Leybourne-Newbold small-sample corrected Diebold-Mariano test, one-sided, compared against Student-t with n-1 degrees of freedom, n = distinct target fixes; the existing Bonferroni over 2 bands stays.
+> 2. P4 promotion: P4 replaces only the point forecast. Per window, compare its absolute error with the model live in that window (P3 after the US close; hourly beta 0.5 in the two daytime windows) using the same HLN-corrected DM, one-sided, Benjamini-Hochberg across the windows, minimum 20 forward days per window. The range comes from whichever band passes its own test (or the current band); direction is P4's forecast vs the latest official rate. Same demotion protections from day one.
+
+How it is applied. Each point marked **CC's reading** is a detail the words leave open. GG can correct any of them with a later interpretation, provided it comes before the look it affects.
+
+1. **The DM test (both looks), CC's reading of option 1a.**
+   - It is ADR 081's test spec with no minimum n, applied to the per-target-fix mean of loss(live) − loss(challenger). So n = distinct target fixes.
+   - The long-run variance is Newey-West (Bartlett) with lag floor(4 (n/100)^(2/9)), which is 2 at n = 15.
+   - Then the HLN factor with h = 1, and p from Student t with n − 1 df.
+   - The test is one-sided. A statistic that can't be computed (n < 3, or zero variance) fails.
+   - Bands pass at p < 0.025: 0.05 one-sided, Bonferroni over E3c and R4c.
+2. **P4's windows, CC's reading.**
+   - An entry belongs to the `ml.nextfix` window that holds at its issue slot, given the latest fix published by then:
+     - `after_morning_rate` after an AM fix;
+     - `after_us_close` after a PM fix, from 22:15Z of that fix's day;
+     - `after_afternoon_rate` between the PM fix and 22:15Z.
+   - The fix's kind is read from the entry's `last_fix_at`. Every fix event sits at its publish clock (06:30Z AM, 11:30Z PM).
+   - An `after_morning_rate` entry counts only when that AM fix is the target day's own. If an earlier day's PM fix is missing, its AM fix can still be the latest at 22:15Z. The live hourly model then forecasts that missing PM, not this target, so there is nothing comparable. The verifier of PR #4950 found this case.
+3. **Comparators.**
+   - In `after_us_close`: P3's live (not retro) fold for the same target PM fix, point ln pm0 + ret.
+   - In `after_morning_rate`: the hourly model, ln last_fix + 0.5 × w_pre. This equals `ml.nextfix_intraday.forecast_at`'s beta-0.5 forecast at the slot. The two use the same bar series, the same base fix, and the same last-bar-at-or-before rule, and the shadow's 3 h staleness cap sits inside the hourly model's 6 h. `tests/test_shadow_082.py` pins this equality and the window assignment against the live function.
+   - Loss: absolute ln-price error, averaged within each target fix.
+4. **What P4 cannot be tested on, CC's reading.**
+   - **AM-target entries.** Every AM issue slot is at or after 22:15Z, inside `after_us_close`. There the live model, P3, forecasts the next PM fix, not the AM fix.
+   - **`after_afternoon_rate`.** No ADR 082 issue slot falls in it.
+   - So P4 is tested in two windows, `after_us_close` and `after_morning_rate`, and this registration cannot promote it in `after_afternoon_rate`.
+5. **Decision.**
+   - At least 20 distinct paired target fixes in each tested window.
+   - BH at q = 0.05 (ADR 081's level) over the tested windows' one-sided p-values.
+   - P4 is promoted, as the point forecast only, in each window BH rejects.
+   - One look, on the first day every tested window has 20 paired fixes. The days are counted before any price is read. A failing look is final.
+6. **Live, if it passes.** Nothing goes live without a verifier and GG's decision.
+   - The range is whichever band passes its own test, else the current band, re-centred on P4.
+   - Direction = sign(P4 − the latest official fix).
+   - The window's current demotion protections apply to P4 from its first live day, on its own live record: ADR 068's rules, ADR 075's live-only error check, and sticky state.
+
+This replaces the rule v7 wording of `RULE['promotion']['P4']`. `RULE` (`ebe26ed3...`) and Interpretation 1 are unchanged. The tool is `scripts/look_adr082.py --look bands|p4`.
+
+SHA-256 of `INTERPRETATION_2` (sorted-key compact JSON): `1aa9c560ad475251c6641b9de9485aec80b0e355b79b35af37a260c3de4e1c5a`.
+
 ## Implementation (what is merged with this ADR)
 
 - `ml/shadow_082.py`: the writer, run by one new `check-price.yml` step that is `continue-on-error` (a new check starts non-blocking, `.claude/CLAUDE.md`).
