@@ -11,6 +11,7 @@ import os
 import re
 import shutil
 import subprocess
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -47,6 +48,10 @@ def _run(
     branch: str = "bot/x",
     dispatch_fails: bool = False,
     head_repo: str = "false o r",  # isCrossRepository, head owner, head repo name
+    runs: dict[str, str] | None = None,  # workflow -> `gh run list` row, for the recovery
+    jobs: int = 1,
+    sweep_created: str = "",
+    env_extra: dict[str, str] | None = None,
 ) -> tuple[subprocess.CompletedProcess[str], str]:
     """Run the script. `states` is the sequence of PR states, one per poll (the last repeats);
     statuses/checks are the already-filtered names the real `--jq` filters would print for `green_on`."""
@@ -91,6 +96,13 @@ gh() {{
         *cancelled*) printf '%s\\n' "{cancelled_urls}" ;;
         *) printf '%s\\n' "{checks}" ;;
       esac ;;
+    "run list")
+      case "$*" in
+        *bot-pr-sweep.yml*) echo "{sweep_created}" ;;
+        *"--workflow lint.yml"*) echo "{(runs or {}).get("lint.yml", "")}" ;;
+        *scraper-dependency-guard.yml*) echo "{(runs or {}).get("guard", "")}" ;;
+      esac ;;
+    "run view") echo "{jobs}" ;;
     "run rerun") ;;
     api*) ;;
   esac
@@ -109,6 +121,7 @@ export -f gh sleep cnt
         "POLL_SECONDS": "0",
         "WAIT_MINUTES": wait_min,
         **({"WAIT_SECONDS": wait_sec} if wait_sec else {}),
+        **(env_extra or {}),
     }
     r = subprocess.run([BASH, str(script)], capture_output=True, text=True, env=env, timeout=120)
     return r, (tmp / "calls.log").read_text() if (tmp / "calls.log").exists() else ""
@@ -373,3 +386,92 @@ def test_without_the_repository_check_match_head_commit_alone_still_refuses_a_di
     the SHA they read from the PR, which is why the repository check above exists."""
     r, log = _run(tmp_path, pushed="abc123", head="f0f0f0fork", wait_sec="1")
     assert r.returncode == 1 and "gh pr merge" not in log
+
+
+# -- restarting a required check that cannot finish by itself (#4968, #5051) ----------------------
+
+
+def _ago(minutes: float) -> str:
+    return (datetime.now(UTC) - timedelta(minutes=minutes)).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _row(status: str, concl: str = "-", attempt: int = 1, minutes: float = 5) -> str:
+    return f"555 {status} {concl} {attempt} {_ago(minutes)}"
+
+
+ACTIONS = ("gh run rerun", "gh run cancel", "gh workflow run")
+
+
+@pytest.mark.parametrize(
+    ("row", "jobs", "expected"),
+    [
+        (
+            {"status": "completed", "concl": "failure"},
+            1,
+            "gh run rerun 555 --repo o/r",
+        ),  # 12-23: the runner died
+        ({"status": "completed", "concl": "cancelled"}, 1, "gh run rerun 555 --repo o/r"),
+        (
+            {"status": "queued", "minutes": 9},
+            0,
+            "gh workflow run lint.yml --repo o/r --ref bot/x",
+        ),  # 12-21
+        ({"status": "in_progress", "minutes": 31}, 3, "gh run cancel 555 --repo o/r"),
+        (
+            {"status": "completed", "concl": "failure", "attempt": 2},
+            1,
+            None,
+        ),  # one retry only: a real failure stays red
+        ({"status": "completed", "concl": "success"}, 1, None),  # its commit status is on the way
+        ({"status": "queued", "minutes": 9}, 4, None),  # it has jobs: wait for them
+        ({"status": "queued", "minutes": 7}, 0, None),
+        ({"status": "in_progress", "minutes": 29}, 3, None),
+        ({"status": "in_progress", "attempt": 2, "minutes": 31}, 3, None),
+        (None, 1, None),  # unreadable run list
+    ],
+)
+def test_a_dead_lint_run_is_restarted_once_and_a_live_one_is_left_alone(
+    tmp_path, row, jobs, expected
+):
+    r, log = _run(
+        tmp_path,
+        statuses="scraper-dependency-guard",
+        runs={"lint.yml": _row(**row) if row else ""},
+        jobs=jobs,
+        wait_sec="4",
+    )
+    assert r.returncode == 1 and "gh pr merge" not in log  # restarting is never merging
+    done = [ln for ln in log.splitlines() if ln.startswith(ACTIONS)]
+    assert done == ([expected] if expected else []), r.stdout
+
+
+def test_a_head_with_no_run_is_dispatched_only_after_the_grace_period(tmp_path):
+    row = "none - - 0 -"
+    kw = {"statuses": "lint\npwa-js", "runs": {"guard": row}}
+    (tmp_path / "a").mkdir()
+    (tmp_path / "b").mkdir()
+    _, log = _run(tmp_path / "a", wait_sec="2", **kw)
+    assert "gh workflow run" not in log
+    _, log = _run(tmp_path / "b", wait_sec="2", env_extra={"NO_RUN_SECONDS": "0"}, **kw)
+    line = "gh workflow run scraper-dependency-guard.yml --repo o/r --ref bot/x -f pr=7"
+    assert log.count(line) == 1 and "gh workflow run lint.yml" not in log
+
+
+def test_only_the_sweep_waits_longer_after_a_restart(tmp_path):
+    kw = {"statuses": "", "runs": {"lint.yml": _row("completed", "failure")}, "wait_min": "0"}
+    (tmp_path / "a").mkdir()
+    (tmp_path / "b").mkdir()
+    _, log = _run(tmp_path / "a", **kw)
+    assert log.count("--json headRefOid") == 1  # one poll: the caller's own wait is unchanged
+    _, log = _run(tmp_path / "b", env_extra={"RECOVERY_WAIT_SECONDS": "4"}, **kw)
+    assert log.count("--json headRefOid") > 1
+
+
+@pytest.mark.parametrize(
+    ("created", "env", "dispatched"),
+    [(56, {}, True), (54, {}, False), (56, {"BOT_PR_SWEEP": "1"}, False), (None, {}, False)],
+)
+def test_a_merge_starts_the_sweep_when_the_schedule_dropped_it(tmp_path, created, env, dispatched):
+    r, log = _run(tmp_path, sweep_created=_ago(created) if created else "", env_extra=env)
+    assert r.returncode == 0
+    assert ("gh workflow run bot-pr-sweep.yml --repo o/r --ref master" in log) is dispatched

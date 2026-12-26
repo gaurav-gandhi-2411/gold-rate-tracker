@@ -23,7 +23,7 @@
 # the alert is complete while the merge half is in its report-only period.
 #
 # Environment: GH_TOKEN (the merging PAT), GITHUB_REPOSITORY; optional MIN_AGE_MIN (20),
-# ALERT_AGE_MIN (60), BUSY_ALERT_MIN (360), MERGE_WAIT_MIN (3), DRY_RUN, NOW (epoch seconds; tests only),
+# ALERT_AGE_MIN (60), BUSY_ALERT_MIN (360), MERGE_WAIT_MIN (3), RECOVERY_WAIT_SEC (900), DRY_RUN, NOW (epoch seconds; tests only),
 # OPS_LOG_PYTHON (the python that runs scripts/ops_log.py; default PYTHON, then python3).
 # A "page" goes to the ops log (scripts/ops_log.py: job summary + ops-alert annotation), never to the
 # phone: ntfy carries gold-price information only (owner decision 2026-11-06).
@@ -39,6 +39,8 @@ MIN_AGE_MIN="${MIN_AGE_MIN:-20}"
 ALERT_AGE_MIN="${ALERT_AGE_MIN:-60}"
 BUSY_ALERT_MIN="${BUSY_ALERT_MIN:-360}"
 MERGE_WAIT_MIN="${MERGE_WAIT_MIN:-3}"
+# after bot_pr_merge.sh restarts a dead check: lint and pwa-js finish within 744 s at p95 (60 runs, 2026-12)
+RECOVERY_WAIT_SEC="${RECOVERY_WAIT_SEC:-900}"
 DRY_RUN="${DRY_RUN:-0}"
 NOW="${NOW:-$(date -u +%s)}"
 PY="${PYTHON:-python3}"
@@ -122,7 +124,8 @@ while IFS=$'\t' read -r BRANCH WORKFLOWS ALLOW; do
         WHY="it is stranded and this run is a dry run"
       else
         echo "${BRANCH} #${NUM}: stranded ${AGE} min after its run ended; merging through bot_pr_merge.sh at ${SHA}."
-        if WAIT_MINUTES="$MERGE_WAIT_MIN" bash "${HERE}/bot_pr_merge.sh" "$NUM" "$BRANCH" "$SHA" < /dev/null; then
+        if BOT_PR_SWEEP=1 NO_RUN_SECONDS=0 RECOVERY_WAIT_SECONDS="$RECOVERY_WAIT_SEC" \
+            WAIT_MINUTES="$MERGE_WAIT_MIN" bash "${HERE}/bot_pr_merge.sh" "$NUM" "$BRANCH" "$SHA" < /dev/null; then
           echo "MERGED stranded ${BRANCH} PR #${NUM}."
           # a merge is an event worth a line in the ops log too (not a page: STUCK stays 0)
           "${OPS_LOG_PYTHON:-$PY}" "${HERE}/ops_log.py" --source bot-pr-sweep \

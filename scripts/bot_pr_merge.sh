@@ -20,10 +20,19 @@
 #     scraper-dependency-guard.yml (with the PR number) and pins to the new head;
 #   * if the merge is refused while every context is green, it re-runs any CANCELLED run of a required
 #     check once per head (a cancelled check run blocks the merge even next to a green status);
+#   * if a required check cannot go green by itself it is restarted, once per head and kind (2026-12-26):
+#     a failed or cancelled run is re-run; a run GitHub has given no job for 8 min, or no run at all, is
+#     dispatched again; a run still unfinished after 30 min is cancelled, then re-run. Why: on 2026-12-21 a
+#     lint run got its jobs 46 min after it was created (#4968), and on 2026-12-23 a runner died and nothing
+#     re-ran the failed lint, so #5051 sat 275 min;
+#   * after a merge it starts bot-pr-sweep.yml when none was created in the last 55 min: GitHub ran that
+#     hourly schedule only 3 to 5 times a day (2026-12);
 #   * exit 0 once the PR is MERGED; exit 1, loudly (::error::), if it is CLOSED unmerged or still open after
 #     the wait, saying which contexts were missing.
 # Environment: GH_TOKEN (the merging PAT), GITHUB_REPOSITORY; optional WAIT_MINUTES, POLL_SECONDS,
-# REQUIRED_CONTEXTS, CI_RETRY_*.
+# REQUIRED_CONTEXTS, CI_RETRY_*, NO_RUN_SECONDS (120: how long a head may have no run at all),
+# RECOVERY_WAIT_SECONDS (0: extra wait after a restart; only the sweep sets it, the other callers have job
+# timeouts to respect), BOT_PR_SWEEP (1 in the sweep, which must not start itself).
 
 set -euo pipefail
 
@@ -117,11 +126,84 @@ dispatch_og_image() {
   return 0
 }
 
+# The hourly sweep is what rescues a PR its own run gave up on, and GitHub drops most of its schedule slots.
+# Best effort: unreadable or recent means no dispatch.
+dispatch_sweep() {
+  [ "${BOT_PR_SWEEP:-0}" = 1 ] && return 0
+  local last age
+  last="$(ci_retry gh run list --repo "${GITHUB_REPOSITORY}" --workflow bot-pr-sweep.yml --limit 1 \
+    --json createdAt --jq '.[0].createdAt // ""' 2>/dev/null || true)"
+  [ -n "${last}" ] || return 0
+  age=$(( ($(date +%s) - $(date -u -d "${last}" +%s 2>/dev/null || date +%s)) / 60 ))
+  [ "${age}" -ge 55 ] || return 0
+  echo "The last bot-pr-sweep run is ${age} min old: dispatching one."
+  ci_retry gh workflow run bot-pr-sweep.yml --repo "${GITHUB_REPOSITORY}" --ref master \
+    || echo "::warning::could not dispatch bot-pr-sweep.yml; its schedule still runs."
+  return 0
+}
+
 # Everything that follows a merged bot PR through a workflow_run chain a bot-created run cannot start
 # (tests/test_workflow_run_chains.py enumerates the chains and requires a dispatch here for each).
 dispatch_downstream() {
   dispatch_docs_refresh
   dispatch_og_image
+  dispatch_sweep
+}
+
+START="$(date +%s)"
+RECOVERED=" "
+# Restart a required check of head $1 that cannot finish by itself. $2: the contexts that are not green.
+# Each (workflow, kind) at most once per head; an unreadable run list does nothing.
+recover_checks() {
+  local wf ctxs row id status concl attempt created age jobs kind now
+  now="$(date +%s)"
+  for wf in lint.yml scraper-dependency-guard.yml; do
+    case "${wf}" in
+      lint.yml) ctxs="lint pwa-js" ;;
+      *) ctxs="scraper-dependency-guard" ;;
+    esac
+    kind=""
+    for row in ${ctxs}; do case " $2 " in *" ${row} "*) kind=needed ;; esac; done
+    [ -n "${kind}" ] || continue
+    kind=""
+    row="$(ci_retry gh run list --repo "${GITHUB_REPOSITORY}" --workflow "${wf}" --commit "$1" --limit 1 \
+      --json databaseId,status,conclusion,attempt,createdAt \
+      --jq '.[0] // {} | [.databaseId // "none", .status // "-", (if (.conclusion // "") == "" then "-" else .conclusion end), .attempt // 0, .createdAt // "-"] | map(tostring) | join(" ")' \
+      2>/dev/null)" || continue
+    read -r id status concl attempt created <<< "${row}" || true
+    if [ "${id:-}" = none ]; then
+      [ $(( now - START )) -ge "${NO_RUN_SECONDS:-120}" ] && kind=dispatch
+    else
+      case "${id:-}" in ''|*[!0-9]*) continue ;; esac
+      age=$(( now - $(date -u -d "${created}" +%s 2>/dev/null || echo "${now}") ))
+      if [ "${status}" = completed ]; then
+        [ "${concl}" != success ] && [ "${attempt}" = 1 ] && kind=rerun
+      elif [ "${age}" -ge 1800 ] && [ "${attempt}" = 1 ]; then
+        kind=cancel # its cancelled run is re-run on a later poll
+      elif [ "${age}" -ge 480 ]; then
+        jobs="$(ci_retry gh run view "${id}" --repo "${GITHUB_REPOSITORY}" --json jobs --jq '.jobs | length' 2>/dev/null)" || continue
+        [ "${jobs}" = 0 ] && kind=dispatch
+      fi
+    fi
+    [ -n "${kind}" ] || continue
+    case "${RECOVERED}" in *" $1/${wf}/${kind} "*) continue ;; esac
+    RECOVERED="${RECOVERED}$1/${wf}/${kind} "
+    echo "::warning::${wf} on $1 cannot finish by itself (run ${id}, ${status}, ${concl}): ${kind}."
+    case "${kind}" in
+      rerun) gh run rerun "${id}" --repo "${GITHUB_REPOSITORY}" || true ;;
+      cancel) gh run cancel "${id}" --repo "${GITHUB_REPOSITORY}" || true ;;
+      dispatch)
+        if [ "${wf}" = lint.yml ]; then
+          gh workflow run lint.yml --repo "${GITHUB_REPOSITORY}" --ref "${BRANCH}" || true
+        else
+          gh workflow run "${wf}" --repo "${GITHUB_REPOSITORY}" --ref "${BRANCH}" -f pr="${PR_NUM}" || true
+        fi ;;
+    esac
+    if [ $(( now + ${RECOVERY_WAIT_SECONDS:-0} )) -gt "${DEADLINE}" ]; then
+      DEADLINE=$(( now + ${RECOVERY_WAIT_SECONDS:-0} ))
+    fi
+  done
+  return 0
 }
 
 LAST_MISSING=""
@@ -187,6 +269,10 @@ ${EXPECTED}
       esac
     done
     LAST_MISSING="${MISSING}"
+    # every 6th poll (about once a minute), starting with the first
+    if [ -n "${MISSING}" ] && [ $(( i % 6 )) -eq 1 ]; then
+      recover_checks "${HEAD_SHA}" "${MISSING}"
+    fi
     if [ -z "${MISSING}" ]; then
       echo "Required contexts green on ${HEAD_SHA} -- merging PR #${PR_NUM}"
       if gh pr merge "${PR_NUM}" --repo "${GITHUB_REPOSITORY}" --squash --match-head-commit "${HEAD_SHA}"; then
