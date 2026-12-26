@@ -241,6 +241,13 @@ jobs:
         timeout-minutes: 5
         run: python -m ml.shadow_082
 
+      - name: Narrowing-range card (only while a band is promoted)
+        # Adds the promoted band's ranges to forecast.json's `narrowing` block, with the slot the step above
+        # just logged. Does nothing, and reads nothing, while ml/adr082_live.py PROMOTED_BAND is None.
+        continue-on-error: true
+        timeout-minutes: 2
+        run: python -m ml.adr082_live
+
       - name: Refit calibration if needed
         continue-on-error: true
         run: python -m ml.calibration

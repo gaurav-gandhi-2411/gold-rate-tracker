@@ -12,6 +12,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import pytest
+import yaml
 from ml import adr082_live as al
 from ml import hourly_live as hl
 from ml import narrowing_block as nb
@@ -412,6 +413,75 @@ def test_the_narrowing_source_makes_a_block_the_page_accepts(monkeypatch, tmp_pa
         al, "band_status", lambda _d: {"demote": {"band_live": True}, "demote_any": True}
     )
     assert al.narrowing_source(rec, MORNING, since, tmp_path, []) is None
+
+
+FLAG_ON = "narrowing_range: true,"
+
+
+def _card_world(tmp_path: Path, monkeypatch) -> str:
+    """A shadow record with two PM fixes' slots, and a forecast, written where the step reads them."""
+    monkeypatch.setattr(sh, "REGISTERED_FROM", datetime(2000, 1, 1, tzinfo=UTC))
+    prev = next(e for e in reversed(PMS) if e[0] < TARGET[0])
+    rec = sh.load_record(tmp_path / "absent.json")
+    for day in (prev[2], DAY):
+        for spec in sh.ISSUES["PM"][:3]:
+            t = datetime.fromtimestamp(sh._slot_time(day, spec), UTC) + timedelta(minutes=5)
+            rec = sh.update(rec, [e for e in EVENTS if e[0] <= t], G, GVZ, t)
+    (tmp_path / sh.SHADOW_PATH.name).write_text(json.dumps(rec), "utf-8")
+    since = prev[2].strftime("%Y-%m-%d")
+    monkeypatch.setattr(al, "replaced_half_by_target", lambda _f: {since: 0.05})
+    text = json.dumps({"current_22k": 13000, "next_fix": {"pred": 1.5}}, indent=2) + "\n"
+    (tmp_path / "forecast.json").write_text(text, "utf-8")
+    return since
+
+
+def test_the_card_step_does_nothing_while_no_band_is_promoted(monkeypatch, tmp_path) -> None:
+    def boom(*_a, **_k):
+        raise AssertionError("read")
+
+    monkeypatch.setattr(sh, "load_record", boom)
+    assert al.PROMOTED_BAND is None and al.PROMOTED_BAND_ON is None
+    assert al.publish_card(tmp_path, MORNING, FLAG_ON) is False  # no file exists: none was opened
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_the_card_step_publishes_ranges_only_and_takes_them_out_again(
+    monkeypatch, tmp_path
+) -> None:
+    since = _card_world(tmp_path, monkeypatch)
+    before = json.loads((tmp_path / "forecast.json").read_text("utf-8"))
+    monkeypatch.setattr(al, "PROMOTED_BAND", "R4c")
+    monkeypatch.setattr(al, "PROMOTED_BAND_ON", since)
+    assert al.publish_card(tmp_path, MORNING, "narrowing_range: false,") is False
+    assert json.loads((tmp_path / "forecast.json").read_text("utf-8")) == before
+    assert al.publish_card(tmp_path, MORNING, FLAG_ON) is True
+    after = json.loads((tmp_path / "forecast.json").read_text("utf-8"))
+    block = after.pop("narrowing")
+    assert after == before  # nothing else in the forecast moved
+    assert nb.is_valid(block, MORNING) and len(block["slots"]) == 3
+    assert block["live_record"]["n"] == 1 and "centre" not in json.dumps(block)
+    # no file with raw rates is left behind
+    assert not (tmp_path / nb.SOURCE_NAME).exists()
+    # an unreadable record, or a demoted band: the block already there is removed
+    good = (tmp_path / sh.SHADOW_PATH.name).read_text("utf-8")
+    (tmp_path / sh.SHADOW_PATH.name).write_text("{}", "utf-8")
+    assert al.publish_card(tmp_path, MORNING, FLAG_ON) is False
+    assert json.loads((tmp_path / "forecast.json").read_text("utf-8")) == before
+    (tmp_path / sh.SHADOW_PATH.name).write_text(good, "utf-8")
+    assert al.publish_card(tmp_path, MORNING, FLAG_ON) is True
+    monkeypatch.setattr(al, "evaluate_card", lambda *_a: False)
+    assert al.publish_card(tmp_path, MORNING, FLAG_ON) is False
+    assert json.loads((tmp_path / "forecast.json").read_text("utf-8")) == before
+
+
+def test_the_card_step_runs_right_after_the_shadow_writer_and_cannot_stop_the_run() -> None:
+    wf = yaml.safe_load((ROOT / ".github/workflows/check-price.yml").read_text("utf-8"))
+    steps = wf["jobs"]["check"]["steps"]
+    runs = [str(s.get("run", "")).strip() for s in steps]
+    i = runs.index("python -m ml.adr082_live")
+    assert runs[i - 1] == "python -m ml.shadow_082"
+    assert steps[i]["continue-on-error"] is True
+    assert i < next(n for n, s in enumerate(steps) if s.get("name") == "Commit updated data files")
 
 
 def _fold(band: str | None, pm1: float = 101.0) -> dict:

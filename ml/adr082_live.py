@@ -25,6 +25,9 @@ What it does once switched on (ADR 082, Interpretation 2, point 6):
 * **The narrowing card** can show the band before P4 is decided (GG, 2026-12-26): the range only, never
   P4's value, and under the same monitor and alert on its own live days (``evaluate_card``).
 
+``python -m ml.adr082_live`` (check-price.yml, right after the shadow writer) is what puts the band on the
+card: ``publish_card``. It does nothing while ``PROMOTED_BAND`` is None.
+
 P4's live decisions go in ``data/hourly_live_record.json``, the encrypted record of every forecast
 published live, under their own window names, which ``ml.hourly_live`` ignores.
 """
@@ -46,6 +49,8 @@ logger = logging.getLogger(__name__)
 
 PROMOTED_P4: frozenset[str] = frozenset()  # changed only after the P4 look, by GG's decision
 PROMOTED_BAND: str | None = None  # changed only after the band look, by GG's decision
+# The first target day (YYYY-MM-DD) the card shows the band; set together with PROMOTED_BAND.
+PROMOTED_BAND_ON: str | None = None
 
 P4_WINDOWS = ("after_us_close", "after_morning_rate")  # the two the look can test
 BAND_FIELD = {"E3c": "half_e3c", "R4c": "half_r4c"}
@@ -512,3 +517,46 @@ def _narrowing_source(
             for _, e in sorted(last_shown.items())
         ],
     }
+
+
+def publish_card(data_dir: Path, now: datetime, flags_js: str | None = None) -> bool:
+    """Put the promoted band's card block into ``forecast.json``, or take it out. True when it is in.
+
+    Runs after the shadow writer, so the card has the slot just issued; ``ml.inference`` ran earlier in the
+    same run and wrote the forecast without it. No other key of the forecast changes. While no band is
+    promoted nothing is read or written. The source, which holds raw official rates, stays in memory: only
+    the block the page reads (ranges, and k of n days) is published. Any problem means no card."""
+    if PROMOTED_BAND is None or PROMOTED_BAND_ON is None:
+        return False
+    from ml import narrowing_block as nb
+    from ml import nextfix
+    from ml import shadow_082 as sh
+    from ml.demotion import atomic_write_text
+
+    path = data_dir / "forecast.json"
+    old = json.loads(path.read_text(encoding="utf-8"))
+    fc = {k: v for k, v in old.items() if k != "narrowing"}
+    try:
+        flags = nb.FLAGS_JS.read_text(encoding="utf-8") if flags_js is None else flags_js
+        if nb.flag_on(flags):
+            rec = sh.load_record(data_dir / sh.SHADOW_PATH.name)
+            folds = nextfix.load_oos(data_dir / nextfix.P3_OOS_PATH.name)
+            src = narrowing_source(rec, now, PROMOTED_BAND_ON, data_dir, folds)
+            block = nb.build(src, now) if src is not None else None
+            if block is not None:
+                fc["narrowing"] = block
+    except Exception as exc:
+        logger.error("ADR 082 card not published (%s)", exc)
+    if fc != old:
+        atomic_write_text(path, json.dumps(fc, indent=2) + "\n")
+    logger.info("ADR 082 card: %s", "published" if "narrowing" in fc else "not shown")
+    return "narrowing" in fc
+
+
+def main() -> None:
+    logging.basicConfig(level=logging.INFO)
+    publish_card(Path(__file__).resolve().parent.parent / "data", datetime.now(UTC))
+
+
+if __name__ == "__main__":
+    main()
