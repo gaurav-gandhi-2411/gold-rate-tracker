@@ -18,6 +18,15 @@ def test_home_page_has_exactly_one_canonical_link_to_the_home_url() -> None:
     assert links == [HOME]
 
 
+def test_home_page_carries_the_search_console_verification_tag_once() -> None:
+    # Google re-checks this tag; losing it silently un-verifies the property (GG 2026-12-20)
+    html = (ROOT / "index.html").read_text(encoding="utf-8")
+    tags = re.findall(r'<meta\s+name="google-site-verification"\s+content="([^"]+)"', html)
+    assert tags == ["YxQ6SZ1EQrSYvxbRQNo8__fkRkko51akL6-y66B36s4"]
+    head = html.split("</head>", 1)[0]
+    assert "google-site-verification" in head
+
+
 def test_canonical_agrees_with_og_url() -> None:
     html = (ROOT / "index.html").read_text(encoding="utf-8")
     assert f'<meta property="og:url" content="{HOME}" />' in html

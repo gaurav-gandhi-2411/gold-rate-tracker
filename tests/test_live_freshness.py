@@ -514,3 +514,19 @@ def test_proof_iii_a_forecast_that_stopped_updating_still_pages_once(tmp_path, m
         _run(st, now)
     assert len(sent) == 1 and "forecast is" in sent[0]["title"]
     assert "no model forecast" not in sent[0]["title"]
+
+
+def test_a_page_about_the_tanishq_reading_alone_names_the_laptop_and_no_other_page_does():
+    # 2026-12-21..26: the laptop was off; every page pointed at check-price, bot PRs and Pages.
+    now = datetime(2026, 12, 22, 8, 35, tzinfo=UTC)
+    old = (now - timedelta(hours=21.3)).isoformat()
+    fresh = (now - timedelta(hours=1)).isoformat()
+    msgs, state, _ = lf.decide({}, {"forecast": fresh, "tanishq": old}, now)
+    assert lf.LAPTOP_HINT in msgs[0]["body"]
+    later = now + timedelta(hours=24)  # the daily "still stale" page carries it too
+    msgs, _, _ = lf.decide(
+        state, {"forecast": (later - timedelta(hours=1)).isoformat(), "tanishq": old}, later
+    )
+    assert "still stale" in msgs[0]["title"] and lf.LAPTOP_HINT in msgs[0]["body"]
+    msgs, _, _ = lf.decide({}, {"forecast": old, "tanishq": old}, now)
+    assert lf.LAPTOP_HINT not in msgs[0]["body"]

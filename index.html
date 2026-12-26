@@ -77,6 +77,9 @@
     <link rel="alternate" hreflang="en" href="https://gaurav-gandhi-2411.github.io/gold-rate-tracker/" />
     <link rel="alternate" hreflang="hi" href="https://gaurav-gandhi-2411.github.io/gold-rate-tracker/hi/" />
     <link rel="alternate" hreflang="x-default" href="https://gaurav-gandhi-2411.github.io/gold-rate-tracker/" />
+    <!-- Google Search Console ownership (URL-prefix property, HTML-tag method; GG 2026-12-20).
+         A public token by design: it proves ownership, it grants no access. Removing it un-verifies. -->
+    <meta name="google-site-verification" content="YxQ6SZ1EQrSYvxbRQNo8__fkRkko51akL6-y66B36s4" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Gold Rate Today · Is it a good price?" />
     <meta name="twitter:description" content="22K gold rate — closely matched to real shop prices, compared with Tanishq's listed rate when reachable. See if today's price is high or low compared to recent weeks." />
@@ -134,7 +137,7 @@
     <link rel="preload" href="fonts/fraunces-variable-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="fonts/dmsans-variable-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="fonts/rupee-sign.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="style.css?v=v118-20261220-hindi-url" />
+    <link rel="stylesheet" href="style.css?v=v120-20261226-hindi-url" />
   </head>
   <body>
     <div class="grain" aria-hidden="true"></div>
@@ -145,9 +148,8 @@
       <span class="pull-icon">↓</span>
     </div>
 
-    <!-- Share-fallback toast — only ever shown on browsers without navigator.share
-         (the clipboard-copy fallback in shareSnapshot()), so a visitor gets some
-         confirmation the copy actually happened, not silence. -->
+    <!-- Share toast — shown after "Copy link" in the share menu, so a visitor gets
+         confirmation the copy happened (or that it did not), not silence. -->
     <div class="toast" id="share-toast" role="status" aria-live="polite" hidden></div>
 
     <!-- 1. APP HEADER — sticky top -->
@@ -159,9 +161,24 @@
         <button class="lang-toggle" id="lang-toggle" aria-label="Switch language" data-i18n-attr="aria-label:langToggleAriaLabel" title="Switch language">हिं</button>
         <span class="freshness-pill" id="freshness-pill">—</span>
         <button class="refresh-btn" id="refresh-btn" aria-label="Refresh data" data-i18n-attr="aria-label:refreshLabel,title:refreshLabel" title="Refresh data">↻</button>
-        <button class="share-btn" id="share-btn" aria-label="Share" data-i18n-attr="aria-label:shareLabel,title:shareLabel" title="Share">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.6" y1="10.6" x2="15.4" y2="6.4"/><line x1="8.6" y1="13.4" x2="15.4" y2="17.6"/></svg>
-        </button>
+        <!-- Share: the native share sheet where the browser has one, else this small menu (GG 2026-12-26:
+             one share control, in the header). app.js wires both. aria-live="off": the header is a
+             polite live region and must not read the menu out when it opens. -->
+        <div class="share-wrap" id="share-wrap">
+          <button class="share-btn" id="share-btn" aria-label="Share" data-i18n-attr="aria-label:shareLabel,title:shareLabel" title="Share">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.6" y1="10.6" x2="15.4" y2="6.4"/><line x1="8.6" y1="13.4" x2="15.4" y2="17.6"/></svg>
+          </button>
+          <div class="share-menu" id="share-menu" role="menu" aria-labelledby="share-btn" aria-live="off" hidden>
+            <a class="share-menu-item" id="share-wa" role="menuitem" tabindex="-1" href="https://wa.me/" target="_blank" rel="noopener noreferrer">
+              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>
+              <span>WhatsApp</span>
+            </a>
+            <button class="share-menu-item" id="share-copy" type="button" role="menuitem" tabindex="-1">
+              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+              <span data-i18n="shareCopyLink">Copy link</span>
+            </button>
+          </div>
+        </div>
         <button class="pwa-help-btn" id="pwa-help-btn" aria-label="About auto-refresh on iPhone" data-i18n-attr="aria-label:pwaHelpBtnLabel,title:pwaHelpBtnTitle" title="About auto-refresh" hidden>?</button>
       </div>
     </div>
@@ -229,13 +246,6 @@
           <span class="hero-change-amount"></span>
           <span class="hero-change-label" data-i18n="todayLabel">today</span>
         </div>
-        <!-- One-tap WhatsApp share (docs/design/SEARCH_DISCOVERY.md section 4). app.js sets the
-             href at click time from what the hero shows, and the aria-label per language. -->
-        <a class="share-wa" id="share-wa" href="https://wa.me/" target="_blank" rel="noopener noreferrer" hidden aria-label="Share: WhatsApp">
-          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
-          <span>WhatsApp</span>
-        </a>
-
         <!-- VERDICT BANNER -->
         <div class="verdict-banner" id="verdict-banner" hidden role="status" aria-live="polite">
           <div class="verdict-header">
@@ -630,14 +640,14 @@
             onload="if (window.__onChartReady) window.__onChartReady()"></script>
     <!-- flags.js must execute before app.js (both deferred; document order preserves this) --
          renderFlaggedFeatures() reads FEATURE_FLAGS/isFeatureOn() from it. -->
-    <script src="flags.js?v=v118-20261220-hindi-url" defer></script>
+    <script src="flags.js?v=v120-20261226-hindi-url" defer></script>
     <!-- i18n.js must execute before app.js (both deferred; document order preserves this) --
          app.js calls t()/getLang()/setLang() at its own top level (currentLang = getLang()). -->
-    <script src="i18n.js?v=v118-20261220-hindi-url" defer></script>
-    <script src="app.js?v=v118-20261220-hindi-url" defer></script>
+    <script src="i18n.js?v=v120-20261226-hindi-url" defer></script>
+    <script src="app.js?v=v120-20261226-hindi-url" defer></script>
     <!-- analytics.js: inert (no request, no DOM, no storage) unless FEATURE_FLAGS.analytics is on
          AND its endpoint is set. After app.js so it can never delay first render. -->
-    <script src="analytics.js?v=v118-20261220-hindi-url" defer></script>
+    <script src="analytics.js?v=v120-20261226-hindi-url" defer></script>
     <script>
       if ("serviceWorker" in navigator) {
         window.addEventListener("load", () => {

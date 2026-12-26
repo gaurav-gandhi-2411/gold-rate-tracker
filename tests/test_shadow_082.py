@@ -99,6 +99,42 @@ def _bars(known, logp) -> pd.Series:
     return pd.Series(np.exp(logp), index=idx)
 
 
+def test_p4_look_comparators_equal_the_live_models_at_each_entry_slot() -> None:
+    """ADR 082 Interpretation 2: scripts/look_adr082.py takes an entry's window from last_fix_at and
+    the hourly model's forecast as last_fix x exp(0.5 x w_pre). Both must equal what the live code
+    (ml.nextfix_intraday.forecast_at, the function ADR 083 serves) says at the same slot."""
+    from ml import nextfix_intraday as ni
+    from scripts import look_adr082 as lk
+
+    events, known, logp, slow, fast, gts, gv, rows = _setup()
+    g = _bars(known, logp)
+    seen: set[str] = set()
+    for r in [r for r in rows if r["fix"] == "PM"][-80:]:
+        s = datetime.fromtimestamp(r["t"], UTC)
+        trunc = [e for e in events if e[0].timestamp() <= r["t"]]
+        o, _, why = sh.open_origin(trunc, known, logp, slow, fast, gts, gv, "PM", r["d"], r["slot"])
+        assert o is not None, why
+        live = ni.forecast_at(trunc, g, s)
+        assert live is not None
+        entry = {"last_fix_at": sh._iso(o["last_fix_at"]), "issued_for": sh._iso(s)}
+        assert lk.window_of(entry) == live["window"]
+        seen.add(live["window"])
+        assert o["pl"] == pytest.approx(live["base"], abs=0.01)
+        if live["window"] == "after_morning_rate":
+            mine = o["pl"] * np.exp(lk.HOURLY_BETA * o["wpre"])
+            assert mine == pytest.approx(live["pred"]["beta_0.5"], abs=0.01)
+    assert seen == {"after_us_close", "after_morning_rate"}  # both tested windows were exercised
+
+
+def test_p4_look_constants_match_ml_nextfix() -> None:
+    from ml import nextfix
+    from scripts import look_adr082 as lk
+
+    assert lk.US_CLOSE_UTC == nextfix.US_CLOSE_UTC
+    assert "{:02d}:{:02d}".format(*nextfix.IBJA_AM_PUBLISH_UTC) == lk.AM_PUBLISH_HHMM
+    assert lk.HOURLY_BETA == 0.5
+
+
 def _run_at(monkeypatch, now: datetime, rec=None, events=None, world=None):
     monkeypatch.setattr(sh, "REGISTERED_FROM", datetime(2000, 1, 1, tzinfo=UTC))
     ev, known, logp, gts, gv = world

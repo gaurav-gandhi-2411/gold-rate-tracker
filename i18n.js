@@ -161,6 +161,8 @@ const STRINGS = {
     shareTextWithPrice: ({ price }) => `Today's 22K gold price is ₹${price}/gram — check Gold Tracker`,
     shareTextGeneric: "Check today's gold price on Gold Tracker",
     shareCopied: "Link copied!",
+    shareCopyLink: "Copy link",
+    shareCopyFailed: "Could not copy the link",
     heroAriaLabel: "Current 22K gold price and buying verdict",
     eyebrow: "22K gold · per gram",
     todayLabel: "today",
@@ -262,7 +264,7 @@ const STRINGS = {
     footerMuted: "Not financial advice. Rates are indicative.",
     // Shown only while visit counting is on (analytics.js adds it to the footer). English only: Hindi falls back to this
     // through t() (no Hindi key on purpose; do not machine-translate it).
-    privacyNote: "We count visits to this page. The count uses no cookies and stores nothing in your browser. Each visit is counted once, with which page was opened (and whether it was opened from the installed app), your browser's language setting, the website you came from, and the hour. GoatCounter, the free service that keeps the counts, says it does not store your internet address or your full browser details: it uses them only in memory, for up to 8 hours, so that one visit to a page is not counted twice. Nothing is sent, and nothing is counted, if your browser sends a Do Not Track or Global Privacy Control signal.",
+    privacyNote: "We count visits to this page. The count uses no cookies and stores nothing in your browser. Each visit is counted once, with which page was opened (and whether it was opened from the installed app), your browser's language setting, the website you came from, and the hour. If you use the share button, that is counted too, with only which way of sharing was used. GoatCounter, the free service that keeps the counts, says it does not store your internet address or your full browser details: it uses them only in memory, for up to 8 hours, so that one visit to a page is not counted twice. Nothing is sent, and nothing is counted, if your browser sends a Do Not Track or Global Privacy Control signal.",
     bottomNavAriaLabel: "Page sections",
     navHome: "Home",
     navTrend: "Trend",
@@ -412,6 +414,10 @@ const STRINGS = {
     // ── State banners ────────────────────────────────────────────────────────────
     bannerIbjaToday: "This is today's estimated price, from India's official gold rate — we couldn't check it against the shop rate just now.",
     bannerIbjaCarryForward: ({ weekday }) => `This is an estimated price, from India's official gold rate on ${weekday} (the latest one) — we couldn't check it against the shop rate just now.`,
+    // 2026-12-26: while the shop rate has been unread for days, bannerTanishqLongSilent says so with
+    // the real age, so "just now" is dropped rather than said next to "5d ago".
+    bannerIbjaTodaySilent: "This is today's estimated price, from India's official gold rate.",
+    bannerIbjaCarryForwardSilent: ({ weekday }) => `This is an estimated price, from India's official gold rate on ${weekday} (the latest one).`,
     // AE1 (audit 2026-09-10): coverage/n now come from data/calibration_band_coverage.json's
     // actual walk-forward measurement (app.js's deriveMeasuredBandCoverage), never
     // ml.calibration.NOMINAL_COVERAGE_PCT (a hardcoded design target) -- coverage/n are
@@ -652,6 +658,8 @@ const STRINGS = {
     shareTextWithPrice: ({ price }) => `आज 22 कैरेट सोने का भाव ₹${price}/ग्राम है — Gold Tracker पर देखें`,
     shareTextGeneric: "Gold Tracker पर आज का सोने का भाव देखें",
     shareCopied: "लिंक कॉपी हो गया!",
+    shareCopyLink: "लिंक कॉपी करें",
+    shareCopyFailed: "लिंक कॉपी नहीं हो सका",
     heroAriaLabel: "22 कैरेट सोने का आज का भाव और ख़रीदने का सुझाव",
     eyebrow: "22 कैरेट सोना · प्रति ग्राम",
     todayLabel: "आज",
@@ -845,6 +853,8 @@ const STRINGS = {
     // ── State banners ────────────────────────────────────────────────────────────
     bannerIbjaToday: "यह आज का अनुमानित भाव है, जो भारत के आधिकारिक रोज़ के भाव से निकाला गया है — हम इसे अभी दुकान के भाव से मिला नहीं पाए।",
     bannerIbjaCarryForward: ({ weekday }) => `यह एक अनुमानित भाव है, जो ${weekday} के भारत के आधिकारिक भाव (सबसे ताज़ा) से निकाला गया है — हम इसे अभी दुकान के भाव से मिला नहीं पाए।`,
+    bannerIbjaTodaySilent: "यह आज का अनुमानित भाव है, जो भारत के आधिकारिक रोज़ के भाव से निकाला गया है।",
+    bannerIbjaCarryForwardSilent: ({ weekday }) => `यह एक अनुमानित भाव है, जो ${weekday} के भारत के आधिकारिक भाव (सबसे ताज़ा) से निकाला गया है।`,
     bannerTanishqLongSilent: ({ rel }) => ` हाल में हम Tanishq का बताया भाव पढ़ नहीं पाए — आख़िरी बार सफलतापूर्वक ${rel} देखा था।`,
     bannerFusion: ({ sources }) => `यह दूसरे ज्वेलर्स के भाव (${sources}) पर आधारित अनुमानित भाव है — हम अभी Tanishq या आधिकारिक भाव तक नहीं पहुंच पाए।`,
     bannerStaleConfirmed: ({ rel }) => `ताज़ा भाव नहीं मिल पाया — यह आख़िरी पक्का भाव है, जो ${rel} का है।`,
