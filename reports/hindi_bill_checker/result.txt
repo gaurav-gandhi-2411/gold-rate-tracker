@@ -5,7 +5,8 @@ qwen3:30b-a3b: calibration 0.906, kept True
 OK billHeading (0 of 3 flag it)
 OK billIntro (0 of 3 flag it)
 OK billKaratLabel (0 of 3 flag it)
-OK billKaratOption (0 of 3 flag it)
+OK billKaratOption (1 of 3 flag it)
+      llama3.1:8b: {'natural': 4, 'correct': 5, 'glossary': 1, 'grammar': 5} uses literal translation of 'karat'
 OK billGramsLabel (1 of 3 flag it)
       llama3.1:8b: {'natural': 2, 'correct': 4, 'glossary': 1, 'grammar': 5} uses सोने का वज़न instead of सोने का भार, which is more common in this context
 OK billRateLabel (0 of 3 flag it)

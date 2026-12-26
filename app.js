@@ -1662,14 +1662,16 @@ function bindCalculatorInputs() {
 const BILL_TOLERANCE_RS = 10; // per-line rounding on a printed bill; anything above is shown as a gap
 const JOB_WORK_GST_PCT = 5; // for a goldsmith's job work, not for selling jewellery; some bills use it on making
 
+const BILL_MAX = 1e9; // above this it is a typing slip, and the sums stop meaning anything
+
 function computeBillCheck({ grams, ratePerGram, makingValue, makingUnit, stones = 0, other = 0, otherGst = "with", billTotal, gstPct = CALC_GST_PCT }) {
   const positive = { grams, ratePerGram, billTotal };
   for (const [field, v] of Object.entries(positive)) {
-    if (!Number.isFinite(v) || v <= 0) return { error: field };
+    if (!Number.isFinite(v) || v <= 0 || v > BILL_MAX) return { error: field };
   }
-  if (!Number.isFinite(makingValue) || makingValue < 0) return { error: "makingValue" };
-  if (!Number.isFinite(stones) || stones < 0) return { error: "stones" };
-  if (!Number.isFinite(other) || other < 0) return { error: "other" };
+  if (!Number.isFinite(makingValue) || makingValue < 0 || makingValue > BILL_MAX) return { error: "makingValue" };
+  if (!Number.isFinite(stones) || stones < 0 || stones > BILL_MAX) return { error: "stones" };
+  if (!Number.isFinite(other) || other < 0 || other > BILL_MAX) return { error: "other" };
   if (!["with", "own"].includes(otherGst)) return { error: "otherGst" };
   if (!["pct", "perGram", "total"].includes(makingUnit)) return { error: "makingUnit" };
   const goldValue = grams * ratePerGram;
@@ -1677,7 +1679,7 @@ function computeBillCheck({ grams, ratePerGram, makingValue, makingUnit, stones 
     : makingUnit === "perGram" ? grams * makingValue : makingValue;
   const gst = (goldValue + making + stones + (otherGst === "with" ? other : 0)) * (gstPct / 100);
   const expected = goldValue + making + stones + other + gst;
-  const gap = billTotal - expected; // positive: the bill asks for more than its own numbers give
+  const gap = Math.round((billTotal - expected) * 100) / 100; // to the paisa; positive: the bill asks for more than its own numbers give
   const extraAtJobRate = making * ((JOB_WORK_GST_PCT - gstPct) / 100);
   return {
     // the gap is what 5% instead of 3% on the making charge would add (and is not just rounding)
@@ -1726,7 +1728,8 @@ function renderBillResults() {
   const filled = ["grams", "ratePerGram", "makingValue", "billTotal"].every((k) => !Number.isNaN(input[k]));
   // Only a value the reader typed can be wrong; an empty field is simply not filled in yet.
   for (const [k, id] of Object.entries(ids)) {
-    document.getElementById(id).setAttribute("aria-invalid", String(r.error === k && !Number.isNaN(input[k])));
+    const typed = !Number.isNaN(input[k]) || document.getElementById(id).validity.badInput; // "1e" reads as NaN
+    document.getElementById(id).setAttribute("aria-invalid", String(r.error === k && typed));
   }
   if (r.error) {
     out.innerHTML = `<p class="calc-empty${filled ? " calc-error" : ""}">${t(filled ? "billInvalid" : "billEmpty")}</p>`;
@@ -1792,7 +1795,7 @@ function renderBillChecker() {
         <div class="calc-input-group">
           <label for="bill-karat">${t("billKaratLabel")}</label>
           <select id="bill-karat" class="calc-input">
-            ${[[22, 916], [24, 999], [18, 750]].map(([karat, fineness]) => `<option value="${karat}">${t("billKaratOption", { karat, fineness })}</option>`).join("")}
+            ${[22, 24, 18].map((karat) => `<option value="${karat}">${t("billKaratOption", { karat })}</option>`).join("")}
           </select>
         </div>
         ${field("bill-grams", "billGramsLabel")}

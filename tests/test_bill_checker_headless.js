@@ -103,6 +103,26 @@ try {
     await page.fill("#bill-total", "133561");
     await page.selectOption("#bill-other-gst", "own");
     assert("hallmarking with its own GST is not taxed again", (await sum()) === "ok");
+    const out = () => page.locator("#bill-results").innerText();
+    assert("the row says GST is included", /GST included/.test(await out()));
+    await page.fill("#bill-total", "140000");
+    assert("a bill above its sum is called more", / more than its own/.test(await out()));
+    await page.fill("#bill-total", "120000");
+    assert("a bill below its sum is called less", / less than its own/.test(await out()));
+    await page.fill("#bill-total", "133561");
+    const rateLine = (await out()).match(/₹([\d,]+) per gram \(([\d.]+)%\) (above|below) .*₹([\d,]+) per gram/);
+    const num = (s) => Number(s.replace(/,/g, ""));
+    assert("the % is of this page's rate, and above/below is right", rateLine !== null
+      && rateLine[2] === ((num(rateLine[1]) / num(rateLine[4])) * 100).toFixed(1)
+      && rateLine[3] === (11700 > num(rateLine[4]) ? "above" : "below"), String(rateLine));
+    await page.fill("#bill-rate", "20000"); // far off, where the two bases give different percentages
+    const far = (await out()).match(/₹([\d,]+) per gram \(([\d.]+)%\) above .*₹([\d,]+) per gram/);
+    assert("... far from it too", far !== null && far[2] === ((num(far[1]) / num(far[3])) * 100).toFixed(1), String(far));
+    await page.fill("#bill-rate", "11700");
+    await page.locator("#bill-stones").focus();
+    await page.keyboard.type("1e");
+    assert("a half-typed number is marked", (await page.locator("#bill-stones[aria-invalid=true]").count()) === 1);
+    await page.fill("#bill-stones", "");
     await page.selectOption("#bill-other-gst", "with");
     assert("the choice changes the result", (await sum()) === "lower");
     await page.fill("#bill-other", "");

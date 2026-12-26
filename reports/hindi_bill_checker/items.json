@@ -32,8 +32,8 @@
   "which": "new",
   "kind": "label",
   "screen": "bill checker form: the reader types numbers from a jeweller's bill",
-  "en": "{karat}K ({fineness})",
-  "hi": "{karat} कैरेट ({fineness})"
+  "en": "{karat}K",
+  "hi": "{karat} कैरेट"
  },
  {
   "id": "b004",

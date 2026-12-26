@@ -109,6 +109,35 @@ test("no advice and no verdict on the seller in either language", () => {
   assert.doesNotMatch(bill, /should|must pay|refuse|overcharg|cheat|unfair|ask (the|your|for|what)|don't (buy|pay)|धोखा|लूट|ठग|सावधान|मांगें|न खरीदें/i);
 });
 
+test("exactly Rs 10 apart still adds up on a very large bill; a slip of the keyboard is refused", () => {
+  const big = { grams: 310.878, ratePerGram: 132611.9, makingValue: 673.1, makingUnit: "perGram", stones: 57321.55, other: 616.22 };
+  assert.equal(check({ ...big, billTotal: 42738121.36 }).addsUp, true);
+  for (const f of ["grams", "ratePerGram", "makingValue", "stones", "other", "billTotal"]) {
+    assert.deepEqual(check({ ...BILL, [f]: 1e300 }), { error: f });
+  }
+});
+
+test("the making charge is a % of the gold alone, not of the stones", () => {
+  assert.equal(check({ ...BILL, stones: 50000 }).makingPct, check(BILL).makingPct);
+});
+
+test("more and less are the right way round, and the promises on the page stay on it, in both languages", () => {
+  const src = fs.readFileSync(new URL("../i18n.js", import.meta.url), "utf8");
+  const all = (k) => [...src.matchAll(new RegExp(`^    ${k}: (.*)$`, "gm"))].map((m) => m[1]);
+  const want = {
+    billHigher: [/ more than /, /ज़्यादा है/], billLower: [/ less than /, /कम है/],
+    billRateHigher: [/ above /, /ज़्यादा।/], billRateLower: [/ below /, /कम।/],
+    billIntro: [/Nothing you type leaves your device/, /बाहर नहीं जाता/],
+    billScope: [/does not cover loose stones, or making charged on gold you bring yourself/, /शामिल नहीं/],
+    billOtherRowOwnGst: [/GST included/, /GST के साथ/],
+  };
+  for (const [k, res] of Object.entries(want)) {
+    const got = all(k);
+    assert.equal(got.length, 2, k);
+    res.forEach((re, i) => assert.match(got[i], re, k));
+  }
+});
+
 test("the flag is a plain boolean", () => {
   assert.match(fs.readFileSync(new URL("../flags.js", import.meta.url), "utf8"), /^  bill_checker: (true|false),\r?$/m);
 });

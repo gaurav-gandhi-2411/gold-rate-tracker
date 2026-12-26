@@ -9,7 +9,7 @@ confirmed here. This is a reading of the texts, not tax advice.
 |---|---|---|
 | Rate on finished jewellery | 3% (1.5% central + 1.5% state) | 1, 2 |
 | Making charge, bundled or shown separately | taxed with the gold, 3% on the total | 1 |
-| Stones set in the piece | part of the jewellery's value, 3% on the total | 1, 2 |
+| Stones set in the piece | part of the jewellery's value, 3% on the total | our reading of 1 ("total transaction value of jewellery", in a question that covers diamond jewellery) and 3 |
 | Hallmarking and other charges | the reader chooses: 3% with the rest, or GST already in the amount | 3, 4 |
 | Loose stones; making on the buyer's own gold | not covered, and the page says so | see "Not confirmed" |
 
@@ -55,6 +55,7 @@ confirmed here. This is a reading of the texts, not tax advice.
 
 - The GST rate a buyer pays when they bring their own gold and pay only for making. The 5% job-work answer above is
   about a jewellery manufacturer's job worker.
+- Fineness numbers next to the purity choice: BIS lists 24K as 995, shops often print 999, so the page shows only the carat.
 - The rate a hallmarking centre charges the jeweller. Only non-official sites were found for it.
 
 ## When to re-read this
