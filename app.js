@@ -1148,9 +1148,16 @@ function renderStaleBanner(forecast, bandCoverage) {
   if (forecast.price_source === "ibja_calibrated" && forecast.ibja_asof) {
     const ibjaDate = new Date(forecast.ibja_asof);
     const isToday  = istDayKey(ibjaDate) === istDayKey(new Date());
+    // R3: has Tanishq confirmation been silent for TIER_DEGRADED_THRESHOLD_H, not just this
+    // cycle? Driven entirely by forecast.scraped_at (the same field worker-deadman's
+    // Tanishq-silence channel already watches), never hand-typed.
+    const latestReading = allReadings.length > 0 ? allReadings[allReadings.length - 1] : null;
+    const longSilent = Boolean(forecast.scraped_at) && !isDerivedReading(latestReading)
+      && (Date.now() - new Date(forecast.scraped_at).getTime()) / 3_600_000 > TIER_DEGRADED_THRESHOLD_H;
+    const suffix = longSilent ? "Silent" : "";
     banner.textContent = isToday
-      ? t("bannerIbjaToday")
-      : t("bannerIbjaCarryForward", { weekday: weekdayLong(ibjaDate) });
+      ? t(`bannerIbjaToday${suffix}`)
+      : t(`bannerIbjaCarryForward${suffix}`, { weekday: weekdayLong(ibjaDate) });
     // band_half_width is a real, per-fit computed quantity (ml/inference.py's
     // residual_abs_quantiles, never a constant) -- forecast.nominal_coverage is
     // only used here as a presence flag ("did inference actually produce a real,
@@ -1172,18 +1179,13 @@ function renderStaleBanner(forecast, bandCoverage) {
         n: measured ? measured.n : null,
       });
     }
-    // R3: the branch above is silent about Tanishq confirmation age by
-    // design (ADR 025 -- one missed cycle is routine, not worth narrating
-    // every time). This is the DIFFERENT case: confirmation has been silent
-    // for TIER_DEGRADED_THRESHOLD_H, not just this cycle -- driven entirely
-    // by forecast.scraped_at (the same field worker-deadman's Tanishq-
-    // silence channel already watches), never hand-typed.
-    const latestReading = allReadings.length > 0 ? allReadings[allReadings.length - 1] : null;
-    if (forecast.scraped_at && !isDerivedReading(latestReading)) {
-      const scrapedAgeH = (Date.now() - new Date(forecast.scraped_at).getTime()) / 3_600_000;
-      if (scrapedAgeH > TIER_DEGRADED_THRESHOLD_H) {
-        banner.textContent += t("bannerTanishqLongSilent", { rel: fmtRelative(forecast.scraped_at) });
-      }
+    // One missed cycle is routine and not narrated (ADR 025); a long silence is, with its age. The
+    // first-visit strip says the rate is "typically read every N h": true over a week, but wrong
+    // to put above "last read 5 days ago", so it gives way to this banner.
+    if (longSilent) {
+      banner.textContent += t("bannerTanishqLongSilent", { rel: fmtRelative(forecast.scraped_at) });
+      const strip = document.getElementById("first-visit-panel");
+      if (strip) strip.hidden = true;
     }
     banner.hidden = false;
     return;

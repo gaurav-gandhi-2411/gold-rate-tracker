@@ -11,6 +11,7 @@ import pytest
 from ml.notifications import (
     NotificationState,
     PendingAlert,
+    TanishqSilence,
     _get_prior_day_price,
     _is_quiet_hours,
     _release_queued,
@@ -1681,6 +1682,28 @@ def test_t7_never_carries_a_directional_hint(probe_fn):
     for phrase in ("edge up", "ease", "may ", " will ", "likely"):
         assert phrase not in t7.body, f"{phrase!r} found in T7 body: {t7.body!r}"
     assert t7.body.endswith("System working normally.")
+
+
+@pytest.mark.parametrize(("hours", "normal"), [(29.9, True), (30.0, False), (56.0, False)])
+def test_t7_does_not_say_all_is_normal_while_the_tanishq_reading_is_old(hours, normal):
+    # 2026-12-24 02:54Z: "Gold 22K: Rs.11695 ... System working normally." for a 56 h old reading.
+    silence = TanishqSilence(
+        last_reading_utc="2026-05-17T00:00:00+00:00", wall_hours=hours, effective_hours=hours
+    )
+    alerts = check_triggers(
+        _forecast(),
+        _probe(),
+        _prices_up(n=10),
+        _backtest_accurate(),
+        NotificationState(),
+        _ist(2026, 5, 19, 14, 0),
+        tanishq_silence=silence,
+    )
+    t7 = next(a for a in alerts if a.trigger_id == "T7")
+    assert ("System working normally." in t7.body) is normal
+    assert ("no newer Tanishq reading" in t7.body) is not normal
+    if hours == 56.0:
+        assert "read 56 h ago" in t7.body
 
 
 def test_t8_body_is_identical_across_companion_states():
