@@ -10,6 +10,7 @@ CI, not a local dev machine, is the authoritative source here).
 
 | Date (UTC) | Commit | Perf (median) | CLS (median) | LCP ms (median) | TBT ms (median) |
 |---|---|---|---|---|---|
+| 2026-12-26 | `a81859b` | 0.75 | 0.0821 | 3160 | 485 |
 | 2026-12-26 | `317a2d3` | 0.83 | 0.0821 | 3116 | 264 |
 | 2026-12-26 | `7c60129` | 0.81 | 0.0821 | 3117 | 332 |
 | 2026-12-26 | `b853584` | 0.62 | 0.1652 | 4458 | 461 |
@@ -29,4 +30,3 @@ CI, not a local dev machine, is the authoritative source here).
 | 2026-12-17 | `cdb14ee` | 0.78 | 0.0821 | 4151 | 190 |
 | 2026-12-16 | `7ba3c4b` | 0.75 | 0.0821 | 4215 | 222 |
 | 2026-12-16 | `d2b1acb` | 0.69 | 0.0821 | 4408 | 429 |
-| 2026-12-16 | `517f9c7` | 0.64 | 0.1375 | 4413 | 460 |
