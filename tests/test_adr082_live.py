@@ -75,7 +75,7 @@ def test_off_returns_the_same_object_and_touches_nothing(monkeypatch, tmp_path) 
         out, ctx = _case(now)
         assert al.apply(out, ctx, now, rlg.LeakCheck(), tmp_path) is out
         al.record_decision(tmp_path, ctx, out, now)
-    assert al.narrowing_source({"entries": []}, MORNING, "2026-01-01") is None
+    assert al.narrowing_source({"entries": []}, MORNING, "2026-01-01", tmp_path, []) is None
     assert not list(tmp_path.iterdir()) and used == []
 
 
@@ -303,7 +303,71 @@ def test_the_decision_is_recorded_resolved_and_ignored_by_the_hourly_model(on, t
     assert all(hl.build_folds(entries, w) == [] for w in hl.WINDOWS)
 
 
-def test_the_narrowing_source_makes_a_block_the_page_accepts(monkeypatch) -> None:
+def _narrow_days(misses: int, n: int = 12) -> list[dict]:
+    return [
+        {"err": 0.03 if i < misses else 0.001, "half": 0.01, "replaced_half": 0.02}
+        for i in range(n)
+    ]
+
+
+def test_a_band_that_misses_too_often_is_demoted_long_before_day_30(on, monkeypatch, tmp_path):
+    monkeypatch.setattr(al, "PROMOTED_BAND", "E3c")
+    out, ctx = _case(MORNING)
+    ctx["entries"] = [  # P4 beats holding every day, but its band misses 9 days of 12
+        _entry(i, "after_morning_rate", 1030.0, 1030.0 + (12 if i % 4 else 1)) for i in range(12)
+    ]
+    got = al.apply(out, ctx, MORNING, rlg.LeakCheck(), tmp_path, GVZ)
+    assert got["p4"]["live"] is True and got["p4"]["band"] is None
+    state = json.loads(
+        (tmp_path / "model_demotion_state__adr082_band_after_morning_rate.json").read_text()
+    )
+    assert state["demoted"] is True and state["reasons"][0]["rule"] == "band_live"
+    # sticky: a clean record afterwards does not bring it back
+    good = [_entry(i, "after_morning_rate", 1030.0, 1031.0) for i in range(12)]
+    ctx["entries"] = good
+    again = al.apply(out, ctx, MORNING, rlg.LeakCheck(), tmp_path, GVZ)
+    assert again["p4"]["band"] is None
+
+
+def test_the_card_has_its_own_sticky_state_and_fails_closed(tmp_path) -> None:
+    assert al.evaluate_card(tmp_path, _narrow_days(9, 9), MORNING) is True  # below the first look
+    assert al.evaluate_card(tmp_path, _narrow_days(2), MORNING) is True
+    assert al.evaluate_card(tmp_path, _narrow_days(9), MORNING) is False
+    assert al.evaluate_card(tmp_path, _narrow_days(0), MORNING) is False  # sticky
+    bad = tmp_path / "other"
+    bad.mkdir()
+    assert (
+        al.evaluate_card(bad, [{"err": math.nan, "half": 1.0, "replaced_half": 1.0}], MORNING)
+        is False
+    )
+
+
+def test_the_replaced_width_is_the_one_the_look_compares_with() -> None:
+    from scripts import look_adr082 as look
+
+    rng = np.random.default_rng(42)
+    folds = []
+    for i in range(80):
+        day = datetime(2026, 1, 1, tzinfo=UTC) + timedelta(days=i)
+        folds.append(
+            {
+                "d0": f"{day:%Y-%m-%d}",
+                "d1": f"{day + timedelta(days=1):%Y-%m-%d}",
+                "pm0": 1000.0,
+                "pm1": 1000.0 * math.exp(rng.normal(0, 0.01)),
+                "ret": rng.normal(0, 0.002),
+                "vol": 0.01 + 0.001 * (i % 5),
+                "retro": i < 70,
+            }
+        )
+    ours = al.replaced_half_by_target(folds)
+    theirs = look.live_band_by_target(folds)
+    assert set(ours) == set(theirs) and len(ours) == 10
+    for day, h in ours.items():
+        assert h == pytest.approx((theirs[day]["hi"] - theirs[day]["lo"]) / 2, abs=1e-12)
+
+
+def test_the_narrowing_source_makes_a_block_the_page_accepts(monkeypatch, tmp_path) -> None:
     monkeypatch.setattr(sh, "REGISTERED_FROM", datetime(2000, 1, 1, tzinfo=UTC))
     monkeypatch.setattr(al, "PROMOTED_BAND", "R4c")
     rec = {"entries": [], "skipped": {}}
@@ -312,7 +376,15 @@ def test_the_narrowing_source_makes_a_block_the_page_accepts(monkeypatch) -> Non
         for spec in sh.ISSUES["PM"][:3]:
             t = datetime.fromtimestamp(sh._slot_time(day, spec), UTC) + timedelta(minutes=5)
             rec = sh.update(rec, [e for e in EVENTS if e[0] <= t], G, GVZ, t)
-    src = al.narrowing_source(rec, MORNING, prev[2].strftime("%Y-%m-%d"))
+    since = prev[2].strftime("%Y-%m-%d")
+    monkeypatch.setattr(al, "PROMOTED_P4", frozenset({"after_us_close"}))
+    only_range = al.narrowing_source(rec, MORNING, since, tmp_path, [])
+    # until P4 is promoted in both windows its value is nowhere in the card's data (GG, 2026-12-26)
+    assert only_range is not None and "centre" not in json.dumps(only_range)
+    block = nb.build(only_range, MORNING)
+    assert block is not None and "centre" not in json.dumps(block)
+    monkeypatch.setattr(al, "PROMOTED_P4", frozenset(al.P4_WINDOWS))
+    src = al.narrowing_source(rec, MORNING, since, tmp_path, [])
     assert src is not None and len(src["slots"]) == 3 and len(src["live_days"]) == 1
     json.dumps(src)
     last = max((e for e in rec["entries"] if e["target"] is None), key=lambda e: e["issued_for"])
@@ -322,4 +394,9 @@ def test_the_narrowing_source_makes_a_block_the_page_accepts(monkeypatch) -> Non
     assert block is not None and block["band"] == "R4c" and block["live_record"]["n"] == 1
     assert src["next_issue_at"] == f"{DAY:%Y-%m-%d}T10:30:00Z"
     # days before the promotion are never counted as shown live
-    assert al.narrowing_source(rec, MORNING, "2099-01-01")["live_days"] == []
+    assert al.narrowing_source(rec, MORNING, "2099-01-01", tmp_path, [])["live_days"] == []
+    # a demoted band is not shown at all
+    monkeypatch.setattr(
+        al, "band_status", lambda _d: {"demote": {"band_live": True}, "demote_any": True}
+    )
+    assert al.narrowing_source(rec, MORNING, since, tmp_path, []) is None

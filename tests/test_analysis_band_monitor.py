@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import re
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -11,6 +10,8 @@ import pytest
 from ml import adr082_live as al
 from ml import band_monitor as bm
 from scripts import analysis_band_monitor as sim
+
+from tests.test_adr082_effect_guard import NAMES
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -80,7 +81,7 @@ def test_only_fixes_before_the_registration_are_used_and_the_last_slot_is_the_sh
 
 def test_the_simulation_never_names_the_forward_record() -> None:
     src = (ROOT / "scripts" / "analysis_band_monitor.py").read_text(encoding="utf-8")
-    assert not re.search(r"adr082_shadow|shadow_082|look_adr082", src)
+    assert not NAMES.search(src) and "look_adr082" not in src
 
 
 def test_a_small_run_is_complete_and_separates_a_bad_band(monkeypatch) -> None:

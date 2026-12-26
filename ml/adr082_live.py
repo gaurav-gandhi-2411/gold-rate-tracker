@@ -16,9 +16,12 @@ What it does once switched on (ADR 082, Interpretation 2, point 6):
   while P4 did not is NOT used here: it was scored around P4, so it feeds only the narrowing card.
 * **Fallback:** no slot within 14 h of the fix (weekends), stale bars, a base fix that differs from
   the page's, a leak, a demotion or any error returns the current live model's forecast.
-* **Demotion from day one:** ADR 068's rules and ADR 075's live check on P4's own live record, and
-  ADR 082's band rule (30-day coverage outside [0.60, 0.95], or mean width above 1.25x the replaced
-  band's). Sticky, per window, in ``data/model_demotion_state__adr082_*.json``.
+* **Demotion from day one:** ADR 068's rules and ADR 075's live check on P4's own live record. For
+  the band, the live monitor of ``ml.band_monitor`` from its 10th live day (GG, 2026-12-26), and as an
+  additional check ADR 082's 30-day rule (coverage outside [0.60, 0.95], or mean width above 1.25x the
+  replaced band's). Sticky, per window, in ``data/model_demotion_state__adr082_*.json``.
+* **The narrowing card** can show the band before P4 is decided (GG, 2026-12-26): the range only, never
+  P4's value, and under the same two band checks on its own live days (``evaluate_card``).
 
 P4's live decisions go in ``data/hourly_live_record.json``, the encrypted record of every forecast
 published live, under their own window names, which ``ml.hourly_live`` ignores.
@@ -263,20 +266,69 @@ def build_folds(entries: list[dict], window: str) -> list[dict]:
 
 
 def band_breach(folds: list[dict]) -> dict[str, Any]:
-    """ADR 082's band rule on the last 30 live days that showed the promoted band. ADR 082 gives no
-    smaller count, so fewer than 30 days is "not yet judged", never a breach."""
-    w = [f for f in folds if f.get("band")][-BAND_DAYS:]
+    """ADR 082's band rule on the last 30 live days that showed the promoted band. Not judged below 30
+    days; ``ml.band_monitor`` covers the days before that."""
+    return window_breach(band_days(folds))
+
+
+def band_days(folds: list[dict]) -> list[dict[str, float | None]]:
+    """The live days that showed the promoted band, as ``ml.band_monitor.status`` reads them."""
+    return [
+        {
+            "err": f["pm1"] / f["pred"] - 1.0,
+            "half": f["half_width"] / f["pred"],
+            "replaced_half": f["replaced_half_width"] / f["pred"],
+        }
+        for f in folds
+        if f.get("band")
+    ]
+
+
+def window_breach(days: list[dict[str, Any]]) -> dict[str, Any]:
+    """ADR 082's rolling 30-day rule. Days without a known replaced band count for the coverage only."""
+    w = days[-BAND_DAYS:]
     if len(w) < BAND_DAYS:
         return {"breach": False, "n": len(w), "reason": "too few days"}
-    cov = sum(abs(f["pm1"] - f["pred"]) <= f["half_width"] for f in w) / len(w)
-    ratio = sum(f["half_width"] for f in w) / sum(f["replaced_half_width"] for f in w)
+    cov = sum(abs(d["err"]) <= d["half"] for d in w) / len(w)
+    known = [d for d in w if d["replaced_half"] is not None]
+    ratio = (
+        sum(d["half"] for d in known) / sum(d["replaced_half"] for d in known) if known else None
+    )
     lo, hi = BAND_COVERAGE
     return {
-        "breach": bool(cov < lo or cov > hi or ratio > BAND_WIDTH_RATIO),
+        "breach": bool(cov < lo or cov > hi or (ratio is not None and ratio > BAND_WIDTH_RATIO)),
         "n": len(w),
         "coverage": cov,
         "width_ratio": ratio,
     }
+
+
+def band_status(days: list[dict[str, Any]]) -> dict[str, Any]:
+    """Both band checks, in the shape ``ml.demotion.apply_status`` folds into a sticky state."""
+    from ml import band_monitor as bm
+
+    live, rolling = bm.status(days), window_breach(days)
+    demote = {"band_live": live["breach"], "band_30d": rolling["breach"]}
+    return {
+        "demote": demote,
+        "band_live": live,
+        "band_30d": rolling,
+        "demote_any": any(demote.values()),
+    }
+
+
+def _fold_state(data_dir: Path, name: str, status: dict[str, Any], iso_now: str) -> bool:
+    """Fold ``status`` into the sticky state file of ``name``; True when it is demoted."""
+    from ml import demotion as dm
+    from ml import nextfix
+
+    path = data_dir / nextfix.demotion_state_file(name)
+    state = dm.load_state(path, name)
+    if state.get("unreadable"):  # never overwrite an unreadable original
+        raise ValueError(f"{path.name} is unreadable")
+    state, _new = dm.apply_status(state, status, iso_now)
+    dm.save_state(path, state)
+    return bool(state["demoted"])
 
 
 def evaluate(data_dir: Path, window: str, folds: list[dict], now: datetime) -> dict[str, Any]:
@@ -284,27 +336,16 @@ def evaluate(data_dir: Path, window: str, folds: list[dict], now: datetime) -> d
     ``checked`` False, and the caller then keeps the current live model."""
     from ml import demotion as dm
     from ml import live_monitor as lmon
-    from ml import nextfix
 
     try:
         iso_now = now.astimezone(UTC).isoformat()
         hits = [abs(f["pm1"] - f["pred"]) <= f["half_width"] for f in folds]
         point = dm.demotion_status(folds, hits, live=lmon.error_status(folds))
-        rng = band_breach(folds)
-        band = {"demote": {"band_30d": rng["breach"]}, "band_30d": rng, "demote_any": rng["breach"]}
-        states = {}
-        for name, status in ((version(window), point), (f"adr082_band_{window}", band)):
-            path = data_dir / nextfix.demotion_state_file(name)
-            state = dm.load_state(path, name)
-            if state.get("unreadable"):  # never overwrite an unreadable original
-                raise ValueError(f"{path.name} is unreadable")
-            state, _new = dm.apply_status(state, status, iso_now)
-            dm.save_state(path, state)
-            states[name] = bool(state["demoted"])
+        band = band_status(band_days(folds))
         return {
             "checked": True,
-            "demoted": states[version(window)],
-            "band_demoted": states[f"adr082_band_{window}"],
+            "demoted": _fold_state(data_dir, version(window), point, iso_now),
+            "band_demoted": _fold_state(data_dir, f"adr082_band_{window}", band, iso_now),
             "n_live": len(folds),
         }
     except Exception as exc:
@@ -315,11 +356,43 @@ def evaluate(data_dir: Path, window: str, folds: list[dict], now: datetime) -> d
 # -- the narrowing card's source ---------------------------------------------------------------
 
 
-def narrowing_source(rec: dict[str, Any], now: datetime, promoted_on: str) -> dict[str, Any] | None:
-    """``data/narrowing_source.json`` (ml/narrowing_block.py) from the shadow record, for the promoted
-    band and the next PM fix (the only target the band look scored). None while no band is promoted.
+def replaced_half_by_target(folds: list[dict]) -> dict[str, float]:
+    """The live P3 band's half-width in ln price, per target PM day: the band the look compares with
+    (``scripts/look_adr082.live_band_by_target``; a test pins the two equal). Live folds only."""
+    from ml import nextfix
 
-    ``promoted_on`` (YYYY-MM-DD): only target days from then on count as days shown live."""
+    out: dict[str, float] = {}
+    ordered = sorted(folds, key=lambda f: f["d0"])
+    for i, f in enumerate(ordered):
+        q = nextfix.conformal_q(ordered[:i])
+        if q is None or not f.get("vol", 0) > 0 or f.get("retro") is not False or not f.get("d1"):
+            continue
+        centre, half = math.exp(f["ret"]), q * f["vol"]
+        if half < centre:
+            out[str(f["d1"])[:10]] = 0.5 * math.log((centre + half) / (centre - half))
+    return out
+
+
+def evaluate_card(data_dir: Path, days: list[dict[str, Any]], now: datetime) -> bool:
+    """True when the band may be shown on the card. Its own sticky state; any failure is False."""
+    try:
+        iso_now = now.astimezone(UTC).isoformat()
+        return not _fold_state(data_dir, "adr082_band_card", band_status(days), iso_now)
+    except Exception as exc:
+        logger.error("ADR 082 card monitor failed (%s); the card is not shown", exc)
+        return False
+
+
+def narrowing_source(
+    rec: dict[str, Any], now: datetime, promoted_on: str, data_dir: Path, p3_folds: list[dict]
+) -> dict[str, Any] | None:
+    """``data/narrowing_source.json`` (ml/narrowing_block.py) from the shadow record, for the promoted
+    band and the next PM fix (the only target the band look scored). None while no band is promoted,
+    and once the band is demoted: the caller then removes the file.
+
+    ``promoted_on`` (YYYY-MM-DD): only target days from then on count as days shown live. ``p3_folds``:
+    P3's record, for the width of the band it is compared with. ``centre`` (P4's value) is left out until
+    P4 is promoted in both windows, because one card spans both."""
     from ml import nextfix
     from ml import shadow_082 as sh
 
@@ -331,7 +404,8 @@ def narrowing_source(rec: dict[str, Any], now: datetime, promoted_on: str) -> di
     def span(e: dict[str, Any]) -> dict[str, float]:
         c = float(e["p4_value"])
         h = float(e[half_key])
-        return {"lo": c * math.exp(-h), "hi": c * math.exp(h), "centre": c}
+        shown = {"centre": c} if PROMOTED_P4.issuperset(P4_WINDOWS) else {}
+        return {"lo": c * math.exp(-h), "hi": c * math.exp(h), **shown}
 
     ahead = [e for e in pm if e["target"] is None and _parse(e["target_fix_at"]) > now]
     if ahead:
@@ -358,6 +432,17 @@ def narrowing_source(rec: dict[str, Any], now: datetime, promoted_on: str) -> di
     for e in sorted(pm, key=lambda x: x["issued_for"]):
         if e["target"] is not None and e["target_date"] >= promoted_on:
             last_shown[e["target_date"]] = e
+    replaced = replaced_half_by_target(p3_folds)
+    days = [
+        {
+            "err": math.log(float(e["target"]) / float(e["p4_value"])),
+            "half": float(e[half_key]),
+            "replaced_half": replaced.get(day),
+        }
+        for day, e in sorted(last_shown.items())
+    ]
+    if not evaluate_card(data_dir, days, now):
+        return None
     return {
         "band": PROMOTED_BAND,
         "target_kind": "pm",

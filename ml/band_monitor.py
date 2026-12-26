@@ -93,6 +93,8 @@ def status(
     )
     if len(widths) >= rule["first_look_days"]:
         ratio = sum(h for h, _ in widths) / sum(r for _, r in widths)
-        out.update(width_ratio=round(ratio, 3), width_breach=bool(ratio > rule["width_ratio_max"]))
+        out.update(
+            width_ratio=round(ratio, 3), width_breach=bool(ratio > rule["width_ratio_max"] + 1e-9)
+        )
     out["breach"] = out["coverage_breach"] or out["width_breach"]
     return out
