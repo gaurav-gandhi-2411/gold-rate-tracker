@@ -3235,7 +3235,9 @@ function renderFlaggedFeatures(fc, readings, bandCoverage, extras = {}) {
 //     "slots": [ { "issue_at": ISO UTC, "hours_to_fix": number, "lo": number, "hi": number,
 //                  "centre": number } ... ]     (ordered by issue_at; the LAST is the current one,
 //                                                 and its issue_at equals issued_at; [] = nothing
-//                                                 issued yet today -> the "empty" state)
+//                                                 issued yet today -> the "empty" state.
+//                                                 "centre" is ABSENT until P4 passes its own rule
+//                                                 (GG, 2026-12-26): the card then draws no tick)
 //     "next_issue_at":  ISO UTC | null          (optional; only the empty state reads it)
 //     "live_record":    { "n": int, "k": int } | null   (live days scored / landed inside; the
 //                                                 coverage line shows only when n >= 10)
@@ -3305,8 +3307,9 @@ function narrowingValidate(block, nowMs = Date.now()) {
     if (issueMs === null || issueMs <= prevMs || issueMs > fixMs) return null;
     if (!narrowingIsNum(s.hours_to_fix) || s.hours_to_fix < 0 || s.hours_to_fix > NARROWING_MAX_HORIZON_H) return null;
     if (Math.abs(s.hours_to_fix - (fixMs - issueMs) / 3600000) > NARROWING_HOURS_TOLERANCE_H) return null;
-    if (!narrowingIsNum(s.lo) || !narrowingIsNum(s.hi) || !narrowingIsNum(s.centre)) return null;
-    if (!(s.lo > 0 && s.hi > s.lo && s.hi < 1e6 && s.centre >= s.lo && s.centre <= s.hi)) return null;
+    if (!narrowingIsNum(s.lo) || !narrowingIsNum(s.hi)) return null;
+    if (!(s.lo > 0 && s.hi > s.lo && s.hi < 1e6)) return null;
+    if (s.centre !== undefined && !(narrowingIsNum(s.centre) && s.centre >= s.lo && s.centre <= s.hi)) return null;
     slots.push({ issueMs, hoursToFix: s.hours_to_fix, lo: s.lo, hi: s.hi, centre: s.centre });
     prevMs = issueMs;
   }
@@ -3325,7 +3328,7 @@ function narrowingLayout(slots) {
     ...s,
     leftPct: pct(s.lo),
     widthPct: Math.round(((s.hi - s.lo) / span) * 10000) / 100,
-    centrePct: pct(s.centre),
+    centrePct: s.centre === undefined ? null : pct(s.centre),
     current: i === slots.length - 1,
   }));
   return { axisLo, axisHi, rows };
@@ -3407,7 +3410,7 @@ function narrowingBuildParts(state, nowMs = Date.now(), timeZone) {
       `<div class="nr-row-head"><span class="nr-row-time">${narrowingEsc(label)}${r.current ? ` <span class="nr-badge">${narrowingEsc(t("nrLatest"))}</span>` : ""}</span>` +
       `<span class="nr-row-hours">${narrowingEsc(t("nrRowHours", { h: narrowingFmtHours(r.hoursToFix) }))}</span></div>` +
       `<div class="nr-track" aria-hidden="true"><span class="${barCls}" style="left:${r.leftPct}%;width:${r.widthPct}%"></span>` +
-      `<span class="${tickCls}" style="left:${r.centrePct}%"></span></div>` +
+      `${r.centrePct === null ? "" : `<span class="${tickCls}" style="left:${r.centrePct}%"></span>`}</div>` +
       `<div class="nr-row-range">${rupee(r.lo)} – ${rupee(r.hi)}</div></li>`;
   }).join("");
   const lr = d.liveRecord;

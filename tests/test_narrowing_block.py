@@ -112,6 +112,17 @@ def test_build_a_valid_block(tmp_path: Path) -> None:
     assert nb.is_valid(b, NOW)
 
 
+def test_a_source_without_a_centre_publishes_the_range_only() -> None:
+    src = source()
+    for s in src["slots"]:
+        del s["centre"]
+    b = nb.build(src, NOW)
+    assert b is not None and "centre" not in json.dumps(b)
+    assert (b["slots"][0]["lo"], b["slots"][0]["hi"]) == (11380, 11521)
+    b["slots"][0]["centre"] = None
+    assert not nb.is_valid(b, NOW)  # absent is the only accepted "none", as on the page
+
+
 def test_empty_slots_give_the_empty_state_issued_now() -> None:
     b = nb.build(source(slots=[], next_issue_at="2026-12-21T06:00:00Z"), NOW)
     assert b is not None
