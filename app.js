@@ -1643,6 +1643,165 @@ function bindCalculatorInputs() {
   });
 }
 
+// ─── BILL CHECKER (flag bill_checker, OFF) ────────────────────────────────────
+// Redoes a jeweller's bill from the numbers printed on it. It answers three questions and nothing
+// else: does the bill add up, how does its gold rate compare with this page's rate for the same
+// purity, and what is its making charge as a % of the gold value. It never says a bill is fair or a
+// jeweller is dishonest: stones, wastage and store policy are not visible here.
+// GST: the same 3% on (gold + making + other charges) that computePurchaseCost() uses.
+//
+// Input: { grams, ratePerGram, makingValue, makingUnit: "pct" | "perGram" | "total", other, billTotal }.
+// Returns { error: field } for the first bad field, else the recomputed bill.
+const BILL_TOLERANCE_RS = 10; // per-line rounding on a printed bill; anything above is shown as a gap
+
+function computeBillCheck({ grams, ratePerGram, makingValue, makingUnit, other = 0, billTotal, gstPct = CALC_GST_PCT }) {
+  const positive = { grams, ratePerGram, billTotal };
+  for (const [field, v] of Object.entries(positive)) {
+    if (!Number.isFinite(v) || v <= 0) return { error: field };
+  }
+  if (!Number.isFinite(makingValue) || makingValue < 0) return { error: "makingValue" };
+  if (!Number.isFinite(other) || other < 0) return { error: "other" };
+  if (!["pct", "perGram", "total"].includes(makingUnit)) return { error: "makingUnit" };
+  const goldValue = grams * ratePerGram;
+  const making = makingUnit === "pct" ? goldValue * (makingValue / 100)
+    : makingUnit === "perGram" ? grams * makingValue : makingValue;
+  const gst = (goldValue + making + other) * (gstPct / 100);
+  const expected = goldValue + making + other + gst;
+  const gap = billTotal - expected; // positive: the bill asks for more than its own numbers give
+  return {
+    goldValue: Math.round(goldValue),
+    making: Math.round(making),
+    makingPct: (making / goldValue) * 100,
+    other: Math.round(other),
+    gst: Math.round(gst),
+    expected: Math.round(expected),
+    gap: Math.round(gap),
+    addsUp: Math.abs(gap) <= BILL_TOLERANCE_RS,
+  };
+}
+
+// This page's rate for a purity, with what it is: 22K may be today's estimate (same gate as the hero
+// and the calculator); 24K and 18K are only ever Tanishq's last reading, never estimated.
+function billReferenceRate(karat, readings, forecast) {
+  if (!readings || readings.length === 0) return null;
+  const latest = readings[readings.length - 1];
+  const estimate = Boolean(forecast && forecast.current_22k != null
+    && (forecast.price_source === "ibja_calibrated" || forecast.price_source === "fusion_consensus"));
+  const rate = karat === 22 && estimate ? forecast.current_22k : latest[`${karat}k`];
+  if (!Number.isFinite(rate) || rate <= 0) return null;
+  return { rate, estimate: karat === 22 && (estimate || isDerivedReading(latest)), timestamp: latest.timestamp };
+}
+
+function billNumber(id) {
+  const el = document.getElementById(id);
+  const raw = el ? String(el.value).trim() : "";
+  return raw === "" ? NaN : Number(raw);
+}
+
+function renderBillResults() {
+  const out = document.getElementById("bill-results");
+  if (!out) return;
+  const ids = { grams: "bill-grams", ratePerGram: "bill-rate", makingValue: "bill-making", other: "bill-other", billTotal: "bill-total" };
+  const input = Object.fromEntries(Object.entries(ids).map(([k, id]) => [k, billNumber(id)]));
+  const otherEl = document.getElementById("bill-other");
+  if (otherEl && String(otherEl.value).trim() === "") input.other = 0; // optional field
+  input.makingUnit = document.getElementById("bill-making-unit").value;
+  const r = computeBillCheck(input);
+  const filled = ["grams", "ratePerGram", "makingValue", "billTotal"].every((k) => !Number.isNaN(input[k]));
+  // Only a value the reader typed can be wrong; an empty field is simply not filled in yet.
+  for (const [k, id] of Object.entries(ids)) {
+    document.getElementById(id).setAttribute("aria-invalid", String(r.error === k && !Number.isNaN(input[k])));
+  }
+  if (r.error) {
+    out.innerHTML = `<p class="calc-empty${filled ? " calc-error" : ""}">${t(filled ? "billInvalid" : "billEmpty")}</p>`;
+    return;
+  }
+  const karat = Number(document.getElementById("bill-karat").value);
+  const ref = billReferenceRate(karat, allReadings, lastForecast);
+  const row = (label, value, cls = "") => `<div class="calc-result-row${cls}"><span>${label}</span><span>${value}</span></div>`;
+  const rs = (n) => `₹${fmtINR(n)}`;
+  const sumLine = r.addsUp
+    ? t("billAddsUp", { tol: BILL_TOLERANCE_RS })
+    : t(r.gap > 0 ? "billHigher" : "billLower", { gap: fmtINR(Math.abs(r.gap)) });
+  let rateLine = t("billRateUnknown", { karat });
+  if (ref) {
+    const diff = Math.round(input.ratePerGram - ref.rate);
+    const pct = (Math.abs(diff) / ref.rate * 100).toFixed(1);
+    const source = ref.estimate ? t("billRefEstimate") : t("billRefTanishq", { date: fmtDateShort(ref.timestamp) });
+    rateLine = diff === 0
+      ? t("billRateSame", { karat, rate: fmtINR(ref.rate), source })
+      : t(diff > 0 ? "billRateHigher" : "billRateLower", { karat, rate: fmtINR(ref.rate), diff: fmtINR(Math.abs(diff)), pct, source });
+  }
+  // XSS-safe: only fmtINR()/toFixed() of numbers and t() catalogue strings are interpolated.
+  out.innerHTML = `
+    <p class="calc-estimate-label" data-bill-sum="${r.addsUp ? "ok" : r.gap > 0 ? "higher" : "lower"}">${sumLine}</p>
+    <div class="calc-result-card">
+      ${row(t("calcRowGoldValue"), rs(r.goldValue))}
+      ${row(t("calcRowMakingWithPct", { pct: r.makingPct.toFixed(1) }), rs(r.making))}
+      ${r.other > 0 ? row(t("billOtherLabel"), rs(r.other)) : ""}
+      ${row(t("calcRowGst", { pct: CALC_GST_PCT }), rs(r.gst))}
+      ${row(t("billRecomputed"), rs(r.expected), " calc-result-row--total")}
+    </div>
+    <p class="calc-disclaimer">${rateLine}</p>
+    <p class="calc-disclaimer">${t("billMakingNote", { pct: r.makingPct.toFixed(1) })}</p>
+    <p class="calc-disclaimer">${t("billDisclaimer")}</p>`;
+}
+
+// Builds the section after the calculator. No-op while the flag is off, so a visitor's page has no
+// trace of it. Rebuilt on a language switch; what the reader typed is carried over.
+function renderBillChecker() {
+  if (typeof isFeatureOn !== "function" || !isFeatureOn("bill_checker")) return;
+  const calc = document.getElementById("calculator-section");
+  if (!calc) return;
+  const old = document.getElementById("bill-section");
+  const kept = {};
+  if (old) old.querySelectorAll("input, select").forEach((el) => { kept[el.id] = el.value; });
+  const field = (id, labelKey) => `
+    <div class="calc-input-group">
+      <label for="${id}">${t(labelKey)}</label>
+      <input type="number" id="${id}" class="calc-input" inputmode="decimal" min="0" step="any" autocomplete="off">
+    </div>`;
+  const section = document.createElement("section");
+  section.id = "bill-section";
+  section.className = "calculator-section";
+  section.setAttribute("aria-labelledby", "bill-heading");
+  // XSS-safe: ids are literals and t() returns catalogue strings.
+  section.innerHTML = `
+    <h2 id="bill-heading">${t("billHeading")}</h2>
+    <div class="calculator-card">
+      <p class="calc-disclaimer bill-intro">${t("billIntro")}</p>
+      <div class="calc-inputs">
+        <div class="calc-input-group">
+          <label for="bill-karat">${t("billKaratLabel")}</label>
+          <select id="bill-karat" class="calc-input">
+            <option value="22">22K (916)</option><option value="24">24K (999)</option><option value="18">18K (750)</option>
+          </select>
+        </div>
+        ${field("bill-grams", "billGramsLabel")}
+        ${field("bill-rate", "billRateLabel")}
+        ${field("bill-making", "calcCustomValueLabel")}
+        <div class="calc-input-group">
+          <label for="bill-making-unit">${t("billMakingUnitLabel")}</label>
+          <select id="bill-making-unit" class="calc-input">
+            <option value="pct">${t("calcMakingModePct")}</option>
+            <option value="perGram">${t("calcMakingModePerGram")}</option>
+            <option value="total">${t("billMakingUnitTotal")}</option>
+          </select>
+        </div>
+        ${field("bill-other", "billOtherLabel")}
+        ${field("bill-total", "billTotalLabel")}
+      </div>
+      <div id="bill-results" aria-live="polite"></div>
+    </div>`;
+  if (old) old.replaceWith(section);
+  else calc.after(section);
+  section.querySelectorAll("input, select").forEach((el) => {
+    if (kept[el.id] !== undefined) el.value = kept[el.id];
+    el.addEventListener("input", renderBillResults);
+  });
+  renderBillResults();
+}
+
 function renderSparkline(readings, estimate = false) {
   const wrap    = document.getElementById("sparkline-wrap");
   const svgEl   = document.getElementById("sparkline");
@@ -3515,6 +3674,7 @@ async function refreshData() {
     renderModelSignal(fc, allReadings, lastBacktest, lastCoverage, lastDrift);
     renderDriverContext(fc);
     renderCalculator(allReadings, fc);
+    renderBillResults(); // no-op unless bill_checker is on
     renderNarrowingCard();
     updateOfflineBanner();
     // Ψ3C.2: stagger visible data cards to confirm refresh visually
@@ -3902,6 +4062,7 @@ function applyLanguage(lang) {
   renderModelSignal(lastForecast, allReadings, lastBacktest, lastCoverage, lastDrift);
   renderDriverContext(lastForecast);
   renderCalculator(allReadings, lastForecast);
+  renderBillChecker();
   renderForecastVsActual(lastBacktest);
   renderAccuracySummary(lastForecast, lastDrift);
   renderNarrowingCard();
@@ -3932,6 +4093,7 @@ function applyLanguage(lang) {
   bindRangeToggle();
   bindKaratToggles();
   bindCalculatorInputs();
+  renderBillChecker(); // flag bill_checker (OFF): no-op while off
   initBottomNav();
   initPullToRefresh();
   initScrollReveals();
@@ -4299,6 +4461,7 @@ function applyLanguage(lang) {
   renderModelSignal(fc, allReadings);  // first render — coverage/drift not loaded yet, reliability note uses its own fallback text
   renderDriverContext(fc);
   renderCalculator(allReadings, fc);
+  renderBillResults(); // no-op unless bill_checker is on
   lastForecast = fc;
   narrowingFc = fc;
   renderNarrowingCard();

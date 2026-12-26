@@ -1418,6 +1418,13 @@ main { overflow-x: clip; }
   line-height: 1.45;
 }
 .calc-error { color: var(--status-stale); }
+.bill-intro { margin: 0 0 var(--space-4); }
+#bill-results { margin-top: var(--space-4); }
+#bill-results .calc-result-card { margin-top: var(--space-3); }
+/* Labels wrap to two lines at some widths: line the fields up, not the labels. */
+#bill-section .calc-inputs { align-items: flex-end; }
+#bill-section select.calc-input { padding: 0 var(--space-2); }
+#bill-section .calc-input-group:has(#bill-making-unit) { min-width: 150px; }
 
 /* CLS fix, same absolute-overlay pattern as commentary-body/model-signal-wrap
    above -- calc-skeleton is hidden without ever changing calc-wrap's height,
