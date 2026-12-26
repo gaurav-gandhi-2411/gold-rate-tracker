@@ -332,10 +332,9 @@ def test_a_band_that_misses_too_often_is_demoted_long_before_day_30(on, monkeypa
 
 def test_the_monitor_uses_the_registered_width_limit() -> None:
     from ml import band_monitor as bm
-    from ml import experiment_family_082 as fam
 
     assert bm.BAND_LIVE_RULE["width_ratio_max"] == al.BAND_WIDTH_RATIO
-    assert "1.25" in json.dumps(fam.RULE["promotion"]["demotion"])
+    assert "1.25" in json.dumps(sh.RULE["promotion"]["demotion"])
 
 
 def test_the_card_has_its_own_sticky_state_and_fails_closed(tmp_path) -> None:
