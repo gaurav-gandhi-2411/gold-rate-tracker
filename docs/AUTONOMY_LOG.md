@@ -5,6 +5,27 @@ One entry per task per session. Status: DONE / IN PROGRESS / BLOCKED / WAITING O
 Numbers are VERIFIED (measured in the session, source named) or INFERRED (reasoned).
 Newest session first. Rules: `.claude/CLAUDE.md`; operating model and decision rules: the brief of 2026-11-25.
 
+## Session 2026-12-26 11:05Z onward: "no live price" (laptop off), share menu, status since 12-20
+
+- **Merged 12-26: #4949, #4950, #5131, #5002, #5136, #5137**, plus this docs PR. Both gates passed on each.
+- **P0, no live price: DONE.**
+  - Cause (VERIFIED, Windows System log): the laptop was shut down from the Start menu 2026-12-21 11:28:49Z and started 2026-12-26 11:01:18Z. No Tanishq reading between 12-21 11:19:37Z (Rs 11,695) and 12-26 11:13:37Z (Rs 11,715).
+  - The page showed its labelled estimate throughout (about Rs 11,729 at 11:06Z, headed Chrome). check-price, the Worker and IBJA were healthy; 12-25 was an IBJA holiday.
+  - The alarm paged GG four times (12-22 08:35Z, 12-23 08:36Z, 12-24 11:36Z, 12-25 14:01Z after a failed first try), but never named the laptop.
+  - #5136: the banner no longer says "just now" beside "5d ago"; the pages name the laptop when the shop reading is the only stale signal; the daily check no longer says "System working normally" about an old reading.
+  - Recovery: ci-health run 51953096609 (13:16Z) green; the 14:20Z visit succeeded (run 51960269497).
+- **Share UI: DONE, live (#5131).** One header share icon: the native share sheet where the browser has one, else a menu with WhatsApp and Copy link. Verifier PASS.
+- **Status:**
+  - ADR 082: bands 8/15, P4 7/20; projected looks 2027-01-05 and 2027-01-13 if every later weekday pairs.
+  - Hourly live model: 5 live days in the morning window, 6 in the afternoon window.
+  - W2: 35 of 40 forward decision days. Clean days: 4 in a row (12-22 to 12-25).
+- **A2: DRAFT #5144**, the live path for P4 and the bands, OFF. Independent review done; four readings for GG are in FOR_GG.
+- **Dependabot:** #5002 (soupsieve) merged. #5001 was stuck because its lint dispatch had landed on the commit before the lock push; #5137 makes the sweep confirm a run on the exact commit.
+  - Still open: when one floor merges, the others are behind. The sweep comments `@dependabot rebase` (#5001, 14:31:51Z); no answer from Dependabot by 14:41Z.
+- **B2, bill checker: DRAFT #5148**, flag `bill_checker` OFF, English only. It waits for #4954, because both change the build tags.
+- **B1, B3, B5: not started.** B4 stays design only.
+- **Mistakes:** a `sed` on `tests/test_notifications.py` and another on `app.js` flipped CRLF to LF. Both were restored before merge or review. The first version of the A2 "off" test could not fail (its exception was swallowed); the reviewer's planted defect found it.
+
 ## Session 2026-12-20 06:25Z onward, GG status and decisions (Worker redeployed; #4923 merged by GG; A2 decided)
 
 - **Merged 12-20 by CC: 9 of 10 before this PR.** Two came earlier (#4914, #4922); the rest are below. Both gates passed on each.
