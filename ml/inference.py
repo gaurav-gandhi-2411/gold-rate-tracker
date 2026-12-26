@@ -1027,6 +1027,10 @@ def _next_fix_block(
                 # ADR 083: the band's retrospective coverage was measured around the held fix, not
                 # around the hourly figure now shown, so it is not quoted for this range.
                 range_record = {"coverage": None, "n": None}
+        p4 = fc.get("p4")  # ADR 082: present only once P4 is promoted (ml/adr082_live.py)
+        p4_live = isinstance(p4, dict) and p4.get("live") is True
+        if p4_live:  # the retrospective coverage was measured around another point
+            range_record = {"coverage": None, "n": None}
         block.update(
             mode=mode,
             model_version=fc["model_version"],
@@ -1061,7 +1065,13 @@ def _next_fix_block(
             }
             if (ch or {}).get("id", "p3") != "p3":  # the shadow is P3 then, not the ensemble
                 block["shadow_ensemble"]["shadow_model_version"] = sh["model_version"]
-        if mode == "after_us_close":
+        if p4 is not None:
+            block["p4"] = {k: p4.get(k) for k in ("live", "reason", "side", "issued_at", "band")}
+        if (
+            p4_live
+        ):  # P4 gives a side, not a probability; its wording is GG's decision, so not shown
+            block["direction"] = {"show": False, "side": p4["side"], "probability": None}
+        elif mode == "after_us_close":
             p_up = float(fc["p_up"])
             side = "up" if p_up >= 0.5 else "down"
             prob = p_up if side == "up" else 1.0 - p_up

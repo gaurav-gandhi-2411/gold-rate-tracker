@@ -1,0 +1,366 @@
+"""ml.adr082_live -- the live path for ADR 082's P4 point and its bands. OFF until a look passes.
+
+Prepared before the looks so that a passing look needs only two constants and GG's decision:
+
+  PROMOTED_P4    windows in which P4 passed its look (``after_us_close`` / ``after_morning_rate``)
+  PROMOTED_BAND  the band that passed its look (``E3c`` or ``R4c``)
+
+Both are empty here. ``apply`` then returns the forecast it was given (the same object), reads no
+file and fetches nothing, so every published number is unchanged (tests/test_adr082_live.py).
+
+What it does once switched on (ADR 082, Interpretation 2, point 6):
+
+* **The number published is the number that was scored.** P4 at the latest ADR 082 issue slot of the
+  next PM fix, from ``ml.shadow_082``'s own functions; nothing is recomputed between slots.
+* **Range:** the promoted band around P4, else the current band's width around P4. A band that passed
+  while P4 did not is NOT used here: it was scored around P4, so it feeds only the narrowing card.
+* **Fallback:** no slot within 14 h of the fix (weekends), stale bars, a base fix that differs from
+  the page's, a leak, a demotion or any error returns the current live model's forecast.
+* **Demotion from day one:** ADR 068's rules and ADR 075's live check on P4's own live record, and
+  ADR 082's band rule (30-day coverage outside [0.60, 0.95], or mean width above 1.25x the replaced
+  band's). Sticky, per window, in ``data/model_demotion_state__adr082_*.json``.
+
+P4's live decisions go in ``data/hourly_live_record.json``, the encrypted record of every forecast
+published live, under their own window names, which ``ml.hourly_live`` ignores.
+"""
+
+from __future__ import annotations
+
+import logging
+import math
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import pandas as pd
+
+logger = logging.getLogger(__name__)
+
+PROMOTED_P4: frozenset[str] = frozenset()  # changed only after the P4 look, by GG's decision
+PROMOTED_BAND: str | None = None  # changed only after the band look, by GG's decision
+
+P4_WINDOWS = ("after_us_close", "after_morning_rate")  # the two the look can test
+BAND_FIELD = {"E3c": "half_e3c", "R4c": "half_r4c"}
+BAND_DAYS = 30  # RULE["promotion"]["demotion"]: a rolling 30-day window
+BAND_COVERAGE = (0.60, 0.95)
+BAND_WIDTH_RATIO = 1.25
+
+
+def version(window: str) -> str:
+    return f"adr082_p4_{window}"
+
+
+def record_window(window: str) -> str:
+    return f"p4_{window}"
+
+
+def _parse(ts: str) -> datetime:
+    return datetime.fromisoformat(str(ts).replace("Z", "+00:00")).astimezone(UTC)
+
+
+# -- the forecast ------------------------------------------------------------------------------
+
+
+def latest_pm_slot(now: datetime) -> tuple[pd.Timestamp, int, datetime] | None:
+    """(target day, slot number, issue time) of the latest PM-target slot at or before ``now`` whose
+    PM fix is still ahead, or None (after the fix, or before the first slot; weekends included)."""
+    from ml import nextfix
+    from ml import shadow_082 as sh
+
+    best = None
+    for ahead in (0, 1):
+        d = pd.Timestamp((now + timedelta(days=ahead)).date())
+        if d.dayofweek >= 5 or now >= nextfix._at(d, nextfix.IBJA_PM_PUBLISH_UTC):
+            continue
+        for slot, spec in enumerate(sh.ISSUES["PM"]):
+            t = datetime.fromtimestamp(sh._slot_time(d, spec), UTC)
+            if t <= now and (best is None or t > best[2]):
+                best = (d, slot, t)
+    return best
+
+
+def p4_at_latest_slot(
+    events: list, g: pd.Series, gvz: dict[str, float], now: datetime
+) -> dict[str, Any] | None:
+    """The shadow's own forecast for the latest PM slot, with the bar ends it used; None if it has none."""
+    from ml import shadow_082 as sh
+
+    where = latest_pm_slot(now)
+    if where is None or g is None or len(g) == 0 or not gvz:
+        return None
+    d, slot, t = where
+    known = [e for e in events if e[0] <= t]
+    idx = pd.DatetimeIndex(g.index)
+    ts = np.asarray((idx - pd.Timestamp("1970-01-01", tz="UTC")).total_seconds(), dtype=float)
+    logp = np.log(g.to_numpy(float))
+    slow, fast = sh.hourly_features(ts, logp)
+    days = sorted(gvz)
+    gts = np.array([sh.gvz_known_at(x) for x in days], float)
+    gval = np.array([gvz[x] / 100.0 for x in days], float)
+    o, inputs, _why = sh.open_origin(known, ts, logp, slow, fast, gts, gval, "PM", d, slot)
+    if o is None:
+        return None
+    fc = sh.forecast_open(sh.resolved_origins(known, ts, logp, slow, fast, gts, gval), o)
+    if fc is None:
+        return None
+    return {
+        **fc,
+        "issued_at": t,
+        "last_fix": o["pl"],
+        "last_fix_at": o["last_fix_at"],
+        "inputs": inputs,
+    }
+
+
+def apply(
+    out: dict, ctx: dict | None, now: datetime, lg: Any, data_dir: Path, gvz: dict | None = None
+) -> dict:
+    """``out`` with P4 as its point when P4 is promoted in this window, else ``out`` itself.
+
+    ``ctx`` is ``ml.hourly_live.prepare``'s (fixes, bars, live record). Never raises."""
+    window = str(out.get("mode"))
+    if window not in PROMOTED_P4 or out.get("active") is not True:
+        return out
+    try:
+        return _apply(out, ctx, window, now, lg, data_dir, gvz)
+    except Exception as exc:
+        logger.error("ADR 082 live path failed (%s); the current model stays live", exc)
+        return out
+
+
+def _apply(
+    out: dict,
+    ctx: dict | None,
+    window: str,
+    now: datetime,
+    lg: Any,
+    data_dir: Path,
+    gvz: dict | None,
+) -> dict:
+    # A run that already holds because an input was not yet known holds everywhere.
+    if ctx is None or ctx.get("failed") or out.get("reason") or lg.violations:
+        return out
+    st = evaluate(data_dir, window, build_folds(ctx["entries"], window), now)
+    if st["demoted"] or not st["checked"]:
+        return {**out, "p4": {"live": False, "reason": "demoted" if st["checked"] else "unchecked"}}
+    if gvz is None:
+        from ml import shadow_082 as sh
+
+        gvz = sh.fetch_gvz({})
+    fc = p4_at_latest_slot(ctx["events"], ctx["g"], gvz, now)
+    if fc is None:
+        return {**out, "p4": {"live": False, "reason": "no_input"}}
+    if (
+        out.get("target_kind") != "pm"
+        or fc["last_fix_at"].strftime("%Y-%m-%d") != out["base_date"]
+        or abs(float(fc["last_fix"]) - float(out["base"])) > 0.005
+    ):  # the slot was issued before the fix the page now holds
+        return {**out, "p4": {"live": False, "reason": "other_base_fix"}}
+    bars = [i.known_at for i in fc["inputs"] if i.name.startswith("bar_")]
+    # a bar that ended exactly at the slot counts as known there (ADR 081), hence the microsecond
+    if len(bars) != 2 or not lg.check_bar_ends(
+        fc["issued_at"] + timedelta(microseconds=1), bars, f"ADR 082 bars (live, {window})"
+    ):
+        return {**out, "p4": {"live": False, "reason": "leak_guard"}}
+    pred = float(fc["p4_value"])
+    old_half = float(out["half_width"])
+    band = PROMOTED_BAND if PROMOTED_BAND and not st["band_demoted"] else None
+    half = pred * float(fc[BAND_FIELD[band]]) if band else old_half
+    if not (math.isfinite(pred) and pred > 0 and math.isfinite(half) and half > 0):
+        return {**out, "p4": {"live": False, "reason": "not_finite"}}
+    return {
+        **out,
+        "model_version": version(window),
+        "pred": round(pred, 2),
+        "half_width": round(half, 2),
+        "p_up": None,  # P4 has a point only; its side is the sign of (P4 - the latest fix)
+        "p4": {
+            "live": True,
+            "side": "up" if pred > out["base"] else "down" if pred < out["base"] else "unclear",
+            "issued_at": fc["issued_at"].isoformat().replace("+00:00", "Z"),
+            "base_at": fc["last_fix_at"].isoformat().replace("+00:00", "Z"),
+            "band": band,
+            "replaced_half_width": round(old_half, 2),
+        },
+        # the hourly model's figure, if there was one, is no longer the one shown
+        **({"hourly": {"live": False, "reason": "replaced_by_p4"}} if out.get("hourly") else {}),
+        "leak_guard": lg.info(),
+    }
+
+
+# -- the live record ---------------------------------------------------------------------------
+
+
+def record_decision(data_dir: Path, ctx: dict | None, fc: dict, now: datetime) -> None:
+    """Add the P4 decision just published to the live record. Never raises."""
+    p4 = fc.get("p4")
+    if ctx is None or ctx.get("failed") or not isinstance(p4, dict) or p4.get("live") is not True:
+        return
+    try:
+        from ml import hourly_live as hl
+
+        entries = [
+            *ctx["entries"],
+            {
+                "logged_at": now.astimezone(UTC).isoformat().replace("+00:00", "Z"),
+                "window": record_window(fc["mode"]),
+                "issued_at": p4["issued_at"],
+                "base_at": p4["base_at"],
+                "base_date": fc["base_date"],
+                "base": float(fc["base"]),
+                "target_kind": "pm",
+                "pred": float(fc["pred"]),
+                "half_width": float(fc["half_width"]),
+                "band": p4["band"],
+                "replaced_half_width": float(p4["replaced_half_width"]),
+                "target": None,
+                "target_date": None,
+            },
+        ]
+        hl.save_record(data_dir, entries)
+    except Exception as exc:
+        logger.error("ADR 082 live decision not saved (%s); the forecast is unaffected", exc)
+
+
+def build_folds(entries: list[dict], window: str) -> list[dict]:
+    """One fold per base fix: the latest resolved P4 decision published in ``window``."""
+    latest: dict[str, tuple[str, dict[str, Any]]] = {}
+    for e in entries:
+        if e.get("window") != record_window(window) or e.get("target") is None:
+            continue
+        base, target, pred = float(e["base"]), float(e["target"]), float(e["pred"])
+        half, old = float(e["half_width"]), float(e["replaced_half_width"])
+        if not (
+            min(base, target, pred, half, old) > 0
+            and math.isfinite(base + target + pred + half + old)
+        ):
+            raise ValueError("malformed P4 live entry")  # the monitor fails closed
+        fold = {
+            "d0": str(e["base_date"]),
+            "pm0": base,
+            "pm1": target,
+            "ret": math.log(pred / base),
+            "p_up": 1.0 if pred > base else 0.0 if pred < base else 0.5,
+            "retro": False,
+            "pred": pred,
+            "half_width": half,
+            "replaced_half_width": old,
+            "band": e.get("band"),
+        }
+        key, logged = str(e["base_at"]), str(e["logged_at"])
+        if key not in latest or logged > latest[key][0]:
+            latest[key] = (logged, fold)
+    return sorted((f for _, f in latest.values()), key=lambda f: f["d0"])
+
+
+# -- demotion ----------------------------------------------------------------------------------
+
+
+def band_breach(folds: list[dict]) -> dict[str, Any]:
+    """ADR 082's band rule on the last 30 live days that showed the promoted band. ADR 082 gives no
+    smaller count, so fewer than 30 days is "not yet judged", never a breach."""
+    w = [f for f in folds if f.get("band")][-BAND_DAYS:]
+    if len(w) < BAND_DAYS:
+        return {"breach": False, "n": len(w), "reason": "too few days"}
+    cov = sum(abs(f["pm1"] - f["pred"]) <= f["half_width"] for f in w) / len(w)
+    ratio = sum(f["half_width"] for f in w) / sum(f["replaced_half_width"] for f in w)
+    lo, hi = BAND_COVERAGE
+    return {
+        "breach": bool(cov < lo or cov > hi or ratio > BAND_WIDTH_RATIO),
+        "n": len(w),
+        "coverage": cov,
+        "width_ratio": ratio,
+    }
+
+
+def evaluate(data_dir: Path, window: str, folds: list[dict], now: datetime) -> dict[str, Any]:
+    """P4's and the band's sticky demotion state for one window. Never raises; any failure returns
+    ``checked`` False, and the caller then keeps the current live model."""
+    from ml import demotion as dm
+    from ml import live_monitor as lmon
+    from ml import nextfix
+
+    try:
+        iso_now = now.astimezone(UTC).isoformat()
+        hits = [abs(f["pm1"] - f["pred"]) <= f["half_width"] for f in folds]
+        point = dm.demotion_status(folds, hits, live=lmon.error_status(folds))
+        rng = band_breach(folds)
+        band = {"demote": {"band_30d": rng["breach"]}, "band_30d": rng, "demote_any": rng["breach"]}
+        states = {}
+        for name, status in ((version(window), point), (f"adr082_band_{window}", band)):
+            path = data_dir / nextfix.demotion_state_file(name)
+            state = dm.load_state(path, name)
+            if state.get("unreadable"):  # never overwrite an unreadable original
+                raise ValueError(f"{path.name} is unreadable")
+            state, _new = dm.apply_status(state, status, iso_now)
+            dm.save_state(path, state)
+            states[name] = bool(state["demoted"])
+        return {
+            "checked": True,
+            "demoted": states[version(window)],
+            "band_demoted": states[f"adr082_band_{window}"],
+            "n_live": len(folds),
+        }
+    except Exception as exc:
+        logger.error("ADR 082 live monitor failed (%s); the current model stays live", exc)
+        return {"checked": False, "demoted": True, "band_demoted": True, "n_live": len(folds)}
+
+
+# -- the narrowing card's source ---------------------------------------------------------------
+
+
+def narrowing_source(rec: dict[str, Any], now: datetime, promoted_on: str) -> dict[str, Any] | None:
+    """``data/narrowing_source.json`` (ml/narrowing_block.py) from the shadow record, for the promoted
+    band and the next PM fix (the only target the band look scored). None while no band is promoted.
+
+    ``promoted_on`` (YYYY-MM-DD): only target days from then on count as days shown live."""
+    from ml import nextfix
+    from ml import shadow_082 as sh
+
+    if PROMOTED_BAND is None:
+        return None
+    half_key = BAND_FIELD[PROMOTED_BAND]
+    pm = [e for e in rec["entries"] if e["kind"] == "PM" and not e["void"]]
+
+    def span(e: dict[str, Any]) -> dict[str, float]:
+        c = float(e["p4_value"])
+        h = float(e[half_key])
+        return {"lo": c * math.exp(-h), "hi": c * math.exp(h), "centre": c}
+
+    ahead = [e for e in pm if e["target"] is None and _parse(e["target_fix_at"]) > now]
+    if ahead:
+        fix_at = min(_parse(e["target_fix_at"]) for e in ahead)
+    else:
+        d = pd.Timestamp(now.date())
+        while d.dayofweek >= 5 or nextfix._at(d, nextfix.IBJA_PM_PUBLISH_UTC) <= now:
+            d += pd.Timedelta(days=1)
+        fix_at = nextfix._at(d, nextfix.IBJA_PM_PUBLISH_UTC)
+    slots = sorted(
+        (
+            {"issue_at": e["issued_for"], **span(e)}
+            for e in ahead
+            if _parse(e["target_fix_at"]) == fix_at
+        ),
+        key=lambda s: s["issue_at"],
+    )
+    issue_times = [
+        datetime.fromtimestamp(sh._slot_time(pd.Timestamp(fix_at.date()), s), UTC)
+        for s in sh.ISSUES["PM"]
+    ]
+    nxt = next((t for t in issue_times if t > now), None)
+    last_shown: dict[str, dict[str, Any]] = {}
+    for e in sorted(pm, key=lambda x: x["issued_for"]):
+        if e["target"] is not None and e["target_date"] >= promoted_on:
+            last_shown[e["target_date"]] = e
+    return {
+        "band": PROMOTED_BAND,
+        "target_kind": "pm",
+        "target_fix_at": fix_at.isoformat().replace("+00:00", "Z"),
+        "slots": slots,
+        "next_issue_at": nxt.isoformat().replace("+00:00", "Z") if nxt else None,
+        "live_days": [
+            {**{k: span(e)[k] for k in ("lo", "hi")}, "fix": float(e["target"])}
+            for _, e in sorted(last_shown.items())
+        ],
+    }
