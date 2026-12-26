@@ -51,6 +51,7 @@ def _run(
     runs: dict[str, str] | None = None,  # workflow -> `gh run list` row, for the recovery
     jobs: int = 1,
     sweep_created: str = "",
+    rerun_fails: bool = False,
     env_extra: dict[str, str] | None = None,
 ) -> tuple[subprocess.CompletedProcess[str], str]:
     """Run the script. `states` is the sequence of PR states, one per poll (the last repeats);
@@ -103,7 +104,7 @@ gh() {{
         *scraper-dependency-guard.yml*) echo "{(runs or {}).get("guard", "")}" ;;
       esac ;;
     "run view") echo "{jobs}" ;;
-    "run rerun") ;;
+    "run rerun") return {1 if rerun_fails else 0} ;;
     api*) ;;
   esac
   return 0
@@ -465,6 +466,30 @@ def test_only_the_sweep_waits_longer_after_a_restart(tmp_path):
     assert log.count("--json headRefOid") == 1  # one poll: the caller's own wait is unchanged
     _, log = _run(tmp_path / "b", env_extra={"RECOVERY_WAIT_SECONDS": "4"}, **kw)
     assert log.count("--json headRefOid") > 1
+    (tmp_path / "c").mkdir()
+    spent = {
+        "RECOVERY_WAIT_SECONDS": "4",
+        "RECOVERY_UNTIL": "1",
+    }  # the sweep's shared budget is used up
+    _, log = _run(tmp_path / "c", env_extra=spent, **kw)
+    assert log.count("--json headRefOid") == 1 and "gh run rerun 555" in log  # still restarted
+
+
+@pytest.mark.parametrize("rerun_fails", [False, True])
+def test_a_restart_happens_once_and_never_shortens_or_ends_the_wait(tmp_path, rerun_fails):
+    r, log = _run(
+        tmp_path,
+        statuses="scraper-dependency-guard",
+        runs={"lint.yml": _row("completed", "failure")},  # still dead at every later look
+        states=",".join(["OPEN"] * 8 + ["CLOSED"]),
+        wait_min="2",
+        rerun_fails=rerun_fails,
+    )
+    assert "was closed without merging" in r.stdout + r.stderr
+    assert log.count("--json headRefOid") == 8  # every poll ran
+    looks = [ln for ln in log.splitlines() if ln.startswith("gh run list") and "lint.yml" in ln]
+    assert len(looks) >= 2 and all("--commit abc123 " in ln for ln in looks)  # this head's run only
+    assert log.count("gh run rerun") == 1
 
 
 @pytest.mark.parametrize(

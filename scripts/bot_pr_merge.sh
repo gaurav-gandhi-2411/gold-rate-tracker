@@ -155,7 +155,7 @@ RECOVERED=" "
 # Restart a required check of head $1 that cannot finish by itself. $2: the contexts that are not green.
 # Each (workflow, kind) at most once per head; an unreadable run list does nothing.
 recover_checks() {
-  local wf ctxs row id status concl attempt created age jobs kind now
+  local wf ctxs row id status concl attempt created age jobs kind now until
   now="$(date +%s)"
   for wf in lint.yml scraper-dependency-guard.yml; do
     case "${wf}" in
@@ -199,9 +199,10 @@ recover_checks() {
           gh workflow run "${wf}" --repo "${GITHUB_REPOSITORY}" --ref "${BRANCH}" -f pr="${PR_NUM}" || true
         fi ;;
     esac
-    if [ $(( now + ${RECOVERY_WAIT_SECONDS:-0} )) -gt "${DEADLINE}" ]; then
-      DEADLINE=$(( now + ${RECOVERY_WAIT_SECONDS:-0} ))
-    fi
+    # RECOVERY_UNTIL (epoch): the sweep's shared limit on this extra waiting, so many dead PRs cannot use up its job
+    until=$(( now + ${RECOVERY_WAIT_SECONDS:-0} ))
+    [ "${until}" -le "${RECOVERY_UNTIL:-${until}}" ] || until="${RECOVERY_UNTIL}"
+    [ "${until}" -le "${DEADLINE}" ] || DEADLINE="${until}"
   done
   return 0
 }

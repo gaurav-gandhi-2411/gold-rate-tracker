@@ -31,8 +31,8 @@ permissions:
 jobs:
   sweep:
     runs-on: ubuntu-latest
-    # each stranded PR may wait up to MERGE_WAIT_MIN (3) in bot_pr_merge.sh, or 15 min after it restarted a
-    # dead check; nine branches at most, and more than three dead at once has not been seen
+    # each stranded PR may wait up to MERGE_WAIT_MIN (3) in bot_pr_merge.sh, nine branches at most, plus 25 min
+    # shared by all of them after restarting dead checks (RECOVERY_BUDGET_SEC): 52 min at worst
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
