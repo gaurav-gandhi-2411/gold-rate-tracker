@@ -287,6 +287,44 @@ def hourly_lines(root: Path) -> list[str]:
     return out
 
 
+# ADR 082: the state files of the narrower range (the card, and the two windows it can be live in).
+BAND_STATES = ("adr082_band_card", "adr082_band_after_us_close", "adr082_band_after_morning_rate")
+
+
+def band_alert_lines(root: Path) -> list[str]:
+    """One plain line when the 30-day look at the narrower range is off target, else nothing (GG 2026-12-27:
+    that look only alerts; the range's own daily check is what removes it). A range that has already been
+    removed is not reported. Never raises: a damaged file is noted in the job log and skipped."""
+    worst: tuple[int, dict] | None = None
+    for version in BAND_STATES:
+        path = root / "data" / f"model_demotion_state__{version}.json"
+        try:
+            if not path.exists():
+                continue
+            state = _load(path)
+            alert = state.get("alert_30d")
+            if state.get("demoted") is not False or not alert:
+                continue
+            n, held = int(alert["n"]), int(alert["held"])
+            gap = abs(held - round(0.8 * n))
+            if worst is None or gap > worst[0]:
+                worst = (gap, {"n": n, "held": held, "too_wide": alert["too_wide"] is True})
+        except (OSError, ValueError, KeyError, TypeError, AttributeError) as err:
+            print(
+                f"gg_digest: band state unavailable ({type(err).__name__}: {err})", file=sys.stderr
+            )
+    if worst is None:
+        return []
+    a = worst[1]
+    text = (
+        f"Heads-up on the narrower price range: the official rate stayed inside it on {a['held']} of the last "
+        f"{a['n']} days, against about {round(0.8 * a['n'])} expected"
+    )
+    if a["too_wide"]:
+        text += ", and it is over 25% wider than the range it replaced"
+    return [f"{text}. It stays on; its own daily check decides whether to remove it."]
+
+
 def next_range_line(root: Path) -> str:
     def build() -> str:
         fc = _load(root / "data" / "forecast.json")
@@ -602,6 +640,7 @@ def daily(root: Path, now: datetime, looks: list[str] | None = None) -> str:
             next_range_line(root),
             *model_pause_lines(root, now),
             *hourly_lines(root),
+            *band_alert_lines(root),
             accuracy_line(root),
             challengers_note(root),
             *(looks or []),
