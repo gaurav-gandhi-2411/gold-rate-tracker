@@ -534,14 +534,16 @@ def test_the_30_day_check_never_demotes_and_its_alert_reaches_the_daily_summary(
     assert state["demoted"] is False and state["history"] == []
     alert = state["alert_30d"]
     assert alert["since"] == MORNING.isoformat()  # when it began, not the latest look
-    (line,) = gd.band_alert_lines(tmp_path)
+    (line,) = gd.band_alert_lines(tmp_path, now)
     assert f"on {alert['held']} of the last 30 days, against about 24 expected" in line
     assert ("wider" in line) == alert["too_wide"] == (days is OVER_30D["too wide lately"])
-    assert line in gd.daily(tmp_path, MORNING).splitlines()  # the note GG gets
+    assert line in gd.daily(tmp_path, now).splitlines()  # the note GG gets
+    # a range that is no longer shown is no longer checked: the old alert stops by itself
+    assert gd.band_alert_lines(tmp_path, now + timedelta(hours=25)) == []
     # back within the limits: the alert clears by itself
     ok = [_day(i % 5 != 0) for i in range(30)]
     assert al.evaluate_card(tmp_path / "data", ok, MORNING) is True
-    assert gd.band_alert_lines(tmp_path) == []
+    assert gd.band_alert_lines(tmp_path, MORNING) == []
 
 
 def test_the_headline_band_is_not_demoted_by_the_30_day_check_either(monkeypatch, tmp_path) -> None:
@@ -558,6 +560,15 @@ def test_the_headline_band_is_not_demoted_by_the_30_day_check_either(monkeypatch
         (tmp_path / "model_demotion_state__adr082_band_after_us_close.json").read_text("utf-8")
     )
     assert state["demoted"] is False and state["alert_30d"]["held"] == 30
+    # once P4 is off in this window its band is not shown there, so the alert goes too
+    p4 = tmp_path / "model_demotion_state__adr082_p4_after_us_close.json"
+    off = {**json.loads(p4.read_text("utf-8")), "demoted": True}
+    p4.write_text(json.dumps(off), "utf-8")
+    assert al.evaluate(tmp_path, "after_us_close", folds, MORNING)["demoted"] is True
+    state = json.loads(
+        (tmp_path / "model_demotion_state__adr082_band_after_us_close.json").read_text("utf-8")
+    )
+    assert state["demoted"] is False and state["alert_30d"] is None
 
 
 def test_the_live_monitor_alone_demotes_and_a_demoted_band_raises_no_alert(tmp_path) -> None:
@@ -568,7 +579,7 @@ def test_the_live_monitor_alone_demotes_and_a_demoted_band_raises_no_alert(tmp_p
     s = al.band_status(days)
     assert s["demote"] == {"band_live": True} and s["band_30d"]["breach"] is True
     assert al.evaluate_card(tmp_path / "data", days, MORNING) is False
-    assert gd.band_alert_lines(tmp_path) == []  # already gone: nothing to warn about
+    assert gd.band_alert_lines(tmp_path, MORNING) == []  # already gone: nothing to warn about
 
 
 def test_the_alert_only_decision_is_frozen_in_the_adr() -> None:

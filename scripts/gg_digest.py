@@ -291,10 +291,14 @@ def hourly_lines(root: Path) -> list[str]:
 BAND_STATES = ("adr082_band_card", "adr082_band_after_us_close", "adr082_band_after_morning_rate")
 
 
-def band_alert_lines(root: Path) -> list[str]:
+BAND_STATE_MAX_AGE_H = 24.0  # a shown band is checked on every run, about every 3 h
+
+
+def band_alert_lines(root: Path, now: datetime) -> list[str]:
     """One plain line when the 30-day look at the narrower range is off target, else nothing (GG 2026-12-27:
     that look only alerts; the range's own daily check is what removes it). A range that has already been
-    removed is not reported. Never raises: a damaged file is noted in the job log and skipped."""
+    removed is not reported, and neither is one whose check has not run for a day (it is no longer shown).
+    Never raises: a damaged file is noted in the job log and skipped."""
     worst: tuple[int, dict] | None = None
     for version in BAND_STATES:
         path = root / "data" / f"model_demotion_state__{version}.json"
@@ -304,6 +308,8 @@ def band_alert_lines(root: Path) -> list[str]:
             state = _load(path)
             alert = state.get("alert_30d")
             if state.get("demoted") is not False or not alert:
+                continue
+            if (now - _parse(state["last_checked"])).total_seconds() / 3600 > BAND_STATE_MAX_AGE_H:
                 continue
             n, held = int(alert["n"]), int(alert["held"])
             gap = abs(held - round(0.8 * n))
@@ -640,7 +646,7 @@ def daily(root: Path, now: datetime, looks: list[str] | None = None) -> str:
             next_range_line(root),
             *model_pause_lines(root, now),
             *hourly_lines(root),
-            *band_alert_lines(root),
+            *band_alert_lines(root, now),
             accuracy_line(root),
             challengers_note(root),
             *(looks or []),
