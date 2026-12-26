@@ -73,3 +73,17 @@ def test_a_day_that_cannot_be_scored_raises(bad: dict) -> None:
     days[3] = {**days[3], **bad}
     with pytest.raises(ValueError, match="band live day"):
         bm.status(days)
+
+
+def test_a_miss_on_either_side_counts() -> None:
+    days = [{"err": -0.03, "half": 0.01, "replaced_half": 0.02}] * 12
+    assert bm.status(days)["coverage"] == 0.0 and bm.status(days)["breach"] is True
+
+
+def test_a_band_that_is_too_wide_is_demoted_on_width_alone_and_not_before_ten_known_days() -> None:
+    wide = {"err": 0.0, "half": 0.026, "replaced_half": 0.02}
+    unknown = {**wide, "replaced_half": None}
+    s = bm.status([wide] * 10)
+    assert s["breach"] is True and s["coverage_breach"] is False
+    nine = bm.status([unknown] * 3 + [wide] * 9)
+    assert nine["n_live"] == 12 and nine["breach"] is False

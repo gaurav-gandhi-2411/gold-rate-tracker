@@ -282,7 +282,8 @@ def test_an_unreadable_state_file_keeps_the_current_model(on, tmp_path) -> None:
     ("hits", "width", "breach"),
     [(24, 10.0, False), (17, 10.0, True), (18, 10.0, False), (29, 10.0, True), (24, 12.6, True)],
 )
-def test_the_band_rule_of_adr_082(hits, width, breach) -> None:
+def test_the_band_rule_of_adr_082(monkeypatch, hits, width, breach) -> None:
+    monkeypatch.setattr(al, "PROMOTED_BAND", "E3c")
     folds = [
         {"pred": 100.0, "pm1": 100.0 if i < hits else 200.0, "half_width": width,
          "replaced_half_width": 10.0, "band": "E3c"}
@@ -385,6 +386,7 @@ def test_the_narrowing_source_makes_a_block_the_page_accepts(monkeypatch, tmp_pa
             t = datetime.fromtimestamp(sh._slot_time(day, spec), UTC) + timedelta(minutes=5)
             rec = sh.update(rec, [e for e in EVENTS if e[0] <= t], G, GVZ, t)
     since = prev[2].strftime("%Y-%m-%d")
+    monkeypatch.setattr(al, "replaced_half_by_target", lambda _f: {since: 0.05})
     monkeypatch.setattr(al, "PROMOTED_P4", frozenset({"after_us_close"}))
     only_range = al.narrowing_source(rec, MORNING, since, tmp_path, [])
     # until P4 is promoted in both windows its value is nowhere in the card's data (GG, 2026-12-26)
@@ -408,3 +410,101 @@ def test_the_narrowing_source_makes_a_block_the_page_accepts(monkeypatch, tmp_pa
         al, "band_status", lambda _d: {"demote": {"band_live": True}, "demote_any": True}
     )
     assert al.narrowing_source(rec, MORNING, since, tmp_path, []) is None
+
+
+def _fold(band: str | None, pm1: float = 101.0) -> dict:
+    return {
+        "pred": 100.0,
+        "pm1": pm1,
+        "half_width": 2.0,
+        "replaced_half_width": 4.0,
+        "band": band,
+    }
+
+
+def test_only_days_that_showed_the_band_promoted_now_are_scored(monkeypatch) -> None:
+    folds = [_fold("E3c"), _fold(None), _fold("R4c")]
+    assert al.band_days(folds) == []  # nothing promoted
+    monkeypatch.setattr(al, "PROMOTED_BAND", "E3c")
+    (day,) = al.band_days(folds)
+    assert day == pytest.approx({"err": 0.01, "half": 0.02, "replaced_half": 0.04})
+
+
+def test_both_checks_demote_on_their_own() -> None:
+    def day(hit: bool, half: float = 0.01) -> dict:
+        return {"err": 0.0 if hit else -0.05, "half": half, "replaced_half": 0.01}
+
+    # always inside: the live monitor never minds, the 30-day rule does (coverage above 0.95)
+    s = al.band_status([day(True)] * 30)
+    assert s["demote"] == {"band_live": False, "band_30d": True} and s["demote_any"] is True
+    # half the days outside, before day 30: only the live monitor can see it
+    s = al.band_status([day(i % 2 == 0) for i in range(28)])
+    assert s["demote"] == {"band_live": True, "band_30d": False} and s["demote_any"] is True
+
+
+def test_the_30_day_rule_reads_the_last_30_days_only() -> None:
+    # 29 inside + 1 outside in the last 30 = 0.967; the miss before them must not count
+    old = {"err": 0.05, "half": 0.01, "replaced_half": 0.01}
+    hit = {**old, "err": 0.0}
+    assert al.window_breach([old, old, *[hit] * 29])["coverage"] == pytest.approx(29 / 30)
+
+
+def _shadow_entry(day: str, issued: str, value: float, **over) -> dict:
+    return {
+        "kind": "PM",
+        "void": False,
+        "target": 1010.0,
+        "target_date": day,
+        "target_fix_at": f"{day}T11:30:00Z",
+        "issued_for": f"{day}T{issued}:00Z",
+        "p4_value": value,
+        "half_e3c": 0.02,
+        "half_r4c": 0.01,
+        **over,
+    }
+
+
+def test_the_card_scores_the_last_number_shown_before_each_fix(monkeypatch, tmp_path) -> None:
+    monkeypatch.setattr(al, "PROMOTED_BAND", "E3c")
+    seen: list = []
+    monkeypatch.setattr(al, "evaluate_card", lambda _d, days, _n: seen.append(days) or True)
+    monkeypatch.setattr(al, "replaced_half_by_target", lambda _f: {"2026-12-01": 0.03})
+    rec = {
+        "entries": [
+            _shadow_entry("2026-12-01", "10:30", 1000.0),
+            _shadow_entry("2026-12-01", "06:30", 900.0),
+            _shadow_entry("2026-12-01", "10:45", 800.0, void=True),
+            _shadow_entry("2026-12-01", "10:50", 700.0, kind="AM"),
+            _shadow_entry("2026-11-30", "10:30", 600.0),  # before the promotion
+        ]
+    }
+    assert al.narrowing_source(rec, MORNING, "2026-12-01", tmp_path, []) is not None
+    ((day,),) = seen
+    want = {"err": math.log(1010 / 1000), "half": 0.02, "replaced_half": 0.03}
+    assert day == pytest.approx(want, abs=1e-12)
+
+
+def test_the_card_is_hidden_when_its_record_cannot_be_checked(monkeypatch, tmp_path) -> None:
+    monkeypatch.setattr(al, "PROMOTED_BAND", "E3c")
+    good = _shadow_entry("2026-12-01", "10:30", 1000.0)
+    # no P3 record: the width could not be checked, so nothing is shown
+    assert al.narrowing_source({"entries": [good]}, MORNING, "2026-12-01", tmp_path, []) is None
+    monkeypatch.setattr(al, "replaced_half_by_target", lambda _f: {"2026-12-01": 0.03})
+    assert al.narrowing_source({"entries": [good]}, MORNING, "2026-12-01", tmp_path, []) is not None
+    for bad in ({"p4_value": 0.0}, {"half_e3c": None}):
+        rec = {"entries": [{**good, **bad}]}
+        assert al.narrowing_source(rec, MORNING, "2026-12-01", tmp_path, []) is None
+
+
+def test_the_card_and_the_headline_have_separate_states(tmp_path) -> None:
+    assert al.evaluate_card(tmp_path, _narrow_days(9), MORNING) is False
+    assert [p.name for p in tmp_path.iterdir()] == ["model_demotion_state__adr082_band_card.json"]
+
+
+def test_a_p3_fold_without_a_target_day_has_no_replaced_width() -> None:
+    rows = [
+        {"d0": f"2026-{1 + i // 28:02d}-{1 + i % 28:02d}", "d1": None, "pm0": 1000.0,
+         "pm1": 1001.0 + i % 7, "ret": 0.0, "vol": 0.01, "retro": False}
+        for i in range(80)
+    ]  # fmt: skip
+    assert al.replaced_half_by_target(rows) == {}

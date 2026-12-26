@@ -272,7 +272,8 @@ def band_breach(folds: list[dict]) -> dict[str, Any]:
 
 
 def band_days(folds: list[dict]) -> list[dict[str, float | None]]:
-    """The live days that showed the promoted band, as ``ml.band_monitor.status`` reads them."""
+    """The live days that showed the band promoted NOW, as ``ml.band_monitor.status`` reads them:
+    fractions of P4's price, because the headline range is published as price +/- half-width."""
     return [
         {
             "err": f["pm1"] / f["pred"] - 1.0,
@@ -280,7 +281,7 @@ def band_days(folds: list[dict]) -> list[dict[str, float | None]]:
             "replaced_half": f["replaced_half_width"] / f["pred"],
         }
         for f in folds
-        if f.get("band")
+        if PROMOTED_BAND is not None and f.get("band") == PROMOTED_BAND
     ]
 
 
@@ -358,7 +359,8 @@ def evaluate(data_dir: Path, window: str, folds: list[dict], now: datetime) -> d
 
 def replaced_half_by_target(folds: list[dict]) -> dict[str, float]:
     """The live P3 band's half-width in ln price, per target PM day: the band the look compares with
-    (``scripts/look_adr082.live_band_by_target``; a test pins the two equal). Live folds only."""
+    (``scripts/look_adr082.live_band_by_target``; a test pins the two equal). Targets of live folds only;
+    the quantile uses every earlier fold, as the page does."""
     from ml import nextfix
 
     out: dict[str, float] = {}
@@ -384,6 +386,19 @@ def evaluate_card(data_dir: Path, days: list[dict[str, Any]], now: datetime) -> 
 
 
 def narrowing_source(
+    rec: dict[str, Any], now: datetime, promoted_on: str, data_dir: Path, p3_folds: list[dict]
+) -> dict[str, Any] | None:
+    """``_narrowing_source``, never raising: an error is None, and the caller then removes the file."""
+    if PROMOTED_BAND is None:
+        return None
+    try:
+        return _narrowing_source(rec, now, promoted_on, data_dir, p3_folds)
+    except Exception as exc:
+        logger.error("ADR 082 card source failed (%s); the card is not shown", exc)
+        return None
+
+
+def _narrowing_source(
     rec: dict[str, Any], now: datetime, promoted_on: str, data_dir: Path, p3_folds: list[dict]
 ) -> dict[str, Any] | None:
     """``data/narrowing_source.json`` (ml/narrowing_block.py) from the shadow record, for the promoted
@@ -433,6 +448,8 @@ def narrowing_source(
         if e["target"] is not None and e["target_date"] >= promoted_on:
             last_shown[e["target_date"]] = e
     replaced = replaced_half_by_target(p3_folds)
+    if last_shown and not replaced:  # an unreadable P3 record would silently skip the width check
+        raise ValueError("no replaced band is known for any card day")
     days = [
         {
             "err": math.log(float(e["target"]) / float(e["p4_value"])),

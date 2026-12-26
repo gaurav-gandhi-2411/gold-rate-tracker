@@ -9,8 +9,8 @@ fix. Either check demotes, at once and for good (the caller's state is sticky):
             every day from day 10. It demotes a band that is too narrow. For P3 this check only alerts,
             because P3 also has a point to lose; a band is nothing but its coverage and its width.
   width     mean width over all live days above 1.25x the replaced band's: ADR 082's own limit, applied
-            from day 10 instead of day 30. A width is known, not estimated from outcomes, so repeated
-            looks cannot produce a false alarm by chance.
+            from day 10 instead of day 30. A width does not depend on where the fix lands, so luck
+            with outcomes cannot trip it; widths that vary from day to day still can.
 
 The coverage threshold is SET BY SIMULATION (scripts/analysis_band_monitor.py, reports/
 adr082_band_monitor/) on synthetic hits with a true coverage of exactly 80%, at ADR 075's 5%. Its

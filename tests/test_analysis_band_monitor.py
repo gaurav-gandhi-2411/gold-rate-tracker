@@ -50,12 +50,7 @@ def test_a_batch_path_equals_the_live_rule_day_by_day(misses: int, rep: float) -
         s = bm.status(days, rule)
         cov = n - 1 if cov < 0 and s["coverage_breach"] else cov
         width = n - 1 if width < 0 and s["width_breach"] else width
-        folds = [
-            {"pm1": 1 + d["err"], "pred": 1.0, "half_width": d["half"], "band": "E3c",
-             "replaced_half_width": d["replaced_half"]}
-            for d in days
-        ]  # fmt: skip
-        window = n - 1 if window < 0 and al.band_breach(folds)["breach"] else window
+        window = n - 1 if window < 0 and al.window_breach(days)["breach"] else window
     hits = np.abs(r["err"]) <= r["half"]
     assert sim.first_coverage(hits[None, :], thr)[0] == cov
     assert sim.first_width(r["half"][None, :], r["rep"][None, :])[0] == width
