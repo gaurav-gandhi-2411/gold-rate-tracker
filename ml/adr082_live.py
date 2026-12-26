@@ -384,9 +384,14 @@ def evaluate(data_dir: Path, window: str, folds: list[dict], now: datetime) -> d
         hits = [abs(f["pm1"] - f["pred"]) <= f["half_width"] for f in folds]
         point = dm.demotion_status(folds, hits, live=lmon.error_status(folds))
         band = band_status(band_days(folds))
+        demoted = _fold_state(data_dir, version(window), point, iso_now)
+        if (
+            demoted
+        ):  # P4 is off in this window, so its band is not shown there: nothing to alert about
+            band["band_30d"] = {**band["band_30d"], "breach": False}
         return {
             "checked": True,
-            "demoted": _fold_state(data_dir, version(window), point, iso_now),
+            "demoted": demoted,
             "band_demoted": _fold_state(data_dir, f"adr082_band_{window}", band, iso_now),
             "n_live": len(folds),
         }

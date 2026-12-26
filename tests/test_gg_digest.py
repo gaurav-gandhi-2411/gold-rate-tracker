@@ -444,12 +444,16 @@ def test_a_damaged_band_state_says_nothing_and_does_not_hide_a_good_one(
     tmp_path: Path, bad: str
 ) -> None:
     (tmp_path / "data").mkdir()
-    assert gd.band_alert_lines(tmp_path) == []  # no band has ever been live
+    assert gd.band_alert_lines(tmp_path, NOW) == []  # no band has ever been live
     (tmp_path / "data/model_demotion_state__adr082_band_card.json").write_text(bad, "utf-8")
-    assert gd.band_alert_lines(tmp_path) == []
-    state = {"demoted": False, "alert_30d": {"since": "x", "n": 30, "held": 16, "too_wide": False}}
+    assert gd.band_alert_lines(tmp_path, NOW) == []
+    state = {
+        "demoted": False,
+        "last_checked": "2026-11-05T20:00:00Z",
+        "alert_30d": {"since": "x", "n": 30, "held": 16, "too_wide": False},
+    }
     _write(tmp_path, "model_demotion_state__adr082_band_after_us_close.json", state)
-    (line,) = gd.band_alert_lines(tmp_path)
+    (line,) = gd.band_alert_lines(tmp_path, NOW)
     assert "16 of the last 30 days" in line
 
 
@@ -458,10 +462,11 @@ def test_two_band_states_make_one_line_about_the_worse_one(tmp_path: Path) -> No
     for name, held in (("card", 30), ("after_us_close", 15), ("after_morning_rate", 29)):
         state = {
             "demoted": False,
+            "last_checked": "2026-11-05T20:00:00Z",
             "alert_30d": {"since": "x", "n": 30, "held": held, "too_wide": False},
         }
         _write(tmp_path, f"model_demotion_state__adr082_band_{name}.json", state)
-    (line,) = gd.band_alert_lines(tmp_path)
+    (line,) = gd.band_alert_lines(tmp_path, NOW)
     assert "15 of the last 30 days" in line
 
 
