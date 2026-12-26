@@ -1,0 +1,47 @@
+gemma2:9b: calibration 0.969, kept True
+qwen3:8b: calibration 0.844, kept False
+llama3.1:8b: calibration 0.906, kept True
+qwen3:30b-a3b: calibration 0.906, kept True
+OK billHeading (0 of 3 flag it)
+OK billIntro (0 of 3 flag it)
+OK billKaratLabel (0 of 3 flag it)
+OK billKaratOption (0 of 3 flag it)
+OK billGramsLabel (1 of 3 flag it)
+      llama3.1:8b: {'natural': 2, 'correct': 4, 'glossary': 1, 'grammar': 5} uses सोने का वज़न instead of सोने का भार, which is more common in this context
+OK billRateLabel (0 of 3 flag it)
+OK billMakingUnitLabel (1 of 3 flag it)
+      gemma2:9b: {'natural': 3, 'correct': 4, 'glossary': 5, 'grammar': 5} Good, but 'हिसाब' is a bit formal
+OK billMakingUnitTotal (0 of 3 flag it)
+OK billStonesLabel (0 of 3 flag it)
+OK billOtherLabel (1 of 3 flag it)
+      qwen3:30b-a3b: {'natural': 3, 'correct': 4, 'glossary': 2, 'grammar': 4} हॉलमार्किंग is loanword but should be हॉलमार्किंग (not हॉलमार्किंग)
+OK billOtherGstLabel (0 of 3 flag it)
+OK billOtherGstWith (0 of 3 flag it)
+OK billOtherGstOwn (1 of 3 flag it)
+      gemma2:9b: {'natural': 2, 'correct': 1, 'glossary': 5, 'grammar': 5} Doesn't match the source's meaning
+OK billStonesRow (0 of 3 flag it)
+OK billOtherRow (1 of 3 flag it)
+      qwen3:30b-a3b: {'natural': 3, 'correct': 4, 'glossary': 2, 'grammar': 4} हॉलमार्किंग is loanword but should be हॉलमार्किंग (not हॉलमार्किंग)
+OK billOtherRowOwnGst (1 of 3 flag it)
+      qwen3:30b-a3b: {'natural': 3, 'correct': 4, 'glossary': 3, 'grammar': 4} हॉलमार्किंग is loanword but not in glossary; दूसरे चार्ज should be अन्य चार्ज/दूसरे चार्जेस
+OK billTotalLabel (0 of 3 flag it)
+OK billEmpty (0 of 3 flag it)
+OK billInvalid (0 of 3 flag it)
+OK billRecomputed (1 of 3 flag it)
+      qwen3:30b-a3b: {'natural': 3, 'correct': 4, 'glossary': 4, 'grammar': 5} हमारे हिसाब से कुल is unnatural for a bill checker label.
+OK billAddsUp (0 of 3 flag it)
+OK billHigher (0 of 3 flag it)
+OK billMakingAt5 (0 of 3 flag it)
+OK billLower (0 of 3 flag it)
+OK billRefEstimate (0 of 3 flag it)
+OK billRefTanishq (0 of 3 flag it)
+OK billRateSame (0 of 3 flag it)
+OK billRateHigher (0 of 3 flag it)
+OK billRateLower (0 of 3 flag it)
+OK billRateUnknown (0 of 3 flag it)
+OK billMakingNote (1 of 3 flag it)
+      qwen3:30b-a3b: {'natural': 3, 'correct': 4, 'glossary': 2, 'grammar': 4} Uses 'कीमत' instead of 'भाव'
+OK billDisclaimer (0 of 3 flag it)
+OK billGstNote (0 of 3 flag it)
+OK billScope (1 of 3 flag it)
+      qwen3:30b-a3b: {'natural': 4, 'correct': 4, 'glossary': 3, 'grammar': 5} Uses 'नग' instead of 'लूज स्टोन'
