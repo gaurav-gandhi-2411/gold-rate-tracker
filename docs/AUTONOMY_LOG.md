@@ -5,6 +5,18 @@ One entry per task per session. Status: DONE / IN PROGRESS / BLOCKED / WAITING O
 Numbers are VERIFIED (measured in the session, source named) or INFERRED (reasoned).
 Newest session first. Rules: `.claude/CLAUDE.md`; operating model and decision rules: the brief of 2026-11-25.
 
+## Session 2026-12-27 18:00Z onward, GG merged #5205 and chose silver option A
+
+- **Silver, #5213, for GG (replaces #5208, closed).** The page shows one rate, its date and its change from the rate published just before it. No chart and no public history until IBJA gives permission (ADR 059). No older rate appears in any text file version of the branch. The verifier first said NOT READY: yesterday's afternoon cell, left standing beside a fresh morning cell, would have been shown as today's. Fixed; second pass READY. Hindi: 16 of 16 strings pass the three-family check.
+- **IBJA letter.** Drafted at the top of `docs/FOR_GG.md`, with where each address is from and how each statement was checked. Not sent.
+- **Personal email in requests, #5214.** Two values carried it: `ml/ibja.py` and `ml/sources/polite_http.py` (GRT, Malabar). Both now give the project's public page. IBJA, GRT and Malabar each answered one live read. Verifier READY; its list of files the test did not search is now covered.
+- **First look run, 52149084774: counts only, nothing written.** Bands 8 of 15; P4 7 after the US close and 8 in the morning, of 20. ADR 082 carries GG's midpoint decision. The daily summary had no pre-look line, because it spoke only of looks already taken; #5215 adds one line of day counts.
+- **Counts.** Projected looks 01-05 and 01-13. W2 35 of 40 (run 52129339992). Hourly model: morning 5, afternoon 6 live days. ADR 085: 24 AM, 24 PM (run 51835024567). ADR 086: 7 fresh, 16 stale, 11 resolved (run 52119542574). Clean days: 5 of 14 in a row (run 52124076671). Worker healthy at 18:30Z.
+- **Mistakes.**
+  - The earlier silver tests said their rates were invented. Some were real. The new ones are invented.
+  - A stray `python -` was typed twice with `/dev/null` as its input. It did nothing.
+  - The first Hindi run stopped at its time limit, because another project was using the GPU. It was finished later.
+
 ## Session 2026-12-27 14:00Z onward, GG merged #5185 (old gold without a default, look day, silver)
 
 - **Old-gold calculator, #5201: live.** No default deduction. The reader types their jeweller's own, and the cited figures are examples with their sources and dates. 66 of 66 live checks passed in headed Chrome, English and Hindi.
