@@ -1148,9 +1148,16 @@ function renderStaleBanner(forecast, bandCoverage) {
   if (forecast.price_source === "ibja_calibrated" && forecast.ibja_asof) {
     const ibjaDate = new Date(forecast.ibja_asof);
     const isToday  = istDayKey(ibjaDate) === istDayKey(new Date());
+    // R3: has Tanishq confirmation been silent for TIER_DEGRADED_THRESHOLD_H, not just this
+    // cycle? Driven entirely by forecast.scraped_at (the same field worker-deadman's
+    // Tanishq-silence channel already watches), never hand-typed.
+    const latestReading = allReadings.length > 0 ? allReadings[allReadings.length - 1] : null;
+    const longSilent = Boolean(forecast.scraped_at) && !isDerivedReading(latestReading)
+      && (Date.now() - new Date(forecast.scraped_at).getTime()) / 3_600_000 > TIER_DEGRADED_THRESHOLD_H;
+    const suffix = longSilent ? "Silent" : "";
     banner.textContent = isToday
-      ? t("bannerIbjaToday")
-      : t("bannerIbjaCarryForward", { weekday: weekdayLong(ibjaDate) });
+      ? t(`bannerIbjaToday${suffix}`)
+      : t(`bannerIbjaCarryForward${suffix}`, { weekday: weekdayLong(ibjaDate) });
     // band_half_width is a real, per-fit computed quantity (ml/inference.py's
     // residual_abs_quantiles, never a constant) -- forecast.nominal_coverage is
     // only used here as a presence flag ("did inference actually produce a real,
@@ -1172,18 +1179,13 @@ function renderStaleBanner(forecast, bandCoverage) {
         n: measured ? measured.n : null,
       });
     }
-    // R3: the branch above is silent about Tanishq confirmation age by
-    // design (ADR 025 -- one missed cycle is routine, not worth narrating
-    // every time). This is the DIFFERENT case: confirmation has been silent
-    // for TIER_DEGRADED_THRESHOLD_H, not just this cycle -- driven entirely
-    // by forecast.scraped_at (the same field worker-deadman's Tanishq-
-    // silence channel already watches), never hand-typed.
-    const latestReading = allReadings.length > 0 ? allReadings[allReadings.length - 1] : null;
-    if (forecast.scraped_at && !isDerivedReading(latestReading)) {
-      const scrapedAgeH = (Date.now() - new Date(forecast.scraped_at).getTime()) / 3_600_000;
-      if (scrapedAgeH > TIER_DEGRADED_THRESHOLD_H) {
-        banner.textContent += t("bannerTanishqLongSilent", { rel: fmtRelative(forecast.scraped_at) });
-      }
+    // One missed cycle is routine and not narrated (ADR 025); a long silence is, with its age. The
+    // first-visit strip says the rate is "typically read every N h": true over a week, but wrong
+    // to put above "last read 5 days ago", so it gives way to this banner.
+    if (longSilent) {
+      banner.textContent += t("bannerTanishqLongSilent", { rel: fmtRelative(forecast.scraped_at) });
+      const strip = document.getElementById("first-visit-panel");
+      if (strip) strip.hidden = true;
     }
     banner.hidden = false;
     return;
@@ -1321,10 +1323,8 @@ function renderHero(readings, forecast) {
   // Label line: revealed only once heroDisplayState() has decided what the figure is.
   const locEl = document.getElementById("hero-location");
 
-  const waEl = document.getElementById("share-wa");
   if (readings.length === 0) {
     shareState = null;
-    if (waEl) waEl.hidden = true;
     if (locEl) locEl.hidden = true;
     priceEl.innerHTML = "—"; // XSS-safe: static literal string, no external data
     priceEl.hidden    = false;
@@ -1441,10 +1441,6 @@ function renderHero(readings, forecast) {
     sourceLine: locEl && !locEl.hidden && locEl.textContent ? locEl.textContent : null,
     changeLine,
   };
-  if (waEl) {
-    waEl.hidden = shareState === null;
-    waEl.setAttribute("aria-label", `${t("shareLabel")}: WhatsApp`);
-  }
 
   // Verdict and sparkline read multi-day history, so they use the chart's series (historyRows).
   // The flat-hold forecast is the displayed price: compare it only with a series it belongs to.
@@ -1645,6 +1641,196 @@ function bindCalculatorInputs() {
       onInput();
     });
   });
+}
+
+// ─── BILL CHECKER (flag bill_checker) ─────────────────────────────────────────
+// Redoes a jeweller's bill from the numbers printed on it. It answers three questions and nothing
+// else: does the bill add up, how does its gold rate compare with this page's rate for the same
+// purity, and what is its making charge as a % of the gold value. It never says a bill is fair or a
+// jeweller is dishonest: stones, wastage and store policy are not visible here.
+//
+// GST, from official texts read on 2026-12-26 (docs/GST_ON_JEWELLERY.md quotes them):
+//   * finished jewellery (heading 7113) is 3% of the TOTAL value, whether making is shown separately
+//     or not (CBIC FAQ on gems and jewellery, Q7). Stones set in the piece are part of that value.
+//   * charges the seller makes up to delivery are part of the value (CGST Act s.15(2)(c)), but some bills
+//     show hallmarking with its own GST. That is the bill's choice, so the reader says which.
+// Not covered, and said on the page: loose stones, and making on gold the buyer brings.
+//
+// Input: { grams, ratePerGram, makingValue, makingUnit: "pct" | "perGram" | "total", stones, other,
+//          otherGst: "with" (3% with the rest) | "own" (GST already in the amount), billTotal }.
+// Returns { error: field } for the first bad field, else the recomputed bill.
+const BILL_TOLERANCE_RS = 10; // per-line rounding on a printed bill; anything above is shown as a gap
+const JOB_WORK_GST_PCT = 5; // for a goldsmith's job work, not for selling jewellery; some bills use it on making
+
+const BILL_MAX = 1e9; // above this it is a typing slip, and the sums stop meaning anything
+
+function computeBillCheck({ grams, ratePerGram, makingValue, makingUnit, stones = 0, other = 0, otherGst = "with", billTotal, gstPct = CALC_GST_PCT }) {
+  const positive = { grams, ratePerGram, billTotal };
+  for (const [field, v] of Object.entries(positive)) {
+    if (!Number.isFinite(v) || v <= 0 || v > BILL_MAX) return { error: field };
+  }
+  if (!Number.isFinite(makingValue) || makingValue < 0 || makingValue > BILL_MAX) return { error: "makingValue" };
+  if (!Number.isFinite(stones) || stones < 0 || stones > BILL_MAX) return { error: "stones" };
+  if (!Number.isFinite(other) || other < 0 || other > BILL_MAX) return { error: "other" };
+  if (!["with", "own"].includes(otherGst)) return { error: "otherGst" };
+  if (!["pct", "perGram", "total"].includes(makingUnit)) return { error: "makingUnit" };
+  const goldValue = grams * ratePerGram;
+  const making = makingUnit === "pct" ? goldValue * (makingValue / 100)
+    : makingUnit === "perGram" ? grams * makingValue : makingValue;
+  const gst = (goldValue + making + stones + (otherGst === "with" ? other : 0)) * (gstPct / 100);
+  const expected = goldValue + making + stones + other + gst;
+  const gap = Math.round((billTotal - expected) * 100) / 100; // to the paisa; positive: the bill asks for more than its own numbers give
+  const extraAtJobRate = making * ((JOB_WORK_GST_PCT - gstPct) / 100);
+  return {
+    // the gap is what 5% instead of 3% on the making charge would add (and is not just rounding)
+    makingAtJobRate: extraAtJobRate > 2 * BILL_TOLERANCE_RS && Math.abs(gap - extraAtJobRate) <= BILL_TOLERANCE_RS,
+    stones: Math.round(stones),
+    goldValue: Math.round(goldValue),
+    making: Math.round(making),
+    makingPct: (making / goldValue) * 100,
+    other: Math.round(other),
+    gst: Math.round(gst),
+    expected: Math.round(expected),
+    gap: Math.round(gap),
+    addsUp: Math.abs(gap) <= BILL_TOLERANCE_RS,
+  };
+}
+
+// This page's rate for a purity, with what it is: 22K may be today's estimate (same gate as the hero
+// and the calculator); 24K and 18K are only ever Tanishq's last reading, never estimated.
+function billReferenceRate(karat, readings, forecast) {
+  if (!readings || readings.length === 0) return null;
+  const latest = readings[readings.length - 1];
+  const estimate = Boolean(forecast && forecast.current_22k != null
+    && (forecast.price_source === "ibja_calibrated" || forecast.price_source === "fusion_consensus"));
+  const rate = karat === 22 && estimate ? forecast.current_22k : latest[`${karat}k`];
+  if (!Number.isFinite(rate) || rate <= 0) return null;
+  return { rate, estimate: karat === 22 && (estimate || isDerivedReading(latest)), timestamp: latest.timestamp };
+}
+
+function billNumber(id) {
+  const el = document.getElementById(id);
+  const raw = el ? String(el.value).trim() : "";
+  return raw === "" ? NaN : Number(raw);
+}
+
+function renderBillResults() {
+  const out = document.getElementById("bill-results");
+  if (!out) return;
+  const ids = { grams: "bill-grams", ratePerGram: "bill-rate", makingValue: "bill-making", stones: "bill-stones", other: "bill-other", billTotal: "bill-total" };
+  const input = Object.fromEntries(Object.entries(ids).map(([k, id]) => [k, billNumber(id)]));
+  for (const k of ["stones", "other"]) { // optional fields
+    if (document.getElementById(ids[k]).value.trim() === "" && !document.getElementById(ids[k]).validity.badInput) input[k] = 0;
+  }
+  input.makingUnit = document.getElementById("bill-making-unit").value;
+  input.otherGst = document.getElementById("bill-other-gst").value;
+  const r = computeBillCheck(input);
+  const filled = ["grams", "ratePerGram", "makingValue", "billTotal"].every((k) => !Number.isNaN(input[k]));
+  // Only a value the reader typed can be wrong; an empty field is simply not filled in yet.
+  for (const [k, id] of Object.entries(ids)) {
+    const typed = !Number.isNaN(input[k]) || document.getElementById(id).validity.badInput; // "1e" reads as NaN
+    document.getElementById(id).setAttribute("aria-invalid", String(r.error === k && typed));
+  }
+  if (r.error) {
+    out.innerHTML = `<p class="calc-empty${filled ? " calc-error" : ""}">${t(filled ? "billInvalid" : "billEmpty")}</p>`;
+    return;
+  }
+  const karat = Number(document.getElementById("bill-karat").value);
+  const ref = billReferenceRate(karat, allReadings, lastForecast);
+  const row = (label, value, cls = "") => `<div class="calc-result-row${cls}"><span>${label}</span><span>${value}</span></div>`;
+  const rs = (n) => `₹${fmtINR(n)}`;
+  const sumLine = r.addsUp
+    ? t("billAddsUp", { tol: BILL_TOLERANCE_RS })
+    : t(r.gap > 0 ? "billHigher" : "billLower", { gap: fmtINR(Math.abs(r.gap)) });
+  let rateLine = t("billRateUnknown", { karat });
+  if (ref) {
+    const diff = Math.round(input.ratePerGram - ref.rate);
+    const pct = (Math.abs(diff) / ref.rate * 100).toFixed(1);
+    const source = ref.estimate ? t("billRefEstimate") : t("billRefTanishq", { date: fmtDateShort(ref.timestamp) });
+    rateLine = diff === 0
+      ? t("billRateSame", { karat, rate: fmtINR(ref.rate), source })
+      : t(diff > 0 ? "billRateHigher" : "billRateLower", { karat, rate: fmtINR(ref.rate), diff: fmtINR(Math.abs(diff)), pct, source });
+  }
+  // XSS-safe: only fmtINR()/toFixed() of numbers and t() catalogue strings are interpolated.
+  out.innerHTML = `
+    <p class="calc-estimate-label" data-bill-sum="${r.addsUp ? "ok" : r.gap > 0 ? "higher" : "lower"}">${sumLine}</p>
+    <div class="calc-result-card">
+      ${row(t("calcRowGoldValue"), rs(r.goldValue))}
+      ${row(t("calcRowMakingWithPct", { pct: r.makingPct.toFixed(1) }), rs(r.making))}
+      ${r.stones > 0 ? row(t("billStonesRow"), rs(r.stones)) : ""}
+      ${r.other > 0 ? row(t(input.otherGst === "own" ? "billOtherRowOwnGst" : "billOtherRow"), rs(r.other)) : ""}
+      ${row(t("calcRowGst", { pct: CALC_GST_PCT }), rs(r.gst))}
+      ${row(t("billRecomputed"), rs(r.expected), " calc-result-row--total")}
+    </div>
+    ${r.makingAtJobRate ? `<p class="calc-disclaimer" data-bill-job-rate>${t("billMakingAt5")}</p>` : ""}
+    <p class="calc-disclaimer">${rateLine}</p>
+    <p class="calc-disclaimer">${t("billMakingNote", { pct: r.makingPct.toFixed(1) })}</p>
+    <p class="calc-disclaimer">${t("billDisclaimer")}</p>`;
+}
+
+// Builds the section after the calculator. No-op while the flag is off, so a visitor's page has no
+// trace of it. Rebuilt on a language switch; what the reader typed is carried over.
+function renderBillChecker() {
+  if (typeof isFeatureOn !== "function" || !isFeatureOn("bill_checker")) return;
+  const calc = document.getElementById("calculator-section");
+  if (!calc) return;
+  const old = document.getElementById("bill-section");
+  const kept = {};
+  if (old) old.querySelectorAll("input, select").forEach((el) => { kept[el.id] = el.value; });
+  const field = (id, labelKey) => `
+    <div class="calc-input-group">
+      <label for="${id}">${t(labelKey)}</label>
+      <input type="number" id="${id}" class="calc-input" inputmode="decimal" min="0" step="any" autocomplete="off">
+    </div>`;
+  const section = document.createElement("section");
+  section.id = "bill-section";
+  section.className = "calculator-section";
+  section.setAttribute("aria-labelledby", "bill-heading");
+  // XSS-safe: ids are literals and t() returns catalogue strings.
+  section.innerHTML = `
+    <h2 id="bill-heading">${t("billHeading")}</h2>
+    <div class="calculator-card">
+      <p class="calc-disclaimer bill-intro">${t("billIntro")}</p>
+      <div class="calc-inputs">
+        <div class="calc-input-group">
+          <label for="bill-karat">${t("billKaratLabel")}</label>
+          <select id="bill-karat" class="calc-input">
+            ${[22, 24, 18].map((karat) => `<option value="${karat}">${t("billKaratOption", { karat })}</option>`).join("")}
+          </select>
+        </div>
+        ${field("bill-grams", "billGramsLabel")}
+        ${field("bill-rate", "billRateLabel")}
+        ${field("bill-making", "calcCustomValueLabel")}
+        <div class="calc-input-group">
+          <label for="bill-making-unit">${t("billMakingUnitLabel")}</label>
+          <select id="bill-making-unit" class="calc-input">
+            <option value="pct">${t("calcMakingModePct")}</option>
+            <option value="perGram">${t("calcMakingModePerGram")}</option>
+            <option value="total">${t("billMakingUnitTotal")}</option>
+          </select>
+        </div>
+        ${field("bill-stones", "billStonesLabel")}
+        ${field("bill-other", "billOtherLabel")}
+        <div class="calc-input-group">
+          <label for="bill-other-gst">${t("billOtherGstLabel")}</label>
+          <select id="bill-other-gst" class="calc-input">
+            <option value="with">${t("billOtherGstWith")}</option>
+            <option value="own">${t("billOtherGstOwn")}</option>
+          </select>
+        </div>
+        ${field("bill-total", "billTotalLabel")}
+      </div>
+      <div id="bill-results" aria-live="polite"></div>
+      <p class="calc-disclaimer">${t("billGstNote")}</p>
+      <p class="calc-disclaimer">${t("billScope")}</p>
+    </div>`;
+  if (old) old.replaceWith(section);
+  else calc.after(section);
+  section.querySelectorAll("input, select").forEach((el) => {
+    if (kept[el.id] !== undefined) el.value = kept[el.id];
+    el.addEventListener("input", renderBillResults);
+  });
+  renderBillResults();
 }
 
 function renderSparkline(readings, estimate = false) {
@@ -3239,7 +3425,9 @@ function renderFlaggedFeatures(fc, readings, bandCoverage, extras = {}) {
 //     "slots": [ { "issue_at": ISO UTC, "hours_to_fix": number, "lo": number, "hi": number,
 //                  "centre": number } ... ]     (ordered by issue_at; the LAST is the current one,
 //                                                 and its issue_at equals issued_at; [] = nothing
-//                                                 issued yet today -> the "empty" state)
+//                                                 issued yet today -> the "empty" state.
+//                                                 "centre" is ABSENT until P4 passes its own rule
+//                                                 (GG, 2026-12-26): the card then draws no tick)
 //     "next_issue_at":  ISO UTC | null          (optional; only the empty state reads it)
 //     "live_record":    { "n": int, "k": int } | null   (live days scored / landed inside; the
 //                                                 coverage line shows only when n >= 10)
@@ -3309,8 +3497,9 @@ function narrowingValidate(block, nowMs = Date.now()) {
     if (issueMs === null || issueMs <= prevMs || issueMs > fixMs) return null;
     if (!narrowingIsNum(s.hours_to_fix) || s.hours_to_fix < 0 || s.hours_to_fix > NARROWING_MAX_HORIZON_H) return null;
     if (Math.abs(s.hours_to_fix - (fixMs - issueMs) / 3600000) > NARROWING_HOURS_TOLERANCE_H) return null;
-    if (!narrowingIsNum(s.lo) || !narrowingIsNum(s.hi) || !narrowingIsNum(s.centre)) return null;
-    if (!(s.lo > 0 && s.hi > s.lo && s.hi < 1e6 && s.centre >= s.lo && s.centre <= s.hi)) return null;
+    if (!narrowingIsNum(s.lo) || !narrowingIsNum(s.hi)) return null;
+    if (!(s.lo > 0 && s.hi > s.lo && s.hi < 1e6)) return null;
+    if (s.centre !== undefined && !(narrowingIsNum(s.centre) && s.centre >= s.lo && s.centre <= s.hi)) return null;
     slots.push({ issueMs, hoursToFix: s.hours_to_fix, lo: s.lo, hi: s.hi, centre: s.centre });
     prevMs = issueMs;
   }
@@ -3329,7 +3518,7 @@ function narrowingLayout(slots) {
     ...s,
     leftPct: pct(s.lo),
     widthPct: Math.round(((s.hi - s.lo) / span) * 10000) / 100,
-    centrePct: pct(s.centre),
+    centrePct: s.centre === undefined ? null : pct(s.centre),
     current: i === slots.length - 1,
   }));
   return { axisLo, axisHi, rows };
@@ -3411,7 +3600,7 @@ function narrowingBuildParts(state, nowMs = Date.now(), timeZone) {
       `<div class="nr-row-head"><span class="nr-row-time">${narrowingEsc(label)}${r.current ? ` <span class="nr-badge">${narrowingEsc(t("nrLatest"))}</span>` : ""}</span>` +
       `<span class="nr-row-hours">${narrowingEsc(t("nrRowHours", { h: narrowingFmtHours(r.hoursToFix) }))}</span></div>` +
       `<div class="nr-track" aria-hidden="true"><span class="${barCls}" style="left:${r.leftPct}%;width:${r.widthPct}%"></span>` +
-      `<span class="${tickCls}" style="left:${r.centrePct}%"></span></div>` +
+      `${r.centrePct === null ? "" : `<span class="${tickCls}" style="left:${r.centrePct}%"></span>`}</div>` +
       `<div class="nr-row-range">${rupee(r.lo)} – ${rupee(r.hi)}</div></li>`;
   }).join("");
   const lr = d.liveRecord;
@@ -3519,6 +3708,7 @@ async function refreshData() {
     renderModelSignal(fc, allReadings, lastBacktest, lastCoverage, lastDrift);
     renderDriverContext(fc);
     renderCalculator(allReadings, fc);
+    renderBillResults(); // no-op unless bill_checker is on
     renderNarrowingCard();
     updateOfflineBanner();
     // Ψ3C.2: stagger visible data cards to confirm refresh visually
@@ -3906,6 +4096,7 @@ function applyLanguage(lang) {
   renderModelSignal(lastForecast, allReadings, lastBacktest, lastCoverage, lastDrift);
   renderDriverContext(lastForecast);
   renderCalculator(allReadings, lastForecast);
+  renderBillChecker();
   renderForecastVsActual(lastBacktest);
   renderAccuracySummary(lastForecast, lastDrift);
   renderNarrowingCard();
@@ -3924,9 +4115,14 @@ function applyLanguage(lang) {
   // covers the actual text content, which needs the DOM (post-parse) to exist.
   applyStaticStrings();
   applyDevanagariFont();
+  const forcedLang = document.documentElement.getAttribute("data-forced-lang");
+  // A visit to /hi/ is a language choice: remember it, so the root page and "How we know" follow.
+  if (SUPPORTED_LANGS.includes(forcedLang)) setLang(forcedLang);
   const langToggle = document.getElementById("lang-toggle");
   if (langToggle) {
     langToggle.textContent = currentLang === "hi" ? "EN" : "हिं";
+    // Switches in place on both pages (no navigation between / and hi/): the page keeps its state
+    // and the live region announces the change (tests/test_narrowing_range_headless.js).
     langToggle.addEventListener("click", () => {
       applyLanguage(currentLang === "hi" ? "en" : "hi");
     });
@@ -3936,6 +4132,7 @@ function applyLanguage(lang) {
   bindRangeToggle();
   bindKaratToggles();
   bindCalculatorInputs();
+  renderBillChecker(); // flag bill_checker (OFF): no-op while off
   initBottomNav();
   initPullToRefresh();
   initScrollReveals();
@@ -4046,14 +4243,11 @@ function applyLanguage(lang) {
     }
   }
 
-  // Share-a-snapshot: Web Share API where available (mobile browsers, most
-  // desktop browsers as of 2026), clipboard-copy + toast fallback otherwise
-  // (older desktop browsers). Shares the current displayed price as text plus
-  // the page URL -- NOT an attached image; letting the URL carry the share
-  // means WhatsApp/Telegram/etc. pull the live og:image preview themselves via
-  // the existing OG pipeline (og.html -> og.png, refreshed every cycle) rather
-  // than this needing to fetch/attach a static image file, which would also
-  // go stale the moment the price next updates.
+  // Share: ONE control, the header's share icon (GG 2026-12-26). Where the browser has the Web Share
+  // API it opens the native share sheet; otherwise a small menu with WhatsApp and Copy link. All
+  // three carry what the hero shows. NOT an attached image: the URL lets WhatsApp/Telegram/etc. pull
+  // the live og:image preview themselves (og.html -> og.png, refreshed every cycle), which cannot go
+  // stale the way an attached file would.
   let shareToastTimeout = null;
   function showToast(message) {
     const el = document.getElementById("share-toast");
@@ -4064,7 +4258,8 @@ function applyLanguage(lang) {
     if (shareToastTimeout) clearTimeout(shareToastTimeout);
     shareToastTimeout = setTimeout(() => {
       el.classList.remove("toast--visible");
-      setTimeout(() => { el.hidden = true; }, 250);
+      // same handle, so a second message during the fade cancels this hide
+      shareToastTimeout = setTimeout(() => { el.hidden = true; }, 250);
     }, 2200);
   }
 
@@ -4080,43 +4275,106 @@ function applyLanguage(lang) {
     });
   }
 
-  async function shareSnapshot() {
-    // Strip query/hash -- this page has none that matter to a recipient, and a
-    // bare canonical URL is what actually matches og:url in the OG tags.
-    const shareUrl = `${window.location.origin}${window.location.pathname}`;
-    const shareText = currentShareText(null);
+  // Strip query/hash -- this page has none that matter to a recipient, and a bare canonical URL is
+  // what actually matches og:url in the OG tags.
+  const shareUrl = () => `${window.location.origin}${window.location.pathname}`;
+  // One cookieless analytics event per share: a path name only, no personal data. Do Not Track and
+  // Global Privacy Control are respected by analyticsSend.
+  const countShare = (path) => {
+    if (typeof analyticsSend === "function") analyticsSend({ kind: "event", path });
+  };
 
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: t("pageTitle"), text: shareText, url: shareUrl });
-      } catch (err) {
-        // AbortError fires when the visitor just closes the native share sheet
-        // without picking anything -- expected, not a failure worth logging.
-        if (err.name !== "AbortError") console.error("Share failed:", err);
-      }
+  const shareBtn  = document.getElementById("share-btn");
+  const shareMenu = document.getElementById("share-menu");
+  const shareItems = shareMenu ? [...shareMenu.querySelectorAll('[role="menuitem"]')] : [];
+
+  function closeShareMenu({ refocus = false } = {}) {
+    if (!shareMenu || shareMenu.hidden) return;
+    shareMenu.hidden = true;
+    shareBtn.setAttribute("aria-expanded", "false");
+    if (refocus) shareBtn.focus();
+  }
+  function openShareMenu() {
+    if (!shareMenu) return;
+    shareBtn.setAttribute("aria-haspopup", "menu");
+    shareBtn.setAttribute("aria-controls", "share-menu");
+    shareBtn.setAttribute("aria-expanded", "true");
+    shareMenu.hidden = false;
+    shareItems[0]?.focus();
+  }
+
+  async function onShareClick() {
+    if (typeof navigator.share !== "function") {
+      if (shareMenu && !shareMenu.hidden) closeShareMenu({ refocus: true });
+      else openShareMenu();
       return;
     }
-
     try {
-      await navigator.clipboard.writeText(shareUrl);
-      showToast(t("shareCopied"));
+      await navigator.share({ title: t("pageTitle"), text: currentShareText(null), url: shareUrl() });
+      countShare("share-native");
     } catch (err) {
-      console.error("Clipboard copy failed:", err);
+      // AbortError: the visitor closed the sheet without picking anything. InvalidStateError: a
+      // second tap while the sheet is still open. Neither is a failure. Anything else means the sheet
+      // could not be used here, so offer the menu instead of doing nothing.
+      if (err.name === "AbortError" || err.name === "InvalidStateError") return;
+      openShareMenu();
     }
   }
 
-  const shareBtn = document.getElementById("share-btn");
-  if (shareBtn) shareBtn.addEventListener("click", shareSnapshot);
+  if (shareBtn) {
+    if (typeof navigator.share !== "function") {
+      shareBtn.setAttribute("aria-haspopup", "menu");
+      shareBtn.setAttribute("aria-controls", "share-menu");
+      shareBtn.setAttribute("aria-expanded", "false");
+    }
+    shareBtn.addEventListener("click", onShareClick);
+  }
+  if (shareMenu) {
+    // WAI-ARIA menu keys: arrows move (wrapping), Home/End jump, Escape closes back to the button,
+    // Tab closes and moves on.
+    shareMenu.addEventListener("keydown", (e) => {
+      const i = shareItems.indexOf(document.activeElement);
+      const n = shareItems.length;
+      const to = { ArrowDown: (i + 1) % n, ArrowUp: (i - 1 + n) % n, Home: 0, End: n - 1 }[e.key];
+      if (to !== undefined) {
+        e.preventDefault();
+        shareItems[to].focus();
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        closeShareMenu({ refocus: true });
+      } else if (e.key === "Tab") {
+        // Focus goes back to the button first, so Tab continues from there and never from a hidden item.
+        closeShareMenu({ refocus: true });
+      } else if (e.key === " " && document.activeElement?.id === "share-wa") {
+        e.preventDefault(); // a link does not activate on Space by itself; a menu item must
+        document.activeElement.click();
+      }
+    });
+    document.addEventListener("pointerdown", (e) => {
+      if (!document.getElementById("share-wrap")?.contains(e.target)) closeShareMenu();
+    });
+  }
 
-  // One tap to WhatsApp (item 3d). The link is built at click time, so it carries what is on
-  // screen now. Counted as one cookieless analytics event: a path name only, no personal data;
-  // Do Not Track and Global Privacy Control are respected by analyticsSend.
-  const waBtn = document.getElementById("share-wa");
-  if (waBtn) {
-    waBtn.addEventListener("click", () => {
-      const url = `${window.location.origin}${window.location.pathname}`;
-      waBtn.href = whatsappHref(currentShareText(url));
-      if (typeof analyticsSend === "function") analyticsSend({ kind: "event", path: "share-whatsapp" });
+  const waLink = document.getElementById("share-wa");
+  if (waLink) {
+    waLink.addEventListener("click", () => {
+      // Built at click time, so it carries what is on screen now.
+      waLink.href = whatsappHref(currentShareText(shareUrl()));
+      countShare("share-whatsapp");
+      closeShareMenu({ refocus: true });
+    });
+  }
+  const copyBtn = document.getElementById("share-copy");
+  if (copyBtn) {
+    copyBtn.addEventListener("click", async () => {
+      closeShareMenu({ refocus: true });
+      try {
+        await navigator.clipboard.writeText(shareUrl());
+        showToast(t("shareCopied"));
+        countShare("share-copy");
+      } catch {
+        showToast(t("shareCopyFailed")); // clipboard blocked or missing: say so, never silence
+      }
     });
   }
 
@@ -4242,6 +4500,7 @@ function applyLanguage(lang) {
   renderModelSignal(fc, allReadings);  // first render — coverage/drift not loaded yet, reliability note uses its own fallback text
   renderDriverContext(fc);
   renderCalculator(allReadings, fc);
+  renderBillResults(); // no-op unless bill_checker is on
   lastForecast = fc;
   narrowingFc = fc;
   renderNarrowingCard();

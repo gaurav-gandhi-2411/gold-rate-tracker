@@ -9,6 +9,7 @@ import pytest
 from ml import experiment_family as ef80
 from ml import experiment_family_081 as ef81
 from ml import experiment_family_082 as ef
+from scripts import look_adr082 as lk
 
 ROOT = Path(__file__).resolve().parent.parent
 ADR = ROOT / "docs" / "adr" / "082-forward-shadow-of-p4-and-premium-aware-bands.md"
@@ -21,8 +22,6 @@ def test_the_rule_hash_is_the_registered_one_and_appears_in_the_adr() -> None:
 
 def test_the_look_script_carries_the_registered_hashes() -> None:
     # scripts/look_adr082.py may not import the registry (effect guard), so its copies are pinned here.
-    from scripts import look_adr082 as lk
-
     assert lk.RULE_SHA256 == ef.RULE_SHA256
     assert lk.INTERPRETATION_1_SHA256 == ef.INTERPRETATION_1_SHA256
 
@@ -109,6 +108,43 @@ def test_interpretation_1_says_what_gg_decided() -> None:
     assert "<= 1.10" in i["width"] and "ln-price units as ADR 081" in i["width"]
     assert "AM-target entries have no live band" in i["paired_entries"]
     assert "informational only" in i["width_after_close_only"]
+
+
+# --- Interpretation 2 (GG "A2b", 2026-12-20) ------------------------------------------------------------
+
+
+def test_interpretation_2_is_frozen_by_its_own_hash_and_appears_in_the_adr() -> None:
+    assert ef.interpretation_hash(ef.INTERPRETATION_2) == ef.INTERPRETATION_2_SHA256
+    text = ADR.read_text(encoding="utf-8")
+    assert ef.INTERPRETATION_2_SHA256 in text
+    assert "## Interpretation 2 (2026-12-20" in text
+    assert lk.INTERPRETATION_2_SHA256 == ef.INTERPRETATION_2_SHA256
+
+
+def test_interpretation_2_quotes_gg_and_leaves_earlier_hashes_unchanged() -> None:
+    i = ef.INTERPRETATION_2
+    assert i["decided_by"] == "GG" and i["made_before_any_look"] is True
+    assert "Harvey-Leybourne-Newbold" in i["gg_band_significance"]
+    assert "n = distinct target fixes" in i["gg_band_significance"]
+    assert "Benjamini-Hochberg across the windows" in i["gg_p4"]
+    assert "minimum 20 forward days per window" in i["gg_p4"]
+    # the words GG wrote are in the ADR verbatim
+    text = ADR.read_text(encoding="utf-8")
+    assert i["gg_band_significance"] in text and i["gg_p4"] in text
+    assert ef.rule_hash() == ef.RULE_SHA256
+    assert ef.interpretation_hash() == ef.INTERPRETATION_1_SHA256
+
+
+def test_the_look_tool_applies_interpretation_2_numbers() -> None:
+    assert lk.DM_P_MAX == 0.025 and lk.P4_DAYS_NEEDED == 20 and lk.BH_Q == 0.05
+    assert lk.P4_WINDOWS == ("after_us_close", "after_morning_rate")
+
+
+@pytest.mark.parametrize("key", ["gg_p4", "dm", "p4_windows", "p4_not_testable"])
+def test_any_change_to_interpretation_2_changes_its_hash(key: str) -> None:
+    interp = copy.deepcopy(ef.INTERPRETATION_2)
+    interp[key] = "changed"
+    assert ef.interpretation_hash(interp) != ef.INTERPRETATION_2_SHA256
 
 
 @pytest.mark.parametrize("key", ["coverage", "width", "width_after_close_only", "decided"])

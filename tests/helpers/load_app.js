@@ -49,7 +49,8 @@ const HIDDEN_IDS = new Set(
 );
 
 // `globals` are placed on the sandbox BEFORE app.js runs (e.g. a fake `Sentry`, to test load-time init).
-export function loadApp({ nowMs, lang = "en", globals = {} } = {}) {
+// `forcedLang` sets <html data-forced-lang> as hi/index.html does (null on the root page).
+export function loadApp({ nowMs, lang = "en", globals = {}, forcedLang = null } = {}) {
   const elements = new Map();
   const document = {
     getElementById(id) {
@@ -68,6 +69,7 @@ export function loadApp({ nowMs, lang = "en", globals = {} } = {}) {
     body: makeElement("body"),
     readyState: "complete",
   };
+  document.documentElement.getAttribute = (n) => (n === "data-forced-lang" ? forcedLang : null);
   const storage = new Map([["lang", lang]]);
   const localStorage = {
     getItem: (k) => (storage.has(k) ? storage.get(k) : null),
