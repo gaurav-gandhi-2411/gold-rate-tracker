@@ -13,6 +13,9 @@ reader type their shop's own.
 | 0% | [Tata newsroom, October 2025](https://www.tata.com/newsroom/business/tanishq-festive-season-gold) | "offering zero deduction on exchange across all carats" (a festive-season offer) |
 | 2 to 4% | [Asianet Newsable, 22 April 2026](https://newsable.asianetnews.com/gallery/business/how-to-avoid-hidden-charges-when-exchanging-old-gold-jewelry-g3ciiex) | "They might deduct 2 to 4 percent of the weight, calling it 'waste' or 'solder'." |
 
+The page links the Tata newsroom for the 0%: it is the company's own announcement. The Business Today piece is an "impact
+feature", which is usually paid for, so it is listed here only.
+
 **How thin this is:** the 0% figures are one chain's time-limited offers, and the 2 to 4% rests on one news report. Tanishq's own
 terms page refuses automated reading, so nobody here has read it. Higher figures (5 to 12%, 10 to 20%) appear only on a
 competing jeweller's marketing pages and are not used.

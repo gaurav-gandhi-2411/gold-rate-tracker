@@ -32,8 +32,8 @@ const FEATURE_FLAGS = Object.freeze({
   // was reviewed. Turning it off again needs a SW VERSION bump.
   bill_checker: true,
   // Old-gold exchange calculator (brief B3): sums only, typical deductions shown as typical
-  // (docs/OLD_GOLD_EXCHANGE.md). Turned on by the next PR, with its browser test and Hindi record.
-  old_gold: false,
+  // (docs/OLD_GOLD_EXCHANGE.md). GG asked for it live on 2026-12-27, after the Hindi check and a review.
+  old_gold: true,
 });
 
 // Returns true only if:
