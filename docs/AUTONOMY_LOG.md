@@ -5,6 +5,18 @@ One entry per task per session. Status: DONE / IN PROGRESS / BLOCKED / WAITING O
 Numbers are VERIFIED (measured in the session, source named) or INFERRED (reasoned).
 Newest session first. Rules: `.claude/CLAUDE.md`; operating model and decision rules: the brief of 2026-11-25.
 
+## Session 2026-12-27 14:00Z onward, GG merged #5185 (old gold without a default, look day, silver)
+
+- **Old-gold calculator, #5201: live.** No default deduction. The reader types their jeweller's own, and the cited figures are examples with their sources and dates. 66 of 66 live checks passed in headed Chrome, English and Hindi.
+- **Look day, #5205, for GG before 01-05.** The dry run on synthetic records found that nobody could have taken the looks. The first version of the fix could not start on the runner either: its tests called the functions and never the command. The verifier found that; it is fixed and tested, and the second pass is READY. No shadow entry was read or scored.
+- **Narrowing card.** GG accepts that the symmetric range gives away P4's midpoint. Recorded in ADR 082 (lands with #5205).
+- **Silver, #5208, for GG.** IBJA silver 999, display only. The verifier found no way for it to change gold. It first said NOT READY because two wrong cells on one page could confirm each other; fixed, second pass READY. 15 Hindi strings, none flagged by more than one of three model families. Known limits: if IBJA corrects three of the four morning rates it lists, silver waits about four publishing days; and one silver problem shows only as an ageing date and a run warning.
+- **Counts.** Bands 8/15, P4 7/20, entries AM 18 and PM 20, projected looks 01-05 and 01-13 (run 52123096878). W2 35 of 40 (run 52093905978). ADR 085: 24 AM, 24 PM (run 51835024567). ADR 086: 7 fresh, 16 stale, 11 resolved (run 52119542574). Clean days: 5 of 14 in a row (run 52124076671). Worker healthy at 14:48Z.
+- **Mistakes.**
+  - Both PRs failed lint once, because the new test files were not in the test-count baseline or the parquet check's list.
+  - A stray `python -` and a heredoc into `cat` were typed; the hook blocked both and nothing ran.
+  - Local judges were started while another project was using the same GPU. They were stopped and run again when it was free.
+
 ## Session 2026-12-27, GG merged #5144 and chose alert-only for the 30-day check
 
 - **Merged 12-27 by CC (07:40Z): #5165, #5148, #5162, #5161, #5166, #5187.**
