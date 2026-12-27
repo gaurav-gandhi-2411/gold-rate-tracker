@@ -263,9 +263,13 @@ jobs:
       - name: Silver rate (display only)
         # IBJA silver 999 for the page's silver section (brief B1). Its own request, store and page file: no
         # other step reads them, and no forecast uses silver. Added NON-BLOCKING, per .claude/CLAUDE.md.
+        # The parquet round trip of its store is here, not in the blocking step above, so a bad silver file
+        # stops silver only.
         continue-on-error: true
         timeout-minutes: 3
-        run: python -m ml.silver
+        run: |
+          python scripts/parquet_roundtrip_check.py data/ibja_silver.parquet
+          python -m ml.silver
 
       - name: Price-history integrity (blocking on gaps and basis errors)
         # GG P0 2026-11-05 item 1f: unexplained day-over-day moves in the full IBJA-based
