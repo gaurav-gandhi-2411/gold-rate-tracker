@@ -199,5 +199,6 @@ GG added IBJA's silver 999 rate to the page (brief B1) and chose **option A**: u
 
 - **The silver chart waits for IBJA's written permission.** So does any other public silver history: a table, a download, or a data file with more than one rate. The full series is kept only in the encrypted store (`data/ibja_silver.parquet`, ADR 060).
 - **Why.** The API terms quoted above ask for written permission to publish rates and historic data. We are not an API subscriber, but the terms show IBJA's position.
+- **Requests.** Silver reads the same page as gold in its own request, so each `check-price` run now asks IBJA's site twice instead of once. That keeps a silver problem away from the gold read.
 - **What to do when permission arrives.** File it, note its date and limits here, then build the chart from the encrypted store in its own PR.
 - **If IBJA refuses or asks us to stop.** Set `silver_rate` to off in `flags.js` with a version bump, and remove the silver step from `check-price.yml`.

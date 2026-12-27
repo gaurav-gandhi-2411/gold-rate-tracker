@@ -76,9 +76,20 @@ def test_a_cell_that_is_no_rate_is_missing_and_the_rest_is_kept(bad: str) -> Non
     assert got["2026-12-18"] == {s.PM: 100200.0}
 
 
-def test_yesterdays_cells_left_standing_are_not_dated_today() -> None:
-    got = s.parse_page(page(today=("100400", "100700")), DAY)
-    assert "2026-12-18" not in got
+@pytest.mark.parametrize(
+    ("today", "want"),
+    [
+        (("100400", "100700"), None),  # both are yesterday's
+        (("100100", "100700"), {s.AM: 100100.0}),  # a new morning beside yesterday's afternoon
+        (("100400", "100900"), {s.PM: 100900.0}),
+        (
+            ("100100", "100400"),
+            {s.AM: 100100.0, s.PM: 100400.0},
+        ),  # the other column's rate is no repeat
+    ],
+)
+def test_yesterdays_cells_left_standing_are_not_dated_today(today, want) -> None:
+    assert s.parse_page(page(today=today), DAY).get("2026-12-18") == want
 
 
 def test_a_tab_without_a_table_does_not_get_the_next_tabs_rates() -> None:
@@ -270,6 +281,16 @@ def test_the_request_gives_the_sites_address_and_no_email() -> None:
     assert "https://gaurav-gandhi-2411.github.io/gold-rate-tracker/" in s.USER_AGENT
 
 
+def test_the_one_request_sends_the_user_agent_and_no_other_header(tmp_path, monkeypatch) -> None:
+    sent = []
+    monkeypatch.setattr(s, "STORE_ENC", tmp_path / "none.enc")
+    monkeypatch.setattr(s, "STORE", tmp_path / "s.parquet")
+    monkeypatch.setattr(s, "PUBLIC", tmp_path / "p.json")
+    monkeypatch.setattr(ibja, "_get_with_retry", lambda *a: sent.append(a))
+    assert s.main([]) == 1
+    assert sent == [({"User-Agent": s.USER_AGENT},)]
+
+
 def test_no_model_reads_silver() -> None:
     """Display only: outside these files nothing names the store, the page's file or the module."""
     allowed = {"ml/silver.py", "scripts/data_crypt.py"}
@@ -286,7 +307,8 @@ def test_the_price_run_cannot_be_stopped_by_silver() -> None:
     text = (ROOT / ".github/workflows/check-price.yml").read_text(encoding="utf-8")
     steps = [x for x in re.split(r"\n      - name: ", text) if "silver" in x.split("\n")[0].lower()]
     assert len(steps) == 2 and all("continue-on-error: true" in x for x in steps)
-    assert "timeout-minutes: 3" in steps[0]
+    limits = [re.findall(r"timeout-minutes: (\d+)\n", x) for x in steps]
+    assert limits == [["3"], ["2"]]
     # the exact history is committed encrypted only
     assert "git add data/ibja_silver.parquet" not in text
     # a missing file must not make the commit step fail

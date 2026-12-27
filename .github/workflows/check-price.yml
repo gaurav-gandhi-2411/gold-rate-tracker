@@ -352,6 +352,7 @@ jobs:
       - name: Encrypt the silver store (ADR 060)
         # Its own step, so that a silver problem can never leave a gold file unsealed or fail the run.
         continue-on-error: true
+        timeout-minutes: 2
         env:
           DATA_ENC_KEY: ${{ secrets.DATA_ENC_KEY }}
         run: python scripts/data_crypt.py encrypt data/ibja_silver.parquet

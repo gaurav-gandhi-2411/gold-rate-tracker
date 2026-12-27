@@ -101,16 +101,19 @@ def parse_page(page: str, today: date) -> Rates:
             if pd.notna(day) and day.date() <= today:
                 _put(out, day.date(), col, row["Silver 999"])
 
-    # Today's cells carry no date. If both repeat the newest dated day they are that day's, left standing.
+    # Today's cells carry no date. A cell that repeats the newest dated day's rate is taken as that day's, left
+    # standing, and is not dated today. If the rate really did not move, tomorrow's dated table fills it in.
     cells = {}
     for name, col in (("AM", AM), ("PM", PM)):
         m = re.search(rf'id="lblSilver999_{name}"[^>]*>([^<]*)<', page)
         value = as_rate(m.group(1)) if m else None
         if value is not None:
             cells[col] = value
-    if cells and today.isoformat() not in out and (not out or cells != out[max(out)]):
+    last = out[max(out)] if out else {}
+    if today.isoformat() not in out:
         for col, value in cells.items():
-            _put(out, today, col, value)
+            if value != last.get(col):
+                _put(out, today, col, value)
 
     m = re.search(r'id="HdnSilver"\s+value="([^"]*)"', page)
     if m:
