@@ -13,7 +13,7 @@ The sentence carries the verdict only. The numbers stay in the ops log and the l
 
 Before ADR 082's looks it also adds one line of COUNTS (GG, 2026-12-27): how many of the days each test
 needs have been logged. The record is encrypted and this job cannot read it, so the counts come from the
-public log of the last ``adr082-look.yml`` run, which prints nothing else before a look. A test whose look
+public log of the last finished ``adr082-look.yml`` run, which prints nothing else before a look. A test whose look
 is taken drops out of the line.
 Stdlib plus scripts/ops_log.py.
 """
@@ -25,7 +25,7 @@ import json
 import os
 import re
 import sys
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
 
 import ops_log
@@ -46,16 +46,19 @@ WORD = {
 READS = ("w2_range", "bands", "p4")  # a read of its own, not one window of a model
 MAX_VERDICT = 140
 MAX_VERDICT_082 = 240  # ADR 082's sentence carries its measured numbers (GG, 2026-12-27)
-LOOK_RUNS = "actions/workflows/adr082-look.yml/runs?status=success&branch=master&per_page=1"
+LOOK_RUNS = "actions/workflows/adr082-look.yml/runs?status=completed&branch=master&per_page=1"
+COUNTS_CALL_TIMEOUT_S = 15.0  # three calls; the digest job has 8 minutes for everything
 # exactly what scripts/adr082_look_run.py prints before a look; anything else gives no line
 BANDS_COUNT = re.compile(
-    r"adr082-look: bands: counts only, (\d+) paired days; the look needs (\d+)\s*$", re.M
-)
-P4_COUNT = re.compile(
-    r"adr082-look: p4: counts only, after_us_close: (\d+) paired days, "
-    r"after_morning_rate: (\d+) paired days; the P4 look needs (\d+) in every tested window\s*$",
+    r"adr082-look: bands: counts only, ([0-9]{1,3}) paired days; the look needs ([0-9]{1,3})\s*$",
     re.M,
 )
+P4_COUNT = re.compile(
+    r"adr082-look: p4: counts only, ((?:after_(?:us_close|morning_rate): [0-9]{1,3} paired days(?:, )?){1,2})"
+    r"; the P4 look needs ([0-9]{1,3}) in every tested window\s*$",
+    re.M,
+)
+IST = timezone(timedelta(hours=5, minutes=30))
 COUNTS_MAX_AGE = timedelta(days=4)  # older counts would mislead more than no line
 
 
@@ -109,27 +112,37 @@ def counts_line(log: str, taken: datetime, now: datetime) -> str | None:
     parts = []
     if m := BANDS_COUNT.search(log):
         parts.append(f"narrower range {m[1]} of {m[2]} days")
-    if m := P4_COUNT.search(log):  # both windows must reach the number, so the lower one counts
-        parts.append(f"P4 forecast {min(int(m[1]), int(m[2]))} of {m[3]} days")
+    if m := P4_COUNT.search(log):  # it lists the windows still short; the lower one counts
+        low = min(int(n) for n in re.findall(r": ([0-9]{1,3}) paired", m[1]))
+        parts.append(f"P4 forecast {low} of {m[2]} days")
     if not parts:
         return None
-    day = f"{taken.day} {taken:%b}"
+    ist = taken.astimezone(IST)
+    day = f"{ist.day} {ist:%b}"
     return f"Tests not finished yet (day counts only, as of {day}): {', '.join(parts)}."
 
 
 def read_counts(repo: str, now: datetime) -> str | None:
-    """The counts line from the last successful look run, or None. Never raises: a note is never held back."""
+    """The counts line from the last finished look run, or None. Never raises: a note is never held back.
+
+    A failed run counts as the last one: it may have taken one of the looks, and an older run's log would
+    still list that test as unfinished.
+    """
+
+    def gh(path: str) -> tuple[int, str, str]:
+        return ops_log.run_gh([f"repos/{repo}/{path}"], timeout=COUNTS_CALL_TIMEOUT_S)
+
     try:
-        rc, out, _ = ops_log.run_gh([f"repos/{repo}/{LOOK_RUNS}"])
+        rc, out, _ = gh(LOOK_RUNS)
         run = json.loads(out)["workflow_runs"][0] if rc == 0 else None
         taken = _ts(str(run["created_at"])) if run else None
         if run is None or taken is None:
             return None
-        rc, out, _ = ops_log.run_gh([f"repos/{repo}/actions/runs/{int(run['id'])}/jobs"])
+        rc, out, _ = gh(f"actions/runs/{int(run['id'])}/jobs")
         job = json.loads(out)["jobs"][0] if rc == 0 else None
         if job is None:
             return None
-        rc, log, _ = ops_log.run_gh([f"repos/{repo}/actions/jobs/{int(job['id'])}/logs"])
+        rc, log, _ = gh(f"actions/jobs/{int(job['id'])}/logs")
         return counts_line(log, taken, now) if rc == 0 else None
     except (ValueError, KeyError, IndexError, TypeError):
         return None
@@ -146,13 +159,15 @@ def main(argv: list[str] | None = None) -> int:
     since = _ts(args.since) if args.since else None
     args.out.write_text("", encoding="utf-8", newline="\n")
     repo = os.environ.get("GITHUB_REPOSITORY", "")
-    counts = read_counts(repo, now) if repo else None
     try:
         got = ops_log.read_remote(repo) if repo else None
     except ops_log.OpsLogWriteError as exc:
         print(f"look-outcomes: ops log unreadable ({exc}); no look line in this note")
         got = None
     lines = lines_since(got[1] if got else "", since, now)
+    # the outcomes are on disk before the counts are asked for, so a slow answer cannot lose them
+    args.out.write_text("".join(f"{ln}\n" for ln in lines), encoding="utf-8", newline="\n")
+    counts = read_counts(repo, now) if repo else None
     print(f"look-outcomes: counts line: {counts or 'none'}")
     if counts:
         lines.append(counts)

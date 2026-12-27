@@ -209,7 +209,9 @@ def test_old_or_reworded_counts_give_no_line() -> None:
 def _gh(log: str) -> object:
     def fake(args: list[str], **_k: object) -> tuple[int, str, str]:
         path = args[0]
+        assert 0 < float(str(_k["timeout"])) <= 20
         if "adr082-look.yml/runs" in path:
+            assert "status=completed" in path and "branch=master" in path and "per_page=1" in path
             return (
                 0,
                 json.dumps({"workflow_runs": [{"id": 5, "created_at": "2026-12-27T18:01:02Z"}]}),
@@ -246,4 +248,41 @@ def test_no_answer_from_github_gives_no_counts_line(
     answer, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(ops_log, "run_gh", lambda *_a, **_k: answer)
+    assert lo.read_counts("o/r", LATER) is None
+
+
+def test_the_window_that_is_still_short_is_the_one_counted() -> None:
+    one = P4.replace("after_us_close: 7 paired days, ", "").replace(": 8 ", ": 19 ")
+    line = lo.counts_line(one, TAKEN, LATER)
+    assert line is not None and "P4 forecast 19 of 20 days" in line
+
+
+def test_the_date_is_the_indian_one() -> None:
+    late = datetime(2026, 12, 27, 18, 45, tzinfo=UTC)
+    line = lo.counts_line(BANDS, late, LATER)
+    assert line is not None and "as of 28 Dec" in line
+
+
+@pytest.mark.parametrize("bad", ["8 (0.71 inside)", "PASSED", "\u0668", "9" * 40, ""])
+def test_only_a_short_plain_number_can_reach_the_note(bad: str) -> None:
+    assert lo.counts_line(BANDS.replace("only, 8 ", f"only, {bad} "), TAKEN, LATER) is None
+    assert lo.counts_line(P4.replace("close: 7 ", f"close: {bad} "), TAKEN, LATER) is None
+
+
+def test_a_look_taken_in_a_run_that_then_failed_is_not_listed_as_unfinished(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    log = "adr082-look: bands: NEW LOOK the narrower range PASSED, over 15 days\nadr082-look: p4: FAILED (ValueError)\n"
+    monkeypatch.setattr(ops_log, "run_gh", _gh(log))
+    assert lo.read_counts("o/r", LATER) is None
+
+
+def test_a_log_that_could_not_be_fetched_gives_no_line(monkeypatch: pytest.MonkeyPatch) -> None:
+    whole = _gh(BANDS)
+
+    def fake(args: list[str], **k: object) -> tuple[int, str, str]:
+        rc, out, err = whole(args, **k)  # type: ignore[operator]
+        return (1 if args[0].endswith("/logs") else rc), out, err
+
+    monkeypatch.setattr(ops_log, "run_gh", fake)
     assert lo.read_counts("o/r", LATER) is None
