@@ -1,11 +1,18 @@
 # For GG: things only your account or decision can clear
 
-## TODO for GG before 2027-01-05: merge #5185 (the step that puts a promoted band on the card, stays OFF)
+## TODO for GG before 2027-01-05: merge #5205 (lets the two ADR 082 looks be taken)
 
-1. Open https://github.com/gaurav-gandhi-2411/gold-rate-tracker/pull/5185
-2. Click **Squash and merge**, then **Confirm**. It is yours because it edits `check-price.yml`. Nothing on the site changes.
+1. Open https://github.com/gaurav-gandhi-2411/gold-rate-tracker/pull/5205
+2. Click **Squash and merge**, then **Confirm**. It is yours because it edits `check-price.yml` and the ADR 082 guard. Nothing on the site changes.
 
-Without it, a band that passes its look cannot reach the page. Projected look: 2027-01-05.
+Without it nobody can take the looks: the shadow record can be read only on GitHub's runner, and no workflow took them. Projected: bands 2027-01-05, P4 2027-01-13. By merging you also accept one reading: the look is the first run that finds enough days, and later days are not scored.
+
+## DECISION for GG, any time: merge #5208 (silver rate on the page), or not
+
+1. Open https://github.com/gaurav-gandhi-2411/gold-rate-tracker/pull/5208 and look at the screenshots.
+2. To put it live: click **Squash and merge**, then **Confirm**.
+
+From then on the public repo keeps IBJA's exact silver rate of each day in its git history. IBJA's API terms ask for written permission to publish its rates (ADR 059, also open for gold). To turn silver off later, tell CC, or set `silver_rate` to `false` in `flags.js` with a new page version.
 
 ## OPTIONAL, weekly, 2 minutes: Google Search Console
 
