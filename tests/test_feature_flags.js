@@ -30,16 +30,16 @@ function loadFlags({ hostname = "gaurav-gandhi-2411.github.io", search = "" } = 
 // reviewed act: every other flag must still default off.
 // visit counting, switched on 2026-10-09; long_history (monthly samples on the All range), GG 2026-11-13
 const SHIPPED_ON = new Set(["analytics", "long_history", "bill_checker", "old_gold"]);
-// The narrowing card may be on only once a committed ADR 082 look promoted a band (GG pre-approved it then);
-// tests/test_adr082_effect_guard.py checks that result itself.
-const LOOK = new URL("../reports/adr082_band_look.json", import.meta.url);
-const BAND_PASSED = fs.existsSync(LOOK) && JSON.parse(fs.readFileSync(LOOK, "utf8")).promoted !== null;
-if (BAND_PASSED && loadFlags().FEATURE_FLAGS.narrowing_range) SHIPPED_ON.add("narrowing_range");
 
 test("FEATURE_FLAGS: every declared flag defaults to false unless it is on the shipped-on list", () => {
   const ctx = loadFlags();
   const names = Object.keys(ctx.FEATURE_FLAGS);
   assert.ok(names.length > 0, "flag registry must not be empty");
+  // The narrowing card may be on only once a committed ADR 082 look promoted a band (GG pre-approved it then);
+  // tests/test_adr082_effect_guard.py checks that result itself.
+  const LOOK = new URL("../reports/adr082_band_look.json", import.meta.url);
+  const BAND_PASSED = fs.existsSync(LOOK) && JSON.parse(fs.readFileSync(LOOK, "utf8")).promoted !== null;
+  if (BAND_PASSED && ctx.FEATURE_FLAGS.narrowing_range) SHIPPED_ON.add("narrowing_range");
   for (const name of names) {
     assert.equal(ctx.FEATURE_FLAGS[name], SHIPPED_ON.has(name), `${name} has an unexpected default`);
   }
