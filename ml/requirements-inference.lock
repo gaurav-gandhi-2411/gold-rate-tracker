@@ -116,7 +116,7 @@ rpds-py==2026.5.1
     # via
     #   jsonschema
     #   referencing
-scikit-learn==1.9.1
+scikit-learn==1.10.0
     # via -r ml/requirements.txt
 scipy==1.17.1
     # via
