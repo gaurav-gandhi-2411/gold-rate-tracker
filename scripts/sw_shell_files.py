@@ -36,7 +36,10 @@ def shell_files(repo_root: Path) -> list[str]:
         raise ShellFilesError("service-worker.js: no `const SHELL_FILES = [...]` array found")
     # Comments inside the array mention fonts by path; only quoted entries count.
     body = re.sub(r"//[^\n]*", "", m.group(1))
-    files = _ENTRY.findall(body)  # the bare "./" root entry has no path after the slash
+    entries = _ENTRY.findall(body)  # the bare "./" root entry has no path after the slash
+    # A directory entry ("./hi/") is the URL a navigation to that page uses; the file the server
+    # sends for it is the directory's index.html, so that is the file the guard must watch.
+    files = list(dict.fromkeys(f + "index.html" if f.endswith("/") else f for f in entries))
     if not files:
         raise ShellFilesError("SHELL_FILES parsed to zero files -- the parser is stale")
     missing = [f for f in files if not (repo_root / f).is_file()]

@@ -1,9 +1,11 @@
-"""ADR 082's one look at the two bands, E3c and R4c, read as Interpretation 1 (GG, 2026-12-20).
+"""ADR 082's looks: the two bands (E3c, R4c) and P4, read as Interpretations 1 and 2 (GG, 2026-12-20).
 
-Run once, by GG's decision, from a checkout that has the decrypted record. It refuses to score
-anything before 15 paired forward days, and it counts those days without reading a price.
+Each look runs once, by GG's decision, from a checkout that has the decrypted record. Each refuses to
+score anything before its registered number of paired days, and counts those days without reading a
+price.
 
-    python scripts/look_adr082.py --record data/adr082_shadow.json --out reports/adr082_band_look.json
+    python scripts/look_adr082.py --look bands --record data/adr082_shadow.json --out reports/adr082_band_look.json
+    python scripts/look_adr082.py --look p4 --record data/adr082_shadow.json --out reports/adr082_p4_look.json
 
 What it computes (ADR 082 "Promotion" + "Interpretation 1"):
 - Paired entries: non-void, resolved entries whose target is a PM fix that has a live (not retro) P3
@@ -14,10 +16,16 @@ What it computes (ADR 082 "Promotion" + "Interpretation 1"):
   band (one per target, the same at every slot), both in ln-price units (ADR 081). Passes at <= 1.10.
   The after-close-only ratio (PM slot 0) is reported, informational only.
 - Winkler (alpha 0.2, ln-price): the band's mean must be strictly lower than the live band's, and the
-  one-sided Diebold-Mariano test on the per-fix mean loss differential must give p < 0.025.
+  one-sided HLN-corrected Diebold-Mariano test (Interpretation 2) on the per-fix mean loss
+  differential, n = distinct target fixes, must give p < 0.025 (Bonferroni over the 2 bands).
 - If both bands pass, the lower mean Winkler wins; never both.
 
-The P4 look (rule v7 at the after-close slot, 20 days) is not here: see docs/FOR_GG.md, P4 question.
+The P4 look (ADR 082 "Interpretation 2"): P4 replaces only the point forecast, per window.
+- Each entry belongs to the ml.nextfix window that holds at its issue slot. after_us_close is compared
+  with P3's live fold for the same PM fix; after_morning_rate with the hourly model (beta 0.5).
+  AM-target entries and after_afternoon_rate have no comparable live model on this registration.
+- Loss: absolute ln-price error, averaged within each target fix. The same one-sided HLN DM per
+  window, Benjamini-Hochberg at q 0.05 across the tested windows, at least 20 paired fixes in each.
 """
 
 from __future__ import annotations
@@ -26,6 +34,7 @@ import argparse
 import json
 import math
 import sys
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -45,6 +54,14 @@ WIDTH_MAX_RATIO = 1.10
 ALPHA = 0.2  # Winkler alpha: 80% band
 DM_P_MAX = 0.025  # 0.05 one-sided, Bonferroni over the 2 bands
 BANDS = {"E3c": "half_e3c", "R4c": "half_r4c"}
+
+INTERPRETATION_2_SHA256 = "1aa9c560ad475251c6641b9de9485aec80b0e355b79b35af37a260c3de4e1c5a"
+P4_DAYS_NEEDED = 20  # per tested window (Interpretation 2)
+BH_Q = 0.05  # Benjamini-Hochberg level across the windows (ADR 081's level)
+HOURLY_BETA = 0.5  # ADR 083's live hourly model
+US_CLOSE_UTC = (22, 15)  # ml.nextfix.US_CLOSE_UTC; a test pins the copies
+AM_PUBLISH_HHMM = "06:30"  # ml.nextfix.IBJA_AM_PUBLISH_UTC, the clock of every AM fix event
+P4_WINDOWS = ("after_us_close", "after_morning_rate")  # the windows ADR 082 entries can test
 
 
 class TooEarlyError(Exception):
@@ -98,9 +115,10 @@ def wilson(k: float, n: int, z: float = 1.96) -> tuple[float, float]:
 
 
 def dm_one_sided(d: np.ndarray, max_h: int = 1) -> dict[str, float]:
-    """The frozen ADR 081 test spec, with no minimum n (ADR 082 looks at 15 days; see FOR_GG).
+    """The HLN-corrected DM of ADR 082 Interpretation 2: the ADR 081 test spec with no minimum n.
 
-    d = loss(live) - loss(band), positive favours the band. Newey-West (Bartlett) long-run variance,
+    d = loss(live) - loss(challenger), one value per target fix (so n = distinct target fixes);
+    positive favours the challenger. Newey-West (Bartlett) long-run variance,
     lag floor(4 (n/100)^(2/9)), Harvey-Leybourne-Newbold correction, Student t with n-1 df.
     Identical to scripts/analysis_range_methods.hac_dm for n >= 30 (a test pins it)."""
     from scipy import stats
@@ -169,6 +187,7 @@ def band_look(rec: dict[str, Any], folds: list[dict[str, Any]]) -> dict[str, Any
     out: dict[str, Any] = {
         "rule_sha256": RULE_SHA256,
         "interpretation_1_sha256": INTERPRETATION_1_SHA256,
+        "interpretation_2_sha256": INTERPRETATION_2_SHA256,
         "paired_days": n_fix,
         "paired_entries": len(rows),
         "first_day": min(r["target_date"] for r in rows),
@@ -222,22 +241,139 @@ def pick(bands: dict[str, dict[str, Any]]) -> str | None:
     return min(passing, key=lambda b: bands[b]["mean_winkler"]) if passing else None
 
 
+# ── P4 (Interpretation 2) ──────────────────────────────────────────────────────────────────────────
+
+
+def _ts(s: str) -> datetime:
+    return datetime.fromisoformat(s.replace("Z", "+00:00"))
+
+
+def window_of(e: dict[str, Any]) -> str:
+    """The ml.nextfix window holding at the entry's issue slot (ml.nextfix_intraday._window).
+
+    The latest fix's kind is read from last_fix_at: every fix event sits at its publish clock."""
+    last = _ts(e["last_fix_at"])
+    if last.strftime("%H:%M") == AM_PUBLISH_HHMM:
+        return "after_morning_rate"
+    close = last.replace(hour=US_CLOSE_UTC[0], minute=US_CLOSE_UTC[1], second=0, microsecond=0)
+    return "after_us_close" if _ts(e["issued_for"]) >= close else "after_afternoon_rate"
+
+
+def p4_live_point(folds: list[dict[str, Any]]) -> dict[str, dict[str, float]]:
+    """P3's live (not retro) after-close point per target PM fix day, ln-price: ln pm0 + ret."""
+    out: dict[str, dict[str, float]] = {}
+    for f in folds:
+        if f.get("retro") is True or not f.get("d1"):
+            continue
+        out[str(f["d1"])[:10]] = {"ln_point": math.log(float(f["pm0"])) + float(f["ret"])}
+    return out
+
+
+def p4_rows(
+    rec: dict[str, Any], p3: dict[str, dict[str, float]]
+) -> dict[str, list[dict[str, Any]]]:
+    """Resolved, non-void PM-target entries with a comparator, grouped by tested window.
+
+    Reads no price: the counts that gate the look come from this function's keys and dates only;
+    errors are computed later, by p4_score."""
+    by: dict[str, list[dict[str, Any]]] = {w: [] for w in P4_WINDOWS}
+    for e in rec.get("entries", []):
+        if e["kind"] != "PM" or e["void"] or e["target"] is None:
+            continue
+        w = window_of(e)
+        if w == "after_us_close" and e["target_date"] not in p3:
+            continue  # no live P3 fold for this fix (retro or missing): nothing to compare with
+        if w == "after_morning_rate" and e["last_fix_at"][:10] != e["target_date"]:
+            # an AM fix of an earlier day (that day's PM missing): the live hourly model forecasts
+            # that day's PM from it, not this target, so there is no comparable live forecast
+            continue
+        if w in by:
+            by[w].append(e)
+    return by
+
+
+def p4_score(e: dict[str, Any], window: str, p3: dict[str, dict[str, float]]) -> dict[str, float]:
+    ln_y = math.log(e["target"])
+    ln_last = math.log(e["last_fix"])
+    if window == "after_us_close":
+        live = p3[e["target_date"]]["ln_point"]
+    else:  # after_morning_rate: ml.nextfix_intraday.forecast_at's beta 0.5 forecast at the slot
+        live = ln_last + HOURLY_BETA * float(e["w_pre"])
+    p4 = ln_last + float(e["centre_logret"])
+    return {"ae_live": abs(ln_y - live), "ae_p4": abs(ln_y - p4)}
+
+
+def bh_reject(pvals: dict[str, float], q: float = BH_Q) -> dict[str, bool]:
+    """Benjamini-Hochberg step-up at level q; a NaN p-value is never rejected (fails closed)."""
+    finite = sorted((p, k) for k, p in pvals.items() if math.isfinite(p))
+    m = len(pvals)
+    cut = 0
+    for i, (p, _) in enumerate(finite, start=1):
+        if p <= q * i / m:
+            cut = i
+    keep = {k for _, k in finite[:cut]}
+    return {k: k in keep for k in pvals}
+
+
+def p4_look(rec: dict[str, Any], folds: list[dict[str, Any]]) -> dict[str, Any]:
+    if rec.get("rule_sha256") != RULE_SHA256:
+        raise ValueError("not an ADR 082 record for the registered rule hash")
+    p3 = p4_live_point(folds)
+    by = p4_rows(rec, p3)
+    days = {w: len({e["target_date"] for e in by[w]}) for w in P4_WINDOWS}
+    short = {w: n for w, n in days.items() if n < P4_DAYS_NEEDED}
+    if short:  # counted before any price is read
+        raise TooEarlyError(
+            ", ".join(f"{w}: {n} paired days" for w, n in short.items())
+            + f"; the P4 look needs {P4_DAYS_NEEDED} in every tested window"
+        )
+    out: dict[str, Any] = {
+        "rule_sha256": RULE_SHA256,
+        "interpretation_2_sha256": INTERPRETATION_2_SHA256,
+        "windows": {},
+        "not_testable": ["after_afternoon_rate", "AM-target entries"],
+    }
+    pvals: dict[str, float] = {}
+    for w in P4_WINDOWS:
+        rows = [{"target_date": e["target_date"], **p4_score(e, w, p3)} for e in by[w]]
+        for r in rows:
+            r["d"] = r["ae_live"] - r["ae_p4"]
+        dm = dm_one_sided(_per_fix_mean(rows, "d"))
+        pvals[w] = dm["p"]
+        out["windows"][w] = {
+            "comparator": "P3" if w == "after_us_close" else f"hourly beta {HOURLY_BETA}",
+            "paired_days": days[w],
+            "paired_entries": len(rows),
+            "mae_ln_live": float(np.mean(_per_fix_mean(rows, "ae_live"))),
+            "mae_ln_p4": float(np.mean(_per_fix_mean(rows, "ae_p4"))),
+            "dm": dm,
+        }
+    rejected = bh_reject(pvals)
+    for w in P4_WINDOWS:
+        out["windows"][w]["bh_rejects"] = rejected[w]
+    out["promoted_in"] = [w for w in P4_WINDOWS if rejected[w]]
+    return out
+
+
 def main(argv: list[str] | None = None) -> int:
     from ml import nextfix
 
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--look", choices=("bands", "p4"), required=True)
     ap.add_argument("--record", type=Path, default=RECORD_DEFAULT)
     ap.add_argument("--folds", type=Path, default=nextfix.P3_OOS_PATH)
     ap.add_argument("--out", type=Path, required=True)
     args = ap.parse_args(argv)
     rec = json.loads(args.record.read_text(encoding="utf-8"))
+    look = band_look if args.look == "bands" else p4_look
     try:
-        res = band_look(rec, nextfix.load_oos(args.folds))
+        res = look(rec, nextfix.load_oos(args.folds))
     except TooEarlyError as exc:
-        print(f"ADR 082 band look refused: {exc}")
+        print(f"ADR 082 {args.look} look refused: {exc}")
         return 2
     args.out.write_text(json.dumps(res, indent=1, default=float) + "\n", encoding="utf-8")
-    print(f"ADR 082 band look written to {args.out}; promoted: {res['promoted']}")
+    picked = res["promoted"] if args.look == "bands" else res["promoted_in"]
+    print(f"ADR 082 {args.look} look written to {args.out}; promoted: {picked}")
     return 0
 
 

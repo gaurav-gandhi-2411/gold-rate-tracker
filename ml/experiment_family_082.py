@@ -138,3 +138,63 @@ def interpretation_hash(interp: dict[str, Any] | None = None) -> str:
 
 
 INTERPRETATION_1_SHA256 = "ffb9bb89b1dcddc0c0580c606535b8b289817b4c1adc01bc69d0818c4b835a20"
+
+
+# ── Interpretation 2 (GG's decision "A2b", 2026-12-20, before any look) ──────────────────────────────
+# GG's two answers, word for word, then the points CC had to fix to make them computable, each marked
+# as CC's reading so GG can correct it by a later interpretation before the look it affects. RULE and
+# INTERPRETATION_1 are unchanged.
+INTERPRETATION_2: dict[str, Any] = {
+    "adr": "082",
+    "interpretation": 2,
+    "decided": "2026-12-20",
+    "decided_by": "GG",
+    "made_before_any_look": True,
+    "applies_to": "RULE['promotion']['multiplicity'] (the band look's significance test) and "
+    "RULE['promotion']['P4'] (replaced); RULE (hash ebe26ed3...) and Interpretation 1 (ffb9bb89...) "
+    "are unchanged",
+    "gg_band_significance": "Significance at the 15-day band look: use the Harvey-Leybourne-Newbold "
+    "small-sample corrected Diebold-Mariano test, one-sided, compared against Student-t with n-1 "
+    "degrees of freedom, n = distinct target fixes; the existing Bonferroni over 2 bands stays.",
+    "gg_p4": "P4 promotion: P4 replaces only the point forecast. Per window, compare its absolute error "
+    "with the model live in that window (P3 after the US close; hourly beta 0.5 in the two daytime "
+    "windows) using the same HLN-corrected DM, one-sided, Benjamini-Hochberg across the windows, minimum "
+    "20 forward days per window. The range comes from whichever band passes its own test (or the current "
+    "band); direction is P4's forecast vs the latest official rate. Same demotion protections from day one.",
+    "dm": "CC's reading (GG's option 1a as put in docs/FOR_GG.md): the ADR 081 test spec with no "
+    "minimum n. d = the per-target-fix mean of loss(live) - loss(challenger), so n = distinct target "
+    "fixes; Newey-West (Bartlett) long-run variance with lag floor(4 (n/100)^(2/9)) (2 at n = 15); the "
+    "HLN factor sqrt((n + 1 - 2h + h(h-1)/n) / n) with h = 1; p from Student t with n - 1 df; one-sided "
+    "(the challenger better); an undefined statistic (n < 3, zero variance) fails",
+    "band_threshold": "p < 0.025 per band (0.05 one-sided, Bonferroni over E3c and R4c)",
+    "p4_windows": "CC's reading: an entry belongs to the ml.nextfix window that holds at its issue slot, "
+    "given the latest fix published by then (ml.nextfix_intraday._window): after_morning_rate when "
+    "that fix is an AM fix; after_us_close when it is a PM fix and the slot is at or after 22:15Z of "
+    "that PM fix's day; after_afternoon_rate otherwise. The fix's kind is read from the entry's "
+    "last_fix_at, whose clock is the publish time (06:30Z AM, 11:30Z PM, ml.nextfix). An "
+    "after_morning_rate entry counts only when that AM fix is the target day's own; an earlier day's "
+    "AM fix (its PM missing) has no live forecast of this target",
+    "p4_comparators": "after_us_close: P3's live (not retro) fold for the same target PM fix, point "
+    "ln pm0 + ret; after_morning_rate: the hourly model, ln last_fix + 0.5 x w_pre, which equals "
+    "ml.nextfix_intraday.forecast_at's beta 0.5 forecast at the slot (same bar series, same base fix, same "
+    "last-bar-at-or-before rule; the shadow's 3 h staleness cap is inside the hourly model's 6 h); "
+    "P4: ln last_fix + centre_logret",
+    "p4_loss": "absolute error in ln-price units (ln target - forecast), as ADR 081; entries of one target "
+    "fix are averaged within the fix (RULE pairing)",
+    "p4_not_testable": "CC's reading: AM-target entries are never in a window whose live model forecasts "
+    "the AM fix (all AM issue slots are at or after 22:15Z, inside after_us_close, where P3 forecasts the "
+    "next PM fix), and no ADR 082 issue slot falls in after_afternoon_rate (from the PM fix to 22:15Z). "
+    "So P4 is tested in two windows, after_us_close and after_morning_rate, and cannot be promoted in "
+    "after_afternoon_rate on this registration",
+    "p4_decision": "per tested window: at least 20 distinct paired target fixes; BH at q = 0.05 (ADR 081's "
+    "level) over the tested windows' one-sided p-values; P4 is promoted in each window BH rejects, as "
+    "the point forecast only",
+    "p4_look_timing": "one look, on the first day every tested window has 20 paired fixes, counted before "
+    "any price is read; a failing look is final (RULE look.once)",
+    "p4_live": "range from whichever band passes its own test, else the current band, re-centred on P4; "
+    "direction = sign(P4 forecast - latest official fix); the demotion protections of the window's "
+    "current live model (ADR 068 rules, ADR 075 live-only error check, sticky state) apply to P4 from "
+    "its first live day, on its own live record; nothing goes live without a verifier and GG's decision",
+}
+
+INTERPRETATION_2_SHA256 = "1aa9c560ad475251c6641b9de9485aec80b0e355b79b35af37a260c3de4e1c5a"

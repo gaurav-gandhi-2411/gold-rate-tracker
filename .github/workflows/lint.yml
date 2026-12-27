@@ -351,6 +351,7 @@ jobs:
           node --test \
             tests/test_analytics.js \
             tests/test_calculator.js \
+            tests/test_bill_checker.js \
             tests/test_calibration_confidence.js \
             tests/test_chart_cdn_resilience.js \
             tests/test_chart_year_labels.js \
@@ -369,6 +370,7 @@ jobs:
             tests/test_page_v2.js \
             tests/test_narrowing_range.js \
             tests/test_share_message.js \
+            tests/test_lang_switch.js \
             tests/test_pvalue_format.js \
             tests/test_scrape.js \
             tests/test_track_record_caption.js \
@@ -442,6 +444,14 @@ jobs:
         run: node tests/test_retailer_takedown_headless.js
       - name: Run the hero display-state test (E2 + ADR 059 gates)
         run: node tests/test_hero_display_headless.js
+      - name: Run the share-menu headless test (header share icon; menu, native sheet, DNT/GPC; EN + HI)
+        # New check: starts non-blocking (GG 2026-10-30) until 5 clean real runs over 24 h.
+        continue-on-error: true
+        run: node tests/test_share_menu_headless.js
+      - name: Run the bill-checker headless test
+        # New check: starts non-blocking (GG 2026-10-30) until 5 clean real runs over 24 h.
+        continue-on-error: true
+        run: node tests/test_bill_checker_headless.js
       - name: Run the no-sideways-scroll test against the real page
         run: node tests/test_no_horizontal_scroll_headless.js
       - name: Run the history-series test (GG 3d; history readers keep working on a shortened prices.json)

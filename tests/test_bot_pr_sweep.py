@@ -121,6 +121,7 @@ def _sweep(
     list_fails: bool = False,
     fork: str = "false",
     open_state: str = "OPEN",  # what `gh pr view --json state` says while unmerged
+    closes_after_rerun: bool = False,  # ends the wait after a restart without the clock
     branch_list: str | None = None,  # replaces bot_branches.py's output (one TSV line)
 ) -> tuple[subprocess.CompletedProcess[str], str]:
     log = (tmp / "calls.log").as_posix()
@@ -143,11 +144,18 @@ gh() {{
         if [ "{fork}" = true ]; then printf '3424\\t{SHA}\\t{created}\\tfalse\\tattacker/r\\n'
         else printf '3424\\t{SHA}\\t{created}\\tfalse\\to/r\\n'; fi ;;
       esac ;;
-    "run list") if [ "{busy}" = FAIL ]; then return 1; fi; echo "{busy}" ;;
+    "run list")
+      if [ "{int(closes_after_rerun)}" = 1 ]; then
+        case "$*" in *"--commit"*) echo "555 completed failure 1 {created}"; return 0 ;; esac
+      fi
+      if [ "{busy}" = FAIL ]; then return 1; fi; echo "{busy}" ;;
+    "run rerun")
+      touch "{st}.reran"
+      echo "limits $BOT_PR_SWEEP $NO_RUN_SECONDS $RECOVERY_WAIT_SECONDS $(( RECOVERY_UNTIL - $(date +%s) ))" >> "{log}" ;;
     "pr view")
       case "$*" in
         *"--json isCrossRepository"*) echo "false o r" ;;
-        *"--json state"*) if [ -f "{st}.merged" ]; then echo MERGED; else echo {open_state}; fi ;;
+        *"--json state"*) if [ -f "{st}.merged" ]; then echo MERGED; elif [ "{int(closes_after_rerun)}" = 1 ] && [ -f "{st}.reran" ]; then echo CLOSED; else echo {open_state}; fi ;;
         *"--json headRefOid"*) echo "{SHA}" ;;
         *"--json mergeStateStatus"*) echo CLEAN ;;
         *"--json files"*) printf '%s\\n' "{files}" ;;
@@ -208,6 +216,24 @@ def test_a_stranded_green_weekly_backtest_pr_is_merged_pinned_to_its_head(tmp_pa
     # ... but the merge itself is recorded in the ops log (2026-11-16), as an event and not a page
     assert "::warning title=ops-alert::bot-pr-sweep: stranded bot PR merged -- " in r.stdout
     assert f"merged at head {SHA}" in r.stdout
+
+
+@NEEDS_BASH
+def test_a_dead_check_is_restarted_with_the_sweeps_own_limits(tmp_path):
+    r, log = _sweep(tmp_path, statuses="pwa-js\nscraper-dependency-guard", closes_after_rerun=True)
+    assert "gh run rerun 555 --repo o/r" in log and "gh pr merge" not in log, r.stdout
+    limits = next(ln for ln in log.splitlines() if ln.startswith("limits ")).split()[1:]
+    assert limits[:3] == ["1", "0", "900"]  # sweep, no grace period, wait for a restarted check
+    assert 1300 <= int(limits[3]) <= 1500  # what is left of the budget all PRs share
+
+
+def test_the_sweeps_worst_case_fits_its_job_limit():
+    text = SWEEP.read_text(encoding="utf-8")
+    wait = int(re.search(r"MERGE_WAIT_MIN:-(\d+)", text)[1])
+    budget = int(re.search(r"RECOVERY_BUDGET_SEC:-(\d+)", text)[1]) / 60
+    wf = (ROOT / ".github/workflows/bot-pr-sweep.yml").read_text(encoding="utf-8")
+    limit = int(re.search(r"timeout-minutes: (\d+)", wf)[1])
+    assert len(bot_branches.branches(ROOT)) * wait + budget <= limit - 5
 
 
 @NEEDS_BASH

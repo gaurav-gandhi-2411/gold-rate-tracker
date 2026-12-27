@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -175,6 +176,8 @@ def test_empty_changed_file_list_fails_closed(tmp_path: Path) -> None:
     master = tmp_path / "master_changed.txt"
     master.write_text("", encoding="utf-8")
     argv = [
+        "--merge-base-req",
+        str(base),
         "--pr-dir",
         str(tmp_path),
         "--base-req",
@@ -221,50 +224,93 @@ def test_stale_paths_names_only_what_the_refresh_depends_on(tmp_path: Path) -> N
     assert d.stale_paths(base, ["app.js", d.TRUNCATED]) == [d.TRUNCATED]
 
 
-def test_a_stale_branch_is_stopped_before_anything_is_compiled(tmp_path: Path, capsys) -> None:
-    # Replay of #4475 (2026-12-18): the branch predates master's cryptography and soupsieve floors,
-    # so the diff against master "changed" three packages and an already-fixed pin was flagged.
-    base_req = "cryptography>=51.0.1\nlxml>=6.1.3\nsoupsieve>=4.1.4\n"
-    pr_req = "cryptography>=50.0.2\nlxml>=6.2.1\nsoupsieve>=4.1.3\n"
-    lock = HEADER + "cryptography==50.0.2\nlxml==6.1.3\nsoupsieve==4.1.3\n"
-    pr = _pr(tmp_path, req=pr_req, lock=lock)
-    calls: list = []
-    rc = d.refresh(pr, base_req, [d.REQ], "uv", _fake_compile("x", calls), stale=[d.REQ, d.LOCK])
-    assert rc == 3
-    assert calls == []
-    out = capsys.readouterr().out
-    assert out.startswith(
-        "BEHIND: master changed ml/requirements.txt, ml/requirements-inference.lock"
-    )
-    assert "@dependabot rebase" in out and "REFRESHED" not in out
-    assert (pr / d.LOCK).read_text(encoding="utf-8") == lock  # untouched, so nothing to push
+# Replay of #4475 (2026-12-18): the branch predates master's cryptography and soupsieve floors.
+CUT = "cryptography>=50.0.2\nlxml>=6.1.3\nsoupsieve>=4.1.3\n"  # where the branch was cut
+CUT_PR = "cryptography>=50.0.2\nlxml>=6.2.1\nsoupsieve>=4.1.3\n"
+MASTER = "# why\ncryptography>=51.0.1\nlxml>=6.1.3  # keep this note\nsoupsieve>=4.1.4\n"
+STALE = [d.REQ, d.LOCK]
 
 
-def test_main_reads_masters_changes_and_stops_a_stale_branch(tmp_path: Path, capsys) -> None:
-    base = _base(tmp_path, {})
+def _stale_case(tmp_path: Path) -> tuple[Path, Path]:
+    base = _base(tmp_path, {"p.yml": 'run: pip install "soupsieve==4.1.4"\n'})
+    lock = "cryptography==51.0.1\nlxml==6.1.3\nsoupsieve==4.1.4\n"
+    (base / d.LOCK).write_text(HEADER + lock, encoding="utf-8")
     pr = tmp_path / "pr"
     pr.mkdir()
-    _pr(pr)
-    files = tmp_path / "files.txt"
-    files.write_text(d.REQ + "\n", encoding="utf-8")
-    master = tmp_path / "master_changed.txt"
-    master.write_text("data/forecast.json\n" + d.LOCK + "\n", encoding="utf-8")
-    argv = [
-        "--pr-dir",
-        str(pr),
-        "--base-req",
-        str(base / d.REQ),
-        "--changed-files",
-        str(files),
-        "--base-dir",
-        str(base),
-        "--master-changed",
-        str(master),
-        "--uv",
-        "uv-not-run",
-    ]
+    old = HEADER + "cryptography==50.0.2\nlxml==6.1.3\nsoupsieve==4.1.3\n"
+    return base, _pr(pr, req=CUT_PR, lock=old)
+
+
+def test_a_stale_branch_is_rebuilt_from_masters_files_with_only_its_own_floor(
+    tmp_path: Path, capsys
+) -> None:
+    base, pr = _stale_case(tmp_path)
+    seen: list = []
+
+    def compile_(cmd: list[str], cwd: Path) -> None:
+        text = (cwd / d.LOCK).read_text(encoding="utf-8")
+        seen.append((cmd, text))
+        (cwd / d.LOCK).write_text(text.replace("lxml==6.1.3", "lxml==6.2.1"), encoding="utf-8")
+
+    rc = d.refresh(
+        pr, MASTER, [d.REQ], "uv", compile_, stale=STALE, merge_base_req=CUT, base_dir=base
+    )
+    assert rc == 0
+    ((cmd, start),) = seen
+    assert cmd == ["uv", *d.COMPILE_ARGS, "--upgrade-package", "lxml"]  # nothing of master's
+    assert start == (base / d.LOCK).read_text(encoding="utf-8")  # from master's lock
+    want = MASTER.replace("lxml>=6.1.3", "lxml>=6.2.1")
+    assert (pr / d.REQ).read_text(encoding="utf-8") == want  # comments and other lines kept
+    out = capsys.readouterr().out
+    assert out.startswith("REBUILT on master: upgraded lxml; 1 pin(s) moved")
+    assert "NEEDS HAND FIX" not in out  # inline pins are read from master, where the fix already is
+
+
+@pytest.mark.parametrize(
+    ("cut", "pr_req", "master", "why"),
+    [
+        (CUT, CUT_PR, MASTER.replace("lxml>=6.1.3", "lxml>=6.2.1"), "master already asks for"),
+        (CUT, CUT_PR, MASTER.replace("lxml>=6.1.3", "lxml>=6.10.0"), "master already asks for"),
+        (CUT, CUT_PR, MASTER.replace("lxml>=6.1.3  # keep this note\n", ""), "still has"),
+        (CUT, CUT + "newpkg>=1.0\n", MASTER, "still has"),
+        (CUT, CUT.replace("lxml>=6.1.3\n", ""), MASTER, "still has"),
+        (CUT, CUT_PR.replace("lxml>=6.2.1", "lxml>=6.2.1,<7"), MASTER, "more than one floor"),
+        (CUT, CUT_PR, MASTER.replace("lxml>=6.1.3", "lxml>=6.1.3,<6.2"), "more than one floor"),
+        (CUT, CUT, MASTER, "changes no requirement line"),
+        ("-r other.txt\n", CUT_PR, MASTER, "could not be read"),
+    ],
+)
+def test_a_stale_branch_that_is_not_a_plain_raise_is_left_for_a_person(
+    tmp_path: Path, capsys, cut: str, pr_req: str, master: str, why: str
+) -> None:
+    base, pr = _stale_case(tmp_path)
+    (pr / d.REQ).write_text(pr_req, encoding="utf-8")
+    before = {f: (pr / f).read_bytes() for f in d.ALLOWED_FILES}
+    calls: list = []
+    run = _fake_compile("x", calls)
+    rc = d.refresh(pr, master, [d.REQ], "uv", run, stale=STALE, merge_base_req=cut, base_dir=base)
+    out = capsys.readouterr().out
+    assert rc == 3 and calls == []
+    assert out.startswith("BY HAND: master changed ml/requirements.txt") and why in out
+    assert {f: (pr / f).read_bytes() for f in d.ALLOWED_FILES} == before  # nothing to push
+
+
+def test_main_reads_masters_changes_and_the_starting_point(tmp_path: Path, capsys) -> None:
+    base, pr = _stale_case(tmp_path)
+    for name, text in (
+        ("files.txt", d.REQ),
+        ("master_changed.txt", "data/forecast.json\n" + d.LOCK),
+        ("cut.txt", CUT_PR),  # the PR then changes nothing of its own
+    ):
+        (tmp_path / name).write_text(text + "\n", encoding="utf-8")
+    argv = ["--pr-dir", str(pr), "--base-req", str(base / d.REQ), "--base-dir", str(base)]
+    argv += ["--changed-files", str(tmp_path / "files.txt"), "--uv", "uv-not-run"]
+    argv += ["--master-changed", str(tmp_path / "master_changed.txt")]
+    argv += ["--merge-base-req", str(tmp_path / "cut.txt")]
     assert d.main(argv) == 3
-    assert capsys.readouterr().out.startswith("BEHIND:")
+    out = capsys.readouterr().out
+    assert out.startswith("BY HAND: master changed ml/requirements-inference.lock")
+    assert "changes no requirement line" in out
 
 
 def test_workflow_lists_masters_side_and_passes_it_to_the_script() -> None:
@@ -295,7 +341,7 @@ def test_workflow_scope_guards_stay_in_place() -> None:
     assert wf["jobs"]["refresh"]["permissions"] == {
         "contents": "write",
         "actions": "write",
-        "pull-requests": "write",  # only the one rebase comment
+        "pull-requests": "read",  # it posts no comments (GG, 2026-12-27)
     }
     for guard in (
         '[[ "$user" == "dependabot[bot]" ]]',
@@ -318,8 +364,9 @@ def test_workflow_scope_guards_stay_in_place() -> None:
 def test_workflow_never_force_pushes_and_starts_the_required_checks() -> None:
     text = WF.read_text(encoding="utf-8")
     assert "--force" not in text and " -f origin" not in text
-    assert "gh workflow run lint.yml" in text
-    assert "gh workflow run scraper-dependency-guard.yml" in text
+    starter = (ROOT / "scripts" / "start_required_checks.sh").read_text(encoding="utf-8")
+    assert "bash base/scripts/start_required_checks.sh" in text
+    assert "ensure lint.yml" in starter and "ensure scraper-dependency-guard.yml" in starter
     # a pin it could not fix fails the run after the push, never silently
     assert "grep '^NEEDS HAND FIX'" in text and "exit 1" in text
 
@@ -411,14 +458,129 @@ def test_the_sweep_list_step_rejects_a_non_numeric_input(tmp_path: Path) -> None
     assert rc != 0 and "prs=" not in out
 
 
-def test_a_stale_branch_is_green_and_asked_to_rebase_once_per_head() -> None:
+def _step(name: str) -> dict:
+    steps = yaml.safe_load(WF.read_text(encoding="utf-8"))["jobs"]["refresh"]["steps"]
+    return next(s for s in steps if s.get("name", "").startswith(name))
+
+
+def test_the_workflow_never_asks_dependabot_for_anything() -> None:
     text = WF.read_text(encoding="utf-8")
-    assert 'if [ "$rc" -eq 3 ]; then echo "behind=true" >> "$GITHUB_OUTPUT"; exit 0; fi' in text
-    steps = yaml.safe_load(text)["jobs"]["refresh"]["steps"]
-    ask = next(s for s in steps if s.get("name", "").startswith("Ask Dependabot to rebase"))
-    assert ask["if"] == "steps.refresh.outputs.behind == 'true'"
-    # idempotent: an earlier ask newer than the head commit means no second comment
-    assert '.body == \\"@dependabot rebase\\"' in ask["run"]
-    assert '.created_at >= \\"$since\\"' in ask["run"]
-    assert ask["run"].count("gh pr comment") == 1
-    assert '--body "@dependabot rebase"' in ask["run"]
+    assert "@dependabot" not in text and "gh pr comment" not in text
+    # a PR that cannot be rebuilt is listed, never dropped silently, and is not a failed run
+    assert "needs a rebuild by hand" in _step("Refresh the lock")["run"]
+    assert "needs a rebuild by hand" in _step("Push the refreshed lock")["run"]
+
+
+def _git(cwd: Path, *args: str) -> str:
+    who = ["-c", "user.name=t", "-c", "user.email=t@example.invalid"]
+    done = subprocess.run(
+        ["git", *who, *args], cwd=cwd, capture_output=True, text=True, check=True, timeout=60
+    )
+    return done.stdout.strip()
+
+
+def test_the_rebuilt_commit_is_masters_tree_plus_the_two_files(tmp_path: Path) -> None:
+    """Runs the workflow's own commit step on real repositories, then pushes without force."""
+    bash = shutil.which("bash")
+    if bash is None:
+        pytest.skip("no bash")
+    origin = tmp_path / "origin"
+    (origin / "ml").mkdir(parents=True)
+    _git(origin, "init", "-q", "-b", "master")
+    for name, text in ((d.REQ, CUT), (d.LOCK, "old\n"), ("app.js", "1\n"), ("gone.txt", "x\n")):
+        (origin / name).write_text(text, encoding="utf-8", newline="\n")
+    _git(origin, "add", ".")
+    _git(origin, "commit", "-q", "-m", "cut")
+    _git(origin, "switch", "-q", "-c", "dependabot/pip/ml/lxml")
+    (origin / d.REQ).write_text(CUT_PR, encoding="utf-8", newline="\n")
+    _git(origin, "commit", "-q", "-am", "raise lxml")
+    head = _git(origin, "rev-parse", "HEAD")
+    _git(origin, "switch", "-q", "master")
+    (origin / d.REQ).write_text(MASTER, encoding="utf-8", newline="\n")
+    (origin / "app.js").write_text("2\n", encoding="utf-8", newline="\n")
+    (origin / "gone.txt").unlink()
+    _git(origin, "commit", "-q", "-am", "master moves on")
+    master = _git(origin, "rev-parse", "HEAD")
+    _git(origin, "config", "uploadpack.allowAnySHA1InWant", "true")
+    url = origin.as_uri()
+    _git(tmp_path, "clone", "-q", "--depth=1", "-b", "master", url, "base")
+    _git(tmp_path, "clone", "-q", "--depth=1", "-b", "dependabot/pip/ml/lxml", url, "pr")
+    want = MASTER.replace("lxml>=6.1.3", "lxml>=6.2.1")
+    (tmp_path / "pr" / d.REQ).write_text(want, encoding="utf-8", newline="\n")
+    (tmp_path / "pr" / d.LOCK).write_text("new\n", encoding="utf-8", newline="\n")
+    step = tmp_path / "step.sh"
+    step.write_text(_step("Commit a rebuilt branch")["run"], encoding="utf-8", newline="\n")
+    env = {**os.environ, "HEAD_SHA": head}
+    done = subprocess.run(
+        [bash, "step.sh"], cwd=tmp_path, env=env, capture_output=True, text=True, timeout=120
+    )
+    assert done.returncode == 0, done.stderr
+    _git(tmp_path / "pr", "push", "-q", "origin", "HEAD:refs/heads/dependabot/pip/ml/lxml")
+    ref = "dependabot/pip/ml/lxml"
+    assert _git(origin, "log", "-1", "--format=%P", ref) == f"{head} {master}"
+    diff = _git(origin, "diff", "--name-only", "master", ref).split()
+    assert sorted(diff) == sorted(d.ALLOWED_FILES)  # what the PR page will show
+    assert _git(origin, "show", f"{ref}:app.js") == "2"
+    assert _git(origin, "show", f"{ref}:{d.REQ}") == want.strip()
+
+
+def _runs(name: str, outs: dict[str, str]) -> bool:
+    """Evaluate a step's `if:` the way Actions does for our simple ==, !=, && and || conditions."""
+    cond = (
+        str(_step(name)["if"]).replace("${{", "").replace("}}", "").replace("!cancelled()", "True")
+    )
+    cond = re.sub(r"steps\.(\w+)\.(?:outputs\.)?(\w+)", lambda m: repr(outs.get(m[2], "")), cond)
+    return bool(eval(cond.replace("&&", " and ").replace("||", " or ")))
+
+
+@pytest.mark.parametrize(
+    ("line", "rc", "commits", "pushes", "checks"),
+    [
+        ("REFRESHED: lxml", 0, False, True, True),
+        ("REBUILT: lxml", 0, True, True, True),
+        ("NOTHING TO DO", 0, False, False, True),
+        ("BY HAND: lxml", 3, False, False, False),
+    ],
+)
+def test_each_outcome_reaches_the_steps_it_needs(
+    tmp_path: Path, line: str, rc: int, commits: bool, pushes: bool, checks: bool
+) -> None:
+    """Runs the refresh step's real shell; a REBUILT that is never pushed would otherwise be silent."""
+    bash = shutil.which("bash")
+    if bash is None or "system32" in bash.lower():  # WSL's bash.exe cannot see this tmp path
+        pytest.skip("no POSIX bash")
+    run = _step("Refresh the lock")["run"].replace("${{ steps.pr.outputs.number }}", "7")
+    assert "${{" not in run
+    (tmp_path / "step.sh").write_text(run, encoding="utf-8", newline="\n")
+    stub = f'#!/bin/sh\n[ "$1" = "-m" ] && exit 0\necho "{line}"\nexit {rc}\n'
+    (tmp_path / "python").write_text(stub, encoding="utf-8", newline="\n")
+    (tmp_path / "python").chmod(0o755)
+    env = {
+        **os.environ,
+        "PATH": f"{tmp_path}{os.pathsep}{os.environ['PATH']}",
+        "RUNNER_TEMP": tmp_path.as_posix(),
+        "GITHUB_OUTPUT": (tmp_path / "out.txt").as_posix(),
+        "GITHUB_STEP_SUMMARY": (tmp_path / "sum.txt").as_posix(),
+    }
+    p = subprocess.run(
+        [bash, (tmp_path / "step.sh").as_posix()],
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
+    )
+    assert p.returncode == 0, p.stderr
+    written = (tmp_path / "out.txt").read_text(encoding="utf-8").splitlines()
+    outs = {"ok": "true", "outcome": "success", **dict(x.split("=", 1) for x in written)}
+    assert _runs("Commit a rebuilt branch", outs) is commits
+    assert _runs("Push the refreshed lock", outs) is pushes
+    assert _runs("Make sure the required checks", outs) is checks
+    assert ("::warning::#7 needs a rebuild by hand" in p.stdout) is (rc == 3)
+    assert line in (tmp_path / "sum.txt").read_text(encoding="utf-8")
+
+
+def test_a_refused_push_of_a_rebuilt_branch_is_listed_and_starts_no_checks() -> None:
+    run = _step("Push the refreshed lock")["run"]
+    assert 'echo "byhand=true" >> "$GITHUB_OUTPUT"' in run and "::warning::" in run
+    assert "steps.push.outputs.byhand != 'true'" in _step("Make sure the required checks")["if"]

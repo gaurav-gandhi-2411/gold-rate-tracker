@@ -161,6 +161,8 @@ const STRINGS = {
     shareTextWithPrice: ({ price }) => `Today's 22K gold price is ₹${price}/gram — check Gold Tracker`,
     shareTextGeneric: "Check today's gold price on Gold Tracker",
     shareCopied: "Link copied!",
+    shareCopyLink: "Copy link",
+    shareCopyFailed: "Could not copy the link",
     heroAriaLabel: "Current 22K gold price and buying verdict",
     eyebrow: "22K gold · per gram",
     todayLabel: "today",
@@ -213,6 +215,43 @@ const STRINGS = {
       "Your jeweller's bill will differ — hallmarking (HUID) fees, stones, wastage and store pricing aren't included.",
     calcEmptyState: "Enter a quantity to see the cost.",
 
+    // ── Bill checker (flag bill_checker). The GST wording is quoted in docs/GST_ON_JEWELLERY.md; do not
+    // state another rate here without an official source. ─────────────────────────────────────────
+    billHeading: "Check a jeweller's bill",
+    billIntro: "Copy the numbers from your bill. We redo the sum and compare the gold rate with ours. Nothing you type leaves your device.",
+    billKaratLabel: "Purity",
+    billKaratOption: ({ karat }) => `${karat}K`,
+    billGramsLabel: "Gold weight (grams)",
+    billRateLabel: "Gold rate on the bill (₹ per gram)",
+    billMakingUnitLabel: "How making is charged",
+    billMakingUnitTotal: "₹ in total",
+    billStonesLabel: "Stones set in the piece (₹)",
+    billOtherLabel: "Hallmarking and other charges (₹)",
+    billOtherGstLabel: "GST on these other charges",
+    billOtherGstWith: "3%, with the rest of the bill",
+    billOtherGstOwn: "Already in the amount I typed",
+    billStonesRow: "Stones",
+    billOtherRow: "Hallmarking and other charges",
+    billOtherRowOwnGst: "Hallmarking and other charges, GST included",
+    billTotalLabel: "Total on the bill (₹)",
+    billEmpty: "Enter the weight, gold rate, making charge and total from the bill.",
+    billInvalid: "Check the marked number: weight, rate and total must be above 0, and charges 0 or more.",
+    billRecomputed: "Our total",
+    billAddsUp: ({ tol }) => `The bill adds up (within ₹${tol}).`,
+    billHigher: ({ gap }) => `The bill is ₹${gap} more than its own numbers add up to. It may include a charge you have not typed in.`,
+    billMakingAt5: "The extra matches 5% GST on the making charge instead of 3%. The tax department's answer is 3% on the whole jewellery value, even when making is shown separately.",
+    billLower: ({ gap }) => `The bill is ₹${gap} less than its own numbers add up to. There may be a discount.`,
+    billRefEstimate: "our estimate for today",
+    billRefTanishq: ({ date }) => `Tanishq's listed rate on ${date}`,
+    billRateSame: ({ karat, rate, source }) => `Gold rate: the same as ${source} for ${karat}K, ₹${rate} per gram.`,
+    billRateHigher: ({ karat, rate, diff, pct, source }) => `Gold rate: ₹${diff} per gram (${pct}%) above ${source} for ${karat}K, ₹${rate} per gram.`,
+    billRateLower: ({ karat, rate, diff, pct, source }) => `Gold rate: ₹${diff} per gram (${pct}%) below ${source} for ${karat}K, ₹${rate} per gram.`,
+    billRateUnknown: ({ karat }) => `We have no ${karat}K rate to compare with right now.`,
+    billMakingNote: ({ pct }) => `Making charge: ${pct}% of the gold value. The usual ranges by type of jewellery are in the calculator above.`,
+    billDisclaimer: "Stores set their own rates, and rates change through the day, so compare with the day of the bill.",
+    billGstNote: () => `GST on finished jewellery is 3% of its whole value, even when making is shown separately (<a href="https://www.gstcouncil.gov.in/sites/default/files/2024-02/sectoral-fq-gems-jewellery.pdf" target="_blank" rel="noopener">tax department's FAQ, question 7</a>). Bills differ on hallmarking, so choose how yours shows it.`,
+    billScope: "This is for finished jewellery you buy. It does not cover loose stones, or making charged on gold you bring yourself. If old gold was taken off the bill, type the total before that.",
+
     commentaryAriaLabel: "Market commentary",
     todaysReadEyebrow: "Today's read",
     modelSignalAriaLabel: "How today's price compares to recent history",
@@ -262,7 +301,7 @@ const STRINGS = {
     footerMuted: "Not financial advice. Rates are indicative.",
     // Shown only while visit counting is on (analytics.js adds it to the footer). English only: Hindi falls back to this
     // through t() (no Hindi key on purpose; do not machine-translate it).
-    privacyNote: "We count visits to this page. The count uses no cookies and stores nothing in your browser. Each visit is counted once, with which page was opened (and whether it was opened from the installed app), your browser's language setting, the website you came from, and the hour. GoatCounter, the free service that keeps the counts, says it does not store your internet address or your full browser details: it uses them only in memory, for up to 8 hours, so that one visit to a page is not counted twice. Nothing is sent, and nothing is counted, if your browser sends a Do Not Track or Global Privacy Control signal.",
+    privacyNote: "We count visits to this page. The count uses no cookies and stores nothing in your browser. Each visit is counted once, with which page was opened (and whether it was opened from the installed app), your browser's language setting, the website you came from, and the hour. If you use the share button, that is counted too, with only which way of sharing was used. GoatCounter, the free service that keeps the counts, says it does not store your internet address or your full browser details: it uses them only in memory, for up to 8 hours, so that one visit to a page is not counted twice. Nothing is sent, and nothing is counted, if your browser sends a Do Not Track or Global Privacy Control signal.",
     bottomNavAriaLabel: "Page sections",
     navHome: "Home",
     navTrend: "Trend",
@@ -412,6 +451,10 @@ const STRINGS = {
     // ── State banners ────────────────────────────────────────────────────────────
     bannerIbjaToday: "This is today's estimated price, from India's official gold rate — we couldn't check it against the shop rate just now.",
     bannerIbjaCarryForward: ({ weekday }) => `This is an estimated price, from India's official gold rate on ${weekday} (the latest one) — we couldn't check it against the shop rate just now.`,
+    // 2026-12-26: while the shop rate has been unread for days, bannerTanishqLongSilent says so with
+    // the real age, so "just now" is dropped rather than said next to "5d ago".
+    bannerIbjaTodaySilent: "This is today's estimated price, from India's official gold rate.",
+    bannerIbjaCarryForwardSilent: ({ weekday }) => `This is an estimated price, from India's official gold rate on ${weekday} (the latest one).`,
     // AE1 (audit 2026-09-10): coverage/n now come from data/calibration_band_coverage.json's
     // actual walk-forward measurement (app.js's deriveMeasuredBandCoverage), never
     // ml.calibration.NOMINAL_COVERAGE_PCT (a hardcoded design target) -- coverage/n are
@@ -652,6 +695,8 @@ const STRINGS = {
     shareTextWithPrice: ({ price }) => `आज 22 कैरेट सोने का भाव ₹${price}/ग्राम है — Gold Tracker पर देखें`,
     shareTextGeneric: "Gold Tracker पर आज का सोने का भाव देखें",
     shareCopied: "लिंक कॉपी हो गया!",
+    shareCopyLink: "लिंक कॉपी करें",
+    shareCopyFailed: "लिंक कॉपी नहीं हो सका",
     heroAriaLabel: "22 कैरेट सोने का आज का भाव और ख़रीदने का सुझाव",
     eyebrow: "22 कैरेट सोना · प्रति ग्राम",
     todayLabel: "आज",
@@ -701,6 +746,43 @@ const STRINGS = {
     calcEstimateStoresVary: "अनुमान — हर दुकान पर थोड़ा फ़र्क़ होता है।",
     calcDisclaimer: "आपके ज्वेलर का बिल अलग होगा — हॉलमार्किंग (HUID) शुल्क, नग, वेस्टेज और दुकान का अपना भाव इसमें शामिल नहीं हैं।",
     calcEmptyState: "ख़र्च देखने के लिए ग्राम में मात्रा डालें।",
+
+    // ── Bill checker ─ checked blind by several local models (LLM consensus, not native review),
+    // reports/hindi_bill_checker/. ───────────────────────────────────────────────
+    billHeading: "ज्वेलर का बिल जांचें",
+    billIntro: "अपने बिल के नंबर यहां लिखें। हम हिसाब दोबारा लगाते हैं और बिल के सोने के भाव को अपने भाव से मिलाते हैं। आप जो लिखते हैं, वह आपके फ़ोन या कंप्यूटर से बाहर नहीं जाता।",
+    billKaratLabel: "शुद्धता",
+    billKaratOption: ({ karat }) => `${karat} कैरेट`,
+    billGramsLabel: "सोने का वज़न (ग्राम)",
+    billRateLabel: "बिल पर सोने का भाव (₹ प्रति ग्राम)",
+    billMakingUnitLabel: "मेकिंग चार्ज का हिसाब",
+    billMakingUnitTotal: "कुल ₹ में",
+    billStonesLabel: "गहने में जड़े नग (₹)",
+    billOtherLabel: "हॉलमार्किंग और दूसरे चार्ज (₹)",
+    billOtherGstLabel: "इन दूसरे चार्ज पर GST",
+    billOtherGstWith: "3%, बाकी बिल के साथ",
+    billOtherGstOwn: "लिखी रकम में GST शामिल है",
+    billStonesRow: "नग",
+    billOtherRow: "हॉलमार्किंग और दूसरे चार्ज",
+    billOtherRowOwnGst: "हॉलमार्किंग और दूसरे चार्ज, GST के साथ",
+    billTotalLabel: "बिल का कुल (₹)",
+    billEmpty: "बिल से वज़न, सोने का भाव, मेकिंग चार्ज और कुल रकम डालें।",
+    billInvalid: "निशान लगा नंबर देखें: वज़न, भाव और कुल 0 से ज़्यादा होने चाहिए, और चार्ज 0 या उससे ज़्यादा।",
+    billRecomputed: "हमारे हिसाब से कुल",
+    billAddsUp: ({ tol }) => `बिल का हिसाब सही बैठता है (₹${tol} तक के फ़र्क़ के अंदर)।`,
+    billHigher: ({ gap }) => `बिल अपने ही नंबरों के जोड़ से ₹${gap} ज़्यादा है। हो सकता है इसमें कोई ऐसा चार्ज हो जो आपने यहां नहीं लिखा।`,
+    billMakingAt5: "यह फ़र्क़ मेकिंग चार्ज पर 3% की जगह 5% GST लगाने के बराबर है। टैक्स विभाग का जवाब है कि गहने की पूरी कीमत पर 3% GST लगता है, चाहे मेकिंग चार्ज अलग से दिखाया गया हो।",
+    billLower: ({ gap }) => `बिल अपने ही नंबरों के जोड़ से ₹${gap} कम है। हो सकता है कोई छूट दी गई हो।`,
+    billRefEstimate: "आज के हमारे अनुमान",
+    billRefTanishq: ({ date }) => `${date} को Tanishq के बताए भाव`,
+    billRateSame: ({ karat, rate, source }) => `सोने का भाव: ${karat} कैरेट के लिए ${source} (₹${rate} प्रति ग्राम) के बराबर।`,
+    billRateHigher: ({ karat, rate, diff, pct, source }) => `सोने का भाव: ${karat} कैरेट के लिए ${source} (₹${rate} प्रति ग्राम) से ₹${diff} प्रति ग्राम (${pct}%) ज़्यादा।`,
+    billRateLower: ({ karat, rate, diff, pct, source }) => `सोने का भाव: ${karat} कैरेट के लिए ${source} (₹${rate} प्रति ग्राम) से ₹${diff} प्रति ग्राम (${pct}%) कम।`,
+    billRateUnknown: ({ karat }) => `मिलाने के लिए हमारे पास अभी ${karat} कैरेट का भाव नहीं है।`,
+    billMakingNote: ({ pct }) => `मेकिंग चार्ज: सोने की कीमत का ${pct}%। गहने के प्रकार के हिसाब से आम रेंज ऊपर कैलकुलेटर में दी है।`,
+    billDisclaimer: "हर दुकान अपना भाव ख़ुद तय करती है और भाव दिन में भी बदलता है, इसलिए बिल वाले दिन के भाव से मिलाएं।",
+    billGstNote: () => `तैयार गहने की पूरी कीमत पर 3% GST लगता है, चाहे मेकिंग चार्ज अलग से दिखाया गया हो (<a href="https://www.gstcouncil.gov.in/sites/default/files/2024-02/sectoral-fq-gems-jewellery.pdf" target="_blank" rel="noopener">टैक्स विभाग के सवाल-जवाब, सवाल 7</a>)। हॉलमार्किंग हर बिल में एक जैसी नहीं दिखाई जाती, इसलिए चुनें कि आपके बिल में कैसे है।`,
+    billScope: "यह ख़रीदे गए तैयार गहनों के बिल के लिए है। अलग से ख़रीदे गए नग, या अपना सोना देकर बनवाए गहनों का मेकिंग चार्ज इसमें शामिल नहीं है। अगर बिल में से पुराने सोने की कीमत घटाई गई है, तो घटाने से पहले का कुल लिखें।",
 
     commentaryAriaLabel: "बाज़ार का हाल",
     todaysReadEyebrow: "आज का हाल",
@@ -845,6 +927,8 @@ const STRINGS = {
     // ── State banners ────────────────────────────────────────────────────────────
     bannerIbjaToday: "यह आज का अनुमानित भाव है, जो भारत के आधिकारिक रोज़ के भाव से निकाला गया है — हम इसे अभी दुकान के भाव से मिला नहीं पाए।",
     bannerIbjaCarryForward: ({ weekday }) => `यह एक अनुमानित भाव है, जो ${weekday} के भारत के आधिकारिक भाव (सबसे ताज़ा) से निकाला गया है — हम इसे अभी दुकान के भाव से मिला नहीं पाए।`,
+    bannerIbjaTodaySilent: "यह आज का अनुमानित भाव है, जो भारत के आधिकारिक रोज़ के भाव से निकाला गया है।",
+    bannerIbjaCarryForwardSilent: ({ weekday }) => `यह एक अनुमानित भाव है, जो ${weekday} के भारत के आधिकारिक भाव (सबसे ताज़ा) से निकाला गया है।`,
     bannerTanishqLongSilent: ({ rel }) => ` हाल में हम Tanishq का बताया भाव पढ़ नहीं पाए — आख़िरी बार सफलतापूर्वक ${rel} देखा था।`,
     bannerFusion: ({ sources }) => `यह दूसरे ज्वेलर्स के भाव (${sources}) पर आधारित अनुमानित भाव है — हम अभी Tanishq या आधिकारिक भाव तक नहीं पहुंच पाए।`,
     bannerStaleConfirmed: ({ rel }) => `ताज़ा भाव नहीं मिल पाया — यह आख़िरी पक्का भाव है, जो ${rel} का है।`,
@@ -1022,6 +1106,13 @@ const STRINGS = {
 // ── Language state + helpers ───────────────────────────────────────────────────
 
 function getLang() {
+  // hi/index.html carries data-forced-lang="hi": the URL decides, whatever is stored.
+  try {
+    const forced = document.documentElement.getAttribute("data-forced-lang");
+    if (forced && SUPPORTED_LANGS.includes(forced)) return forced;
+  } catch {
+    // No document (a test harness): fall through to the stored or browser language.
+  }
   try {
     const stored = localStorage.getItem(LANG_STORAGE_KEY);
     if (stored && SUPPORTED_LANGS.includes(stored)) return stored;

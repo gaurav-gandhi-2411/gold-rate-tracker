@@ -21,6 +21,9 @@ Source file (all prices are IBJA's 916 (22K) rate in rupees per gram, the unit o
      "live_days": [{"lo": n, "hi": n, "fix": n}, ...]}   # one per live day: the latest range shown
                                                           # before that day's fix, and the fix
 
+``centre`` is P4's point value. The source leaves it out until P4 passes its own rule (GG, 2026-12-26:
+the card shows the range only), and the block and the page then carry none.
+
 The block is validated against the same rules as app.js ``narrowingValidate`` before it is written;
 an invalid block is never written (logged instead), because the page would refuse it anyway.
 """
@@ -125,10 +128,12 @@ def is_valid(block: Any, now: datetime) -> bool:
             return False
         if abs(h - (fix - t).total_seconds() / 3600) > HOURS_TOLERANCE_H:
             return False
-        lo, hi, c = s.get("lo"), s.get("hi"), s.get("centre")
-        if not (_num(lo) and _num(hi) and _num(c)):
+        lo, hi = s.get("lo"), s.get("hi")
+        if not (_num(lo) and _num(hi)):
             return False
-        if not (lo > 0 and hi > lo and hi < 1e6 and lo <= c <= hi):
+        if not (lo > 0 and hi > lo and hi < 1e6):
+            return False
+        if "centre" in s and not (_num(s["centre"]) and lo <= s["centre"] <= hi):
             return False
         prev = t
     return not (slots and _parse(slots[-1]["issue_at"]) != issued)
@@ -160,15 +165,14 @@ def build(source: dict[str, Any], now: datetime) -> dict[str, Any] | None:
         slots = []
         for s in source.get("slots", []):
             t = _parse(s["issue_at"])
-            if t is None or not all(_num(s.get(k)) for k in ("lo", "hi", "centre")):
+            prices = [k for k in ("lo", "hi", "centre") if k != "centre" or k in s]
+            if t is None or not all(_num(s.get(k)) for k in prices):
                 return None  # a price must already be a number: no coercion of "11479" or True
             slots.append(
                 {
                     "issue_at": _iso(t),
                     "hours_to_fix": round((fix - t).total_seconds() / 3600, 2),
-                    "lo": round(float(s["lo"])),
-                    "hi": round(float(s["hi"])),
-                    "centre": round(float(s["centre"])),
+                    **{k: round(float(s[k])) for k in prices},
                 }
             )
         block = {

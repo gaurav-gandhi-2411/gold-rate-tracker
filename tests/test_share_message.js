@@ -1,4 +1,5 @@
-// tests/test_share_message.js -- the shared message and the one-tap WhatsApp link (item 3d, 2026-12-20).
+// tests/test_share_message.js -- the shared message, its WhatsApp link and the header share menu's markup.
+// Clicks, keys and the native share sheet are covered in tests/test_share_menu_headless.js.
 // Loads the REAL i18n.js + app.js (helpers/load_app.js). The message must carry only what the hero
 // shows (figure, its source/time line, the change chip, the date, the link), in the page's language,
 // and never the verdict or anything that reads as advice.
@@ -34,7 +35,6 @@ function rendered(readings, forecast, lang) {
     const parsed = state === null ? null : JSON.parse(state);
     return {
       state: parsed,
-      wa: app.element("share-wa"),
       label: app.element("hero-location").textContent,
       verdict: app.element("verdict-headline").textContent,
       message: parsed === null ? null : msg({ eyebrow: app.run("t('eyebrow')"), date: "25 Sept 2026", ...parsed, url: URL_ }),
@@ -96,7 +96,6 @@ for (const lang of ["en", "hi"]) {
     assert.equal(r.state.approx, false);
     assert.equal(r.state.sourceLine, r.label);
     assert.ok(r.state.changeLine && r.state.changeLine.includes("₹40"), r.state.changeLine);
-    assert.equal(r.wa.hidden, false);
     assert.ok(r.message.includes("₹14,040") && r.message.endsWith(URL_));
     assert.ok(!r.verdict || !r.message.includes(r.verdict), "verdict must not be shared");
     assert.ok(!ADVICE.test(r.message), r.message);
@@ -123,36 +122,44 @@ test("render: an old Tanishq reading is shared without today's date (its line sa
   }
 });
 
-test("render: readings with no usable figure (kind empty) hide the button too", () => {
+test("render: readings with no usable figure (kind empty) leave no figure to share", () => {
   const app = loadApp({ nowMs: NOW });
   try {
     const rows = [{ timestamp: iso(1), "22k": null, "24k": null, "18k": null }];
     assert.equal(app.pure("heroDisplayState")(rows, null, NOW).kind, "empty");
     app.renderHero(rows, null);
     assert.equal(app.run("shareState"), null);
-    assert.equal(app.element("share-wa").hidden, true);
   } finally {
     app.dispose();
   }
 });
 
-test("render: no readings means nothing to share and the button stays hidden", () => {
+test("render: no readings means no figure to share", () => {
   const r = rendered([], null, "en");
   assert.equal(r.state, null);
-  assert.equal(r.wa.hidden, true);
 });
 
-test("markup: the button ships hidden, opens a new tab without opener or referrer", () => {
+test("markup: one share control, in the header; the menu ships hidden and is not read out", () => {
   const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
+  const header = html.slice(html.indexOf('id="utility-row"'), html.indexOf('id="first-visit-panel"'));
+  for (const id of ["share-btn", "share-menu", "share-wa", "share-copy"]) {
+    assert.equal(html.split(`id="${id}"`).length, 2, `${id} appears once`);
+    assert.ok(header.includes(`id="${id}"`), `${id} is in the header`);
+  }
+  const menu = html.match(/<div[^>]*id="share-menu"[^>]*>/)[0];
+  assert.match(menu, /\shidden(\s|>)/);
+  assert.match(menu, /role="menu"/);
+  assert.match(menu, /aria-live="off"/);
   const tag = html.match(/<a[^>]*id="share-wa"[^>]*>/)[0];
-  assert.match(tag, /\shidden(\s|>)/);
   assert.match(tag, /target="_blank"/);
   assert.match(tag, /rel="noopener noreferrer"/);
   assert.match(tag, /href="https:\/\/wa\.me\/"/);
 });
 
-test("analytics: one event named share-whatsapp, through the consent-checking sender only", () => {
+test("analytics: every share is counted through the consent-checking sender only, by a fixed name", () => {
   const src = fs.readFileSync(path.join(ROOT, "app.js"), "utf8");
   const calls = [...src.matchAll(/analyticsSend\(\{[^}]*\}\)/g)].map((m) => m[0]);
-  assert.deepEqual(calls, ['analyticsSend({ kind: "event", path: "share-whatsapp" })']);
+  assert.deepEqual(calls, ['analyticsSend({ kind: "event", path })']);
+  const names = [...src.matchAll(/countShare\("([^"]*)"\)/g)].map((m) => m[1]).sort();
+  assert.deepEqual(names, ["share-copy", "share-native", "share-whatsapp"]);
 });

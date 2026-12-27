@@ -731,11 +731,15 @@ def _check_t7(
     backtest: dict,
     state: NotificationState,
     now_ist: datetime,
+    tanishq_silence: TanishqSilence | None = None,
 ) -> PendingAlert | None:
     """T7 — System-alive floor: fires on the first CI run of the day when >=3 IST days
 
     have elapsed since last T7. (It used to skip when the Chronos probe failed; the probe is retired,
     ADR 084.) Does NOT count toward the T1+T2+T3 combined 3-per-24h cap.
+
+    Never says "working normally" while the newest Tanishq reading is past T14's limit: on
+    2026-12-24 it did, two seconds before T14 reported the same reading 56 h old.
     """
     today_ist = now_ist.strftime("%Y-%m-%d")
     if state.last_t7_fired_ist_date == today_ist:
@@ -760,7 +764,17 @@ def _check_t7(
     # hint this used to carry (Chronos lean) had no skill over the base rate -- see
     # docs/SESSION_AUDIT_2026-08.md. week_desc above is a description of the past week only.
     title = f"Gold daily check: Rs.{current}"
-    body = f"Gold 22K: Rs.{current}. {week_desc}. System working normally."
+    if (
+        tanishq_silence is not None
+        and tanishq_silence.effective_hours >= _T14_TANISHQ_SILENT_THRESHOLD_H
+    ):
+        status = (
+            f"That price was read {tanishq_silence.wall_hours:.0f} h ago; "
+            "there is no newer Tanishq reading."
+        )
+    else:
+        status = "System working normally."
+    body = f"Gold 22K: Rs.{current}. {week_desc}. {status}"
     return _make_alert("T7", title, body, 2, ["robot", "white_check_mark"], now_ist)
 
 
@@ -1324,14 +1338,17 @@ def check_triggers(
         compute_usable_snapshot_gap_days). Drives T13 -- distinct from
         snapshot_gap_days/T10, which only checks that some row landed.
     tanishq_silence: age of the newest real Tanishq reading (see
-        compute_tanishq_silence). Drives T14.
+        compute_tanishq_silence). Drives T14 and the last sentence of T7.
     ibja_move: the latest IBJA fix vs the previous one (see compute_ibja_move). Drives T15.
     """
     alerts: list[PendingAlert] = []
-    for fn in (_check_t1, _check_t2, _check_t3, _check_t4, _check_t5, _check_t7):
+    for fn in (_check_t1, _check_t2, _check_t3, _check_t4, _check_t5):
         alert = fn(forecast, probe, prices, backtest, state, now_ist)
         if alert is not None:
             alerts.append(alert)
+    t7 = _check_t7(forecast, probe, prices, backtest, state, now_ist, tanishq_silence)
+    if t7 is not None:
+        alerts.append(t7)
     t6 = _check_t6(calibration, state, now_ist)
     if t6 is not None:
         alerts.append(t6)
