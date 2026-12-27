@@ -50,11 +50,20 @@
   "which": "new",
   "kind": "label",
   "screen": "old-gold exchange calculator: the reader types the weight, purity and the shop deduction",
-  "en": "Shop's deduction (%), if you know it",
-  "hi": "दुकान की कटौती (%), अगर पता हो"
+  "en": "Shop's deduction (%)",
+  "hi": "दुकान की कटौती (%)"
  },
  {
   "id": "g006",
+  "key": "oldGoldCutHint",
+  "which": "new",
+  "kind": "sentence",
+  "screen": "old-gold exchange calculator: the reader types the weight, purity and the shop deduction",
+  "en": "What your shop takes off. Type 0 if it takes off nothing.",
+  "hi": "आपकी दुकान जितना काटती है, वह लिखें। कुछ न काटे तो 0 लिखें।"
+ },
+ {
+  "id": "g007",
   "key": "oldGoldNewLabel",
   "which": "new",
   "kind": "sentence",
@@ -63,7 +72,7 @@
   "hi": "नए गहने की कीमत, एक्सचेंज और GST से पहले (₹), ज़रूरी नहीं"
  },
  {
-  "id": "g007",
+  "id": "g008",
   "key": "oldGoldEmpty",
   "which": "new",
   "kind": "label",
@@ -72,7 +81,7 @@
   "hi": "पुराने सोने का वज़न डालें।"
  },
  {
-  "id": "g008",
+  "id": "g009",
   "key": "oldGoldNoRate",
   "which": "new",
   "kind": "sentence",
@@ -81,7 +90,7 @@
   "hi": "हमारे पास अभी {karat} कैरेट का भाव नहीं है। दुकान का भाव डालें।"
  },
  {
-  "id": "g009",
+  "id": "g010",
   "key": "oldGoldInvalid",
   "which": "new",
   "kind": "sentence",
@@ -90,16 +99,25 @@
   "hi": "निशान लगा नंबर देखें: वज़न और भाव 0 से ज़्यादा, कटौती 0 से 100 के बीच, और कीमत 0 या उससे ज़्यादा होनी चाहिए।"
  },
  {
-  "id": "g010",
+  "id": "g011",
   "key": "oldGoldFull",
   "which": "new",
   "kind": "label",
   "screen": "old-gold exchange calculator: the reader types the weight, purity and the shop deduction",
-  "en": "Value with nothing taken off",
+  "en": "Value before any deduction",
   "hi": "कटौती से पहले का दाम"
  },
  {
-  "id": "g011",
+  "id": "g012",
+  "key": "oldGoldNeedCut",
+  "which": "new",
+  "kind": "sentence",
+  "screen": "old-gold exchange calculator: the reader types the weight, purity and the shop deduction",
+  "en": "Type the shop's deduction to see the value after it.",
+  "hi": "कटौती के बाद का दाम देखने के लिए दुकान की कटौती लिखें।"
+ },
+ {
+  "id": "g013",
   "key": "oldGoldCutRow",
   "which": "new",
   "kind": "label",
@@ -108,7 +126,7 @@
   "hi": "कटौती ({pct}%)"
  },
  {
-  "id": "g012",
+  "id": "g014",
   "key": "oldGoldWorth",
   "which": "new",
   "kind": "label",
@@ -117,16 +135,7 @@
   "hi": "आपके पुराने सोने का दाम"
  },
  {
-  "id": "g013",
-  "key": "oldGoldWorthAt",
-  "which": "new",
-  "kind": "label",
-  "screen": "old-gold exchange calculator: the reader types the weight, purity and the shop deduction",
-  "en": "With {pct}% taken off",
-  "hi": "{pct}% कटौती के बाद"
- },
- {
-  "id": "g014",
+  "id": "g015",
   "key": "oldGoldNewRow",
   "which": "new",
   "kind": "label",
@@ -135,7 +144,7 @@
   "hi": "नया गहना"
  },
  {
-  "id": "g015",
+  "id": "g016",
   "key": "oldGoldGstRow",
   "which": "new",
   "kind": "label",
@@ -144,22 +153,13 @@
   "hi": "नए गहने पर GST ({pct}%)"
  },
  {
-  "id": "g016",
+  "id": "g017",
   "key": "oldGoldPay",
   "which": "new",
   "kind": "label",
   "screen": "old-gold exchange calculator: the reader types the weight, purity and the shop deduction",
   "en": "Left to pay",
   "hi": "देना बाकी"
- },
- {
-  "id": "g017",
-  "key": "oldGoldPayAt",
-  "which": "new",
-  "kind": "label",
-  "screen": "old-gold exchange calculator: the reader types the weight, purity and the shop deduction",
-  "en": "Left to pay, with {pct}% taken off",
-  "hi": "{pct}% कटौती पर देना बाकी"
  },
  {
   "id": "g018",
@@ -172,15 +172,6 @@
  },
  {
   "id": "g019",
-  "key": "oldGoldLeftOverAt",
-  "which": "new",
-  "kind": "sentence",
-  "screen": "old-gold exchange calculator: the reader types the weight, purity and the shop deduction",
-  "en": "Old gold value left over, with {pct}% taken off",
-  "hi": "{pct}% कटौती के बाद पुराने सोने की बची हुई कीमत"
- },
- {
-  "id": "g020",
   "key": "oldGoldOwnRate",
   "which": "new",
   "kind": "label",
@@ -189,7 +180,7 @@
   "hi": "यह हिसाब आपके लिखे भाव (₹{rate} प्रति ग्राम) से लगाया गया है।"
  },
  {
-  "id": "g021",
+  "id": "g020",
   "key": "oldGoldPageRate",
   "which": "new",
   "kind": "sentence",
@@ -198,25 +189,16 @@
   "hi": "यह हिसाब {karat} कैरेट के लिए {source} (₹{rate} प्रति ग्राम) से लगाया गया है। पुराने सोने के लिए दुकान का भाव अलग हो सकता है।"
  },
  {
+  "id": "g021",
+  "key": "oldGoldExamples",
+  "which": "new",
+  "kind": "sentence",
+  "screen": "old-gold exchange calculator: the reader types the weight, purity and the shop deduction",
+  "en": "Two published examples, not a norm: in October 2025 Tanishq advertised 0% for a limited time, and a news report of 22 April 2026 said jewellers might take off 2 to 4% of the weight. Your shop's deduction can be different.",
+  "hi": "छपे हुए दो उदाहरण, कोई आम दर नहीं: अक्टूबर 2025 में Tanishq ने सीमित समय के लिए 0% कटौती का विज्ञापन दिया था, और 22 अप्रैल 2026 की एक ख़बर में लिखा था कि ज्वेलर वज़न का 2 से 4% काट सकते हैं। आपकी दुकान की कटौती अलग हो सकती है।"
+ },
+ {
   "id": "g022",
-  "key": "oldGoldTypicalUsed",
-  "which": "new",
-  "kind": "sentence",
-  "screen": "old-gold exchange calculator: the reader types the weight, purity and the shop deduction",
-  "en": "You have not typed a deduction, so three typical ones are shown.",
-  "hi": "आपने कटौती नहीं लिखी, इसलिए तीन आम कटौतियों पर हिसाब दिखाया गया है।"
- },
- {
-  "id": "g023",
-  "key": "oldGoldTypicalNote",
-  "which": "new",
-  "kind": "sentence",
-  "screen": "old-gold exchange calculator: the reader types the weight, purity and the shop deduction",
-  "en": "The 0%, 2% and 4% are typical figures from only a few sources, not a rule, and your shop may use another. Tanishq has advertised 0% in limited-time offers, and one news report of April 2026 says jewellers might take off 2 to 4% of the weight.",
-  "hi": "0%, 2% और 4% आम आंकड़े हैं, जो कुछ ही जगहों से लिए गए हैं। यह कोई नियम नहीं है, और आपकी दुकान की कटौती अलग हो सकती है। Tanishq ने सीमित समय के ऑफ़र में 0% कटौती का विज्ञापन दिया है, और अप्रैल 2026 की एक ख़बर के मुताबिक ज्वेलर वज़न का 2 से 4% काट सकते हैं।"
- },
- {
-  "id": "g024",
   "key": "oldGoldGstNote",
   "which": "new",
   "kind": "sentence",
@@ -225,7 +207,7 @@
   "hi": "यहां GST नए गहने की पूरी कीमत पर जोड़ा गया है, पुराना सोना घटाने के बाद बची रकम पर नहीं। यह GST के नियम 27 में दिए फ़ोन के उदाहरण से हमारी समझ है।"
  },
  {
-  "id": "g025",
+  "id": "g023",
   "key": "oldGoldScope",
   "which": "new",
   "kind": "sentence",

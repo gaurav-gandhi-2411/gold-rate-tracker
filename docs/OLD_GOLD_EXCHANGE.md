@@ -4,8 +4,9 @@ Read on 2026-12-26 for the old-gold calculator (`computeOldGold` in `app.js`). A
 
 ## The deduction
 
-There is no official figure, and shops differ. The page shows 0%, 2% and 4%, says they are typical, and lets the
-reader type their shop's own.
+There is no official figure, and shops differ. **The page has no default** (GG, 2026-12-27; it showed 0%, 2% and 4% as
+typical for one day): the reader types their shop's own, and until then only the value before any deduction is shown.
+The two figures it links are in a note, with their dates, as examples and not a norm.
 
 | Figure | Source | What it says |
 |---|---|---|
@@ -37,4 +38,4 @@ A percentage taken off the weight and the same percentage taken off the value gi
 
 ## When to re-read this
 
-If a reader or a shop shows a different usual deduction, or with any change to rule 27 or the 3% rate.
+If a linked page goes away, or with any change to rule 27 or the 3% rate.

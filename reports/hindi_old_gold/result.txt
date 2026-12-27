@@ -1,5 +1,4 @@
 gemma2:9b: calibration 0.969, kept True
-qwen3:8b: calibration 0.844, kept False
 llama3.1:8b: calibration 0.906, kept True
 qwen3:30b-a3b: calibration 0.906, kept True
 OK oldGoldHeading (1 of 3 flag it)
@@ -11,38 +10,28 @@ OK oldGoldKaratLabel (1 of 3 flag it)
 OK oldGoldGramsLabel (0 of 3 flag it)
 OK oldGoldRateLabel (0 of 3 flag it)
 OK oldGoldCutLabel (1 of 3 flag it)
-      qwen3:30b-a3b: {'natural': 3, 'correct': 4, 'glossary': 3, 'grammar': 4} कटौती not in glossary; should be डिडक्शन
+      qwen3:30b-a3b: {'natural': 3, 'correct': 4, 'glossary': 1, 'grammar': 4} दुकान की कटौती is not in glossary; should be दुकान का डिडक्शन
+OK oldGoldCutHint (0 of 3 flag it)
 OK oldGoldNewLabel (1 of 3 flag it)
-      qwen3:30b-a3b: {'natural': 3, 'correct': 4, 'glossary': 3, 'grammar': 4} GST से पहले नए गहने की कीमत (₹), ज़रूरी नहीं
+      qwen3:30b-a3b: {'natural': 3, 'correct': 3, 'glossary': 2, 'grammar': 4} Uses 'कीमत' instead of 'भाव'
 OK oldGoldEmpty (0 of 3 flag it)
 OK oldGoldNoRate (0 of 3 flag it)
-OK oldGoldInvalid (1 of 3 flag it)
-      qwen3:30b-a3b: {'natural': 3, 'correct': 4, 'glossary': 3, 'grammar': 4} Uses 'कीमत' instead of 'भाव'
-OK oldGoldFull (1 of 3 flag it)
-      qwen3:30b-a3b: {'natural': 3, 'correct': 4, 'glossary': 3, 'grammar': 4} कटौती is not standard term.
+OK oldGoldInvalid (0 of 3 flag it)
+OK oldGoldFull (0 of 3 flag it)
+OK oldGoldNeedCut (0 of 3 flag it)
 OK oldGoldCutRow (0 of 3 flag it)
-OK oldGoldWorth (1 of 3 flag it)
-      qwen3:30b-a3b: {'natural': 3, 'correct': 4, 'glossary': 3, 'grammar': 4} Uses 'दाम' instead of 'भाव'
-OK oldGoldWorthAt (0 of 3 flag it)
+OK oldGoldWorth (0 of 3 flag it)
 OK oldGoldNewRow (1 of 3 flag it)
       llama3.1:8b: {'natural': 2, 'correct': 1, 'glossary': 1, 'grammar': 5} Literal translation, expected 'नया गहना' for 'new piece' in this context
 OK oldGoldGstRow (0 of 3 flag it)
 OK oldGoldPay (1 of 3 flag it)
       gemma2:9b: {'natural': 3, 'correct': 5, 'glossary': 5, 'grammar': 5} Very natural, accurate, uses glossary terms
-OK oldGoldPayAt (1 of 3 flag it)
-      qwen3:30b-a3b: {'natural': 3, 'correct': 4, 'glossary': 4, 'grammar': 4} कटौती is not in glossary; should be कटौती के बाद
 OK oldGoldLeftOver (1 of 3 flag it)
       qwen3:30b-a3b: {'natural': 3, 'correct': 3, 'glossary': 2, 'grammar': 4} Uses 'कीमत' instead of 'भाव'
-OK oldGoldLeftOverAt (1 of 3 flag it)
-      qwen3:30b-a3b: {'natural': 3, 'correct': 4, 'glossary': 2, 'grammar': 4} Uses 'कीमत' instead of 'भाव'
 OK oldGoldOwnRate (0 of 3 flag it)
 OK oldGoldPageRate (0 of 3 flag it)
-OK oldGoldTypicalUsed (0 of 3 flag it)
-OK oldGoldTypicalNote (0 of 3 flag it)
+OK oldGoldExamples (1 of 3 flag it)
+      qwen3:30b-a3b: {'natural': 4, 'correct': 4, 'glossary': 3, 'grammar': 5} jeweller->ज्वेलर, not जौहरी
 OK oldGoldGstNote (0 of 3 flag it)
-OK oldGoldScope (0 of 3 flag it)
-
-2026-12-27: four strings were reworded after a review (oldGoldNewLabel, oldGoldTypicalNote, oldGoldGstNote,
-oldGoldScope). Two judges scored the new wording (gemma2:9b, llama3.1:8b) and neither flagged it, so it cannot be
-contested (that takes two of three). qwen3:30b-a3b did not read these four: the run was stopped for low memory.
-The lines above for those four strings are about the earlier wording. LLM consensus, not native review.
+OK oldGoldScope (1 of 3 flag it)
+      qwen3:30b-a3b: {'natural': 4, 'correct': 4, 'glossary': 3, 'grammar': 5} शुद्धता should be purity, not purity measured by shop.

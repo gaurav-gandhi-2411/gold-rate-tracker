@@ -1838,10 +1838,10 @@ function renderBillChecker() {
 // only in the browser. It states sums, never whether to exchange or where.
 //
 // Sources, all quoted in docs/OLD_GOLD_EXCHANGE.md (read on 2026-12-26):
-//   * the deduction differs by shop and there is no official figure, so with none typed in the page
-//     shows OLD_GOLD_TYPICAL_CUTS_PCT, labelled as typical;
+//   * the deduction differs by shop and there is no official figure, so there is NO default (GG,
+//     2026-12-27): until the reader types one, only the value before any deduction is shown. The two
+//     published figures appear in a note, as dated examples;
 //   * GST on the new piece is on its full price, not on the difference (CGST Rule 27, illustration 1).
-const OLD_GOLD_TYPICAL_CUTS_PCT = [0, 2, 4];
 
 // Input: { grams, ratePerGram, cutPct, newPrice (before GST, 0 = none) }. Taking the % off the weight or off
 // the value gives the same amount. pay < 0: the old gold is worth more than the new piece costs.
@@ -1878,9 +1878,10 @@ function renderOldGoldResults() {
   const ownRate = typed("ratePerGram");
   if (!ownRate) input.ratePerGram = ref ? ref.rate : NaN;
   if (!typed("newPrice")) input.newPrice = 0;
-  const cuts = typed("cutPct") ? [input.cutPct] : OLD_GOLD_TYPICAL_CUTS_PCT;
-  const results = cuts.map((cutPct) => ({ cutPct, ...computeOldGold({ ...input, cutPct }) }));
-  const error = results[0].error;
+  const cutTyped = typed("cutPct");
+  if (!cutTyped) input.cutPct = 0; // for the value before any deduction; nothing after it is shown
+  const r = computeOldGold(input);
+  const { error } = r;
   for (const [k, id] of Object.entries(ids)) {
     document.getElementById(id).setAttribute("aria-invalid", String(error === k && typed(k)));
   }
@@ -1892,29 +1893,24 @@ function renderOldGoldResults() {
   const row = (label, value, cls = "") => `<div class="calc-result-row${cls}"><span>${label}</span><span>${value}</span></div>`;
   const rs = (n) => `₹${fmtINR(n)}`;
   const total = " calc-result-row--total";
-  const r = results[0];
-  const one = results.length === 1;
-  const payRow = (x, label) => row(x.pay < 0 ? t("oldGoldLeftOver") : label, rs(Math.abs(x.pay)), total);
-  const worth = one
-    ? row(t("oldGoldFull"), rs(r.full)) + row(t("oldGoldCutRow", { pct: r.cutPct }), `−${rs(r.cut)}`) + row(t("oldGoldWorth"), rs(r.credit), total)
-    : row(t("oldGoldWorth"), "") + results.map((x) => row(t("oldGoldWorthAt", { pct: x.cutPct }), rs(x.credit))).join("");
-  const pay = input.newPrice > 0 ? `
+  const after = cutTyped
+    ? row(t("oldGoldCutRow", { pct: input.cutPct }), `−${rs(r.cut)}`) + row(t("oldGoldWorth"), rs(r.credit), total)
+    : "";
+  const pay = cutTyped && input.newPrice > 0 ? `
     <div class="calc-result-card" data-oldgold-pay>
       ${row(t("oldGoldNewRow"), rs(input.newPrice))}
       ${row(t("oldGoldGstRow", { pct: CALC_GST_PCT }), rs(r.gst))}
-      ${one ? payRow(r, t("oldGoldPay")) : results.map((x) => (x.pay < 0
-        ? row(t("oldGoldLeftOverAt", { pct: x.cutPct }), rs(-x.pay))
-        : row(t("oldGoldPayAt", { pct: x.cutPct }), rs(x.pay)))).join("")}
+      ${row(t(r.pay < 0 ? "oldGoldLeftOver" : "oldGoldPay"), rs(Math.abs(r.pay)), total)}
     </div>` : "";
   const source = ownRate ? t("oldGoldOwnRate", { rate: fmtINR(input.ratePerGram) })
     : t("oldGoldPageRate", { karat, rate: fmtINR(ref.rate), source: ref.estimate ? t("billRefEstimate") : t("billRefTanishq", { date: fmtDateShort(ref.timestamp) }) });
   // XSS-safe: only fmtINR() of numbers, numbers and t() catalogue strings are interpolated.
   out.innerHTML = `
-    <div class="calc-result-card" data-oldgold-worth="${results.map((x) => x.credit).join(",")}">
-      ${worth}
+    <div class="calc-result-card" data-oldgold-full="${r.full}"${cutTyped ? ` data-oldgold-worth="${r.credit}"` : ""}>
+      ${row(t("oldGoldFull"), rs(r.full))}${after}
     </div>${pay}
-    <p class="calc-disclaimer">${source}</p>
-    ${one ? "" : `<p class="calc-disclaimer">${t("oldGoldTypicalUsed")}</p>`}`;
+    ${cutTyped ? "" : `<p class="calc-disclaimer">${t("oldGoldNeedCut")}</p>`}
+    <p class="calc-disclaimer">${source}</p>`;
 }
 
 // Builds the section after the bill checker (or the calculator). No-op while the flag is off. Rebuilt on
@@ -1926,10 +1922,11 @@ function renderOldGold() {
   const old = document.getElementById("oldgold-section");
   const kept = {};
   if (old) old.querySelectorAll("input, select").forEach((el) => { kept[el.id] = el.value; });
-  const field = (id, labelKey) => `
+  const field = (id, labelKey, hintKey) => `
     <div class="calc-input-group">
       <label for="${id}">${t(labelKey)}</label>
-      <input type="number" id="${id}" class="calc-input" inputmode="decimal" min="0" step="any" autocomplete="off">
+      <input type="number" id="${id}" class="calc-input" inputmode="decimal" min="0" step="any" autocomplete="off"${hintKey ? ` aria-describedby="${id}-hint"` : ""}>
+      ${hintKey ? `<p id="${id}-hint" class="calc-disclaimer calc-hint">${t(hintKey)}</p>` : ""}
     </div>`;
   const section = document.createElement("section");
   section.id = "oldgold-section";
@@ -1949,11 +1946,11 @@ function renderOldGold() {
         </div>
         ${field("oldgold-grams", "oldGoldGramsLabel")}
         ${field("oldgold-rate", "oldGoldRateLabel")}
-        ${field("oldgold-cut", "oldGoldCutLabel")}
+        ${field("oldgold-cut", "oldGoldCutLabel", "oldGoldCutHint")}
         ${field("oldgold-new", "oldGoldNewLabel")}
       </div>
       <div id="oldgold-results" aria-live="polite"></div>
-      <p class="calc-disclaimer">${t("oldGoldTypicalNote")}</p>
+      <p class="calc-disclaimer">${t("oldGoldExamples")}</p>
       <p class="calc-disclaimer">${t("oldGoldGstNote")}</p>
       <p class="calc-disclaimer">${t("oldGoldScope")}</p>
     </div>`;
