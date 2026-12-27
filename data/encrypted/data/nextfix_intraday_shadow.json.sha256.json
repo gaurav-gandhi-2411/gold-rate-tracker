@@ -1,10 +1,10 @@
 {
  "category": "raw IBJA fix levels (base/target) and COMEX-in-INR per entry (ADR 059/066)",
  "ciphertext": "data/encrypted/data/nextfix_intraday_shadow.json.enc",
- "ciphertext_sha256": "1f31ede9a3a7099b9db9197fe25ef929762e436c55bc648117c291e7dc089960",
+ "ciphertext_sha256": "cfb1e6841a598b43ee84e0938fd27bcb701edad5ee82a33f642ca17a0fdb1cd7",
  "format": "GRTENC v1, AES-256-GCM, scrypt",
  "key_id": "88fadeb62be0b8f4",
  "path": "data/nextfix_intraday_shadow.json",
  "plaintext_bytes": 290476,
- "plaintext_sha256": "66ff2163d50ed7e89f1738d1a44968c6e4be9a2cd4b005e9abfebee0fa5068bd"
+ "plaintext_sha256": "d03aef376570c1658e2e17536b0d96e9a39b812f0c0c04b243c507ca7d064af7"
 }
