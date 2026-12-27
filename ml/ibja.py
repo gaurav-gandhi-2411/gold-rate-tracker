@@ -35,12 +35,14 @@ from urllib.parse import urljoin
 import pandas as pd
 import requests
 
+from ml.sources.polite_http import USER_AGENT
+
 ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "data"
 IBJA_PARQUET = DATA_DIR / "ibja_rates.parquet"
 
 _IBJA_URL = "https://ibjarates.com/"
-_USER_AGENT = "gold-rate-tracker/1.0 (portfolio project; gaurav.gandhi2411@gmail.com)"
+_USER_AGENT = USER_AGENT
 _TIMEOUT = 30
 _POLITE_DELAY = 1.0  # seconds; ibjarates.com has no Crawl-delay; 1s is conservative
 _MAX_FETCH_ATTEMPTS = 3

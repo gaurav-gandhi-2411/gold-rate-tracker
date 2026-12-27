@@ -102,7 +102,8 @@ def test_success_sends_identifying_user_agent_once(monkeypatch):
     assert resp.status_code == 200
     assert len(calls) == 1
     assert calls[0][1]["headers"]["User-Agent"] == USER_AGENT
-    assert "@" in USER_AGENT  # identifies a contact, not a spoofed browser
+    # names the project and its public page (never a person), not a spoofed browser
+    assert "https://gaurav-gandhi-2411.github.io/gold-rate-tracker/" in USER_AGENT
     assert sleeps == []
 
 
