@@ -1,0 +1,308 @@
+[
+ {
+  "id": "b000",
+  "key": "billHeading",
+  "which": "new",
+  "kind": "label",
+  "screen": "bill checker form: the reader types numbers from a jeweller's bill",
+  "en": "Check a jeweller's bill",
+  "hi": "ज्वेलर का बिल जांचें"
+ },
+ {
+  "id": "b001",
+  "key": "billIntro",
+  "which": "new",
+  "kind": "sentence",
+  "screen": "bill checker form: the reader types numbers from a jeweller's bill",
+  "en": "Copy the numbers from your bill. We redo the sum and compare the gold rate with ours. Nothing you type leaves your device.",
+  "hi": "अपने बिल के नंबर यहां लिखें। हम हिसाब दोबारा लगाते हैं और बिल के सोने के भाव को अपने भाव से मिलाते हैं। आप जो लिखते हैं, वह आपके फ़ोन या कंप्यूटर से बाहर नहीं जाता।"
+ },
+ {
+  "id": "b002",
+  "key": "billKaratLabel",
+  "which": "new",
+  "kind": "label",
+  "screen": "bill checker form: the reader types numbers from a jeweller's bill",
+  "en": "Purity",
+  "hi": "शुद्धता"
+ },
+ {
+  "id": "b003",
+  "key": "billKaratOption",
+  "which": "new",
+  "kind": "label",
+  "screen": "bill checker form: the reader types numbers from a jeweller's bill",
+  "en": "{karat}K",
+  "hi": "{karat} कैरेट"
+ },
+ {
+  "id": "b004",
+  "key": "billGramsLabel",
+  "which": "new",
+  "kind": "label",
+  "screen": "bill checker form: the reader types numbers from a jeweller's bill",
+  "en": "Gold weight (grams)",
+  "hi": "सोने का वज़न (ग्राम)"
+ },
+ {
+  "id": "b005",
+  "key": "billRateLabel",
+  "which": "new",
+  "kind": "label",
+  "screen": "bill checker form: the reader types numbers from a jeweller's bill",
+  "en": "Gold rate on the bill (₹ per gram)",
+  "hi": "बिल पर सोने का भाव (₹ प्रति ग्राम)"
+ },
+ {
+  "id": "b006",
+  "key": "billMakingUnitLabel",
+  "which": "new",
+  "kind": "label",
+  "screen": "bill checker form: the reader types numbers from a jeweller's bill",
+  "en": "How making is charged",
+  "hi": "मेकिंग चार्ज का हिसाब"
+ },
+ {
+  "id": "b007",
+  "key": "billMakingUnitTotal",
+  "which": "new",
+  "kind": "label",
+  "screen": "bill checker form: the reader types numbers from a jeweller's bill",
+  "en": "₹ in total",
+  "hi": "कुल ₹ में"
+ },
+ {
+  "id": "b008",
+  "key": "billStonesLabel",
+  "which": "new",
+  "kind": "label",
+  "screen": "bill checker form: the reader types numbers from a jeweller's bill",
+  "en": "Stones set in the piece (₹)",
+  "hi": "गहने में जड़े नग (₹)"
+ },
+ {
+  "id": "b009",
+  "key": "billOtherLabel",
+  "which": "new",
+  "kind": "label",
+  "screen": "bill checker form: the reader types numbers from a jeweller's bill",
+  "en": "Hallmarking and other charges (₹)",
+  "hi": "हॉलमार्किंग और दूसरे चार्ज (₹)"
+ },
+ {
+  "id": "b010",
+  "key": "billOtherGstLabel",
+  "which": "new",
+  "kind": "label",
+  "screen": "bill checker form: the reader types numbers from a jeweller's bill",
+  "en": "GST on these other charges",
+  "hi": "इन दूसरे चार्ज पर GST"
+ },
+ {
+  "id": "b011",
+  "key": "billOtherGstWith",
+  "which": "new",
+  "kind": "label",
+  "screen": "bill checker form: the reader types numbers from a jeweller's bill",
+  "en": "3%, with the rest of the bill",
+  "hi": "3%, बाकी बिल के साथ"
+ },
+ {
+  "id": "b012",
+  "key": "billOtherGstOwn",
+  "which": "new",
+  "kind": "label",
+  "screen": "bill checker form: the reader types numbers from a jeweller's bill",
+  "en": "Already in the amount I typed",
+  "hi": "लिखी रकम में GST शामिल है"
+ },
+ {
+  "id": "b013",
+  "key": "billStonesRow",
+  "which": "new",
+  "kind": "label",
+  "screen": "bill checker form: the reader types numbers from a jeweller's bill",
+  "en": "Stones",
+  "hi": "नग"
+ },
+ {
+  "id": "b014",
+  "key": "billOtherRow",
+  "which": "new",
+  "kind": "label",
+  "screen": "bill checker form: the reader types numbers from a jeweller's bill",
+  "en": "Hallmarking and other charges",
+  "hi": "हॉलमार्किंग और दूसरे चार्ज"
+ },
+ {
+  "id": "b015",
+  "key": "billOtherRowOwnGst",
+  "which": "new",
+  "kind": "label",
+  "screen": "bill checker form: the reader types numbers from a jeweller's bill",
+  "en": "Hallmarking and other charges, GST included",
+  "hi": "हॉलमार्किंग और दूसरे चार्ज, GST के साथ"
+ },
+ {
+  "id": "b016",
+  "key": "billTotalLabel",
+  "which": "new",
+  "kind": "label",
+  "screen": "bill checker form: the reader types numbers from a jeweller's bill",
+  "en": "Total on the bill (₹)",
+  "hi": "बिल का कुल (₹)"
+ },
+ {
+  "id": "b017",
+  "key": "billEmpty",
+  "which": "new",
+  "kind": "sentence",
+  "screen": "bill checker form: the reader types numbers from a jeweller's bill",
+  "en": "Enter the weight, gold rate, making charge and total from the bill.",
+  "hi": "बिल से वज़न, सोने का भाव, मेकिंग चार्ज और कुल रकम डालें।"
+ },
+ {
+  "id": "b018",
+  "key": "billInvalid",
+  "which": "new",
+  "kind": "sentence",
+  "screen": "bill checker form: the reader types numbers from a jeweller's bill",
+  "en": "Check the marked number: weight, rate and total must be above 0, and charges 0 or more.",
+  "hi": "निशान लगा नंबर देखें: वज़न, भाव और कुल 0 से ज़्यादा होने चाहिए, और चार्ज 0 या उससे ज़्यादा।"
+ },
+ {
+  "id": "b019",
+  "key": "billRecomputed",
+  "which": "new",
+  "kind": "label",
+  "screen": "bill checker form: the reader types numbers from a jeweller's bill",
+  "en": "Our total",
+  "hi": "हमारे हिसाब से कुल"
+ },
+ {
+  "id": "b020",
+  "key": "billAddsUp",
+  "which": "new",
+  "kind": "label",
+  "screen": "bill checker form: the reader types numbers from a jeweller's bill",
+  "en": "The bill adds up (within ₹{tol}).",
+  "hi": "बिल का हिसाब सही बैठता है (₹{tol} तक के फ़र्क़ के अंदर)।"
+ },
+ {
+  "id": "b021",
+  "key": "billHigher",
+  "which": "new",
+  "kind": "sentence",
+  "screen": "bill checker form: the reader types numbers from a jeweller's bill",
+  "en": "The bill is ₹{gap} more than its own numbers add up to. It may include a charge you have not typed in.",
+  "hi": "बिल अपने ही नंबरों के जोड़ से ₹{gap} ज़्यादा है। हो सकता है इसमें कोई ऐसा चार्ज हो जो आपने यहां नहीं लिखा।"
+ },
+ {
+  "id": "b022",
+  "key": "billMakingAt5",
+  "which": "new",
+  "kind": "sentence",
+  "screen": "bill checker form: the reader types numbers from a jeweller's bill",
+  "en": "The extra matches 5% GST on the making charge instead of 3%. The tax department's answer is 3% on the whole jewellery value, even when making is shown separately.",
+  "hi": "यह फ़र्क़ मेकिंग चार्ज पर 3% की जगह 5% GST लगाने के बराबर है। टैक्स विभाग का जवाब है कि गहने की पूरी कीमत पर 3% GST लगता है, चाहे मेकिंग चार्ज अलग से दिखाया गया हो।"
+ },
+ {
+  "id": "b023",
+  "key": "billLower",
+  "which": "new",
+  "kind": "sentence",
+  "screen": "bill checker form: the reader types numbers from a jeweller's bill",
+  "en": "The bill is ₹{gap} less than its own numbers add up to. There may be a discount.",
+  "hi": "बिल अपने ही नंबरों के जोड़ से ₹{gap} कम है। हो सकता है कोई छूट दी गई हो।"
+ },
+ {
+  "id": "b024",
+  "key": "billRefEstimate",
+  "which": "new",
+  "kind": "label",
+  "screen": "bill checker form: the reader types numbers from a jeweller's bill",
+  "en": "our estimate for today",
+  "hi": "आज के हमारे अनुमान"
+ },
+ {
+  "id": "b025",
+  "key": "billRefTanishq",
+  "which": "new",
+  "kind": "label",
+  "screen": "bill checker form: the reader types numbers from a jeweller's bill",
+  "en": "Tanishq's listed rate on {date}",
+  "hi": "{date} को Tanishq के बताए भाव"
+ },
+ {
+  "id": "b026",
+  "key": "billRateSame",
+  "which": "new",
+  "kind": "sentence",
+  "screen": "bill checker form: the reader types numbers from a jeweller's bill",
+  "en": "Gold rate: the same as {source} for {karat}K, ₹{rate} per gram.",
+  "hi": "सोने का भाव: {karat} कैरेट के लिए {source} (₹{rate} प्रति ग्राम) के बराबर।"
+ },
+ {
+  "id": "b027",
+  "key": "billRateHigher",
+  "which": "new",
+  "kind": "sentence",
+  "screen": "bill checker form: the reader types numbers from a jeweller's bill",
+  "en": "Gold rate: ₹{diff} per gram ({pct}%) above {source} for {karat}K, ₹{rate} per gram.",
+  "hi": "सोने का भाव: {karat} कैरेट के लिए {source} (₹{rate} प्रति ग्राम) से ₹{diff} प्रति ग्राम ({pct}%) ज़्यादा।"
+ },
+ {
+  "id": "b028",
+  "key": "billRateLower",
+  "which": "new",
+  "kind": "sentence",
+  "screen": "bill checker form: the reader types numbers from a jeweller's bill",
+  "en": "Gold rate: ₹{diff} per gram ({pct}%) below {source} for {karat}K, ₹{rate} per gram.",
+  "hi": "सोने का भाव: {karat} कैरेट के लिए {source} (₹{rate} प्रति ग्राम) से ₹{diff} प्रति ग्राम ({pct}%) कम।"
+ },
+ {
+  "id": "b029",
+  "key": "billRateUnknown",
+  "which": "new",
+  "kind": "sentence",
+  "screen": "bill checker form: the reader types numbers from a jeweller's bill",
+  "en": "We have no {karat}K rate to compare with right now.",
+  "hi": "मिलाने के लिए हमारे पास अभी {karat} कैरेट का भाव नहीं है।"
+ },
+ {
+  "id": "b030",
+  "key": "billMakingNote",
+  "which": "new",
+  "kind": "sentence",
+  "screen": "bill checker form: the reader types numbers from a jeweller's bill",
+  "en": "Making charge: {pct}% of the gold value. The usual ranges by type of jewellery are in the calculator above.",
+  "hi": "मेकिंग चार्ज: सोने की कीमत का {pct}%। गहने के प्रकार के हिसाब से आम रेंज ऊपर कैलकुलेटर में दी है।"
+ },
+ {
+  "id": "b031",
+  "key": "billDisclaimer",
+  "which": "new",
+  "kind": "sentence",
+  "screen": "bill checker form: the reader types numbers from a jeweller's bill",
+  "en": "Stores set their own rates, and rates change through the day, so compare with the day of the bill.",
+  "hi": "हर दुकान अपना भाव ख़ुद तय करती है और भाव दिन में भी बदलता है, इसलिए बिल वाले दिन के भाव से मिलाएं।"
+ },
+ {
+  "id": "b032",
+  "key": "billGstNote",
+  "which": "new",
+  "kind": "sentence",
+  "screen": "bill checker form: the reader types numbers from a jeweller's bill",
+  "en": "GST on finished jewellery is 3% of its whole value, even when making is shown separately (tax department's FAQ, question 7). Bills differ on hallmarking, so choose how yours shows it.",
+  "hi": "तैयार गहने की पूरी कीमत पर 3% GST लगता है, चाहे मेकिंग चार्ज अलग से दिखाया गया हो (टैक्स विभाग के सवाल-जवाब, सवाल 7)। हॉलमार्किंग हर बिल में एक जैसी नहीं दिखाई जाती, इसलिए चुनें कि आपके बिल में कैसे है।"
+ },
+ {
+  "id": "b033",
+  "key": "billScope",
+  "which": "new",
+  "kind": "sentence",
+  "screen": "bill checker form: the reader types numbers from a jeweller's bill",
+  "en": "This is for finished jewellery you buy. It does not cover loose stones, or making charged on gold you bring yourself. If old gold was taken off the bill, type the total before that.",
+  "hi": "यह ख़रीदे गए तैयार गहनों के बिल के लिए है। अलग से ख़रीदे गए नग, या अपना सोना देकर बनवाए गहनों का मेकिंग चार्ज इसमें शामिल नहीं है। अगर बिल में से पुराने सोने की कीमत घटाई गई है, तो घटाने से पहले का कुल लिखें।"
+ }
+]

@@ -32,12 +32,15 @@ function assert(label, ok, detail = "") {
   if (!ok) failures++;
 }
 
+const dataHits = {}; // data file -> times the server was asked for it
 const server = http.createServer((req, res) => {
   const p = req.url.split("?")[0];
+  if (p.startsWith("/data/")) dataHits[p] = (dataHits[p] || 0) + 1;
   const f = path.join(ROOT, p === "/" ? "index.html" : p);
   try {
     const d = fs.readFileSync(f);
-    res.writeHead(200, { "Content-Type": MIME[path.extname(f)] || "application/octet-stream" });
+    // max-age as GitHub Pages sends it
+    res.writeHead(200, { "Content-Type": MIME[path.extname(f)] || "application/octet-stream", "Cache-Control": "max-age=600" });
     res.end(d);
   } catch {
     res.writeHead(404);
@@ -65,6 +68,18 @@ try {
     const controlled = await fpage.evaluate(() => !!navigator.serviceWorker.controller);
     assert("the worker took control of the first visit (test is not vacuous)", controlled);
     assert("the first visit navigated exactly once (no self-reload)", navs === 1, `navigations: ${navs}`);
+    const twice = Object.entries(dataHits).filter(([, n]) => n > 1);
+    assert("no data file was downloaded twice", Object.keys(dataHits).length >= 3 && twice.length === 0, JSON.stringify(twice));
+
+    // Offline straight after ONE visit: the price must be there (found on the live site 2026-12-26, where it
+    // was not, because the data was fetched before the worker took over).
+    const price = () => fpage.locator("#hero-price").innerText();
+    const online = await price();
+    await fctx.setOffline(true);
+    await fpage.reload({ waitUntil: "load" });
+    await fpage.waitForTimeout(2500);
+    assert("offline after a single visit still shows the price", /\d/.test(online) && (await price()) === online,
+      `online ${online}, offline ${await price()}`);
     await fctx.close();
   }
 
