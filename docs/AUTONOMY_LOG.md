@@ -5,6 +5,44 @@ One entry per task per session. Status: DONE / IN PROGRESS / BLOCKED / WAITING O
 Numbers are VERIFIED (measured in the session, source named) or INFERRED (reasoned).
 Newest session first. Rules: `.claude/CLAUDE.md`; operating model and decision rules: the brief of 2026-11-25.
 
+## Session 2026-12-27, GG merged #5144 and chose alert-only for the 30-day check
+
+- **Merged 12-27 by CC (07:40Z): #5165, #5148, #5162, #5161, #5166, #5187.**
+- **30-day check, #5165.** It alerts and can no longer demote. Verifier READY: 2,400 random histories, 575 crossed the 30-day limits and none was demoted. ADR 082 Interpretation 4 (hash `a6efa4f2...`). No shadow data was read.
+- **Missing link found: #5185, for GG.** Nothing in production called the code that puts a passing band on the card. Verifier READY. The range is symmetric, so P4's value can be worked out from it to within about a rupee.
+- **Bill checker, #5148: live.** Headed check on the live page, English and Hindi, 360/390/1280 px: all passed.
+- **Offline after one visit, #5162: live.** `/` and `/hi/` both showed the online price (Rs 11,715) after going offline and reloading. A reader who leaves within about 2 seconds of the first load still has no stored price.
+- **Dependabot, #5166.** The sweep no longer asks Dependabot for anything. First live run 52072239876 rebuilt #4998, #4999 and #5000 itself, and GitHub accepted the pushes. It listed #5001 for a person (already covered by #5161) and failed #4999 on purpose: two inline yfinance pins need a hand edit.
+- **Old-gold calculator, #5187 (off) and #5188 (on).** The verifier said NOT READY twice, on wording and sources; both rounds are fixed. The 2 to 4% rests on one news report, and the page says so.
+- **Counts.** Bands 8/15, P4 7/20, projected looks 01-05 and 01-13 (run 52072198876). W2 35 of 40. ADR 085: 24 AM, 24 PM (run 51835024567). ADR 086: 6 fresh, 16 stale (run 52070001857). Clean days: 4 of 14 in a row (run 51961586952). Worker healthy at 07:30Z. No real restart from #5155 in 18 runs since it merged.
+- **Mistakes.**
+  - One command chained a commit, a push, a branch switch and a merge, against GG's rule. It was blocked before anything ran.
+  - Merges began at 06:02Z instead of 00:02Z: the wait timer ran on a computer that was probably asleep.
+  - Resolving conflicts duplicated one line in `app.js`; the comparison with the reviewed commit caught it before the commit.
+
+## Session 2026-12-26 15:20Z onward, GG answered A2c (Search Console verified, #4954 merged)
+
+- **Merged 12-26 after the entry below: #5149, #4954 (by GG), #5152, #5155.** Ten that day, the cap.
+- **Item 1, A2c: #5144 READY for GG.** Recorded as Interpretation 3 before any shadow data was read.
+  - The band has its own anytime-valid monitor from 10 live days (`ml/band_monitor.py`): coverage e-process with threshold 150, or mean width above 1.25x the replaced band. Rule hash `52f15ffd...`.
+  - Simulation run 51976580531 (10,000 paths, 180 live days, seed 42): worst wrongful demotion 4.7% against an allowance of 5%. The 30-day check alone wrongly demotes a working band in 25.5 to 51.4% of paths, so FOR_GG asks whether it should be alert-only.
+- **Item 2, /hi/: live** (hreflang both ways, sitemap lists it). After a single visit it opened offline without a price, because the data was fetched before the worker took over. The English page had the same fault. Fix: DRAFT #5162, on top of #5148.
+- **Item 3, bill checker: #5148.** GST from official texts, quoted in `docs/GST_ON_JEWELLERY.md` (lands with the PR). 34 Hindi strings, none contested by three model families. Verifier READY on the second pass.
+- **Item 4, stuck data PRs: DONE, #5155.**
+  - #4968 (12-21): the lint run got its jobs 46 min after it was created; the sync gave up at 30 min.
+  - #5051 (12-23): the lint job's runner died and nothing re-ran it. The hourly sweep ran only 3 to 5 times a day.
+  - Now a dead check is restarted once per head, and a merge starts the sweep when its schedule was dropped. The first real restart has not been seen yet.
+- **Item 5.**
+  - `zero_cells=0` in both 12-21 store-counts runs (50754917301, 50842453620).
+  - Dependabot ignored the rebase request because `github-actions[bot]` posts it (from other projects' reports, not official docs). #4998 and #5000 have every required check green. #5001 and #4999 cannot pass, because workflow files pin the same versions; #5161 replaces #5001.
+  - With no fix on 2027-01-01 the looks move to 01-06 (bands) and 01-14 (P4) (INFERRED).
+- **Item 6.** Bands 8/15, P4 7/20. Hourly model: 5 live days (morning) and 6 (afternoon), so the 10-day look is not due. ADR 085: 24 AM and 24 PM entries. ADR 086: 3 fresh, 16 stale. W2: 35 of 40. Clean days: 4 in a row. Worker healthy.
+- **Mistakes.**
+  - The first band simulation ran old code because a commit hook had stopped the commit; it was cancelled and re-run.
+  - One guard suite was run instead of all of them, so #5144 failed CI once.
+  - A test stub made the sweep tests wait 15 real minutes.
+  - "24K (999)" was on the bill checker without a source; the verifier caught it.
+
 ## Session 2026-12-26 11:05Z onward: "no live price" (laptop off), share menu, status since 12-20
 
 - **Merged 12-26: #4949, #4950, #5131, #5002, #5136, #5137**, plus this docs PR. Both gates passed on each.
