@@ -14,8 +14,14 @@ runs this script, from the trusted master checkout, against the PR's checkout:
    ``--upgrade-package`` for each changed package only, so nothing else moves unless the resolver
    needs it, then check every floor is satisfied.
 
-Exit 0: lock refreshed or nothing to do (the first stdout line says which). Exit 1: the refreshed
-lock still breaks a floor, or the compile failed. Exit 2: the PR is out of scope (refused).
+A branch cut before master last changed the requirements, the lock or an inline pin is stale, and a
+refresh there would test old files. It is then REBUILT (GG, 2026-12-27; it used to ask Dependabot to
+rebase, which Dependabot ignored): the PR's own raised floors are put into master's current
+requirements, and master's lock is refreshed for them. The workflow commits that as a merge of master.
+Anything but a plain raise of a floor master still has is left alone and listed for a rebuild by hand.
+
+Exit 0: refreshed, rebuilt or nothing to do (the first stdout line says which). Exit 1: the new lock
+still breaks a floor, or the compile failed. Exit 2: the PR is out of scope (refused). Exit 3: BY HAND.
 """
 
 from __future__ import annotations
@@ -199,6 +205,33 @@ def stale_paths(base_dir: Path, master_changed: Sequence[str]) -> list[str]:
     return sorted(set(out))
 
 
+def rebuilt_requirements(merge_base_req: str, pr_req: str, master_req: str) -> str:
+    """master's requirements with the floors this PR itself raised. ``ValueError`` says why not.
+
+    What the PR changed is read against the merge base, never against master: master's own newer floors
+    are not the PR's. Every other line, comment included, stays exactly as master has it."""
+    pkgs = changed_packages(merge_base_req, pr_req)
+    if not pkgs:
+        raise ValueError("the PR changes no requirement line")
+    before, theirs, master = (floors(t) for t in (merge_base_req, pr_req, master_req))
+    specs, now = requirement_lines(pr_req), requirement_lines(master_req)
+    lines = master_req.splitlines(keepends=True)
+    for p in pkgs:
+        if p not in before or p not in theirs or p not in master:
+            raise ValueError(f"{p}: not a plain change of a floor that master still has")
+        if specs[p] != f">={theirs[p]}" or now[p] != f">={master[p]}":
+            raise ValueError(f"{p}: the line is more than one floor ({specs[p]}; master {now[p]})")
+        if _key(theirs[p]) <= _key(master[p]):
+            raise ValueError(
+                f"{p}: master already asks for >={master[p]}, this PR for >={theirs[p]}"
+            )
+        at = [i for i, ln in enumerate(lines) if list(requirement_lines(ln)) == [p]]
+        if len(at) != 1 or lines[at[0]].count(master[p]) != 1:
+            raise ValueError(f"{p}: its line in master could not be changed safely")
+        lines[at[0]] = lines[at[0]].replace(master[p], theirs[p])
+    return "".join(lines)
+
+
 Runner = Callable[[list[str], Path], None]
 
 
@@ -219,6 +252,8 @@ def refresh(
     uv: str,
     run: Runner = _run,
     stale: Sequence[str] = (),
+    merge_base_req: str = "",
+    base_dir: Path | None = None,
 ) -> int:
     bad_files = out_of_scope(changed_files)
     if bad_files:
@@ -230,21 +265,30 @@ def refresh(
         print(f"REFUSED: {REQ} has lines that are not plain version requirements: {bad_lines}")
         return 2
     if stale:
-        # Before changed_packages: on a stale branch the diff against master also carries master's
-        # own newer floors, so the "changed" list would be wrong. Nothing is compiled or pushed.
-        print(
-            f"BEHIND: master changed {', '.join(stale)} since this branch was cut, so a refresh here "
-            "would test a stale branch. Comment `@dependabot rebase` on the PR (`@dependabot "
-            "recreate` if this workflow already pushed a lock commit); the new push reruns this."
+        # Before changed_packages below: on a stale branch the diff against master also carries
+        # master's own newer floors, so the "changed" list would be wrong.
+        why = f"master changed {', '.join(stale)} since this branch was cut"
+        try:
+            if base_dir is None or unsafe_lines(merge_base_req):
+                raise ValueError("the branch's starting point could not be read")
+            req_text = rebuilt_requirements(merge_base_req, req_text, base_req)
+        except ValueError as exc:
+            print(f"BY HAND: {why}, and this PR cannot be rebuilt automatically: {exc}")
+            return 3
+        (pr_dir / REQ).write_text(req_text, encoding="utf-8", newline="\n")
+        (pr_dir / LOCK).write_text(
+            (base_dir / LOCK).read_text(encoding="utf-8"), encoding="utf-8", newline="\n"
         )
-        return 3
+    # the tree the lock ends up in: master's when rebuilt, else the PR's own
+    tree = base_dir if stale and base_dir is not None else pr_dir
+    done = "REBUILT on master" if stale else "REFRESHED"
     lock_path = pr_dir / LOCK
     old_lock = lock_path.read_text(encoding="utf-8")
     pkgs = changed_packages(base_req, req_text)
     if not pkgs:
         print("NOTHING TO DO: no requirement line changed")
         return 0
-    if not floor_violations(req_text, old_lock):
+    if not floor_violations(req_text, old_lock) and not stale:
         print(f"NOTHING TO DO: the lock already satisfies every floor (changed: {', '.join(pkgs)})")
         return 0
     header = old_lock.splitlines()[1].lstrip("#").strip() if len(old_lock.splitlines()) > 1 else ""
@@ -265,10 +309,10 @@ def refresh(
         print("FAILED: the refreshed lock still breaks a floor: " + "; ".join(still))
         return 1
     changes = moved(old_lock, new_lock)
-    print(f"REFRESHED: upgraded {', '.join(pkgs)}; {len(changes)} pin(s) moved")
+    print(f"{done}: upgraded {', '.join(pkgs)}; {len(changes)} pin(s) moved")
     for c in changes:
         print(f"  {c}")
-    drift = inline_pin_drift(pr_dir, new_lock)
+    drift = inline_pin_drift(tree, new_lock)
     if drift:
         # still exit 0: the lock commit is right and is pushed; the workflow then fails the run on
         # this line so the hand fix is visible (#4474, 2026-12-18: a migration workflow pinned 50.0.2)
@@ -289,6 +333,12 @@ def main(argv: list[str] | None = None) -> int:
         type=Path,
         help=f"paths master changed since the PR's merge base, one per line; '{TRUNCATED}' if cut",
     )
+    ap.add_argument(
+        "--merge-base-req",
+        required=True,
+        type=Path,
+        help="ml/requirements.txt at the commit the PR branch was cut from",
+    )
     a = ap.parse_args(argv)
     files = [
         ln.strip() for ln in a.changed_files.read_text(encoding="utf-8").splitlines() if ln.strip()
@@ -304,7 +354,15 @@ def main(argv: list[str] | None = None) -> int:
         ln.strip() for ln in a.master_changed.read_text(encoding="utf-8").splitlines() if ln.strip()
     ]
     stale = stale_paths(a.base_dir, master_changed)
-    return refresh(a.pr_dir, a.base_req.read_text(encoding="utf-8"), files, a.uv, stale=stale)
+    return refresh(
+        a.pr_dir,
+        a.base_req.read_text(encoding="utf-8"),
+        files,
+        a.uv,
+        stale=stale,
+        merge_base_req=a.merge_base_req.read_text(encoding="utf-8"),
+        base_dir=a.base_dir,
+    )
 
 
 if __name__ == "__main__":
