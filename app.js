@@ -2068,7 +2068,8 @@ function renderSilver() {
     <p class="section-karat-note" id="silver-chart-note" hidden>${silverData ? t("silverChartNote", { step: fmtINR(silverData.chart_step) }) : ""}</p>
     <div class="chart-wrap" id="silver-chart-wrap" hidden><canvas id="silver-chart" role="img" aria-label="${t("silverChartAria")}"></canvas></div>
     <p class="section-karat-note">${t("silverScope")}</p>`;
-  renderSilverChart(silverData);
+  // This also runs inside the page's first load and its language switch, ahead of gold sections.
+  try { renderSilverChart(silverData); } catch { document.getElementById("silver-chart-wrap").hidden = true; }
 }
 
 // Fetched on its own, so a silver problem never touches the gold page. A failed re-fetch keeps the last rate.

@@ -46,3 +46,16 @@ test("both languages have every string, and none advises or forecasts", () => {
   assert.match(en.silverScope, /no forecast/);
   assert.match(hi.silverScope, /कोई अनुमान नहीं/);
 });
+
+test("the rate, its units and the day the change is counted from", () => {
+  const body = app.pure("silverBody")({ ...committed(), date: "2026-12-24", fix: "am", per_kg: 147826, change: { per_kg: -2174, since: "2026-12-21" } });
+  assert.match(body, /1,47,826/);
+  assert.match(body, /1,478\.26 per 10 g/);
+  assert.match(body, /147\.83 per gram/);
+  assert.match(body, /Morning rate of 24 Dec/);
+  assert.match(body, /2,174 per kg \(1\.4%\) since the afternoon rate of 21 Dec/);
+  assert.match(hi.silverPerKg, /प्रति किलो/);
+  assert.match(hi.silverSmall, /प्रति 10 ग्राम .* प्रति ग्राम/);
+  assert.match(hi.silverUp, /प्रति किलो .*ज़्यादा/);
+  assert.match(hi.silverDown, /प्रति किलो .*कम/);
+});

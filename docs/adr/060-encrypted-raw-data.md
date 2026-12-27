@@ -306,4 +306,5 @@ Silver 999 (brief B1) comes from the page the gold rates come from, by its own m
 
 - **The chart is rounded on purpose.** The file is not a copy of IBJA's history: a point can be off by up to Rs 250 per kg, about 0.2% at December 2026 rates.
 - **What this does not solve.** The latest rate itself is published exactly, and git keeps each day's version of the file. IBJA's API terms ask for written permission to publish its rates (ADR 059). The gold estimate has the same open question (GG's decision 4c, "derived numbers that can be inverted" above). GG asked for the silver rate on 2026-12-27. If IBJA objects, set `silver_rate` to off in `flags.js` and remove the step.
+- **A silver file cannot stop gold.** `decrypt --all` stops at the first file it cannot read, except one marked `display_only`: it prints a warning and goes on. Only the silver store has the mark, and `ml/silver.py` writes nothing in a run without it.
 - **Nothing else reads silver.** `tests/test_silver.py` fails if a model or script does.

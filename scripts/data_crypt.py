@@ -99,8 +99,6 @@ REGISTRY: dict[str, dict[str, str]] = {
         "frozen_sha256": "9aa4143f1b1e4326a686f885724966d360fd22aa85c75ee8b7e1939b2e141127",
     },
     "data/ibja_rates.parquet": {"category": "raw IBJA history (ADR 059)"},
-    # Silver 999, Rs per kg (brief B1): shown on the page, never an input to a model.
-    "data/ibja_silver.parquet": {"category": "raw IBJA silver history (ADR 059)"},
     "data/fusion_snapshots.parquet": {"category": "raw GRT/Malabar/Kalyan rates (ADR 059)"},
     "data/shadow_fusion_output.json": {"category": "raw Kalyan rates and invertible markups"},
     "data/feature_store/snapshots.parquet": {
@@ -172,6 +170,12 @@ REGISTRY: dict[str, dict[str, str]] = {
     },
     "reports/tanishq_update_times/kalyan_city_identity.json": {
         "category": "derived from raw retailer snapshots (ADR 059 treats retailer data as raw)"
+    },
+    # Silver 999, Rs per kg (brief B1): shown on the page, never an input to a model. display_only: when
+    # `decrypt --all` cannot read it, it says so and goes on, because nothing about gold depends on it.
+    "data/ibja_silver.parquet": {
+        "category": "raw IBJA silver history (ADR 059)",
+        "display_only": "ml/silver.py stops by itself when its store was not decrypted",
     },
 }
 
@@ -677,7 +681,12 @@ def _run(args: argparse.Namespace, p: Paths) -> int:
             return 0
         key = _load_key()
         for lp in targets:
-            print(f"{lp}: {decrypt_one(p, lp, key)}")
+            try:
+                print(f"{lp}: {decrypt_one(p, lp, key)}")
+            except CryptError as exc:
+                if not (args.all and "display_only" in REGISTRY[lp]):
+                    raise
+                print(f"::warning::data_crypt: {lp} not decrypted, going on without it: {exc}")
         return 0
     # encrypt
     if all(_read_meta(p, lp) is None and _git_tracked(p.root, lp) for lp in targets):

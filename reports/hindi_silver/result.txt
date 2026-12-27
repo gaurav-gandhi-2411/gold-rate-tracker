@@ -1,0 +1,21 @@
+gemma2:9b: calibration 0.969, kept True
+llama3.1:8b: calibration 0.906, kept True
+qwen3:30b-a3b: calibration 0.906, kept True
+OK silverHeading (0 of 3 flag it)
+OK silverSource (1 of 3 flag it)
+      qwen3:30b-a3b: {'natural': 3, 'correct': 4, 'glossary': 2, 'grammar': 4} Incorrect glossary: 'ज्वैलर्स' not 'ज्वेलर'
+OK silverPerKg (0 of 3 flag it)
+OK silverSmall (0 of 3 flag it)
+OK silverWhenAm (0 of 3 flag it)
+OK silverWhenPm (0 of 3 flag it)
+OK silverUp (0 of 3 flag it)
+OK silverDown (0 of 3 flag it)
+OK silverSame (0 of 3 flag it)
+OK silverLatest (0 of 3 flag it)
+OK silverOld (0 of 3 flag it)
+OK silverChartNote (0 of 3 flag it)
+OK silverChartAria (0 of 3 flag it)
+OK silverScope (1 of 3 flag it)
+      qwen3:30b-a3b: {'natural': 4, 'correct': 4, 'glossary': 3, 'grammar': 5} GST kept, but 'अलग से' not natural.
+OK silverError (1 of 3 flag it)
+      qwen3:30b-a3b: {'natural': 3, 'correct': 4, 'glossary': 4, 'grammar': 4} Chandī kā bhāv is correct but 'nāhi dikha pā rahē hain' is unnatural.

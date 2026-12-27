@@ -28,6 +28,7 @@ import argparse
 import html as html_lib
 import json
 import logging
+import os
 import re
 from datetime import UTC, date, datetime
 from io import StringIO
@@ -50,7 +51,7 @@ FIXES = {"am": AM, "pm": PM}
 # another unit (per gram, per 10 g) or another column, not a rate.
 MIN_PER_KG, MAX_PER_KG = 20_000.0, 1_000_000.0
 # The largest day-to-day move in that series was 6.34% (79 moves). A bigger step than this is held back until
-# the next rate confirms it.
+# a rate of a later day confirms it.
 MAX_STEP = 0.15
 CHART_STEP = 500
 CHART_DAYS = 366
@@ -63,10 +64,10 @@ logger = logging.getLogger(__name__)
 
 def as_rate(value: object) -> float | None:
     """A cell as rupees per kg; None when it is empty, zero, not a number, or outside the limits."""
-    try:
-        v = float(str(value).replace(",", "").strip())
-    except ValueError:
+    text = str(value).strip()
+    if not re.fullmatch(r"[0-9][0-9,]*(\.[0-9]+)?", text):
         return None
+    v = float(text.replace(",", ""))
     return v if ibja.is_rate(v) and MIN_PER_KG <= v <= MAX_PER_KG else None
 
 
@@ -78,9 +79,12 @@ def _put(out: Rates, day: date, col: str, value: object) -> None:
 
 def _table_after(page: str, anchor: str) -> pd.DataFrame | None:
     start = page.find(f'id="{anchor}"')
-    end = page.find("</table>", start)
-    begin = page.find("<table", start)
-    if start < 0 or not 0 <= begin < end:
+    if start < 0:
+        return None
+    other = page.find('id="tab-', start + 1)  # a tab without a table must not get the next tab's
+    stop = other if other >= 0 else len(page)
+    begin, end = page.find("<table", start, stop), page.find("</table>", start, stop)
+    if not 0 <= begin < end:
         return None
     try:
         return pd.read_html(StringIO(page[begin : end + len("</table>")]))[0]
@@ -130,9 +134,27 @@ def _sequence(rates: Rates) -> list[tuple[str, str, float]]:
     return [(d, c, rates[d][c]) for d in sorted(rates) for c in (AM, PM) if c in rates[d]]
 
 
-def hold_jumps(new: Rates, stored: Rates) -> Rates:
-    """Drop a new rate more than MAX_STEP away from the one before it, unless the next one confirms it.
+def check_agrees(found: Rates, stored: Rates) -> None:
+    """Refuse a page that contradicts most of the stored rates it repeats: its columns have moved.
 
+    Each run re-reads about four months of afternoon rates and four mornings, so a wrong column, unit or
+    table shows up here. One corrected rate does not trip it."""
+    for col in (AM, PM):
+        both = [
+            (found[d][col], v[col])
+            for d, v in stored.items()
+            if col in v and col in found.get(d, {})
+        ]
+        if 2 * sum(a != b for a, b in both) > len(both):
+            raise ValueError(
+                f"the page contradicts the stored {col} rates: its layout may have changed"
+            )
+
+
+def hold_jumps(new: Rates, stored: Rates) -> Rates:
+    """Drop a new rate more than MAX_STEP away from the one before it, unless a later day confirms it.
+
+    The confirming rate must be of a later day: one day's morning and afternoon cells can be wrong together.
     Stored rates are never dropped. A held rate is still on the page tomorrow, with the next rate beside it."""
     merged = {d: {**new.get(d, {}), **stored.get(d, {})} for d in {*new, *stored}}
     seq = _sequence(merged)
@@ -140,8 +162,11 @@ def hold_jumps(new: Rates, stored: Rates) -> Rates:
     before: float | None = None
     for i, (d, col, v) in enumerate(seq):
         is_new = col not in stored.get(d, {})
-        after = seq[i + 1][2] if i + 1 < len(seq) else None
-        jumped = is_new and before is not None and abs(v / before - 1) > MAX_STEP
+        after = next((x for d2, _c, x in seq[i + 1 :] if d2 > d), None)
+        if before is None:  # the first rate of all has only the next one to be checked against
+            jumped = is_new and after is not None
+        else:
+            jumped = is_new and abs(v / before - 1) > MAX_STEP
         if jumped and (after is None or abs(after / v - 1) > MAX_STEP):
             logger.warning("silver: %s %s held back: a step of over 15%%", d, col)
             del kept[d][col]
@@ -215,6 +240,13 @@ def public_view(rates: Rates) -> dict[str, Any] | None:
     }
 
 
+def _replace(path: Path, write: Any) -> None:
+    """Write beside ``path`` and swap it in, so that a stopped run never leaves half a file."""
+    tmp = path.with_name(path.name + ".tmp")
+    write(tmp)
+    os.replace(tmp, path)
+
+
 def update(page: str, now: datetime, store: Path, public: Path) -> int:
     """Read one copy of the page into the store and the page's file. Returns the cells added."""
     today = now.astimezone(ZoneInfo("Asia/Kolkata")).date()
@@ -222,14 +254,16 @@ def update(page: str, now: datetime, store: Path, public: Path) -> int:
     found = parse_page(page, today)
     if not found:
         raise ValueError("no silver rate found on the page: its layout may have changed")
-    merged, filled = merge(df, hold_jumps(found, _stored_rates(df)), now)
+    stored = _stored_rates(df)
+    check_agrees(found, stored)
+    merged, filled = merge(df, hold_jumps(found, stored), now)
     if filled:
-        merged.to_parquet(store, index=False)
+        _replace(store, lambda tmp: merged.to_parquet(tmp, index=False))
     view = public_view(_stored_rates(merged))
     if view is not None:
         text = json.dumps(view, separators=(",", ":")) + "\n"
         if not public.exists() or public.read_text(encoding="utf-8") != text:
-            public.write_text(text, encoding="utf-8", newline="\n")
+            _replace(public, lambda tmp: tmp.write_text(text, encoding="utf-8", newline="\n"))
     logger.info("silver: %d new cell(s), %d day(s) stored", filled, len(merged))
     return filled
 
