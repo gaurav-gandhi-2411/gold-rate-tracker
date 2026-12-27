@@ -21,7 +21,8 @@ What it computes (ADR 082 "Promotion" + "Interpretation 1"):
   differential, n = distinct target fixes, must give p < 0.025 (Bonferroni over the 2 bands).
 - If both bands pass, the lower mean Winkler wins; never both.
 - One look: only targets up to the look day count, the first day with enough paired fixes
-  (``cutoff_day``, from counts alone). A run on a later day therefore gives the same answer.
+  (``cutoff_day``, from counts alone). A run on a later day gives the same answer unless an earlier
+  target was resolved only in between; the first run that finds enough days is the look.
 
 The P4 look (ADR 082 "Interpretation 2"): P4 replaces only the point forecast, per window.
 - Each entry belongs to the ml.nextfix window that holds at its issue slot. after_us_close is compared

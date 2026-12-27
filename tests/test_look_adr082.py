@@ -173,11 +173,12 @@ def test_a_band_that_hits_every_time_fails_the_coverage_gate() -> None:
 
 def test_only_the_look_workflow_runs_the_look() -> None:
     for wf in (ROOT / ".github" / "workflows").glob("*.yml"):
-        text = wf.read_text(encoding="utf-8")
-        assert "look_adr082.py" not in text, wf.name
-        assert ("python scripts/adr082_look_run.py" in text) == (wf.name == "adr082-look.yml"), (
-            wf.name
-        )
+        lines = wf.read_text(encoding="utf-8").splitlines()
+        text = "\n".join(x for x in lines if not x.lstrip().startswith("#"))
+        # any mention by module or file name, however it is started (python3, python -m, ...)
+        named = "look_adr082" in text or "adr082_look_run" in text
+        assert named == (wf.name == "adr082-look.yml"), wf.name
+        assert "look_adr082" not in text, wf.name
 
 
 def test_a_later_run_scores_the_same_days_and_gives_the_same_answer() -> None:

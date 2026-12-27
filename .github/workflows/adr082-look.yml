@@ -3,8 +3,8 @@
 #
 # The rules are frozen (docs/adr/082-..., Interpretations 1-3): the band look at 15 paired days, the P4 look at
 # 20 in both windows. Before that this prints COUNTS ONLY. The look day depends on counts alone and later
-# entries are left out, so a repeated run gives the same answer. Each look is announced once, as one ops-log
-# line that the next daily summary repeats (scripts/look_outcomes.py). A scheduled run stops before it decrypts
+# entries are left out. Each look is saved once, as one ops-log line that the next daily summary repeats
+# (scripts/look_outcomes.py), and only then printed; if it cannot be saved the run fails. A scheduled run stops before it decrypts
 # anything once both looks are taken.
 #
 # What it publishes: aggregates only (coverage, width ratio, scores, p-values, day counts), never an entry or a

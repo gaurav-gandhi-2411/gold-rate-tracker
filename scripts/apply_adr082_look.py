@@ -83,12 +83,16 @@ def first_target_day(merge_day: date) -> str:
     return d.isoformat()
 
 
-def _swap(path: Path, pattern: str, new: str) -> None:
-    raw = path.read_bytes().decode("utf-8")
-    out, n = re.subn(pattern, lambda _m: new, raw, flags=re.MULTILINE)
-    if n != 1:
-        raise ValueError(f"{path.name}: expected one line like {pattern!r} (is it on already?)")
-    path.write_bytes(out.encode("utf-8"))
+def _swap(root: Path, edits: list[tuple[str, str, str]]) -> None:
+    """Make every (file, pattern, new text) edit, or raise before any file is written."""
+    texts: dict[str, str] = {}
+    for rel, pattern, new in edits:
+        text = texts.get(rel) or (root / rel).read_bytes().decode("utf-8")
+        texts[rel], n = re.subn(pattern, lambda _m, new=new: new, text, flags=re.MULTILINE)
+        if n != 1:
+            raise ValueError(f"{rel}: expected one line like {pattern!r} (is it on already?)")
+    for rel, text in texts.items():
+        (root / rel).write_bytes(text.encode("utf-8"))
 
 
 def apply(look: str, res: dict[str, Any], root: Path, merge_day: date | None) -> list[str]:
@@ -97,24 +101,20 @@ def apply(look: str, res: dict[str, Any], root: Path, merge_day: date | None) ->
     if won and look == "bands":
         if merge_day is None:
             raise ValueError("a promoted band needs --merge-day")
+        band, on = r"^PROMOTED_BAND: str \| None = ", r"^PROMOTED_BAND_ON: str \| None = "
+        day = first_target_day(merge_day)
         _swap(
-            root / LIVE,
-            r"^PROMOTED_BAND: str \| None = None\b",
-            f'PROMOTED_BAND: str | None = "{won[0]}"',
+            root,
+            [
+                (LIVE, band + r"None\b", f'PROMOTED_BAND: str | None = "{won[0]}"'),
+                (LIVE, on + r"None\b", f'PROMOTED_BAND_ON: str | None = "{day}"'),
+                ("flags.js", r"^  narrowing_range: false,", "  narrowing_range: true,"),
+            ],
         )
-        _swap(
-            root / LIVE,
-            r"^PROMOTED_BAND_ON: str \| None = None\b",
-            f'PROMOTED_BAND_ON: str | None = "{first_target_day(merge_day)}"',
-        )
-        _swap(root / "flags.js", r"^  narrowing_range: false,", "  narrowing_range: true,")
     elif won:
         names = ", ".join(f'"{w}"' for w in won)
-        _swap(
-            root / LIVE,
-            r"^PROMOTED_P4: frozenset\[str\] = frozenset\(\)",
-            f"PROMOTED_P4: frozenset[str] = frozenset({{{names}}})",
-        )
+        off = r"^PROMOTED_P4: frozenset\[str\] = frozenset\(\)"
+        _swap(root, [(LIVE, off, f"PROMOTED_P4: frozenset[str] = frozenset({{{names}}})")])
     (root / "reports" / run.RESULT_FILES[look]).write_text(
         json.dumps(res, indent=1, sort_keys=True) + "\n", encoding="utf-8", newline="\n"
     )

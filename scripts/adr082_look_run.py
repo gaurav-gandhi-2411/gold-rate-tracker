@@ -9,12 +9,13 @@ The record is encrypted (ADR 060), so only a workflow can read it: ``adr082-look
   * before a look's registered number of paired days it prints that count and nothing else (the look tool
     counts before it reads a price);
   * the look day is the first target day with enough paired fixes, which depends on counts alone, and
-    later entries are left out, so a repeated run gives the same answer;
-  * a taken look is printed as one ``ADR082-RESULT`` line (aggregates only, never an entry or a price) and
-    recorded as ONE ops-log entry (source ``dated-looks``). ``scripts/look_outcomes.py`` turns that entry
-    into one plain line of the next daily summary;
+    later entries are left out;
+  * a taken look is saved as ONE ops-log entry (source ``dated-looks``), and only then printed as one
+    ``ADR082-RESULT`` line (aggregates only, never an entry or a price). If the entry cannot be saved the
+    run fails and prints no result. ``scripts/look_outcomes.py`` turns the entry into one plain line of the
+    next daily summary;
   * a look already announced, or whose result is committed under ``reports/``, is not computed again. If the
-    ops log cannot be read nothing is computed.
+    ops log cannot be read nothing is computed and the run fails.
 
 It promotes nothing. ``scripts/apply_adr082_look.py`` turns a result into the promotion change.
 """
@@ -25,14 +26,16 @@ import argparse
 import json
 import os
 import sys
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+ROOT = Path(__file__).resolve().parent.parent
+# `python scripts/x.py` puts only scripts/ on the path; ``ml`` is in the root
+sys.path[:0] = [str(ROOT / "scripts"), str(ROOT)]
 
 import ops_log
 
-ROOT = Path(__file__).resolve().parent.parent
 SOURCE = "dated-looks"  # = scripts/dated_look_record.py SOURCE
 LOOKS = ("bands", "p4")
 RESULT_FILES = {"bands": "adr082_band_look.json", "p4": "adr082_p4_look.json"}
@@ -117,6 +120,20 @@ def _summary(env: dict[str, str], text: str) -> None:
         print("adr082-look: could not write the job summary")
 
 
+def _save(look: str, body: str, env: dict[str, str], gh: ops_log.GhFn) -> bool:
+    """Save the look's ops-log entry; True only when it is known to be there."""
+    repo = env.get("GITHUB_REPOSITORY", "")
+    if not repo:
+        return False
+    entry = ops_log.entry_json(SOURCE, title(look), body, env, datetime.now(UTC))
+    try:
+        ops_log.append_entry(entry, repo, f"ops-log: {SOURCE}: {title(look)} [skip ci]", gh)
+        return True
+    except ops_log.OpsLogWriteError as exc:
+        print(f"adr082-look: ops log write failed ({type(exc).__name__})")
+    return look in (announced(_read_ops(env, gh)) or set())  # a timed-out write may have landed
+
+
 def process(
     rec: dict[str, Any],
     folds: list[dict[str, Any]],
@@ -132,7 +149,7 @@ def process(
     told = announced(ops_text)
     if told is None:
         print("adr082-look: ops log unreadable; nothing computed", file=out)
-        return 0
+        return 1
     done = told | committed(reports)
     rc = 0
     lines = []
@@ -150,12 +167,14 @@ def process(
             rc = 1
             continue
         text = band_sentence(res) if look == "bands" else p4_sentence(res)
+        body = f"{look}: {text}; {detail(look, res)}"
+        if not dry_run and not _save(look, body, env, gh):
+            lines.append(f"{look}: the look could not be saved in the ops log; result not printed")
+            rc = 1
+            continue
         blob = json.dumps(res, sort_keys=True, separators=(",", ":"), default=float)
         print(f"{RESULT_TAG} {look} {blob}", file=out)
         lines.append(f"{look}: NEW LOOK {text}")
-        if not dry_run:
-            body = f"{look}: {text}; {detail(look, res)}"
-            ops_log.record(SOURCE, title(look), body, environ=env, stream=out, gh=gh)
     print("\n".join(f"adr082-look: {x}" for x in lines), file=out)
     _summary(env, "\n".join(f"- {x}" for x in lines))
     return rc
@@ -196,6 +215,9 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     rec = json.loads(args.record.read_text(encoding="utf-8"))
     folds = nextfix.load_oos(args.folds or nextfix.P3_OOS_PATH)
+    if not folds:  # load_oos gives [] for a missing or still encrypted file: not "0 paired days"
+        print("adr082-look: no live model record; nothing computed")
+        return 1
     return process(rec, folds, ops_text, ROOT / "reports", env, sys.stdout, args.dry_run)
 
 

@@ -9,6 +9,7 @@ import importlib.util
 import io
 import json
 import math
+import os
 import re
 import shutil
 import subprocess
@@ -34,6 +35,7 @@ import look_outcomes as lo
 import ops_log
 
 N_RETRO, N_LOOK, N_AFTER = 40, 15, 45
+ENV = {"GITHUB_REPOSITORY": "owner/repo"}
 
 
 # -- what the switches may be (used by tests/test_adr082_effect_guard.py too) ------------------------------
@@ -155,7 +157,12 @@ def _ops_text(written: list[tuple[str, str, str]], when: datetime) -> str:
 @pytest.fixture
 def ops(monkeypatch) -> list[tuple[str, str, str]]:
     written: list[tuple[str, str, str]] = []
-    monkeypatch.setattr(ops_log, "record", lambda s, t, b, **_k: written.append((s, t, b)))
+
+    def append(entry: str, _repo: str, _message: str, _gh: Any) -> None:
+        e = json.loads(entry)
+        written.append((e["source"], e["title"], e["body"]))
+
+    monkeypatch.setattr(ops_log, "append_entry", append)
     return written
 
 
@@ -189,7 +196,7 @@ def _copy(tmp_path: Path) -> Path:
 
 def _take_look(rec: dict, folds: list[dict], tmp_path: Path) -> tuple[str, dict]:
     out = io.StringIO()
-    assert run.process(rec, folds, "", tmp_path / "none", {}, out) == 0
+    assert run.process(rec, folds, "", tmp_path / "none", ENV, out) == 0
     text = out.getvalue()
     line = next(x for x in text.splitlines() if x.startswith(f"{run.RESULT_TAG} bands "))
     return text, json.loads(line.split(" ", 2)[2])
@@ -342,7 +349,9 @@ def test_a_failing_look_changes_nothing_and_says_so_in_one_line(tmp_path, ops) -
     assert note[-1].endswith("Details are in the ops log.") and "R4c held" in note[-1]
 
 
-def test_nothing_is_scored_before_the_day_or_twice_or_with_an_unreadable_log(tmp_path, ops) -> None:
+def test_nothing_is_scored_before_the_day_or_twice_or_with_an_unreadable_log(
+    tmp_path, ops, monkeypatch
+) -> None:
     rec, folds, days = world()
     early, early_folds = at(rec, folds, days[N_LOOK - 1], slots=0)  # 14 paired days
     for e in early["entries"]:  # any price read would raise KeyError, reported as FAILED
@@ -352,19 +361,90 @@ def test_nothing_is_scored_before_the_day_or_twice_or_with_an_unreadable_log(tmp
     assert run.process(early, early_folds, "", tmp_path, {}, out) == 0
     assert "bands: counts only, 14 paired days; the look needs 15" in out.getvalue() and ops == []
 
-    def boom(*_a: Any) -> None:
-        raise AssertionError("the look was computed")
-
+    rec, folds, days = world()  # again: the entries above lost their prices
     due, due_folds = at(rec, folds, days[N_LOOK], slots=0)
-    patch = pytest.MonkeyPatch()
-    with patch.context() as m:
-        m.setattr(lk, "band_look", boom)
-        run.process(due, due_folds, None, tmp_path, {}, io.StringIO())  # the ops log is unreadable
-        seen = _ops_text([(run.SOURCE, run.title("bands"), "x")], datetime.now(UTC))
-        run.process(due, due_folds, seen, tmp_path, {}, io.StringIO())  # announced already
-        (tmp_path / run.RESULT_FILES["bands"]).write_text("{}", encoding="utf-8")
-        run.process(due, due_folds, "", tmp_path, {}, io.StringIO())  # the result is committed
-    assert ops == []
+    calls: list[str] = []
+    real = lk.band_look
+    monkeypatch.setattr(lk, "band_look", lambda *a: calls.append("bands") or real(*a))
+
+    def go(ops_text: str | None) -> tuple[int, str]:
+        said = io.StringIO()
+        return run.process(due, due_folds, ops_text, tmp_path, ENV, said), said.getvalue()
+
+    rc, said = go(None)  # the ops log is unreadable: loud, and nothing computed
+    assert rc == 1 and "nothing computed" in said
+    rc, said = go(_ops_text([(run.SOURCE, run.title("bands"), "x")], datetime.now(UTC)))
+    assert rc == 0 and "bands: look already taken" in said
+    (tmp_path / run.RESULT_FILES["bands"]).write_text("{}", encoding="utf-8")
+    rc, said = go("")
+    assert rc == 0 and "bands: look already taken" in said
+    assert calls == [] and ops == []
+    (tmp_path / run.RESULT_FILES["bands"]).unlink()  # and the same input is a look otherwise
+    rc, said = go("")
+    assert rc == 0 and calls == ["bands"] and len(ops) == 1 and run.RESULT_TAG in said
+
+
+def test_a_look_that_cannot_be_saved_prints_no_result_and_fails(tmp_path, monkeypatch) -> None:
+    rec, folds, days = world()
+    due, due_folds = at(rec, folds, days[N_LOOK], slots=0)
+
+    def fail(*_a: Any) -> None:
+        raise ops_log.OpsLogWriteError("no")
+
+    monkeypatch.setattr(ops_log, "append_entry", fail)
+    for remote, saved in (("", False), (None, False), ("landed", True)):
+        text = (
+            _ops_text([(run.SOURCE, run.title("bands"), "x")], datetime.now(UTC))
+            if remote == "landed"
+            else remote
+        )
+        monkeypatch.setattr(run, "_read_ops", lambda *_a, text=text: text)
+        out = io.StringIO()
+        rc = run.process(due, due_folds, "", tmp_path, ENV, out)
+        assert (rc == 0) == saved and (run.RESULT_TAG in out.getvalue()) == saved
+        assert saved or "PASSED" not in out.getvalue()
+    out = io.StringIO()  # outside Actions there is nowhere to save it
+    assert run.process(due, due_folds, "", tmp_path, {}, out) == 1
+    assert run.RESULT_TAG not in out.getvalue()
+
+
+def test_a_dry_run_saves_nothing(tmp_path, ops) -> None:
+    rec, folds, days = world()
+    out = io.StringIO()
+    due = at(rec, folds, days[N_LOOK], slots=0)
+    assert run.process(*due, "", tmp_path, ENV, out, dry_run=True) == 0
+    assert run.RESULT_TAG in out.getvalue() and ops == []
+
+
+@pytest.mark.parametrize(
+    ("taken", "rc"), [([], 1), (["bands"], 1), (["p4"], 1), (["bands", "p4"], 0)]
+)
+def test_the_already_taken_check_is_true_only_when_both_are(taken, rc, monkeypatch) -> None:
+    text = _ops_text([(run.SOURCE, run.title(k), "x") for k in taken], datetime.now(UTC))
+    monkeypatch.setattr(run, "_read_ops", lambda *_a: text)
+    monkeypatch.setattr(run, "committed", lambda _r: set())
+    assert run.main(["--check-done"]) == rc
+
+
+def test_the_workflows_own_command_runs_from_a_plain_shell(tmp_path) -> None:
+    """As the runner starts it: no PYTHONPATH, so the script must find ``ml`` itself."""
+    rec, folds, days = world()
+    early, early_folds = at(rec, folds, days[5], slots=0)
+    (tmp_path / "rec.json").write_text(json.dumps(early), encoding="utf-8")
+    env = {k: v for k, v in os.environ.items() if k not in ("PYTHONPATH", "GITHUB_REPOSITORY")}
+
+    def go(name: str, given: list[dict]) -> subprocess.CompletedProcess[str]:
+        (tmp_path / name).write_text(json.dumps({"folds": given}), encoding="utf-8")
+        cmd = ["scripts/adr082_look_run.py", "--record", str(tmp_path / "rec.json")]
+        return subprocess.run(
+            [sys.executable, *cmd, "--folds", str(tmp_path / name)],
+            cwd=ROOT, env=env, capture_output=True, text=True, timeout=120,
+        )  # fmt: skip
+
+    got = go("folds.json", early_folds)  # no repository here, so it stops at the unread ops log
+    assert got.returncode == 1 and "ops log unreadable; nothing computed" in got.stdout, got.stderr
+    got = go("none.json", [])
+    assert got.returncode == 1 and "no live model record" in got.stdout, got.stderr
 
 
 def test_an_error_in_a_look_is_reported_without_its_text(tmp_path, ops, monkeypatch) -> None:
@@ -430,9 +510,48 @@ def test_a_result_that_disagrees_with_its_own_numbers_is_refused(tmp_path) -> No
         with pytest.raises(ValueError):
             ap.apply("bands", r, root, days[N_LOOK])
     assert switches(root) == (None, None, [], False) and not list((root / "reports").iterdir())
+    # one switch on already: refused, and no other file is left half changed
+    for rel, off, on in (
+        ("flags.js", "narrowing_range: false,", "narrowing_range: true,"),
+        (ap.LIVE, "PROMOTED_BAND_ON: str | None = None", 'PROMOTED_BAND_ON: str | None = "x"'),
+    ):
+        path = root / rel
+        clean = path.read_bytes()
+        assert clean.decode("utf-8").count(off) == 1
+        path.write_bytes(clean.decode("utf-8").replace(off, on).encode("utf-8"))
+        before = {r: (root / r).read_bytes() for r in (ap.LIVE, "flags.js")}
+        with pytest.raises(ValueError, match="on already"):
+            ap.apply("bands", res, root, days[N_LOOK])
+        assert {r: (root / r).read_bytes() for r in before} == before
+        assert not list((root / "reports").iterdir())
+        path.write_bytes(clean)
     ap.apply("bands", res, root, days[N_LOOK])
     with pytest.raises(ValueError, match="on already"):
         ap.apply("bands", res, root, days[N_LOOK])
+
+
+def test_the_winner_needs_the_wilson_interval_and_the_joint_p_value_rule() -> None:
+    rec, folds, days = world()
+    res = json.loads(
+        json.dumps(lk.band_look(*at(rec, folds, days[N_LOOK], slots=0)), default=float)
+    )
+    # 73% is inside the coverage range, but over 400 days its interval leaves out 80%
+    many = json.loads(json.dumps(res))
+    many["paired_days"] = 400
+    many["bands"]["E3c"]["coverage"] = 0.73
+    lo_, hi = lk.wilson(0.73 * 400, 400)
+    assert lk.COVERAGE_RANGE[0] <= 0.73 <= lk.COVERAGE_RANGE[1] and hi < lk.NOMINAL, (lo_, hi)
+    with pytest.raises(ValueError, match="its numbers say None"):
+        ap.winner("bands", many)
+    assert ap.winner("bands", {**many, "promoted": None}) == []
+    from tests.test_look_adr082 import p4_world
+
+    p4 = json.loads(json.dumps(lk.p4_look(*p4_world(n_days=20)), default=float))
+    a, b = lk.P4_WINDOWS
+    for pa, pb, wins in ((0.03, 0.2, []), (0.03, 0.04, [a, b]), (0.02, 0.2, [a])):
+        p4["windows"][a]["dm"]["p"], p4["windows"][b]["dm"]["p"] = pa, pb
+        p4["promoted_in"] = wins
+        assert ap.winner("p4", p4) == wins
 
 
 @pytest.mark.parametrize(
@@ -469,7 +588,10 @@ def test_the_look_workflow_is_read_only_daily_and_stops_once_both_looks_are_take
         "--dry-run",
     ):
         assert forbidden not in text, forbidden
+    assert on["schedule"] == [{"cron": "10 17 * * *"}]  # check-price starts it from 17:40
+    assert wf["concurrency"] == {"group": "adr082-look", "cancel-in-progress": False}
     steps = wf["jobs"]["look"]["steps"]
+    assert steps[0]["with"] == {"persist-credentials": False}
     assert (
         "--check-done" in steps[1]["run"] and 'GITHUB_EVENT_NAME}" = "schedule"' in steps[1]["run"]
     )
