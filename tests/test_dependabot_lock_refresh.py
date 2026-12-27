@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -521,3 +522,65 @@ def test_the_rebuilt_commit_is_masters_tree_plus_the_two_files(tmp_path: Path) -
     assert sorted(diff) == sorted(d.ALLOWED_FILES)  # what the PR page will show
     assert _git(origin, "show", f"{ref}:app.js") == "2"
     assert _git(origin, "show", f"{ref}:{d.REQ}") == want.strip()
+
+
+def _runs(name: str, outs: dict[str, str]) -> bool:
+    """Evaluate a step's `if:` the way Actions does for our simple ==, !=, && and || conditions."""
+    cond = (
+        str(_step(name)["if"]).replace("${{", "").replace("}}", "").replace("!cancelled()", "True")
+    )
+    cond = re.sub(r"steps\.(\w+)\.(?:outputs\.)?(\w+)", lambda m: repr(outs.get(m[2], "")), cond)
+    return bool(eval(cond.replace("&&", " and ").replace("||", " or ")))
+
+
+@pytest.mark.parametrize(
+    ("line", "rc", "commits", "pushes", "checks"),
+    [
+        ("REFRESHED: lxml", 0, False, True, True),
+        ("REBUILT: lxml", 0, True, True, True),
+        ("NOTHING TO DO", 0, False, False, True),
+        ("BY HAND: lxml", 3, False, False, False),
+    ],
+)
+def test_each_outcome_reaches_the_steps_it_needs(
+    tmp_path: Path, line: str, rc: int, commits: bool, pushes: bool, checks: bool
+) -> None:
+    """Runs the refresh step's real shell; a REBUILT that is never pushed would otherwise be silent."""
+    bash = shutil.which("bash")
+    if bash is None or "system32" in bash.lower():  # WSL's bash.exe cannot see this tmp path
+        pytest.skip("no POSIX bash")
+    run = _step("Refresh the lock")["run"].replace("${{ steps.pr.outputs.number }}", "7")
+    assert "${{" not in run
+    (tmp_path / "step.sh").write_text(run, encoding="utf-8", newline="\n")
+    stub = f'#!/bin/sh\n[ "$1" = "-m" ] && exit 0\necho "{line}"\nexit {rc}\n'
+    (tmp_path / "python").write_text(stub, encoding="utf-8", newline="\n")
+    (tmp_path / "python").chmod(0o755)
+    env = {
+        **os.environ,
+        "PATH": f"{tmp_path}{os.pathsep}{os.environ['PATH']}",
+        "RUNNER_TEMP": tmp_path.as_posix(),
+        "GITHUB_OUTPUT": (tmp_path / "out.txt").as_posix(),
+        "GITHUB_STEP_SUMMARY": (tmp_path / "sum.txt").as_posix(),
+    }
+    p = subprocess.run(
+        [bash, (tmp_path / "step.sh").as_posix()],
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
+    )
+    assert p.returncode == 0, p.stderr
+    written = (tmp_path / "out.txt").read_text(encoding="utf-8").splitlines()
+    outs = {"ok": "true", "outcome": "success", **dict(x.split("=", 1) for x in written)}
+    assert _runs("Commit a rebuilt branch", outs) is commits
+    assert _runs("Push the refreshed lock", outs) is pushes
+    assert _runs("Make sure the required checks", outs) is checks
+    assert ("::warning::#7 needs a rebuild by hand" in p.stdout) is (rc == 3)
+    assert line in (tmp_path / "sum.txt").read_text(encoding="utf-8")
+
+
+def test_a_refused_push_of_a_rebuilt_branch_is_listed_and_starts_no_checks() -> None:
+    run = _step("Push the refreshed lock")["run"]
+    assert 'echo "byhand=true" >> "$GITHUB_OUTPUT"' in run and "::warning::" in run
+    assert "steps.push.outputs.byhand != 'true'" in _step("Make sure the required checks")["if"]
