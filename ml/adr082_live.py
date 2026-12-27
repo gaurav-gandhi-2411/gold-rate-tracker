@@ -17,11 +17,13 @@ What it does once switched on (ADR 082, Interpretation 2, point 6):
 * **Fallback:** no slot within 14 h of the fix (weekends), stale bars, a base fix that differs from
   the page's, a leak, a demotion or any error returns the current live model's forecast.
 * **Demotion from day one:** ADR 068's rules and ADR 075's live check on P4's own live record. For
-  the band, the live monitor of ``ml.band_monitor`` from its 10th live day (GG, 2026-12-26), and as an
-  additional check ADR 082's 30-day rule (coverage outside [0.60, 0.95], or mean width above 1.25x the
-  replaced band's). Sticky, per window, in ``data/model_demotion_state__adr082_*.json``.
+  the band, the live monitor of ``ml.band_monitor`` from its 10th live day (GG, 2026-12-26), and nothing
+  else. Sticky, per window, in ``data/model_demotion_state__adr082_*.json``.
+* **Alert only:** ADR 082's 30-day check (coverage outside [0.60, 0.95], or mean width above 1.25x the
+  replaced band's) demotes nothing (GG, 2026-12-27, ``BAND_30D_RULE``). Its result goes into the same state
+  files as ``alert_30d``, and the daily summary says it in one line (``scripts/gg_digest.band_alert_lines``).
 * **The narrowing card** can show the band before P4 is decided (GG, 2026-12-26): the range only, never
-  P4's value, and under the same two band checks on its own live days (``evaluate_card``).
+  P4's value, and under the same monitor and alert on its own live days (``evaluate_card``).
 
 P4's live decisions go in ``data/hourly_live_record.json``, the encrypted record of every forecast
 published live, under their own window names, which ``ml.hourly_live`` ignores.
@@ -29,6 +31,8 @@ published live, under their own window names, which ``ml.hourly_live`` ignores.
 
 from __future__ import annotations
 
+import hashlib
+import json
 import logging
 import math
 from datetime import UTC, datetime, timedelta
@@ -48,6 +52,24 @@ BAND_FIELD = {"E3c": "half_e3c", "R4c": "half_r4c"}
 BAND_DAYS = 30  # RULE["promotion"]["demotion"]: a rolling 30-day window
 BAND_COVERAGE = (0.60, 0.95)
 BAND_WIDTH_RATIO = 1.25
+# GG's decision of 2026-12-27 (ADR 082, Interpretation 4), frozen by its hash (``band_30d_sha256``).
+BAND_30D_RULE: dict[str, Any] = {
+    "version": 1,
+    "action": "alert",
+    "alert_channel": "one line in the daily summary",
+    "demotes": [],
+    "only_demoter": "ml.band_monitor.BAND_LIVE_RULE",
+    "window_live_days": BAND_DAYS,
+    "coverage_outside": list(BAND_COVERAGE),
+    "width_ratio_above": BAND_WIDTH_RATIO,
+}
+
+
+def band_30d_sha256(rule: dict[str, Any] | None = None) -> str:
+    blob = json.dumps(
+        BAND_30D_RULE if rule is None else rule, sort_keys=True, separators=(",", ":")
+    )
+    return hashlib.sha256(blob.encode()).hexdigest()
 
 
 def version(window: str) -> str:
@@ -266,8 +288,8 @@ def build_folds(entries: list[dict], window: str) -> list[dict]:
 
 
 def band_breach(folds: list[dict]) -> dict[str, Any]:
-    """ADR 082's band rule on the last 30 live days that showed the promoted band. Not judged below 30
-    days; ``ml.band_monitor`` covers the days before that."""
+    """ADR 082's 30-day check on the last 30 live days that showed the promoted band. Not judged below 30
+    days. It alerts and never demotes (``BAND_30D_RULE``)."""
     return window_breach(band_days(folds))
 
 
@@ -286,7 +308,8 @@ def band_days(folds: list[dict]) -> list[dict[str, float | None]]:
 
 
 def window_breach(days: list[dict[str, Any]]) -> dict[str, Any]:
-    """ADR 082's rolling 30-day rule. Days without a known replaced band count for the coverage only."""
+    """ADR 082's rolling 30-day check, an ALERT (``BAND_30D_RULE``). Days without a known replaced band count
+    for the coverage only."""
     w = days[-BAND_DAYS:]
     if len(w) < BAND_DAYS:
         return {"breach": False, "n": len(w), "reason": "too few days"}
@@ -305,16 +328,31 @@ def window_breach(days: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def band_status(days: list[dict[str, Any]]) -> dict[str, Any]:
-    """Both band checks, in the shape ``ml.demotion.apply_status`` folds into a sticky state."""
+    """The band's one demotion check, in the shape ``ml.demotion.apply_status`` folds into a sticky state,
+    and the 30-day check beside it, which can only alert."""
     from ml import band_monitor as bm
 
     live, rolling = bm.status(days), window_breach(days)
-    demote = {"band_live": live["breach"], "band_30d": rolling["breach"]}
+    demote = {"band_live": live["breach"]}
     return {
         "demote": demote,
         "band_live": live,
         "band_30d": rolling,
         "demote_any": any(demote.values()),
+    }
+
+
+def _alert_30d(rolling: dict[str, Any], before: Any, iso_now: str) -> dict[str, Any] | None:
+    """What the daily summary says about the 30-day check: None while it is quiet (it is not sticky)."""
+    if not rolling["breach"]:
+        return None
+    ratio = rolling["width_ratio"]
+    since = before.get("since") if isinstance(before, dict) else None
+    return {
+        "since": since or iso_now,
+        "n": rolling["n"],
+        "held": round(rolling["coverage"] * rolling["n"]),
+        "too_wide": bool(ratio is not None and ratio > BAND_WIDTH_RATIO),
     }
 
 
@@ -327,7 +365,10 @@ def _fold_state(data_dir: Path, name: str, status: dict[str, Any], iso_now: str)
     state = dm.load_state(path, name)
     if state.get("unreadable"):  # never overwrite an unreadable original
         raise ValueError(f"{path.name} is unreadable")
+    before = state.get("alert_30d")
     state, _new = dm.apply_status(state, status, iso_now)
+    if "band_30d" in status:
+        state["alert_30d"] = _alert_30d(status["band_30d"], before, iso_now)
     dm.save_state(path, state)
     return bool(state["demoted"])
 
@@ -343,9 +384,14 @@ def evaluate(data_dir: Path, window: str, folds: list[dict], now: datetime) -> d
         hits = [abs(f["pm1"] - f["pred"]) <= f["half_width"] for f in folds]
         point = dm.demotion_status(folds, hits, live=lmon.error_status(folds))
         band = band_status(band_days(folds))
+        demoted = _fold_state(data_dir, version(window), point, iso_now)
+        if (
+            demoted
+        ):  # P4 is off in this window, so its band is not shown there: nothing to alert about
+            band["band_30d"] = {**band["band_30d"], "breach": False}
         return {
             "checked": True,
-            "demoted": _fold_state(data_dir, version(window), point, iso_now),
+            "demoted": demoted,
             "band_demoted": _fold_state(data_dir, f"adr082_band_{window}", band, iso_now),
             "n_live": len(folds),
         }

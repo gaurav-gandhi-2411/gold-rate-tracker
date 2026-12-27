@@ -7,6 +7,7 @@ from __future__ import annotations
 import json
 import math
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -18,6 +19,8 @@ from ml import runtime_leak_guard as rlg
 from ml import shadow_082 as sh
 
 from tests.test_analysis_anchored_p4_r4 import _world
+
+ROOT = Path(__file__).resolve().parent.parent
 
 EVENTS, KNOWN, LOGP, GTS, GV = _world(prem_sd=0.01)
 G = pd.Series(np.exp(LOGP), index=pd.to_datetime(KNOWN, unit="s", utc=True))
@@ -429,16 +432,94 @@ def test_only_days_that_showed_the_band_promoted_now_are_scored(monkeypatch) -> 
     assert day == pytest.approx({"err": 0.01, "half": 0.02, "replaced_half": 0.04})
 
 
-def test_both_checks_demote_on_their_own() -> None:
-    def day(hit: bool, half: float = 0.01) -> dict:
-        return {"err": 0.0 if hit else -0.05, "half": half, "replaced_half": 0.01}
+def _day(hit: bool, half: float = 0.01) -> dict:
+    return {"err": 0.0 if hit else -0.05, "half": half, "replaced_half": 0.01}
 
-    # always inside: the live monitor never minds, the 30-day rule does (coverage above 0.95)
-    s = al.band_status([day(True)] * 30)
-    assert s["demote"] == {"band_live": False, "band_30d": True} and s["demote_any"] is True
-    # half the days outside, before day 30: only the live monitor can see it
-    s = al.band_status([day(i % 2 == 0) for i in range(28)])
-    assert s["demote"] == {"band_live": True, "band_30d": False} and s["demote_any"] is True
+
+# Records where the 30-day check is over a limit and the live monitor is not.
+OVER_30D = {
+    "covers too much": [_day(True)] * 30,
+    "covers too little lately": [_day(True)] * 60 + [_day(i >= 13) for i in range(30)],
+    "too wide lately": [_day(True)] * 60 + [_day(True, 0.013)] * 30,
+}
+
+
+@pytest.mark.parametrize("days", OVER_30D.values(), ids=OVER_30D)
+def test_the_30_day_check_never_demotes_and_its_alert_reaches_the_daily_summary(
+    days, tmp_path
+) -> None:
+    from scripts import gg_digest as gd
+
+    (tmp_path / "data").mkdir()
+    s = al.band_status(days)
+    assert s["band_30d"]["breach"] is True and s["band_live"]["breach"] is False
+    assert s["demote"] == {"band_live": False} and s["demote_any"] is False
+    # the card, and a window's headline band: both stay on, day after day
+    for later in (0, 1, 40):
+        now = MORNING + timedelta(days=later)
+        assert al.evaluate_card(tmp_path / "data", days, now) is True
+    state = json.loads(
+        (tmp_path / "data/model_demotion_state__adr082_band_card.json").read_text("utf-8")
+    )
+    assert state["demoted"] is False and state["history"] == []
+    alert = state["alert_30d"]
+    assert alert["since"] == MORNING.isoformat()  # when it began, not the latest look
+    (line,) = gd.band_alert_lines(tmp_path, now)
+    assert f"on {alert['held']} of the last 30 days, against about 24 expected" in line
+    assert ("wider" in line) == alert["too_wide"] == (days is OVER_30D["too wide lately"])
+    assert line in gd.daily(tmp_path, now).splitlines()  # the note GG gets
+    # a range that is no longer shown is no longer checked: the old alert stops by itself
+    assert gd.band_alert_lines(tmp_path, now + timedelta(hours=25)) == []
+    # back within the limits: the alert clears by itself
+    ok = [_day(i % 5 != 0) for i in range(30)]
+    assert al.evaluate_card(tmp_path / "data", ok, MORNING) is True
+    assert gd.band_alert_lines(tmp_path, MORNING) == []
+
+
+def test_the_headline_band_is_not_demoted_by_the_30_day_check_either(monkeypatch, tmp_path) -> None:
+    monkeypatch.setattr(al, "PROMOTED_BAND", "E3c")
+    folds = [
+        {**_fold("E3c", 100.0), "d0": f"2026-01-{i + 1:02d}", "pm0": 99.0, "p_up": 1.0,
+         "ret": math.log(100.0 / 99.0), "retro": False}
+        for i in range(30)
+    ]  # fmt: skip
+    assert al.band_breach(folds)["breach"] is True  # 30 of 30 inside: above 0.95
+    st = al.evaluate(tmp_path, "after_us_close", folds, MORNING)
+    assert st["checked"] is True and st["band_demoted"] is False
+    state = json.loads(
+        (tmp_path / "model_demotion_state__adr082_band_after_us_close.json").read_text("utf-8")
+    )
+    assert state["demoted"] is False and state["alert_30d"]["held"] == 30
+    # once P4 is off in this window its band is not shown there, so the alert goes too
+    p4 = tmp_path / "model_demotion_state__adr082_p4_after_us_close.json"
+    off = {**json.loads(p4.read_text("utf-8")), "demoted": True}
+    p4.write_text(json.dumps(off), "utf-8")
+    assert al.evaluate(tmp_path, "after_us_close", folds, MORNING)["demoted"] is True
+    state = json.loads(
+        (tmp_path / "model_demotion_state__adr082_band_after_us_close.json").read_text("utf-8")
+    )
+    assert state["demoted"] is False and state["alert_30d"] is None
+
+
+def test_the_live_monitor_alone_demotes_and_a_demoted_band_raises_no_alert(tmp_path) -> None:
+    from scripts import gg_digest as gd
+
+    (tmp_path / "data").mkdir()
+    days = [_day(i % 2 == 0) for i in range(40)]
+    s = al.band_status(days)
+    assert s["demote"] == {"band_live": True} and s["band_30d"]["breach"] is True
+    assert al.evaluate_card(tmp_path / "data", days, MORNING) is False
+    assert gd.band_alert_lines(tmp_path, MORNING) == []  # already gone: nothing to warn about
+
+
+def test_the_alert_only_decision_is_frozen_in_the_adr() -> None:
+    adr = (ROOT / "docs/adr/082-forward-shadow-of-p4-and-premium-aware-bands.md").read_text("utf-8")
+    assert (
+        al.band_30d_sha256() == "a6efa4f25eafb0b2c45b4fc31518c1bd8f7c25541d2bfdd5f1d9a77e86b128f9"
+    )
+    assert al.band_30d_sha256() in adr
+    assert al.BAND_30D_RULE["demotes"] == [] and al.BAND_30D_RULE["action"] == "alert"
+    assert al.band_30d_sha256({**al.BAND_30D_RULE, "action": "demote"}) != al.band_30d_sha256()
 
 
 def test_the_30_day_rule_reads_the_last_30_days_only() -> None:

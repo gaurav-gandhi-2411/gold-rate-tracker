@@ -17,7 +17,8 @@ adr082_band_monitor/) on synthetic hits with a true coverage of exactly 80%, at 
 operating characteristics come from backtest origins whose fix came before the shadow was registered. No
 shadow entry and no live band day was used. A third check, on the interval score against the replaced
 band's, was tried and dropped before any live day because it cannot be calibrated (docs/adr/082,
-"Interpretation 3"). The 30-day check of ADR 082 stays as an additional check (``ml.adr082_live``).
+"Interpretation 3"). This is the only check that can demote a band: ADR 082's 30-day check only alerts
+(GG, 2026-12-27, ``ml.adr082_live.BAND_30D_RULE``).
 
 ``BAND_LIVE_RULE`` is frozen by its hash. A record that cannot be scored raises, and the caller then keeps
 the replaced band (fail closed).

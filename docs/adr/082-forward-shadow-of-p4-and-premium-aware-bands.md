@@ -127,7 +127,7 @@ GG answered the four points of PR #5144 on 2026-12-26. Nobody had read or scored
    - **Coverage:** ADR 075's e-process against the 80% target. For P3 it only alerts. Here it demotes (**CC's reading**), because a band is only its coverage and its width.
    - **Width:** mean width over all live days above 1.25x the replaced band's, which is the limit in Decision 5.
 3. **Where it runs.** On each window P4 is live in, and separately on the narrowing card, which had no demotion check of its own before this. A demoted or unreadable state removes the card.
-4. **The 30-day check of Decision 5 stays** as an additional check.
+4. **The 30-day check of Decision 5 stays** as an additional check. (Changed on 2026-12-27: it only alerts, see Interpretation 4.)
 
 **How the threshold was set.** `scripts/analysis_band_monitor.py`, seed 42, 10,000 paths of 180 live days. The threshold comes from synthetic hits with a true coverage of exactly 80%; the rates below resample backtest origins whose fix came before 2026-12-14, when the shadow was registered. The allowance is ADR 075's 5%.
 
@@ -150,6 +150,21 @@ GG answered the four points of PR #5144 on 2026-12-26. Nobody had read or scored
 - **The 30-day check is the larger risk to a good band.** It looks again every day at a fixed limit, so over 180 days it demotes a band that is working in a quarter to more than half of the simulated paths. It was registered in Decision 5 and GG allowed it to stay, so it stays. Removing it, or making it an alert only, would be GG's decision.
 
 SHA-256 of `ml.band_monitor.BAND_LIVE_RULE` (sorted-key compact JSON): `52f15ffd9a1c2069c72c1ffd77e30debeafcd13acc96f487c8825131602a564b`.
+
+## Interpretation 4 (2026-12-27, GG's decision on the 30-day check, made before any look)
+
+Interpretation 3 reported that the fixed 30-day check would demote a working band in 25.5-51.4% of simulated paths over 180 live days. GG decided:
+
+> 30-day check: option (a) - it ALERTS only (one plain line in the daily summary); only the anytime-valid monitor (first look at 10 live days) can demote a band.
+
+1. The demotion half of Decision 5's 30-day rule no longer applies. Its window and limits are unchanged; crossing them is now an alert.
+2. The monitor of Interpretation 3 is unchanged (same hash) and is the only check that can demote a band. The "Live monitor" column of the table above is therefore the band's whole demotion rate.
+3. The alert is written to the band's own state files (`alert_30d`) and becomes one line in the daily summary (`scripts/gg_digest.band_alert_lines`). It clears by itself when the last 30 days are back within the limits, and it is not shown for a band that has already been demoted (**CC's reading**).
+4. **What this gives up**, from the same run: a band whose true coverage is 70% is demoted within 180 days in 55.5-56.9% of paths instead of 84.7-86.4%. The alert is what covers the rest.
+
+No shadow entry had been read or scored, no band had been live for a day, and `PROMOTED_BAND` was None when this was recorded.
+
+SHA-256 of `ml.adr082_live.BAND_30D_RULE` (sorted-key compact JSON): `a6efa4f25eafb0b2c45b4fc31518c1bd8f7c25541d2bfdd5f1d9a77e86b128f9`.
 
 ## Implementation (what is merged with this ADR)
 
