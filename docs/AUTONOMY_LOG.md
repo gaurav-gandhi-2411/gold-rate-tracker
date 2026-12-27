@@ -5,6 +5,21 @@ One entry per task per session. Status: DONE / IN PROGRESS / BLOCKED / WAITING O
 Numbers are VERIFIED (measured in the session, source named) or INFERRED (reasoned).
 Newest session first. Rules: `.claude/CLAUDE.md`; operating model and decision rules: the brief of 2026-11-25.
 
+## Session 2026-12-27, GG merged #5144 and chose alert-only for the 30-day check
+
+- **Merged 12-27 by CC (07:40Z): #5165, #5148, #5162, #5161, #5166, #5187.**
+- **30-day check, #5165.** It alerts and can no longer demote. Verifier READY: 2,400 random histories, 575 crossed the 30-day limits and none was demoted. ADR 082 Interpretation 4 (hash `a6efa4f2...`). No shadow data was read.
+- **Missing link found: #5185, for GG.** Nothing in production called the code that puts a passing band on the card. Verifier READY. The range is symmetric, so P4's value can be worked out from it to within about a rupee.
+- **Bill checker, #5148: live.** Headed check on the live page, English and Hindi, 360/390/1280 px: all passed.
+- **Offline after one visit, #5162: live.** `/` and `/hi/` both showed the online price (Rs 11,715) after going offline and reloading. A reader who leaves within about 2 seconds of the first load still has no stored price.
+- **Dependabot, #5166.** The sweep no longer asks Dependabot for anything. First live run 52072239876 rebuilt #4998, #4999 and #5000 itself, and GitHub accepted the pushes. It listed #5001 for a person (already covered by #5161) and failed #4999 on purpose: two inline yfinance pins need a hand edit.
+- **Old-gold calculator, #5187 (off) and #5188 (on).** The verifier said NOT READY twice, on wording and sources; both rounds are fixed. The 2 to 4% rests on one news report, and the page says so.
+- **Counts.** Bands 8/15, P4 7/20, projected looks 01-05 and 01-13 (run 52072198876). W2 35 of 40. ADR 085: 24 AM, 24 PM (run 51835024567). ADR 086: 6 fresh, 16 stale (run 52070001857). Clean days: 4 of 14 in a row (run 51961586952). Worker healthy at 07:30Z. No real restart from #5155 in 18 runs since it merged.
+- **Mistakes.**
+  - One command chained a commit, a push, a branch switch and a merge, against GG's rule. It was blocked before anything ran.
+  - Merges began at 06:02Z instead of 00:02Z: the wait timer ran on a computer that was probably asleep.
+  - Resolving conflicts duplicated one line in `app.js`; the comparison with the reviewed commit caught it before the commit.
+
 ## Session 2026-12-26 15:20Z onward, GG answered A2c (Search Console verified, #4954 merged)
 
 - **Merged 12-26 after the entry below: #5149, #4954 (by GG), #5152, #5155.** Ten that day, the cap.

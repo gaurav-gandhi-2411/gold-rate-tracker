@@ -1,24 +1,23 @@
 # For GG: things only your account or decision can clear
 
-## TODO for GG before 2027-01-06: merge #5144 (ADR 082 live path, stays OFF)
+## TODO for GG before 2027-01-05: merge #5185 (the step that puts a promoted band on the card, stays OFF)
 
-1. Open https://github.com/gaurav-gandhi-2411/gold-rate-tracker/pull/5144
-2. Click **Squash and merge**, then **Confirm**. It is yours because it adds modules to the effect guard's allow-list and is over the size gate. Nothing on the site changes.
+1. Open https://github.com/gaurav-gandhi-2411/gold-rate-tracker/pull/5185
+2. Click **Squash and merge**, then **Confirm**. It is yours because it edits `check-price.yml`. Nothing on the site changes.
 
-## DECISION for GG before a band goes live: keep the 30-day check as a demotion, or make it alert-only?
+Without it, a band that passes its look cannot reach the page. Projected look: 2027-01-05.
 
-You allowed the fixed 30-day check to stay as an additional check. The simulation (run 51976580531, 180 live days, 10,000 paths per case) shows what it costs:
+## OPTIONAL, weekly, 2 minutes: Google Search Console
 
-| True coverage of the band | Demoted by the new monitor | Demoted by the 30-day check |
-|---|---|---|
-| 80% (works as promised) | 0.2 to 2.1% | 25.5 to 51.4% |
-| 70% | 55.5 to 56.9% | 83.8 to 85.6% |
-| 60% | 98.9 to 99.6% | 99.4 to 99.7% |
+CC cannot read its data without your Google login. New properties usually show little for the first days.
 
-- (a) Alert only: the monitor alone demotes. CC's suggestion, because the 30-day check would remove a good band in a quarter to a half of cases.
-- (b) Keep it as a second way to demote (what #5144 does now).
+1. Open https://search.google.com/search-console and choose the property `https://gaurav-gandhi-2411.github.io/gold-rate-tracker/`.
+2. **Performance > Search results**, last 28 days. On the **Queries** tab, note the five queries with the most impressions, and any with many impressions but almost no clicks.
+3. The **Pages** tab: is `/hi/` listed, and does it get impressions?
+4. **Indexing > Pages**: are the main page and `/hi/` indexed? If not, note the reason it gives.
+5. Paste what you noted into a CC session if you want titles or text changed because of it.
 
-Reply "30-day: a" or "30-day: b".
+## DONE 2026-12-27: GG merged #5144 and answered "30-day: a" (alert only). Only the anytime-valid monitor can demote a band; the 30-day check writes one plain line in the daily summary. Recorded in ADR 082 as Interpretation 4 (#5165, merged).
 
 ## DONE 2026-12-26: GG answered "A2c" (a ok, range only until P4 passes; b ok; c changed to an anytime-valid monitor from 10 live days; d ok). Recorded in ADR 082 as Interpretation 3 (#5144). Search Console verified and sitemap submitted by GG; #4954 (/hi/) merged by GG.
 
