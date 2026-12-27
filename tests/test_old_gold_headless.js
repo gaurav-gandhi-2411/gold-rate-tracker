@@ -1,8 +1,9 @@
 // tests/test_old_gold_headless.js -- the old-gold exchange calculator (flag old_gold) on the REAL page.
 //
 //   - flag off: no trace of it in the page;
-//   - flag on: with only a weight, three typical deductions at the page's own rate; the reader's rate and
-//     deduction replace them; GST on the full price of a new piece; a bad value is marked; a language
+//   - flag on: no default deduction: with none typed, only the value before any deduction, at the page's
+//     own rate, and nothing to pay; the reader's rate and deduction give the rest; GST on the full price
+//     of a new piece; a bad value is marked; a language
 //     switch keeps what was typed; nothing typed leaves the page; no sideways scroll; every field labelled
 //     and at least 44 px tall. 360, 390 and 1280 px.
 //
@@ -76,6 +77,7 @@ try {
     console.log(`\n${width} px`);
     const { ctx, page, requests, errors } = await open(browser, width);
     const worth = () => page.evaluate(() => document.querySelector("[data-oldgold-worth]")?.dataset.oldgoldWorth ?? null);
+    const full = () => page.evaluate(() => Number(document.querySelector("[data-oldgold-full]")?.dataset.oldgoldFull));
     const out = () => page.locator("#oldgold-results").innerText();
     await page.locator("#oldgold-section").scrollIntoViewIfNeeded();
     assert("it comes after the bill checker", await page.evaluate(() =>
@@ -86,23 +88,32 @@ try {
     const before = requests.length;
     await page.fill("#oldgold-grams", "10");
     const hero = num(await page.textContent("#hero-price"));
-    const typical = (await worth()).split(",").map(Number);
-    assert("a weight alone gives three typical results at this page's 22K rate",
-      typical.length === 3 && typical[0] === hero * 10
-      && typical[1] === Math.round(hero * 9.8) && typical[2] === Math.round(hero * 9.6), `${hero} ${typical}`);
-    assert("and says they are typical", /three typical ones/.test(await out()));
+    assert("the deduction starts empty, with a hint and no placeholder number", await page.evaluate(() => {
+      const el = document.getElementById("oldgold-cut");
+      return el.value === "" && !el.placeholder && /Type 0 if it takes off nothing/.test(document.getElementById(el.getAttribute("aria-describedby")).textContent);
+    }));
+    assert("a weight alone gives only the value before any deduction, at this page's 22K rate",
+      (await worth()) === null && (await full()) === hero * 10, `${hero} ${await full()}`);
+    await page.fill("#oldgold-new", "200000");
+    assert("with no deduction typed, nothing after it is shown, and the page says what is missing",
+      (await worth()) === null && !/Left to pay|left over|GST|%/.test(await out())
+      && /Type the shop's deduction/.test(await out()), await out());
+    await page.fill("#oldgold-new", "");
+    await page.fill("#oldgold-cut", "0");
+    assert("a typed 0 is a deduction of nothing, not a missing one", (await worth()) === String(hero * 10));
+    await page.fill("#oldgold-cut", "");
     const section = await page.locator("#oldgold-section").innerText();
-    for (const [what, re] of [["how thin the typical figures are", /typical figures from only a few sources, not a rule/],
+    for (const [what, re] of [["the published figures are examples", /Two published examples, not a norm/],
       ["that the GST line is our reading", /our reading of the phone example/], ["what is left out", /Stones and any other fee/]]) {
       assert(`the page says ${what}`, re.test(section), section);
     }
     await page.selectOption("#oldgold-karat", "18");
-    assert("another purity uses another rate", Number((await worth()).split(",")[0]) < hero * 10);
+    assert("another purity uses another rate", (await full()) < hero * 10);
     await page.selectOption("#oldgold-karat", "22");
     await page.fill("#oldgold-rate", "11700");
     await page.fill("#oldgold-cut", "4");
-    assert("the reader's own rate and deduction replace them", (await worth()) === "112320"
-      && /Uses the rate you typed, ₹11,700/.test(await out()) && !/typical ones/.test(await out()), await out());
+    assert("the reader's own rate and deduction are used", (await worth()) === "112320"
+      && /Uses the rate you typed, ₹11,700/.test(await out()) && !/Type the shop's deduction/.test(await out()), await out());
     await page.fill("#oldgold-new", "200000");
     let text = await out();
     assert("GST is on the full price of the new piece", /6,000/.test(text) && /Left to pay\s+₹93,680/.test(text), text);
@@ -110,11 +121,6 @@ try {
     text = await out();
     assert("old gold worth more than the new piece is said so, never a minus", /Old gold value left over\s+₹60,820/.test(text)
       && !/Left to pay/.test(text), text);
-    await page.fill("#oldgold-cut", "");
-    await page.fill("#oldgold-new", "113000"); // with GST 116,390: between the 0% and the 2% result
-    text = await out();
-    assert("each typical deduction has its own amount to pay", /Old gold value left over, with 0% taken off\s+₹610/.test(text)
-      && /Left to pay, with 2% taken off\s+₹1,730/.test(text) && /Left to pay, with 4% taken off\s+₹4,070/.test(text), text);
     await page.fill("#oldgold-new", "200000");
     if (process.env.SCREENSHOT_DIR) {
       await page.locator("#oldgold-section").screenshot({ path: path.join(process.env.SCREENSHOT_DIR, `oldgold-${width}.png`), style: "header, .bottom-nav, nav { visibility: hidden !important; }" });
@@ -122,7 +128,7 @@ try {
     await page.fill("#oldgold-cut", "101");
     assert("a bad deduction is marked and gives no result", (await worth()) === null
       && (await page.getAttribute("#oldgold-cut", "aria-invalid")) === "true");
-    await page.fill("#oldgold-cut", "");
+    await page.fill("#oldgold-cut", "4");
     await page.locator("#oldgold-rate").fill("");
     await page.locator("#oldgold-rate").focus();
     await page.keyboard.type("1e");
@@ -131,14 +137,14 @@ try {
     await page.fill("#oldgold-rate", "11700");
     await page.click("#lang-toggle");
     assert("a language switch keeps what was typed", (await page.inputValue("#oldgold-new")) === "200000"
-      && (await worth()) === "117000,114660,112320");
+      && (await worth()) === "112320");
     const hi = await page.locator("#oldgold-section").innerText();
     assert("the section is in Hindi", /सोने/.test(hi) && !/[A-Za-z]{4,}/.test(hi.replace(/Tanishq/g, "")), hi);
     if (process.env.SCREENSHOT_DIR) {
       await page.locator("#oldgold-section").screenshot({ path: path.join(process.env.SCREENSHOT_DIR, `oldgold-hi-${width}.png`), style: "header, .bottom-nav, nav { visibility: hidden !important; }" });
     }
     assert("one section after the switch", (await page.locator("#oldgold-section").count()) === 1);
-    assert("nothing typed is sent anywhere", !requests.slice(before).some((u) => /200000|11700|113000/.test(u)));
+    assert("nothing typed is sent anywhere", !requests.slice(before).some((u) => /200000|11700|112320/.test(u)));
     const a11y = await page.evaluate(() => [...document.querySelectorAll("#oldgold-section input, #oldgold-section select")]
       .map((e) => ({ id: e.id, label: e.labels.length, h: e.getBoundingClientRect().height })));
     assert("every field has a label and is at least 44 px tall", a11y.length === 5 && a11y.every((f) => f.label === 1 && f.h >= 44), JSON.stringify(a11y));

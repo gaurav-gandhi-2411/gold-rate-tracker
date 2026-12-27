@@ -47,17 +47,17 @@ test("bad input names its field and never returns a number", () => {
   for (const [f, v] of bad) assert.deepEqual({ ...calc({ ...CASE, [f]: v }) }, { error: f }, `${f}=${v}`);
 });
 
-test("the typical deductions are the ones the sources give, on the page and in the doc", () => {
-  const app_ = fs.readFileSync(new URL("../app.js", import.meta.url), "utf8");
-  assert.match(app_, /OLD_GOLD_TYPICAL_CUTS_PCT = \[0, 2, 4\];/);
+test("the published figures are dated examples, never a norm, and the doc quotes them", () => {
   const doc = fs.readFileSync(new URL("../docs/OLD_GOLD_EXCHANGE.md", import.meta.url), "utf8");
   assert.match(doc, /They might deduct 2 to 4 percent of the weight/);
-  assert.match(en.oldGoldTypicalNote, /0%, 2% and 4% are typical figures from only a few sources, not a rule/);
-  assert.match(hi.oldGoldTypicalNote, /0%, 2% और 4% आम आंकड़े हैं, जो कुछ ही जगहों से लिए गए हैं। यह कोई नियम नहीं है/);
+  assert.match(en.oldGoldExamples, /Two published examples, not a norm: in October 2025 .*0%.*22 April 2026.*2 to 4%/);
+  assert.match(hi.oldGoldExamples, /दो उदाहरण, कोई आम दर नहीं: अक्टूबर 2025 .*0%.*22 अप्रैल 2026.*2 से 4%/);
+  const elsewhere = Object.entries({ ...en }).filter(([k]) => k !== "oldGoldExamples").map(([, v]) => v).join("\n");
+  assert.doesNotMatch(elsewhere, /typical|usual|\b[24]%/i);
 });
 
 test("every string exists in Hindi with the same numbers and links", () => {
-  assert.ok(Object.keys(en).length >= 25, "found the English strings");
+  assert.ok(Object.keys(en).length >= 24, "found the English strings");
   assert.deepEqual(Object.keys(hi).sort(), Object.keys(en).sort());
   const marks = (s) => (s.match(/\$\{\w+\}|https?:[^"]+|\d+%/g) || []).sort();
   for (const k of Object.keys(en)) {

@@ -1419,6 +1419,8 @@ main { overflow-x: clip; }
 }
 .calc-error { color: var(--status-stale); }
 .bill-intro { margin: 0 0 var(--space-4); }
+.calc-hint { margin: 0; }
+#oldgold-section .calc-input-group:has(.calc-hint) { flex-basis: 100%; }
 #bill-results,
 #oldgold-results { margin-top: var(--space-4); }
 #bill-results .calc-result-card,
