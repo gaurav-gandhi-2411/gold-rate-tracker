@@ -1,13 +1,13 @@
 {
   "window_days": 7,
-  "n": 9,
-  "n_success": 9,
+  "n": 10,
+  "n_success": 10,
   "n_failure": 0,
   "n_requests_path": 0,
-  "n_playwright_fallback": 9,
+  "n_playwright_fallback": 10,
   "success_rate": 1.0,
-  "wilson_ci_low": 0.7008472464490407,
+  "wilson_ci_low": 0.7224598312333834,
   "wilson_ci_high": 1.0,
   "schema_version": 1,
-  "generated_at_utc": "2026-12-27T07:01:26.661427+00:00"
+  "generated_at_utc": "2026-12-27T10:14:26.602871+00:00"
 }
