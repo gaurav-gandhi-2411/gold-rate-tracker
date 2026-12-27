@@ -18,8 +18,9 @@ from ml.sources import grt, malabar, polite_http
 
 ROOT = Path(__file__).resolve().parent.parent
 SITE = "https://gaurav-gandhi-2411.github.io/gold-rate-tracker/"
-CODE = {".py", ".js", ".mjs", ".cjs", ".ts", ".html", ".yml", ".yaml", ".sh", ".ps1", ".toml", ".json", ".jsonc", ".cfg", ".ini"}  # fmt: skip
-EMAIL = re.compile(r"[A-Za-z0-9._%+-]+(?:@|%40)[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}")
+EMAIL = re.compile(
+    r"[A-Za-z0-9._%+-]+(?:@|%40|\\u0040|\\x40|&#64;)[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}"
+)
 # Addresses that are nobody's mailbox: GitHub's own, reserved names, and Sentry's public key address.
 FINE = re.compile(
     r"@(?:users\.noreply\.github\.com|example\.(?:com|invalid)|[a-z0-9.]+\.ingest\.de\.sentry\.io)$"
@@ -31,18 +32,27 @@ def personal(text: str) -> list[str]:
 
 
 def code_files() -> list[Path]:
+    """Every tracked text file except Markdown (for people), tests, and stored data and report output."""
     out = subprocess.run(
         ["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, check=True, timeout=60
     ).stdout.decode("utf-8")
-    # tests make no request of ours; data and reports hold no code
-    skip = ("tests/", "data/", "reports/")
-    return [ROOT / p for p in out.split("\0") if Path(p).suffix in CODE and not p.startswith(skip)]
+    keep = []
+    for p in filter(None, out.split("\0")):
+        code = Path(p).suffix in (".py", ".js", ".mjs", ".sh", ".yml")
+        if p.endswith(".md") or p.startswith("tests/"):
+            continue
+        if p.startswith(("data/", "reports/", "archive/")) and not code:
+            continue
+        f = ROOT / p
+        if f.is_file() and b"\0" not in f.read_bytes()[:8000]:
+            keep.append(f)
+    return keep
 
 
 def test_no_code_or_config_file_holds_a_personal_address() -> None:
     files = code_files()
     names = {f.relative_to(ROOT).as_posix() for f in files}
-    must = {"ml/ibja.py", "ml/sources/polite_http.py", "scraper/scrape.js", "app.js", ".github/workflows/check-price.yml", "worker-deadman/src/index.mjs"}  # fmt: skip
+    must = {"ml/ibja.py", "ml/sources/polite_http.py", "scraper/scrape.js", "app.js", ".github/workflows/check-price.yml", "worker-deadman/src/index.mjs", "Makefile", "ml/requirements.txt"}  # fmt: skip
     assert must <= names
     hits = {
         f.relative_to(ROOT).as_posix(): found
@@ -54,7 +64,14 @@ def test_no_code_or_config_file_holds_a_personal_address() -> None:
 
 @pytest.mark.parametrize(
     "bad",
-    ["x (a.b@gmail.com)", "mailto:me@some-host.co.in", "?email=me%40gmail.com", "a+b@yahoo.co.uk"],
+    [
+        "x (a.b@gmail.com)",
+        "mailto:me@some-host.co.in",
+        "?email=me%40gmail.com",
+        "a+b@yahoo.co.uk",
+        r"a.b\u0040gmail.com",
+        "a.b&#64;gmail.com",
+    ],
 )
 def test_the_search_sees_a_personal_address(bad: str) -> None:
     assert personal(bad)
