@@ -1303,7 +1303,12 @@ def run(
         bars=bars,
     )
     fc = hourly_live.apply(fc, hl_ctx, fc.get("mode"), now, lg)
+    # ADR 082: returns ``fc`` itself while no look has passed (PROMOTED_P4 is empty)
+    from ml import adr082_live
+
+    fc = adr082_live.apply(fc, hl_ctx, now, lg, data_dir)
     hourly_live.record_decision(data_dir, hl_ctx, fc, now)
+    adr082_live.record_decision(data_dir, hl_ctx, fc, now)
     champion = _promotion_step(data_dir, cstate, records, now)
     if fallback:
         champion.update(fallback="record_missing", effective_id="p3")
