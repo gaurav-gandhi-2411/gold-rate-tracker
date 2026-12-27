@@ -352,6 +352,7 @@ jobs:
             tests/test_analytics.js \
             tests/test_calculator.js \
             tests/test_bill_checker.js \
+            tests/test_old_gold.js \
             tests/test_calibration_confidence.js \
             tests/test_chart_cdn_resilience.js \
             tests/test_chart_year_labels.js \

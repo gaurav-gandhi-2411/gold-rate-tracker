@@ -1419,11 +1419,15 @@ main { overflow-x: clip; }
 }
 .calc-error { color: var(--status-stale); }
 .bill-intro { margin: 0 0 var(--space-4); }
-#bill-results { margin-top: var(--space-4); }
-#bill-results .calc-result-card { margin-top: var(--space-3); }
+#bill-results,
+#oldgold-results { margin-top: var(--space-4); }
+#bill-results .calc-result-card,
+#oldgold-results .calc-result-card { margin-top: var(--space-3); }
 /* Labels wrap to two lines at some widths: line the fields up, not the labels. */
-#bill-section .calc-inputs { align-items: flex-end; }
-#bill-section select.calc-input { padding: 0 var(--space-2); }
+#bill-section .calc-inputs,
+#oldgold-section .calc-inputs { align-items: flex-end; }
+#bill-section select.calc-input,
+#oldgold-section select.calc-input { padding: 0 var(--space-2); }
 /* The choices must be readable in full, in Hindi too (tests/test_bill_checker_headless.js measures them). */
 #bill-section .calc-input-group:has(#bill-karat) { min-width: 165px; }
 #bill-section .calc-input-group:has(#bill-making-unit) { min-width: 205px; }
