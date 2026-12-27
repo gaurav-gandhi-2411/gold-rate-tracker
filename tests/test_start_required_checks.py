@@ -112,6 +112,6 @@ def test_the_workflow_uses_it_after_a_push_and_after_nothing_to_do_from_the_trus
     i = names.index("Make sure the required checks run on this exact commit")
     assert i > names.index("Push the refreshed lock")
     assert "base/scripts/start_required_checks.sh" in steps[i]["run"]
-    assert "changed" not in steps[i]["if"] and "behind != 'true'" in steps[i]["if"]
+    assert "changed" not in steps[i]["if"] and "byhand != 'true'" in steps[i]["if"]
     assert "action_required" in SCRIPT.read_text(encoding="utf-8")
     assert not [s for s in steps if "gh workflow run" in s.get("run", "")]
