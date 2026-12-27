@@ -99,6 +99,8 @@ REGISTRY: dict[str, dict[str, str]] = {
         "frozen_sha256": "9aa4143f1b1e4326a686f885724966d360fd22aa85c75ee8b7e1939b2e141127",
     },
     "data/ibja_rates.parquet": {"category": "raw IBJA history (ADR 059)"},
+    # Silver 999, Rs per kg (brief B1): shown on the page, never an input to a model.
+    "data/ibja_silver.parquet": {"category": "raw IBJA silver history (ADR 059)"},
     "data/fusion_snapshots.parquet": {"category": "raw GRT/Malabar/Kalyan rates (ADR 059)"},
     "data/shadow_fusion_output.json": {"category": "raw Kalyan rates and invertible markups"},
     "data/feature_store/snapshots.parquet": {

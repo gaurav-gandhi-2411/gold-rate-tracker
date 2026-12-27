@@ -294,3 +294,16 @@ PR #2075 (2,400+ lines, workflows and a migration) was split so each part can be
 3. **Migration workflow** (`encrypt-raw-data-migration.yml`). It is the only part that can change what is public, and it opens a draft PR that a person merges.
 
 Why producers cannot write encrypted data before the migration: a registered path that is still tracked as plaintext cannot also be committed as ciphertext without failing the `guard` (a registered path is tracked while it has ciphertext). Moving a path from one state to the other is exactly what the migration does. So public exposure of the existing files stops growing only when part 3 has run; until then those files keep updating in plaintext, as they do today.
+
+## 2026-12-27 update: IBJA silver
+
+Silver 999 (brief B1) comes from the page the gold rates come from, by its own module, `ml/silver.py`.
+
+| Path | Holds | Decision |
+|---|---|---|
+| `data/ibja_silver.parquet` | every silver rate read, morning and afternoon, Rs per kg | **Registered.** Encrypted from its first write by `check-price`. |
+| `data/silver_rate.json` | the latest rate, its change since the previous afternoon rate, and afternoon rates rounded to Rs 500 per kg for the chart | **Public.** The page shows it. |
+
+- **The chart is rounded on purpose.** The file is not a copy of IBJA's history: a point can be off by up to Rs 250 per kg, about 0.2% at December 2026 rates.
+- **What this does not solve.** The latest rate itself is published exactly, and git keeps each day's version of the file. IBJA's API terms ask for written permission to publish its rates (ADR 059). The gold estimate has the same open question (GG's decision 4c, "derived numbers that can be inverted" above). GG asked for the silver rate on 2026-12-27. If IBJA objects, set `silver_rate` to off in `flags.js` and remove the step.
+- **Nothing else reads silver.** `tests/test_silver.py` fails if a model or script does.

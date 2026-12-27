@@ -34,6 +34,9 @@ const FEATURE_FLAGS = Object.freeze({
   // Old-gold exchange calculator (brief B3): sums only, no default deduction
   // (docs/OLD_GOLD_EXCHANGE.md). GG asked for it live on 2026-12-27, after the Hindi check and a review.
   old_gold: true,
+  // Silver rate section (brief B1): IBJA's silver 999 rate, its change and a chart. No forecast, no advice.
+  // ON from the start by GG's brief of 2026-12-27, after the Hindi check and a review.
+  silver_rate: true,
 });
 
 // Returns true only if:

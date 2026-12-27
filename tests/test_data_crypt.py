@@ -486,6 +486,7 @@ def test_every_registered_path_a_workflow_commits_is_re_encrypted_by_it() -> Non
         ("data/nextfix_intraday_shadow.json", "check-price.yml"),
         ("data/adr082_shadow.json", "check-price.yml"),
         ("data/hourly_live_record.json", "check-price.yml"),
+        ("data/ibja_silver.parquet", "check-price.yml"),
         ("data/weekly_range_shadow_log.json", "weekly-backtest.yml"),
         ("data/metrics_history.json", "check-price.yml"),
         ("data/metrics_history.json", "weekly-backtest.yml"),
