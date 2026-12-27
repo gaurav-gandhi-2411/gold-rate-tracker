@@ -140,6 +140,20 @@ test("layout: one absolute axis spans the union of every slot; bars sit at their
   ctx.dispose();
 });
 
+test("without a centre the card shows the range only: no tick, no point value", () => {
+  const ctx = app();
+  const b = block((x) => { for (const s of x.slots) delete s.centre; });
+  const { all } = build(ctx, dataState(ctx, b));
+  assert.equal((all.match(/<li class="nr-row/g) || []).length, 3);
+  assert.equal((all.match(/class="nr-bar/g) || []).length, 3);
+  assert.doesNotMatch(all, /nr-tick|null|undefined|NaN/);
+  // with a centre each row still has its tick
+  assert.equal((build(ctx, dataState(ctx, block())).all.match(/class="nr-tick/g) || []).length, 3);
+  // absent is the only accepted "none": a null centre is a broken producer
+  assert.equal(ctx.pure("narrowingValidate")(block((x) => { x.slots[0].centre = null; }), NOW), null);
+  ctx.dispose();
+});
+
 test("layout: same widths, different centres give different bar positions", () => {
   const ctx = app();
   const slots = [

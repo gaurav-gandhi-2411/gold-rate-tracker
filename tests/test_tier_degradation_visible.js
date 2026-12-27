@@ -91,3 +91,33 @@ test("tierDegradationNoteKey: driven by forecast.scraped_at, not any hand-typed 
   assert.equal(tierDegradationNoteKey({ ...base, scraped_at: isoHoursAgo(47) }, NOW), null);
   assert.equal(tierDegradationNoteKey({ ...base, scraped_at: isoHoursAgo(49) }, NOW), "bannerTanishqLongSilent");
 });
+
+// 2026-12-26: the shop rate had been unread for 5 days (laptop off). The banner said both "we couldn't
+// check it against the shop rate just now" and "the last successful check was 5d ago", under a strip
+// saying the rate is "typically read every 4.1h".
+for (const lang of ["en", "hi"]) {
+  for (const [name, ibjaH] of [["today", 1], ["carried forward", 48]]) {
+    test(`long silence (${lang}, ${name}): the age is said once, "just now" is not, and the strip gives way`, () => {
+      const justNow = lang === "hi" ? "अभी" : "just now";
+      const shown = (scrapedH) => {
+        const app = loadApp({ nowMs: NOW, lang });
+        try {
+          app.element("first-visit-panel").hidden = false;
+          app.renderStaleBanner({
+            price_source: "ibja_calibrated", ibja_asof: isoHoursAgo(ibjaH), scraped_at: isoHoursAgo(scrapedH),
+          });
+          return { text: app.element("stale-banner").textContent, strip: !app.element("first-visit-panel").hidden };
+        } finally {
+          app.dispose();
+        }
+      };
+      const long = shown(116);
+      assert.ok(!long.text.includes(justNow), long.text);
+      assert.ok(long.text.includes("Tanishq"), long.text);
+      assert.equal(long.strip, false);
+      const routine = shown(9);
+      assert.ok(routine.text.includes(justNow), routine.text);
+      assert.equal(routine.strip, true);
+    });
+  }
+}

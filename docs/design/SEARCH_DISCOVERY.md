@@ -62,6 +62,19 @@ Until then, the order below is judgement (INFERRED), not measured.
 - Cost: one HTML file, a few lines in `app.js`/`i18n.js` to honour a forced language, tests, and a
   service-worker precache entry.
 
+**As built (2026-12-20, PR "the Hindi URL"):**
+- `hi/index.html` is generated from `index.html` by `scripts/build_hi_page.py`, and a test fails if it is stale.
+  - It carries `<base href="../">`, so it serves from the same files and fetches the same data.
+  - Its title and description are the already-audited Hindi `pageTitle` / `pageDescription` from `i18n.js`. So no new Hindi string was introduced, and no new blind check was needed.
+  - The example title above was not used: the audited strings were kept.
+- **Change from the design: the switch does not navigate.** It switches in place on both pages, as before.
+  - Navigating between `/` and `/hi/` broke an existing accessibility contract: the language change is announced by the live region, updated in place (`tests/test_narrowing_range_headless.js`). It would also lose the reader's scroll position and inputs.
+  - A visit to `/hi/` stores Hindi, so the root page and "How we know" follow it.
+  - `/hi/` always opens in Hindi, whatever is stored.
+- **Known limit:** the body's static text is still English in the HTML until `app.js` runs. Google renders JavaScript, so the indexed text should be Hindi.
+  - Search Console's URL inspection of `/hi/` will show the rendered page.
+  - If it shows English snippets, pre-rendering the body's static strings is the follow-up.
+
 ### 3.2 The rate in the HTML itself
 
 Google renders JavaScript, but slowly and not always. The daily data job could write the latest IBJA
