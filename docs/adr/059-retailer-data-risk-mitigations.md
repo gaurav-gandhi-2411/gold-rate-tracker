@@ -192,3 +192,12 @@ Nothing was deleted or rewritten in this PR, and history is not rewritten.
 **Visit timing (GG decision 4a).** Tanishq visits drop from 8 cron slots a day to 6 visits a day, 10:00–12:30 IST, 30 min apart, where most rate changes land. Because the next visit can be 30 min away, the laptop dispatcher skips every visit for 3 h after a run that Tanishq answered with a 429 or a challenge. The Retry-After alternative above therefore reads "no visit for at least 3 h; then the next scheduled visit is the retry". The times and the evidence are in `docs/TANISHQ_TIMED_VISITS.md` and `reports/tanishq_update_times/`. The live schedule change is a STOP for GG in its PR.
 
 **Kalyan.** The shadow fusion fetches 1 Kalyan city instead of 4. The cities were re-verified identical; see `reports/tanishq_update_times/kalyan_city_identity.json`. This closes the "reduce to 1?" item. The weekly live canary is kept.
+
+## Addendum, 2026-12-27: silver, and what waits for IBJA's permission
+
+GG added IBJA's silver 999 rate to the page (brief B1) and chose **option A**: until IBJA gives written permission, the public site shows one silver rate, the latest, with its date and its change from the rate published just before it.
+
+- **The silver chart waits for IBJA's written permission.** So does any other public silver history: a table, a download, or a data file with more than one rate. The full series is kept only in the encrypted store (`data/ibja_silver.parquet`, ADR 060).
+- **Why.** The API terms quoted above ask for written permission to publish rates and historic data. We are not an API subscriber, but the terms show IBJA's position.
+- **What to do when permission arrives.** File it, note its date and limits here, then build the chart from the encrypted store in its own PR.
+- **If IBJA refuses or asks us to stop.** Set `silver_rate` to off in `flags.js` with a version bump, and remove the silver step from `check-price.yml`.

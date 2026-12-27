@@ -294,3 +294,17 @@ PR #2075 (2,400+ lines, workflows and a migration) was split so each part can be
 3. **Migration workflow** (`encrypt-raw-data-migration.yml`). It is the only part that can change what is public, and it opens a draft PR that a person merges.
 
 Why producers cannot write encrypted data before the migration: a registered path that is still tracked as plaintext cannot also be committed as ciphertext without failing the `guard` (a registered path is tracked while it has ciphertext). Moving a path from one state to the other is exactly what the migration does. So public exposure of the existing files stops growing only when part 3 has run; until then those files keep updating in plaintext, as they do today.
+
+## 2026-12-27 update: IBJA silver
+
+Silver 999 (brief B1) comes from the page the gold rates come from, by its own module, `ml/silver.py`.
+
+| Path | Holds | Decision |
+|---|---|---|
+| `data/ibja_silver.parquet` | every silver rate read, morning and afternoon, Rs per kg | **Registered.** Encrypted from its first write by `check-price`. |
+| `data/silver_rate.json` | the latest rate, its date, and its change from the rate published just before it | **Public.** The page shows it. Overwritten each time. |
+
+- **One rate only (GG's option A, 2026-12-27).** No public file holds a second silver rate, and the page has no chart. A test fails if the file gains any other field. The chart waits for IBJA's permission (ADR 059, addendum of 2026-12-27).
+- **What this does not solve.** The change gives the previous rate by subtraction, and git keeps each version of the file that `check-price` commits, so the repository's history slowly collects the daily rates even though no single file does. IBJA's API terms ask for written permission to publish its rates (ADR 059). The gold estimate has the same open question (GG's decision 4c, "derived numbers that can be inverted" above). If IBJA objects, set `silver_rate` to off in `flags.js` and remove the step.
+- **A silver file cannot stop gold.** `decrypt --all` stops at the first file it cannot read, except one marked `display_only`: it prints a warning and goes on. Only the silver store has the mark, and `ml/silver.py` writes nothing in a run without it.
+- **Nothing else reads silver.** `tests/test_silver.py` fails if a model or script does.

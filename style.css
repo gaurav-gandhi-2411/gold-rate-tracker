@@ -1553,6 +1553,10 @@ main { overflow-x: clip; }
 .model-signal-section { margin-bottom: clamp(40px, 9vw, 56px); }
 .model-signal-section h2 { font-size: clamp(22px, 3.5vw, 32px); margin-bottom: var(--space-5); }
 .chart-section { margin-bottom: clamp(40px, 9vw, 56px); }
+.silver-rate { font-size: clamp(28px, 6vw, 40px); line-height: 1.2; margin: 0; }
+.silver-unit { font-size: var(--ts-sm); color: var(--cream-mute); }
+.silver-small, .silver-when, .silver-change { font-size: var(--ts-sm); margin: var(--space-2) 0 0; }
+#silver-section .calculator-card + .section-karat-note { margin-top: var(--space-3); }
 .chart-header {
   display: flex;
   align-items: baseline;

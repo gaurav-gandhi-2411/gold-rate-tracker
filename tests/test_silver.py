@@ -1,0 +1,301 @@
+"""ml/silver.py: IBJA silver 999, shown on the page and used by nothing else (brief B1).
+
+The page snippets keep IBJA's real markup (ids, table layout, the hidden chart field) with invented
+rates: real ones would be a published history."""
+
+from __future__ import annotations
+
+import html
+import json
+import re
+import subprocess
+from datetime import UTC, date, datetime
+from pathlib import Path
+
+import pandas as pd
+import pytest
+from ml import ibja
+from ml import silver as s
+
+ROOT = Path(__file__).resolve().parent.parent
+NOW = datetime(2026, 12, 18, 12, 0, tzinfo=UTC)  # a Friday
+DAY = date(2026, 12, 18)
+HEAD = "<tr><th></th>" + "".join(
+    f"<th>{c}</th>" for c in ("999", "995", "916", "750", "585", "Silver 999", "Platinum 999")
+)
+
+
+def page(
+    today: tuple[str, str] | None = ("100,100", ""),
+    am: tuple = (("17/12/2026", "100400"), ("16/12/2026", "99300")),
+    pm: tuple = (("17/12/2026", "100700"), ("16/12/2026", "98600")),
+    chart: tuple = (("15/12/2026", 99900), ("16/12/2026", 98600), ("17/12/2026", 100700)),
+) -> str:
+    def tab(name: str, rows: tuple) -> str:
+        body = "".join(
+            f"<tr><td>{d}</td>" + "<td>125494</td>" * 5 + f"<td>{v}</td><td>46137</td></tr>"
+            for d, v in rows
+        )
+        return f'<div id="{name}"><table class="table-striped"><thead>{HEAD}</tr></thead><tbody>{body}</tbody></table></div>'
+
+    cells = (
+        ""
+        if today is None
+        else "".join(
+            f'<td class="x"><span id="lblSilver999_{n}">{v}</span></td>'
+            for n, v in zip(("AM", "PM"), today, strict=True)
+        )
+    )
+    series = json.dumps({"labels": [d for d, _ in chart], "silverRate": [v for _, v in chart]})
+    return (
+        '<a href="#tab-am">AM</a><table id="TodayRatesTableDataYes"><tr><td>Silver 999</td>'
+        + cells
+        + "</tr></table>"
+        + tab("tab-am", am)
+        + tab("tab-pm", pm)
+        + f'<input type="hidden" name="HdnSilver" id="HdnSilver" value="{html.escape(series)}" />'
+    )
+
+
+def test_every_place_the_page_carries_silver_is_read() -> None:
+    assert s.parse_page(page(), DAY) == {
+        "2026-12-18": {s.AM: 100100.0},
+        "2026-12-17": {s.AM: 100400.0, s.PM: 100700.0},
+        "2026-12-16": {s.AM: 99300.0, s.PM: 98600.0},
+        "2026-12-15": {s.PM: 99900.0},
+    }
+
+
+@pytest.mark.parametrize(
+    "bad",
+    ["0", "-5", "", "---", "NaN", "inf", "100.07", "1000.65", "9999999", "100_100", "1.5e5"],
+)
+def test_a_cell_that_is_no_rate_is_missing_and_the_rest_is_kept(bad: str) -> None:
+    """Zero, NaN, text, and another unit (per gram, per 10 g)."""
+    got = s.parse_page(page(today=(bad, "100200")), DAY)
+    assert got["2026-12-18"] == {s.PM: 100200.0}
+
+
+def test_yesterdays_cells_left_standing_are_not_dated_today() -> None:
+    got = s.parse_page(page(today=("100400", "100700")), DAY)
+    assert "2026-12-18" not in got
+
+
+def test_a_tab_without_a_table_does_not_get_the_next_tabs_rates() -> None:
+    text = page(chart=())
+    a, b = text.index("<table", text.index('id="tab-am"')), text.index('</div><div id="tab-pm"')
+    assert s.parse_page(text[:a] + text[b:], DAY)["2026-12-17"] == {s.PM: 100700.0}
+
+
+def test_a_future_row_in_a_dated_table_is_left_out() -> None:
+    got = s.parse_page(page(pm=(("21/12/2026", "101000"), ("17/12/2026", "100700"))), DAY)
+    assert max(got) == "2026-12-18" and got["2026-12-17"][s.PM] == 100700
+
+
+def test_the_dated_tables_win_over_the_chart() -> None:
+    got = s.parse_page(page(chart=(("17/12/2026", 101000),)), DAY)
+    assert got["2026-12-17"][s.PM] == 100700.0
+
+
+def test_nothing_is_dated_on_a_weekend_or_in_the_future() -> None:
+    assert "2026-12-19" not in s.parse_page(page(), date(2026, 12, 19))
+    ahead = page(today=None, chart=(("17/12/2026", 100700), ("21/12/2026", 101000)))
+    assert max(s.parse_page(ahead, DAY)) == "2026-12-17"
+
+
+def test_a_broken_chart_field_does_not_lose_the_tables() -> None:
+    broken = page().replace("silverRate", "renamed")
+    assert "2026-12-15" not in s.parse_page(broken, DAY)
+    assert s.parse_page(broken, DAY)["2026-12-17"][s.PM] == 100700.0
+
+
+def test_a_jump_is_held_until_a_later_day_confirms_it(tmp_path: Path) -> None:
+    store, public = tmp_path / "s.parquet", tmp_path / "p.json"
+    s.update(page(today=None), NOW, store, public)
+    s.update(page(today=("180000", "")), NOW, store, public)
+    assert (
+        json.loads(public.read_text())["date"] == "2026-12-17"
+    )  # the page keeps the last good rate
+    s.update(page(today=("180000", "181000")), NOW, store, public)  # the same day proves nothing
+    assert json.loads(public.read_text())["date"] == "2026-12-17"
+    monday = page(
+        today=("182000", ""),
+        am=(("18/12/2026", "180000"), ("17/12/2026", "100400")),
+        pm=(("18/12/2026", "181000"), ("17/12/2026", "100700")),
+    )
+    s.update(monday, datetime(2026, 12, 21, 8, 0, tzinfo=UTC), store, public)
+    got = json.loads(public.read_text())
+    assert (got["date"], got["fix"], got["per_kg"]) == ("2026-12-21", "am", 182000)
+    assert got["change"] == {"per_kg": 1000, "since": "2026-12-18", "since_fix": "pm"}
+    assert pd.read_parquet(store).set_index("date").loc["2026-12-18", s.PM] == 181000
+
+
+def test_a_page_that_contradicts_the_stored_rates_is_refused(tmp_path: Path) -> None:
+    store, public = tmp_path / "s.parquet", tmp_path / "p.json"
+    s.update(page(today=None), NOW, store, public)
+    before = store.read_bytes(), public.read_bytes()
+    moved = page(  # another column: every rate a third higher, and each one confirms the next
+        today=("197000", "197500"),
+        am=(("17/12/2026", "198000"), ("16/12/2026", "195000")),
+        pm=(("17/12/2026", "199000"), ("16/12/2026", "194000")),
+        chart=(("15/12/2026", 197000), ("16/12/2026", 194000), ("17/12/2026", 199000)),
+    )
+    with pytest.raises(ValueError, match="contradicts"):
+        s.update(moved, NOW, store, public)
+    only_mornings = page(am=(("17/12/2026", "101000"), ("16/12/2026", "101001")))
+    with pytest.raises(ValueError, match="silver999_am"):
+        s.update(only_mornings, NOW, store, public)
+    assert (store.read_bytes(), public.read_bytes()) == before
+
+
+def test_the_first_rate_of_all_is_checked_against_the_next() -> None:
+    new = {
+        "2026-12-16": {s.PM: 40000.0},
+        "2026-12-17": {s.PM: 100700.0},
+        "2026-12-18": {s.PM: 100300.0},
+    }
+    assert list(s.hold_jumps(new, {})) == ["2026-12-17", "2026-12-18"]
+
+
+def test_a_stopped_write_leaves_the_old_store(tmp_path: Path, monkeypatch) -> None:
+    store, public = tmp_path / "s.parquet", tmp_path / "p.json"
+    s.update(page(today=None), NOW, store, public)
+    before = store.read_bytes(), public.read_bytes()
+
+    def half(_self: pd.DataFrame, path: Path, **_k: object) -> None:
+        Path(path).write_bytes(b"PAR1")
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(pd.DataFrame, "to_parquet", half)
+    with pytest.raises(KeyboardInterrupt):
+        s.update(page(), NOW, store, public)
+    assert (store.read_bytes(), public.read_bytes()) == before
+
+
+def test_a_lone_spike_never_gets_in(tmp_path: Path) -> None:
+    store, public = tmp_path / "s.parquet", tmp_path / "p.json"
+    spike = page(today=None, pm=(("17/12/2026", "100700"), ("16/12/2026", "170000")), chart=())
+    s.update(spike, NOW, store, public)
+    df = pd.read_parquet(store).set_index("date")
+    assert pd.isna(df.loc["2026-12-16", s.PM]) and df.loc["2026-12-17", s.PM] == 100700
+
+
+def test_a_second_run_changes_no_byte_and_a_stored_rate_is_never_replaced(tmp_path: Path) -> None:
+    store, public = tmp_path / "s.parquet", tmp_path / "p.json"
+    assert s.update(page(), NOW, store, public) == 6
+    before = store.read_bytes(), public.read_bytes()
+    assert s.update(page(), datetime(2026, 12, 18, 15, 0, tzinfo=UTC), store, public) == 0
+    assert (store.read_bytes(), public.read_bytes()) == before
+    other = page(pm=(("17/12/2026", "101000"), ("16/12/2026", "98600")), chart=())
+    s.update(other, NOW, store, public)
+    assert pd.read_parquet(store).set_index("date").loc["2026-12-17", s.PM] == 100700
+
+
+def test_the_pages_file_holds_the_latest_rate_and_nothing_older(tmp_path: Path) -> None:
+    store, public = tmp_path / "s.parquet", tmp_path / "p.json"
+    s.update(page(), NOW, store, public)
+    assert len(pd.read_parquet(store)) == 4  # the encrypted store keeps every day
+    assert json.loads(public.read_text()) == {
+        "schema": 1,
+        "source": "IBJA, ibjarates.com, silver 999, without GST",
+        "date": "2026-12-18",
+        "fix": "am",
+        "per_kg": 100100,
+        "change": {"per_kg": 100100 - 100700, "since": "2026-12-17", "since_fix": "pm"},
+    }
+    s.update(
+        page(today=("100100", "100900")), NOW, store, public
+    )  # the afternoon replaces the morning
+    got = json.loads(public.read_text())
+    assert (got["fix"], got["per_kg"]) == ("pm", 100900)
+    assert got["change"] == {"per_kg": 800, "since": "2026-12-18", "since_fix": "am"}
+
+
+def test_the_change_is_from_the_rate_published_just_before() -> None:
+    rates = {
+        "2026-12-16": {s.PM: 98600.0},
+        "2026-12-17": {s.AM: 100400.0},
+        "2026-12-18": {s.AM: 100100.0},
+    }
+    view = s.public_view(rates)
+    assert view is not None
+    assert view["change"] == {"per_kg": -300, "since": "2026-12-17", "since_fix": "am"}
+    only = s.public_view({"2026-12-18": {s.AM: 100100.0}})
+    assert only is not None and only["change"] is None
+
+
+def test_no_committed_file_holds_more_than_the_latest_silver_rate() -> None:
+    """GG, 2026-12-27: one day only is public until IBJA gives permission (ADR 059)."""
+    d = json.loads((ROOT / "data/silver_rate.json").read_text(encoding="utf-8"))
+    assert set(d) == {"schema", "source", "date", "fix", "per_kg", "change"}
+    assert d["schema"] == 1 and d["fix"] in ("am", "pm")
+    assert isinstance(d["per_kg"], int) and s.MIN_PER_KG <= d["per_kg"] <= s.MAX_PER_KG
+    assert set(d["change"]) == {"per_kg", "since", "since_fix"}
+    assert not any(isinstance(v, list) for v in d.values())
+    tracked = subprocess.run(
+        ["git", "ls-files", "data", "reports", "archive"],
+        cwd=ROOT, capture_output=True, text=True, check=True, timeout=60,
+    ).stdout.splitlines()  # fmt: skip
+    assert "data/silver_rate.json" in tracked
+    assert sorted(p for p in tracked if p.startswith("data/") and "silver" in p.lower()) in (
+        ["data/silver_rate.json"],
+        # after the first run on the runner
+        [
+            "data/encrypted/data/ibja_silver.parquet.enc",
+            "data/encrypted/data/ibja_silver.parquet.sha256.json",
+            "data/silver_rate.json",
+        ],
+    )
+
+
+def test_a_page_without_silver_is_an_error_not_an_empty_file(tmp_path: Path) -> None:
+    with pytest.raises(ValueError):
+        s.update("<html></html>", NOW, tmp_path / "s.parquet", tmp_path / "p.json")
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_without_a_decrypted_store_nothing_is_fetched_or_written(tmp_path, monkeypatch) -> None:
+    enc = tmp_path / "x.enc"
+    enc.write_bytes(b"x")
+    monkeypatch.setattr(s, "STORE_ENC", enc)
+    monkeypatch.setattr(s, "STORE", tmp_path / "s.parquet")
+    monkeypatch.setattr(s, "PUBLIC", tmp_path / "p.json")
+    monkeypatch.setattr(ibja, "_get_with_retry", lambda *_a: pytest.fail("fetched"))
+    assert s.main([]) == 1
+    assert not s.STORE.exists() and not s.PUBLIC.exists()
+
+
+def test_the_request_gives_the_sites_address_and_no_email() -> None:
+    assert "@" not in s.USER_AGENT
+    assert "https://gaurav-gandhi-2411.github.io/gold-rate-tracker/" in s.USER_AGENT
+
+
+def test_no_model_reads_silver() -> None:
+    """Display only: outside these files nothing names the store, the page's file or the module."""
+    allowed = {"ml/silver.py", "scripts/data_crypt.py"}
+    hits = {
+        p.relative_to(ROOT).as_posix()
+        for folder in ("ml", "scripts")
+        for p in (ROOT / folder).rglob("*.py")
+        if re.search(r"ibja_silver|silver_rate|ml\.silver|import silver", p.read_text("utf-8"))
+    }
+    assert hits == allowed
+
+
+def test_the_price_run_cannot_be_stopped_by_silver() -> None:
+    text = (ROOT / ".github/workflows/check-price.yml").read_text(encoding="utf-8")
+    steps = [x for x in re.split(r"\n      - name: ", text) if "silver" in x.split("\n")[0].lower()]
+    assert len(steps) == 2 and all("continue-on-error: true" in x for x in steps)
+    assert "timeout-minutes: 3" in steps[0]
+    # the exact history is committed encrypted only
+    assert "git add data/ibja_silver.parquet" not in text
+    # a missing file must not make the commit step fail
+    assert "\n          git add data/silver_rate.json || true\n" in text
+    # and no step that gold needs handles the silver store
+    code = [x for x in text.splitlines() if "ibja_silver" in x and not x.lstrip().startswith("#")]
+    assert [x.strip() for x in code] == [
+        "python scripts/parquet_roundtrip_check.py data/ibja_silver.parquet",
+        "run: python scripts/data_crypt.py encrypt data/ibja_silver.parquet",
+    ]
+    ignored = (ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()
+    assert "/data/ibja_silver.parquet*" in ignored

@@ -1963,6 +1963,82 @@ function renderOldGold() {
   renderOldGoldResults();
 }
 
+// ─── SILVER RATE (flag silver_rate) ───────────────────────────────────────────
+// IBJA's latest silver 999 rate, its date, and its change since the rate published just before it. A
+// published rate only: no history, no forecast, no advice. The file is written by ml/silver.py.
+const SILVER_URL = "data/silver_rate.json";
+const SILVER_OLD_DAYS = 5; // IBJA's longest normal break (weekend plus holidays) in the four months to 2026-12-24
+let silverData = null;  // null: loading, false: not available
+
+// The file if every field is what the section shows, else null. Pure.
+function silverValidate(d) {
+  const day = (s) => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && Number.isFinite(Date.parse(s));
+  const rate = (n) => Number.isFinite(n) && n > 0;
+  if (!d || d.schema !== 1 || !day(d.date) || !["am", "pm"].includes(d.fix) || !rate(d.per_kg)) return null;
+  const c = d.change;
+  if (c !== null && !(c && Number.isFinite(c.per_kg) && day(c.since) && ["am", "pm"].includes(c.since_fix))) return null;
+  return d;
+}
+
+// Whole IST calendar days from the rate's date to now. Pure.
+function silverAgeDays(date, nowMs = Date.now()) {
+  const today = new Date(nowMs).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+  return Math.round((Date.parse(today) - Date.parse(date)) / 86_400_000);
+}
+
+function silverBody(d, nowMs = Date.now()) {
+  if (d === null) return `<div class="calc-skeleton" aria-hidden="true"><div class="skeleton-line"></div></div>`;
+  if (!d) return `<p class="calc-empty">${t("silverError")}</p>`;
+  const small = (n) => n.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const date = (s) => fmtDateShort(s, true);
+  const age = silverAgeDays(d.date, nowMs);
+  const move = d.change && d.change.per_kg;
+  const since = d.change && d.change.since_fix === "am" ? "Am" : "Pm";
+  const change = !d.change ? "" : move === 0
+    ? t("silverSame" + since, { date: date(d.change.since) })
+    : t((move > 0 ? "silverUp" : "silverDown") + since, {
+        delta: fmtINR(Math.abs(move)),
+        pct: Math.abs(100 * move / (d.per_kg - move)).toFixed(1),
+        date: date(d.change.since),
+      });
+  const note = age > SILVER_OLD_DAYS ? t("silverOld", { days: age }) : age > 0 ? t("silverLatest") : "";
+  // XSS-safe: only validated numbers and dates, formatted here, and t() catalogue strings are interpolated.
+  return `
+    <p class="silver-rate" data-silver-per-kg="${d.per_kg}">₹${fmtINR(d.per_kg)} <span class="silver-unit">${t("silverPerKg")}</span></p>
+    <p class="silver-small">${t("silverSmall", { ten: small(d.per_kg / 100), one: small(d.per_kg / 1000) })}</p>
+    <p class="silver-when">${t(d.fix === "am" ? "silverWhenAm" : "silverWhenPm", { date: date(d.date) })}</p>
+    ${change ? `<p class="silver-change">${change}</p>` : ""}
+    ${note ? `<p class="calc-disclaimer${age > SILVER_OLD_DAYS ? " calc-error" : ""}" data-silver-note>${note}</p>` : ""}`;
+}
+
+// Builds the section after the trend chart. No-op while the flag is off. Rebuilt on a language switch.
+function renderSilver() {
+  if (typeof isFeatureOn !== "function" || !isFeatureOn("silver_rate")) return;
+  const after = document.getElementById("section-trend");
+  if (!after) return;
+  let section = document.getElementById("silver-section");
+  if (!section) {
+    section = document.createElement("section");
+    section.id = "silver-section";
+    section.className = "chart-section";
+    section.setAttribute("aria-labelledby", "silver-heading");
+    after.after(section);
+  }
+  section.innerHTML = `
+    <h2 id="silver-heading">${t("silverHeading")}</h2>
+    <p class="section-karat-note">${t("silverSource")}</p>
+    <div class="calculator-card" id="silver-body" aria-live="polite">${silverBody(silverData)}</div>
+    <p class="section-karat-note">${t("silverScope")}</p>`;
+}
+
+// Fetched on its own, so a silver problem never touches the gold page. A failed re-fetch keeps the last rate.
+async function loadSilver() {
+  if (typeof isFeatureOn !== "function" || !isFeatureOn("silver_rate")) return;
+  const d = silverValidate(await loadJSON(SILVER_URL).catch(() => null));
+  if (d || !silverData) silverData = d || false;
+  renderSilver();
+}
+
 function renderSparkline(readings, estimate = false) {
   const wrap    = document.getElementById("sparkline-wrap");
   const svgEl   = document.getElementById("sparkline");
@@ -3840,6 +3916,7 @@ async function refreshData() {
     renderCalculator(allReadings, fc);
     renderBillResults(); // no-op unless bill_checker is on
     renderOldGoldResults(); // no-op unless old_gold is on
+    loadSilver();
     renderNarrowingCard();
     updateOfflineBanner();
     // Ψ3C.2: stagger visible data cards to confirm refresh visually
@@ -4229,6 +4306,7 @@ function applyLanguage(lang) {
   renderCalculator(allReadings, lastForecast);
   renderBillChecker();
   renderOldGold();
+  renderSilver();
   renderForecastVsActual(lastBacktest);
   renderAccuracySummary(lastForecast, lastDrift);
   renderNarrowingCard();
@@ -4266,6 +4344,8 @@ function applyLanguage(lang) {
   bindCalculatorInputs();
   renderBillChecker(); // flag bill_checker: no-op while off
   renderOldGold(); // flag old_gold: no-op while off
+  renderSilver(); // flag silver_rate: no-op while off
+  loadSilver();
   initBottomNav();
   initPullToRefresh();
   initScrollReveals();
