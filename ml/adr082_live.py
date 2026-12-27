@@ -49,7 +49,8 @@ logger = logging.getLogger(__name__)
 
 PROMOTED_P4: frozenset[str] = frozenset()  # changed only after the P4 look, by GG's decision
 PROMOTED_BAND: str | None = None  # changed only after the band look, by GG's decision
-# The first target day (YYYY-MM-DD) the card shows the band; set together with PROMOTED_BAND.
+# The first target day (YYYY-MM-DD) that counts as one of the band's live days. Set together with
+# PROMOTED_BAND, to the day it goes live: it does not delay the card, the `narrowing_range` flag does that.
 PROMOTED_BAND_ON: str | None = None
 
 P4_WINDOWS = ("after_us_close", "after_morning_rate")  # the two the look can test

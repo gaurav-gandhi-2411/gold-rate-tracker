@@ -91,7 +91,8 @@ What exists: flag `narrowing_range: false` in `flags.js` (turned on only when an
 
 Units: IBJA's 916 (22K) rate in rupees per gram, the unit of `next_fix.base_ibja`. Not the shop price.
 
-**Update (2026-12-27): the missing link exists.** `python -m ml.adr082_live`, a step of `check-price.yml` right after the shadow writer, adds the block straight to `forecast.json` (`publish_card`), so no file with raw rates is written. It does nothing until `PROMOTED_BAND` and `PROMOTED_BAND_ON` are set. The paragraph below is the earlier state.
+**Update (2026-12-27): the missing link exists.** `python -m ml.adr082_live`, a step of `check-price.yml` right after the shadow writer, adds the block straight to `forecast.json` (`publish_card`), so no file with raw rates is written. It does nothing until `PROMOTED_BAND` and `PROMOTED_BAND_ON` are set. P4's value is never written, but the range is
+symmetric around it, so `sqrt(low x high)` gives it back to within about a rupee. The paragraph below is the earlier state.
 
 **What is still missing, on purpose: the writer of `data/narrowing_source.json`.** It needs the promoted band's value at each slot. The ADR 082 effect guard (`tests/test_adr082_effect_guard.py`) forbids any module except the shadow writer from reading the shadow before its look. So that writer belongs to the band promotion PR (brief A2), which changes the guard by GG's decision; that PR also flips the flag and bumps the SW `VERSION`.
 

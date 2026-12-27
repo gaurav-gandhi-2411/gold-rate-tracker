@@ -442,6 +442,9 @@ def test_the_card_step_does_nothing_while_no_band_is_promoted(monkeypatch, tmp_p
     monkeypatch.setattr(sh, "load_record", boom)
     assert al.PROMOTED_BAND is None and al.PROMOTED_BAND_ON is None
     assert al.publish_card(tmp_path, MORNING, FLAG_ON) is False  # no file exists: none was opened
+    # a band without its first day is not live either
+    monkeypatch.setattr(al, "PROMOTED_BAND", "R4c")
+    assert al.publish_card(tmp_path, MORNING, FLAG_ON) is False
     assert list(tmp_path.iterdir()) == []
 
 
