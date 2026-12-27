@@ -1705,7 +1705,7 @@ function billReferenceRate(karat, readings, forecast) {
     && (forecast.price_source === "ibja_calibrated" || forecast.price_source === "fusion_consensus"));
   const rate = karat === 22 && estimate ? forecast.current_22k : latest[`${karat}k`];
   if (!Number.isFinite(rate) || rate <= 0) return null;
-  return { rate, estimate: karat === 22 && (estimate || isDerivedReading(latest)), timestamp: latest.timestamp };
+  return { rate, estimate: (karat === 22 && estimate) || isDerivedReading(latest), timestamp: latest.timestamp };
 }
 
 function billNumber(id) {

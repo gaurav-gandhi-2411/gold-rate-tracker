@@ -91,6 +91,11 @@ try {
       typical.length === 3 && typical[0] === hero * 10
       && typical[1] === Math.round(hero * 9.8) && typical[2] === Math.round(hero * 9.6), `${hero} ${typical}`);
     assert("and says they are typical", /three typical ones/.test(await out()));
+    const section = await page.locator("#oldgold-section").innerText();
+    for (const [what, re] of [["how thin the typical figures are", /typical figures from only a few sources, not a rule/],
+      ["that the GST line is our reading", /our reading of the phone example/], ["what is left out", /Stones and any other fee/]]) {
+      assert(`the page says ${what}`, re.test(section), section);
+    }
     await page.selectOption("#oldgold-karat", "18");
     assert("another purity uses another rate", Number((await worth()).split(",")[0]) < hero * 10);
     await page.selectOption("#oldgold-karat", "22");

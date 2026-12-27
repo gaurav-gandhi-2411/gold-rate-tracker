@@ -111,6 +111,61 @@ This replaces the rule v7 wording of `RULE['promotion']['P4']`. `RULE` (`ebe26ed
 
 SHA-256 of `INTERPRETATION_2` (sorted-key compact JSON): `1aa9c560ad475251c6641b9de9485aec80b0e355b79b35af37a260c3de4e1c5a`.
 
+## Interpretation 3 (2026-12-26, GG's decision "A2c", made before any look)
+
+GG answered the four points of PR #5144 on 2026-12-26. Nobody had read or scored a shadow entry, and no band had been live for a day.
+
+> a. OK - a band that passes before P4 is decided feeds only the narrowing card; the headline range stays. Condition: the card shows the range only, never P4's point value, until P4 passes its own rule.
+> b. OK - P4's number holds between its four daily issue times.
+> c. CHANGE - the band's demotion protection must not wait 30 live days. Use the same anytime-valid live monitor as P3 (ADR 075 style), first look at 10 live days, thresholds set by simulation before any live band data exists (report wrongful-demotion and detection rates). The 30-day fixed check may stay as an additional check.
+> d. OK - P4's up/down direction stays hidden until GG chooses wording.
+
+**How a and c are applied.** Points marked **CC's reading** are details the words leave open.
+
+1. **The card (a).** `narrowing_source` leaves out `centre` until P4 is promoted in both windows, because one card spans both (**CC's reading**). The published range is still built around P4, so the middle of the range is close to P4 even though its value is never written or drawn.
+2. **The monitor (c)**, `ml/band_monitor.py`. One value per live day: the last band shown before that day's fix. From the 10th live day, either check demotes the band, and the state is sticky:
+   - **Coverage:** ADR 075's e-process against the 80% target. For P3 it only alerts. Here it demotes (**CC's reading**), because a band is only its coverage and its width.
+   - **Width:** mean width over all live days above 1.25x the replaced band's, which is the limit in Decision 5.
+3. **Where it runs.** On each window P4 is live in, and separately on the narrowing card, which had no demotion check of its own before this. A demoted or unreadable state removes the card.
+4. **The 30-day check of Decision 5 stays** as an additional check. (Changed on 2026-12-27: it only alerts, see Interpretation 4.)
+
+**How the threshold was set.** `scripts/analysis_band_monitor.py`, seed 42, 10,000 paths of 180 live days. The threshold comes from synthetic hits with a true coverage of exactly 80%; the rates below resample backtest origins whose fix came before 2026-12-14, when the shadow was registered. The allowance is ADR 075's 5%.
+
+- Threshold 150: worst wrongful-demotion rate 4.7% (hits correlated at 0.30). On fresh seeds: 0.3% independent, 3.5% at correlation 0.25.
+- **Amendment, disclosed.** The first run (51975178860) also tried a check on the interval score against the replaced band's. It could not be calibrated: its worst boundary rate was 3.6% against a target of 2.5% even at the largest setting tried. It was dropped, and the procedure was changed and committed before the second run (51976580531).
+
+**Rates over 180 live days** (range over E3c and R4c, each scored on the first and the last issue of the day):
+
+| True state of the band | Live monitor | 30-day check alone | Both | Both, by live day 30 |
+|---|---|---|---|---|
+| Covers 80% (wrongful demotion) | 0.2-2.1% | 25.5-51.4% | 25.5-51.5% | 1.1-3.5% |
+| As in the backtest, coverage 79-85% (wrongful) | 0.0-1.9% | 37.4-57.4% | 37.4-57.4% | 2.3-4.2% |
+| Covers 70% | 55.5-56.9% | 83.8-85.6% | 84.7-86.4% | 13.7-15.0% |
+| Covers 60% | 98.9-99.6% | 99.4-99.7% | 99.6-99.9% | 41.5-42.2% |
+| Covers 50% | 100% | 100% | 100% | 76.6-88.3% |
+| 1.5x the replaced width | 100% | 100% | 100% | 97.5-100% |
+
+**What this shows.**
+- Before day 30 the monitor catches only a badly wrong band: at 50% true coverage it has demoted 30-36% by day 20, at 60% 10-17%, at 70% 3-5%.
+- **The 30-day check is the larger risk to a good band.** It looks again every day at a fixed limit, so over 180 days it demotes a band that is working in a quarter to more than half of the simulated paths. It was registered in Decision 5 and GG allowed it to stay, so it stays. Removing it, or making it an alert only, would be GG's decision.
+
+SHA-256 of `ml.band_monitor.BAND_LIVE_RULE` (sorted-key compact JSON): `52f15ffd9a1c2069c72c1ffd77e30debeafcd13acc96f487c8825131602a564b`.
+
+## Interpretation 4 (2026-12-27, GG's decision on the 30-day check, made before any look)
+
+Interpretation 3 reported that the fixed 30-day check would demote a working band in 25.5-51.4% of simulated paths over 180 live days. GG decided:
+
+> 30-day check: option (a) - it ALERTS only (one plain line in the daily summary); only the anytime-valid monitor (first look at 10 live days) can demote a band.
+
+1. The demotion half of Decision 5's 30-day rule no longer applies. Its window and limits are unchanged; crossing them is now an alert.
+2. The monitor of Interpretation 3 is unchanged (same hash) and is the only check that can demote a band. The "Live monitor" column of the table above is therefore the band's whole demotion rate.
+3. The alert is written to the band's own state files (`alert_30d`) and becomes one line in the daily summary (`scripts/gg_digest.band_alert_lines`). It clears by itself when the last 30 days are back within the limits, and it is not shown for a band that has already been demoted (**CC's reading**).
+4. **What this gives up**, from the same run: a band whose true coverage is 70% is demoted within 180 days in 55.5-56.9% of paths instead of 84.7-86.4%. The alert is what covers the rest.
+
+No shadow entry had been read or scored, no band had been live for a day, and `PROMOTED_BAND` was None when this was recorded.
+
+SHA-256 of `ml.adr082_live.BAND_30D_RULE` (sorted-key compact JSON): `a6efa4f25eafb0b2c45b4fc31518c1bd8f7c25541d2bfdd5f1d9a77e86b128f9`.
+
 ## Implementation (what is merged with this ADR)
 
 - `ml/shadow_082.py`: the writer, run by one new `check-price.yml` step that is `continue-on-error` (a new check starts non-blocking, `.claude/CLAUDE.md`).

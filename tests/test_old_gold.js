@@ -52,8 +52,8 @@ test("the typical deductions are the ones the sources give, on the page and in t
   assert.match(app_, /OLD_GOLD_TYPICAL_CUTS_PCT = \[0, 2, 4\];/);
   const doc = fs.readFileSync(new URL("../docs/OLD_GOLD_EXCHANGE.md", import.meta.url), "utf8");
   assert.match(doc, /They might deduct 2 to 4 percent of the weight/);
-  assert.match(en.oldGoldTypicalNote, /0%, 2% and 4% are typical figures, not a rule/);
-  assert.match(hi.oldGoldTypicalNote, /0%, 2% और 4% आम आंकड़े हैं, कोई नियम नहीं/);
+  assert.match(en.oldGoldTypicalNote, /0%, 2% and 4% are typical figures from only a few sources, not a rule/);
+  assert.match(hi.oldGoldTypicalNote, /0%, 2% और 4% आम आंकड़े हैं, जो कुछ ही जगहों से लिए गए हैं। यह कोई नियम नहीं है/);
 });
 
 test("every string exists in Hindi with the same numbers and links", () => {

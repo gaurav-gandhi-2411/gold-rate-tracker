@@ -41,3 +41,8 @@ OK oldGoldTypicalUsed (0 of 3 flag it)
 OK oldGoldTypicalNote (0 of 3 flag it)
 OK oldGoldGstNote (0 of 3 flag it)
 OK oldGoldScope (0 of 3 flag it)
+
+2026-12-27: four strings were reworded after a review (oldGoldNewLabel, oldGoldTypicalNote, oldGoldGstNote,
+oldGoldScope). Two judges scored the new wording (gemma2:9b, llama3.1:8b) and neither flagged it, so it cannot be
+contested (that takes two of three). qwen3:30b-a3b did not read these four: the run was stopped for low memory.
+The lines above for those four strings are about the earlier wording. LLM consensus, not native review.

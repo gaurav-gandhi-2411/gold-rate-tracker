@@ -59,8 +59,8 @@
   "which": "new",
   "kind": "sentence",
   "screen": "old-gold exchange calculator: the reader types the weight, purity and the shop deduction",
-  "en": "Price of the new piece before GST (₹), optional",
-  "hi": "GST से पहले नए गहने की कीमत (₹), ज़रूरी नहीं"
+  "en": "New piece: price without the exchange, before GST (₹), optional",
+  "hi": "नए गहने की कीमत, एक्सचेंज और GST से पहले (₹), ज़रूरी नहीं"
  },
  {
   "id": "g007",
@@ -212,8 +212,8 @@
   "which": "new",
   "kind": "sentence",
   "screen": "old-gold exchange calculator: the reader types the weight, purity and the shop deduction",
-  "en": "The 0%, 2% and 4% are typical figures, not a rule, and your shop may use another. Tanishq has advertised 0% for some offers, and a news report of April 2026 says jewellers might take off 2 to 4% of the weight.",
-  "hi": "0%, 2% और 4% आम आंकड़े हैं, कोई नियम नहीं, और आपकी दुकान की कटौती अलग हो सकती है। Tanishq ने कुछ ऑफ़र में 0% कटौती का विज्ञापन दिया है, और अप्रैल 2026 की एक ख़बर के मुताबिक ज्वेलर वज़न का 2 से 4% तक काट सकते हैं।"
+  "en": "The 0%, 2% and 4% are typical figures from only a few sources, not a rule, and your shop may use another. Tanishq has advertised 0% in limited-time offers, and one news report of April 2026 says jewellers might take off 2 to 4% of the weight.",
+  "hi": "0%, 2% और 4% आम आंकड़े हैं, जो कुछ ही जगहों से लिए गए हैं। यह कोई नियम नहीं है, और आपकी दुकान की कटौती अलग हो सकती है। Tanishq ने सीमित समय के ऑफ़र में 0% कटौती का विज्ञापन दिया है, और अप्रैल 2026 की एक ख़बर के मुताबिक ज्वेलर वज़न का 2 से 4% काट सकते हैं।"
  },
  {
   "id": "g024",
@@ -221,8 +221,8 @@
   "which": "new",
   "kind": "sentence",
   "screen": "old-gold exchange calculator: the reader types the weight, purity and the shop deduction",
-  "en": "GST is counted on the full price of the new piece, not on the difference (GST rule 27, first example).",
-  "hi": "GST नए गहने की पूरी कीमत पर लगता है, सिर्फ़ बाकी रकम पर नहीं (GST का नियम 27, पहला उदाहरण)।"
+  "en": "GST is counted here on the full price of the new piece, not on the difference. That is our reading of the phone example in the GST rules (rule 27).",
+  "hi": "यहां GST नए गहने की पूरी कीमत पर जोड़ा गया है, पुराना सोना घटाने के बाद बची रकम पर नहीं। यह GST के नियम 27 में दिए फ़ोन के उदाहरण से हमारी समझ है।"
  },
  {
   "id": "g025",
@@ -230,7 +230,7 @@
   "which": "new",
   "kind": "sentence",
   "screen": "old-gold exchange calculator: the reader types the weight, purity and the shop deduction",
-  "en": "The value depends most on the purity the shop finds when it tests the gold, which can be lower than the stamp. Stones, and any separate fee for testing or melting, are not included.",
-  "hi": "कीमत सबसे ज़्यादा इस पर निर्भर करती है कि दुकान की जांच में कितनी शुद्धता निकलती है, जो मुहर पर लिखी शुद्धता से कम हो सकती है। नग, और जांच या गलाने की अलग फ़ीस इसमें शामिल नहीं है।"
+  "en": "The value changes with the purity, so use the one the shop measured. Stones and any other fee the shop charges are not included.",
+  "hi": "शुद्धता बदलने से कीमत बदलती है, इसलिए वही शुद्धता चुनें जो दुकान की जांच में निकली हो। नग और दुकान की कोई और फ़ीस इसमें शामिल नहीं है।"
  }
 ]
