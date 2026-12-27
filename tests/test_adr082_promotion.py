@@ -244,8 +244,9 @@ def test_a_passing_band_goes_from_the_look_to_the_card_the_monitor_and_the_summa
     for e in known["entries"]:  # a public log: aggregates, never a rate
         assert str(e["last_fix"]) not in printed and str(e["target"]) not in printed
 
-    # 2. the daily summary says it once, with its numbers
-    note = _digest(_ops_text(ops, taken), taken, tmp_path)
+    # 2. the daily summary says it once, with its numbers, also when the entry was written twice
+    note = _digest(_ops_text(ops * 2, taken), taken, tmp_path)
+    assert sum("Model look taken" in x for x in note) == 1
     assert note[-1] == (
         "Model look taken (ADR 082, narrower range read): the narrower range PASSED, over 15 days (aim "
         f"80%) E3c held 80% at {res['bands']['E3c']['width_ratio']:.2f}x today's width. "

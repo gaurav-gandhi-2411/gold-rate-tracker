@@ -82,7 +82,8 @@ def lines_since(ops_text: str, since: datetime | None, now: datetime) -> list[st
                 f"{verdict_of(str(e.get('body', '')), window, limit)}. Details are in the ops log.",
             )
         )
-    return [line for _, line in sorted(out)][:MAX_LINES]
+    # a write that lands but reports an error is retried, which leaves the same entry twice
+    return [line for _, line in sorted(set(out))][:MAX_LINES]
 
 
 def main(argv: list[str] | None = None) -> int:
