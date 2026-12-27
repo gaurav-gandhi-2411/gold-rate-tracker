@@ -1,10 +1,10 @@
 {
  "category": "raw Tanishq current/next-day prices",
  "ciphertext": "data/encrypted/data/next_day_range_shadow.json.enc",
- "ciphertext_sha256": "32e897c74d2ca22ac84e96d4b1c8f2531b14f9a719ca245fc4e8d5ef376f62e6",
+ "ciphertext_sha256": "5c21d6b2bfba3859db95f58325a26ba0e79117f82ff1d0bbeee45f20413a6ea8",
  "format": "GRTENC v1, AES-256-GCM, scrypt",
  "key_id": "88fadeb62be0b8f4",
  "path": "data/next_day_range_shadow.json",
- "plaintext_bytes": 61943,
- "plaintext_sha256": "506640cdc69040b011f2d84d84e2dd703ff41107dd510abd48852c5fd53b57c5"
+ "plaintext_bytes": 63720,
+ "plaintext_sha256": "26ba0a26e5a1f8faa7d6cefed17d29cd508e85d4832c29b483db9dfca52e95e7"
 }
