@@ -35,6 +35,11 @@ test("FEATURE_FLAGS: every declared flag defaults to false unless it is on the s
   const ctx = loadFlags();
   const names = Object.keys(ctx.FEATURE_FLAGS);
   assert.ok(names.length > 0, "flag registry must not be empty");
+  // The narrowing card may be on only once a committed ADR 082 look promoted a band (GG pre-approved it then);
+  // tests/test_adr082_effect_guard.py checks that result itself.
+  const LOOK = new URL("../reports/adr082_band_look.json", import.meta.url);
+  const BAND_PASSED = fs.existsSync(LOOK) && JSON.parse(fs.readFileSync(LOOK, "utf8")).promoted !== null;
+  if (BAND_PASSED && ctx.FEATURE_FLAGS.narrowing_range) SHIPPED_ON.add("narrowing_range");
   for (const name of names) {
     assert.equal(ctx.FEATURE_FLAGS[name], SHIPPED_ON.has(name), `${name} has an unexpected default`);
   }
@@ -96,14 +101,11 @@ test("isFeatureOn: FEATURE_FLAGS[name] === true wins on every host, no ?ff= need
   assert.equal(ctx.isFeatureOn("wait_or_buy"), false, "unrelated flags stay off");
 });
 
-test("narrowing_range is declared, false, and unreachable from a production-host ?ff=", () => {
-  // Turned on only when an ADR 082 band passes its promotion rule (GG pre-approved turning it on
-  // then); flipping it is a deliberate, visible change to this assertion AND to SHIPPED_ON above.
+test("narrowing_range is declared, and while off is unreachable from a production-host ?ff=", () => {
   const ctx = loadFlags();
   assert.ok("narrowing_range" in ctx.FEATURE_FLAGS, "flag must be declared");
-  assert.strictEqual(ctx.FEATURE_FLAGS.narrowing_range, false);
-  assert.equal(SHIPPED_ON.has("narrowing_range"), false);
-  const prod = loadFlags({ hostname: "gaurav-gandhi-2411.github.io", search: "?ff=narrowing_range" });
+  const off = SRC.replace("narrowing_range: true,", "narrowing_range: false,");
+  const prod = loadFlags({ hostname: "gaurav-gandhi-2411.github.io", search: "?ff=narrowing_range" }, off);
   assert.equal(prod.isFeatureOn("narrowing_range"), false);
   const local = loadFlags({ hostname: "127.0.0.1", search: "?ff=narrowing_range" });
   assert.equal(local.isFeatureOn("narrowing_range"), true, "local preview works");

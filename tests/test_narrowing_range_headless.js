@@ -31,7 +31,9 @@ function startServer(root) {
     const urlPath = req.url.split("?")[0];
     const filePath = path.join(root, urlPath === "/" ? "index.html" : urlPath);
     try {
-      const data = fs.readFileSync(filePath);
+      let data = fs.readFileSync(filePath);
+      // The cases below start from the flag OFF, also once an ADR 082 band has switched it on for real.
+      if (path.basename(filePath) === "flags.js") data = String(data).replace("narrowing_range: true,", "narrowing_range: false,");
       res.writeHead(200, { "Content-Type": MIME[path.extname(filePath)] || "application/octet-stream" });
       res.end(data);
     } catch {

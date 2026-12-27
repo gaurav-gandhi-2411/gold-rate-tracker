@@ -49,8 +49,12 @@ def write(tmp_path: Path, obj: object) -> Path:
 # --- the flag: off today, and off means untouched ---------------------------------------------------
 
 
-def test_the_real_flags_js_has_the_flag_off() -> None:
-    assert nb.flag_on((ROOT / "flags.js").read_text(encoding="utf-8")) is False
+def test_the_real_flags_js_is_the_one_read() -> None:
+    # When it may be on: tests/test_adr082_effect_guard.py.
+    text = (ROOT / "flags.js").read_text(encoding="utf-8")
+    assert nb.FLAGS_JS == ROOT / "flags.js" and nb.flag_on(text) is (
+        "narrowing_range: true" in text
+    )
 
 
 @pytest.mark.parametrize(
@@ -68,11 +72,16 @@ def test_flag_parsing(text: str, on: bool) -> None:
     assert nb.flag_on(text) is on
 
 
-def test_flag_off_returns_the_same_object_even_with_a_valid_source(tmp_path: Path) -> None:
+def test_flag_off_returns_the_same_object_even_with_a_valid_source(
+    tmp_path: Path, monkeypatch
+) -> None:
     fc = {"predicted_22k": 1}
     path = write(tmp_path, source())
     assert nb.attach(fc, NOW, flags_js="narrowing_range: false", source_path=path) is fc
-    assert nb.attach(fc, NOW, source_path=path) is fc  # the real flags.js (off)
+    off = tmp_path / "flags.js"
+    off.write_text("narrowing_range: false,", encoding="utf-8")
+    monkeypatch.setattr(nb, "FLAGS_JS", off)
+    assert nb.attach(fc, NOW, source_path=path) is fc  # read from the file
 
 
 def test_flag_on_without_a_source_returns_the_same_object(tmp_path: Path) -> None:
