@@ -56,6 +56,13 @@ Data on master (public, no decrypting):
   whose summary says `OPS LOG SILENT` or `OPS LOG UNREADABLE`, or a warning `heartbeat write NOT
   confirmed`. The ops log is read with `python scripts/read_ops_log.py --days 7`.
 
+- Stale Dependabot PRs (GG, 2026-12-27: daily). `dependabot-lock-refresh.yml` rebuilds a stale
+  `dependabot/pip/ml/*` PR on current master by itself and posts no comments. The ones it cannot rebuild
+  carry a warning `needs a rebuild by hand` in the latest run:
+  `gh run list --workflow dependabot-lock-refresh.yml --limit 1`, then `gh run view <id>` (warnings are
+  listed at the end). For each: a new branch from master with only that floor and the refreshed lock, at
+  most one a day; the Dependabot PR closes by itself once master has the version.
+
 ## 2. Timed visits and attribution
 
 Slots (IST): 01:40, 07:30, 10:40, 11:10, 15:35, 19:50 = 20:10, 02:00, 05:10, 05:40, 10:05, 14:20 UTC.
