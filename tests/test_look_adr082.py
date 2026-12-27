@@ -25,7 +25,7 @@ def _weekdays(start: date, n: int) -> list[str]:
     return out
 
 
-def world(n_live: int = 16, n_retro: int = 40, seed: int = 42) -> tuple[dict, list[dict]]:
+def world(n_live: int = 15, n_retro: int = 40, seed: int = 42) -> tuple[dict, list[dict]]:
     """Folds (retro history, then live) and a record with 4 PM entries per live target."""
     rng = np.random.default_rng(seed)
     days = _weekdays(date(2026, 9, 1), n_retro + n_live + 1)
@@ -103,8 +103,8 @@ def test_coverage_is_the_entry_mean_and_wilson_uses_distinct_fixes() -> None:
     for name in lk.BANDS:
         cov = float(np.mean([r[f"hit_{name}"] for r in rows]))
         assert out["bands"][name]["coverage"] == pytest.approx(cov)
-        assert out["bands"][name]["wilson_n_fixes"] == pytest.approx(list(lk.wilson(cov * 16, 16)))
-    assert out["paired_days"] == 16 and out["paired_entries"] == 64
+        assert out["bands"][name]["wilson_n_fixes"] == pytest.approx(list(lk.wilson(cov * 15, 15)))
+    assert out["paired_days"] == 15 and out["paired_entries"] == 60
 
 
 def test_width_uses_all_slots_and_after_close_is_informational_only() -> None:
@@ -171,9 +171,33 @@ def test_a_band_that_hits_every_time_fails_the_coverage_gate() -> None:
     assert out["promoted"] != "E3c"
 
 
-def test_no_workflow_runs_the_look() -> None:
+def test_only_the_look_workflow_runs_the_look() -> None:
     for wf in (ROOT / ".github" / "workflows").glob("*.yml"):
-        assert "look_adr082" not in wf.read_text(encoding="utf-8"), wf.name
+        text = wf.read_text(encoding="utf-8")
+        assert "look_adr082.py" not in text, wf.name
+        assert ("python scripts/adr082_look_run.py" in text) == (wf.name == "adr082-look.yml"), (
+            wf.name
+        )
+
+
+def test_a_later_run_scores_the_same_days_and_gives_the_same_answer() -> None:
+    rec, folds = world(n_live=25)
+    first = {f["d1"] for f in folds[: 40 + 15]}
+    early = {**rec, "entries": [e for e in rec["entries"] if e["target_date"] in first]}
+    on_the_day = lk.band_look(early, folds[: 40 + 15])
+    assert on_the_day["paired_days"] == 15
+    assert lk.band_look(rec, folds) == on_the_day
+
+
+def test_the_p4_look_day_waits_for_both_windows_and_ignores_later_days() -> None:
+    assert lk.cutoff_day([{"1", "2", "3"}, {"2", "4", "5"}], 2) == "4"
+    assert lk.cutoff_day([{"1", "2"}, {"2"}], 2) is None
+    rec, folds = p4_world(n_days=30)
+    out = lk.p4_look(rec, folds)
+    kept = {**rec, "entries": [e for e in rec["entries"] if e["target_date"] <= out["look_day"]]}
+    assert lk.p4_look(kept, folds) == out
+    assert len(kept["entries"]) < len(rec["entries"])
+    assert min(w["paired_days"] for w in out["windows"].values()) == lk.P4_DAYS_NEEDED
 
 
 # --- P4 look (ADR 082 Interpretation 2, GG 2026-12-20) ------------------------------------------------
@@ -272,9 +296,9 @@ def test_p4_pairs_only_pm_targets_and_live_p3_folds_in_the_close_window() -> Non
 
 
 def test_band_dm_n_is_distinct_target_fixes_not_entries() -> None:
-    out = lk.band_look(*world())  # 16 fixes x 4 PM entries
+    out = lk.band_look(*world())  # 15 fixes x 4 PM entries
     for name in lk.BANDS:
-        assert out["bands"][name]["dm"]["n"] == 16
+        assert out["bands"][name]["dm"]["n"] == 15
 
 
 def test_a_morning_entry_off_an_earlier_days_am_fix_has_no_comparator() -> None:
@@ -289,9 +313,9 @@ def test_a_morning_entry_off_an_earlier_days_am_fix_has_no_comparator() -> None:
 def test_p4_n_is_distinct_target_fixes_per_window() -> None:
     out = lk.p4_look(*p4_world())
     for w in lk.P4_WINDOWS:
-        assert out["windows"][w]["paired_days"] == 22
-        assert out["windows"][w]["dm"]["n"] == 22  # the 3 morning entries of a fix count once
-    assert out["windows"]["after_morning_rate"]["paired_entries"] == 66
+        assert out["windows"][w]["paired_days"] == 20  # the look day, not the 22 on record
+        assert out["windows"][w]["dm"]["n"] == 20  # the 3 morning entries of a fix count once
+    assert out["windows"]["after_morning_rate"]["paired_entries"] == 60
 
 
 def test_p4_comparators_are_p3_after_the_close_and_the_hourly_model_in_the_morning() -> None:

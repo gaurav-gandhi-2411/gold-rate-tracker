@@ -61,8 +61,16 @@ def _case(now: datetime):
     return out, ctx
 
 
+@pytest.fixture(autouse=True)
+def off(monkeypatch):
+    """Every test starts from the switches off, also after a look has turned one on for real."""
+    monkeypatch.setattr(al, "PROMOTED_P4", frozenset())
+    monkeypatch.setattr(al, "PROMOTED_BAND", None)
+    monkeypatch.setattr(al, "PROMOTED_BAND_ON", None)
+
+
 @pytest.fixture
-def on(monkeypatch):
+def on(off, monkeypatch):
     monkeypatch.setattr(al, "PROMOTED_P4", frozenset(al.P4_WINDOWS))
 
 

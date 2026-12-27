@@ -166,6 +166,19 @@ No shadow entry had been read or scored, no band had been live for a day, and `P
 
 SHA-256 of `ml.adr082_live.BAND_30D_RULE` (sorted-key compact JSON): `a6efa4f25eafb0b2c45b4fc31518c1bd8f7c25541d2bfdd5f1d9a77e86b128f9`.
 
+## Notes of 2026-12-27 (made before any look; no rule changes)
+
+**1. The middle of the card's range (GG's decision).** The range is symmetric in ln price around P4, so anyone can work out P4's value from its two ends to within about a rupee. GG accepts this: the band is what is tested and shown, and the site never presents the midpoint as its forecast. Nothing changes in the card.
+
+**2. How the looks are taken.** The dry run of the promotion path found that nobody could have taken the look: the record is readable only on the runner, and a test forbade any workflow from running the look tool. So:
+
+- `adr082-look.yml` runs `scripts/adr082_look_run.py` daily at 17:10 UTC, and `check-price.yml` starts it when GitHub skipped it. Before a look's day it prints counts only. A taken look prints aggregates, writes one ops-log line and appears once, with its numbers, in the next daily summary.
+- **One look, whatever day the run happens (CC's reading of "one look, on the first day", Interpretation 2, point 5).** The look day is the first target day by which every tested group has its registered number of distinct paired fixes: 15 for the bands, 20 in both windows for P4. Entries for later targets are left out. On the day itself this changes nothing. If a run is missed, a later run gives the same answer as one on time.
+- `scripts/apply_adr082_look.py` turns the result into the change: the switches for a winner, or only the result file under `reports/` when nothing passed. It works out the winner again from the numbers and refuses a result that disagrees.
+- The effect guard used to require the switches to be off. It now lets a switch be on only when the committed result of its look promotes exactly that band or window.
+
+`tests/test_adr082_promotion.py` runs the whole path on synthetic records, pass and fail. No shadow entry had been read or scored when this was written.
+
 ## Implementation (what is merged with this ADR)
 
 - `ml/shadow_082.py`: the writer, run by one new `check-price.yml` step that is `continue-on-error` (a new check starts non-blocking, `.claude/CLAUDE.md`).

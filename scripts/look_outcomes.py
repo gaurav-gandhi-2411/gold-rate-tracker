@@ -2,7 +2,7 @@
 
     python scripts/look_outcomes.py --since 2026-11-29T14:32:00Z --out "$RUNNER_TEMP/looks.txt"
 
-scripts/dated_look_record.py writes ONE ops-log line when a dated look (ADR 076, ADR 077) is taken:
+scripts/dated_look_record.py (ADR 076, 077) and scripts/adr082_look_run.py write ONE ops-log line per taken look:
 source "dated-looks", title "look taken: adr<NNN>:<window>", body "<window>: <verdict>; <numbers>".
 This reads those lines and turns each one that is newer than ``--since`` (the previous digest's start;
 empty or unreadable means the last 36 h, so a look is repeated at worst, never missed) into one plain
@@ -28,12 +28,19 @@ import ops_log
 SOURCE = "dated-looks"  # = scripts/dated_look_record.py SOURCE
 DEFAULT_WINDOW_H = 36
 MAX_LINES = 3
-TITLE = re.compile(r"^look taken: adr(\d{3}):(after_morning_rate|after_afternoon_rate|w2_range)$")
+TITLE = re.compile(
+    r"^look taken: adr(\d{3}):(after_morning_rate|after_afternoon_rate|w2_range|bands|p4)$"
+)
 WORD = {
     "after_morning_rate": "morning",
     "after_afternoon_rate": "afternoon",
     "w2_range": "W2 range",
+    "bands": "narrower range",
+    "p4": "P4 forecast",
 }
+READS = ("w2_range", "bands", "p4")  # a read of its own, not one window of a model
+MAX_VERDICT = 140
+MAX_VERDICT_082 = 240  # ADR 082's sentence carries its measured numbers (GG, 2026-12-27)
 
 
 def _ts(value: str) -> datetime | None:
@@ -44,11 +51,11 @@ def _ts(value: str) -> datetime | None:
     return t if t.tzinfo else t.replace(tzinfo=UTC)
 
 
-def verdict_of(body: str, window: str) -> str:
+def verdict_of(body: str, window: str, limit: int = MAX_VERDICT) -> str:
     """The verdict phrase of an ops-log body "<window>: <verdict>; <numbers>"."""
     text = body[len(window) + 2 :] if body.startswith(f"{window}: ") else body
     text = text.split(";", 1)[0].strip().rstrip(".")
-    return text[:140] or "no verdict recorded"
+    return text[:limit] or "no verdict recorded"
 
 
 def lines_since(ops_text: str, since: datetime | None, now: datetime) -> list[str]:
@@ -66,12 +73,13 @@ def lines_since(ops_text: str, since: datetime | None, now: datetime) -> list[st
         if not m or t is None or t <= floor or t > now + timedelta(minutes=5):
             continue
         adr, window = m.groups()
-        where = f"{WORD[window]} read" if window == "w2_range" else f"{WORD[window]} window"
+        where = f"{WORD[window]} read" if window in READS else f"{WORD[window]} window"
+        limit = MAX_VERDICT_082 if adr == "082" else MAX_VERDICT
         out.append(
             (
                 t,
                 f"Model look taken (ADR {adr}, {where}): "
-                f"{verdict_of(str(e.get('body', '')), window)}. Details are in the ops log.",
+                f"{verdict_of(str(e.get('body', '')), window, limit)}. Details are in the ops log.",
             )
         )
     return [line for _, line in sorted(out)][:MAX_LINES]

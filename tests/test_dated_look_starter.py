@@ -30,6 +30,7 @@ def test_it_starts_each_workflow_only_after_its_slot_and_in_dependency_order() -
         ("adr076-look.yml", "0750"),
         ("adr077-look.yml", "0820"),
         ("w2-read.yml", "0850"),
+        ("adr082-look.yml", "1740"),
         ("dependabot-lock-refresh.yml", "0930"),
     ]
     for wf, after in calls:
@@ -68,7 +69,7 @@ def test_the_weekly_ibja_store_counts_is_started_on_mondays_only_after_its_cron(
 
 
 def test_every_started_workflow_is_a_dispatchable_workflow_with_its_own_daily_cron() -> None:
-    for wf in ("adr076-look.yml", "adr077-look.yml", "w2-read.yml"):
+    for wf in ("adr076-look.yml", "adr077-look.yml", "w2-read.yml", "adr082-look.yml"):
         text = (WF / wf).read_text(encoding="utf-8")
         assert "workflow_dispatch:" in text and "schedule:" in text, wf
 

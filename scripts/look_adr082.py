@@ -1,6 +1,7 @@
 """ADR 082's looks: the two bands (E3c, R4c) and P4, read as Interpretations 1 and 2 (GG, 2026-12-20).
 
-Each look runs once, by GG's decision, from a checkout that has the decrypted record. Each refuses to
+Each look runs once. The runner takes it (``adr082-look.yml``, ``scripts/adr082_look_run.py``), because only
+a workflow can read the encrypted record. Each refuses to
 score anything before its registered number of paired days, and counts those days without reading a
 price.
 
@@ -19,6 +20,8 @@ What it computes (ADR 082 "Promotion" + "Interpretation 1"):
   one-sided HLN-corrected Diebold-Mariano test (Interpretation 2) on the per-fix mean loss
   differential, n = distinct target fixes, must give p < 0.025 (Bonferroni over the 2 bands).
 - If both bands pass, the lower mean Winkler wins; never both.
+- One look: only targets up to the look day count, the first day with enough paired fixes
+  (``cutoff_day``, from counts alone). A run on a later day therefore gives the same answer.
 
 The P4 look (ADR 082 "Interpretation 2"): P4 replaces only the point forecast, per window.
 - Each entry belongs to the ml.nextfix window that holds at its issue slot. after_us_close is compared
@@ -66,6 +69,15 @@ P4_WINDOWS = ("after_us_close", "after_morning_rate")  # the windows ADR 082 ent
 
 class TooEarlyError(Exception):
     """Raised when the look is attempted before the registered number of paired days."""
+
+
+def cutoff_day(days: list[set[str]], need: int) -> str | None:
+    """The look day: the first target day by which every group has ``need`` distinct paired fixes.
+
+    Counts alone decide it (Interpretation 2, point 5). None while any group is short."""
+    if any(len(d) < need for d in days):
+        return None
+    return max(sorted(d)[need - 1] for d in days)
 
 
 def live_band_by_target(folds: list[dict[str, Any]]) -> dict[str, dict[str, float]]:
@@ -178,8 +190,11 @@ def band_look(rec: dict[str, Any], folds: list[dict[str, Any]]) -> dict[str, Any
     live = live_band_by_target(folds)
     entries = paired_entries(rec, live)
     n_fix = len({e["target_date"] for e in entries})
-    if n_fix < BAND_DAYS_NEEDED:  # counted before any price is read
+    last = cutoff_day([{e["target_date"] for e in entries}], BAND_DAYS_NEEDED)
+    if last is None:  # counted before any price is read
         raise TooEarlyError(f"{n_fix} paired days; the look needs {BAND_DAYS_NEEDED}")
+    entries = [e for e in entries if e["target_date"] <= last]
+    n_fix = len({e["target_date"] for e in entries})
     rows = score_rows(entries, live)
     live_w = float(np.mean([r["w_live"] for r in rows]))
     live_wk = float(np.mean([r["wk_live"] for r in rows]))
@@ -327,9 +342,14 @@ def p4_look(rec: dict[str, Any], folds: list[dict[str, Any]]) -> dict[str, Any]:
             ", ".join(f"{w}: {n} paired days" for w, n in short.items())
             + f"; the P4 look needs {P4_DAYS_NEEDED} in every tested window"
         )
+    last = cutoff_day([{e["target_date"] for e in by[w]} for w in P4_WINDOWS], P4_DAYS_NEEDED)
+    assert last is not None
+    by = {w: [e for e in by[w] if e["target_date"] <= last] for w in P4_WINDOWS}
+    days = {w: len({e["target_date"] for e in by[w]}) for w in P4_WINDOWS}
     out: dict[str, Any] = {
         "rule_sha256": RULE_SHA256,
         "interpretation_2_sha256": INTERPRETATION_2_SHA256,
+        "look_day": last,
         "windows": {},
         "not_testable": ["after_afternoon_rate", "AM-target entries"],
     }
