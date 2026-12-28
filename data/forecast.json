@@ -1,5 +1,5 @@
 {
-  "predicted_at": "2026-12-28T00:03:57.654315+00:00",
+  "predicted_at": "2026-12-28T02:11:11.857344+00:00",
   "target_window": "5d",
   "headline": {
     "method": "nextfix_p3_v1",
@@ -13,7 +13,7 @@
       "half_width_raw": 754.2,
       "method": "degraded_static",
       "window_days": 20,
-      "contiguous_days": 2,
+      "contiguous_days": 3,
       "is_floored": false,
       "is_degraded": true,
       "floor_fraction": 0.5,
@@ -26,7 +26,7 @@
     }
   },
   "driver_context": {
-    "computed_at": "2026-12-28T00:04:04.710018+00:00",
+    "computed_at": "2026-12-28T02:11:21.298970+00:00",
     "macro_staleness_days": 0.0,
     "macro_fresh": true,
     "premium_threshold_pct": 15.0,
@@ -73,9 +73,9 @@
     },
     "alignment": "intraday_at_fix"
   },
-  "real_readings_count": 1108,
+  "real_readings_count": 1109,
   "current_22k": 11715,
-  "scraped_at": "2026-12-27T20:11:40.567Z",
+  "scraped_at": "2026-12-28T02:01:32.607Z",
   "price_source": "tanishq_scrape",
   "est_low": null,
   "est_high": null,
