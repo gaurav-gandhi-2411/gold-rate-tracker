@@ -447,6 +447,9 @@ def test_the_committed_silver_files() -> None:
         "data/encrypted/data/ibja_silver.parquet.sha256.json",
         "data/silver_history.json",
         "data/silver_rate.json",
+        # only once ADR 088's look has passed (tests/test_silver_live.py)
+        "data/silver_forecast.json",
+        "data/silver_forecast_live.json",
     }
 
 
@@ -491,6 +494,7 @@ def test_no_model_reads_silver() -> None:
     allowed.add("scripts/check_price_history_integrity.py")
     # the forecast under test (ADR 088): its shadow reads the store, its backtest the published history
     allowed |= {"ml/shadow_088.py", "scripts/analysis_silver_088.py"}
+    allowed.add("ml/silver_live.py")  # its live path, off until the look passes
     hits = {
         p.relative_to(ROOT).as_posix()
         for folder in ("ml", "scripts")
@@ -505,9 +509,9 @@ def test_no_model_reads_silver() -> None:
 def test_the_price_run_cannot_be_stopped_by_silver() -> None:
     text = (ROOT / ".github/workflows/check-price.yml").read_text(encoding="utf-8")
     steps = [x for x in re.split(r"\n      - name: ", text) if "silver" in x.split("\n")[0].lower()]
-    assert len(steps) == 2 and all("continue-on-error: true" in x for x in steps)
+    assert len(steps) == 3 and all("continue-on-error: true" in x for x in steps)
     limits = [re.findall(r"timeout-minutes: (\d+)\n", x) for x in steps]
-    assert limits == [["3"], ["2"]]
+    assert limits == [["3"], ["4"], ["2"]]
     # the exact history is committed encrypted only
     assert "git add data/ibja_silver.parquet" not in text
     # a missing file must not make the commit step fail

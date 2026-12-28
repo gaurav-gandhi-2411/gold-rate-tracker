@@ -46,7 +46,7 @@ test("the age counts IST calendar days", () => {
 });
 
 test("both languages have every string, and none advises or forecasts", () => {
-  assert.equal(Object.keys(en).length, 26);
+  assert.equal(Object.keys(en).length, 31);
   assert.deepEqual(Object.keys(en), Object.keys(hi));
   for (const v of [...Object.values(en), ...Object.values(hi)]) {
     assert.doesNotMatch(v, /should|buy|sell|cheap|will (rise|fall)|expected|ख़?रीद|बेच|सस्त|बढ़ेगा|गिरेगा/i, v);
@@ -131,6 +131,25 @@ test("the axis labels shown days, far enough apart to read, and never one twice"
   assert.deepEqual(ticks([1, 2, 30]), [1, 30]);
   assert.deepEqual(ticks([21, 22, 23, 24, 28]), [21, 23, 28]); // the week of Christmas 2026: "23 Dec" and "24 Dec" ran into each other
   assert.deepEqual(ticks([5]), [5]);
+});
+
+// ── the forecast (off until ADR 088's look passes) ──
+const next = (over = {}, f = {}) => ({
+  schema: 1, record: { days: 20, miss_pct: 1.02, no_change_miss_pct: 1.7, held_pct: 81 },
+  forecast: { base: { date: "2026-12-24", fix: "pm" }, target: { date: "2026-12-25", fix: "am" }, low: 98000, per_kg: 100500, high: 103000, ...f }, ...over,
+});
+
+test("a forecast is shown only when sound, made from the rate on the page, and not after its day", () => {
+  const of = (file, rate = { date: "2026-12-24", fix: "pm" }, now = "2026-12-25T04:00:00Z") => app.pure("silverNextFor")(file, rate, Date.parse(now));
+  assert.equal(of(next()).per_kg, 100500);
+  assert.ok(of(next(), undefined, "2026-12-25T18:29:00Z"), "until midnight IST of its day");
+  assert.equal(of(next(), undefined, "2026-12-25T18:31:00Z"), null);
+  assert.equal(of(next(), { date: "2026-12-25", fix: "am" }), null, "a newer rate is out");
+  assert.equal(of(next(), { date: "2026-12-24", fix: "am" }), null, "the page is behind the forecast");
+  for (const bad of [null, false, {}, next({ schema: 2 }), next({ forecast: null }), next({ record: undefined }), next({ record: { days: 20 } }),
+    next({}, { low: 101000 }), next({}, { high: 100500 }), next({}, { per_kg: "<b>" }), next({}, { low: null }), next({}, { target: { date: "x", fix: "am" } }),
+    next({}, { target: { date: "2026-12-25", fix: "noon" } }), next({}, { target: undefined }), next({}, { base: undefined })]) assert.equal(of(bad), null, JSON.stringify(bad));
+  assert.equal(of(next(), false), null);
 });
 
 // ── what X grams cost ──

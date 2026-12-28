@@ -40,6 +40,9 @@ test("FEATURE_FLAGS: every declared flag defaults to false unless it is on the s
   const LOOK = new URL("../reports/adr082_band_look.json", import.meta.url);
   const BAND_PASSED = fs.existsSync(LOOK) && JSON.parse(fs.readFileSync(LOOK, "utf8")).promoted !== null;
   if (BAND_PASSED && ctx.FEATURE_FLAGS.narrowing_range) SHIPPED_ON.add("narrowing_range");
+  // The same for the silver forecast and ADR 088's look; tests/test_silver_live.py works the winner out again.
+  const SILVER = new URL("../reports/adr088/look.json", import.meta.url);
+  if (fs.existsSync(SILVER) && JSON.parse(fs.readFileSync(SILVER, "utf8")).winner !== null) SHIPPED_ON.add("silver_forecast");
   for (const name of names) {
     assert.equal(ctx.FEATURE_FLAGS[name], SHIPPED_ON.has(name), `${name} has an unexpected default`);
   }

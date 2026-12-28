@@ -2969,6 +2969,7 @@ html:not([lang="en"]) .nr-live-record { font-size: 0.875rem; }
 }
 .silver-card { margin: var(--space-5) 0 clamp(40px, 9vw, 56px); }
 .silver-rate { font-family: var(--display); font-size: clamp(34px, 9vw, 52px); line-height: 1.2; margin: 0; color: var(--gold); }
+.silver-next-rate { font-family: var(--display); font-size: 28px; line-height: 1.25; margin: 0; color: var(--gold); }
 .silver-unit { font-family: var(--sans); font-size: var(--ts-base); color: var(--cream-dim); }
 .silver-small { font-size: var(--ts-base); margin: var(--space-2) 0 0; }
 .silver-change, .silver-when { font-size: var(--ts-sm); margin: var(--space-2) 0 0; }

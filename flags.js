@@ -41,6 +41,9 @@ const FEATURE_FLAGS = Object.freeze({
   // permission. THE TAKEDOWN SWITCH (steps in ADR 059): off, the page hides the chart and ml/silver.py, which
   // reads this same line, stops publishing the rates. Needs a SW VERSION bump.
   silver_history: true,
+  // The silver forecast (ADR 088): turned on by scripts/apply_adr088_look.py only if its one look passes; GG
+  // approved that in advance on 2026-12-28. Needs a SW VERSION bump.
+  silver_forecast: false,
 });
 
 // Returns true only if:

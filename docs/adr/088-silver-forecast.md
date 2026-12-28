@@ -31,6 +31,17 @@ Nothing a user sees changes with this ADR. Until the look below passes, the silv
 
 **When.** 20 dates from Thursday 2026-12-31 end on 2027-01-27 if IBJA publishes on every weekday, and one day later for each holiday; 1 January and 26 January are candidates, which gives 2027-01-29 (INFERRED from the weekday calendar). The look can be taken on the next weekday's run.
 
+## How a pass goes live, and how it comes down
+
+Written after the registration and before the look; no number above changes. All of it is off today.
+
+- `scripts/apply_adr088_look.py` takes the look's printed result, works the winner out again from its numbers, and commits the result either way. On a pass it also names the winner in `ml/silver_live.py` (`PROMOTED`) and turns on the page's flag `silver_forecast`. A test lets both be on only for a committed winner.
+- `ml/silver_live.py` then runs on every price run. It uses the shadow's own function at the same issue times, so the number shown is the number that was tested (compared at 30 issue times on invented prices). If a rate is due and not in yet, it waits up to six hours before treating the day as a holiday.
+- The page shows the forecast only while it was made from the very rate the page shows, and not after its own day. With it stand the look's error, that of "no change", and how often the range held.
+- **What a live day is.** One value per day: the last forecast shown before that day's afternoon rate. That is the unit `ml/band_monitor.py` already uses, and the error check of point 8 uses the same one. Forecasts of the morning rate are shown but not counted.
+- A demotion is final. The page goes back to its line about testing, and the daily note says why in one line.
+- If anything is wrong (no committed look, a damaged record, another rule), the forecast leaves the page until it is put right.
+
 ## Can a 20-date look find a good forecast?
 
 Checked on invented prices only, before registration: 138 looks of 20 dates for each row, hourly moves of 0.4%, both daily rates present. "Follows" is the share of the world move that the rate takes; "noise" is the rate's own daily scatter.

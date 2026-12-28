@@ -67,6 +67,12 @@ SUB_PAGES = {
       <!-- Everything with a number in it is filled in by silver.js. -->
       <div class="calculator-card silver-card" id="silver-body" aria-live="polite"></div>
 
+      <!-- Filled in only once the forecast has passed its test (flag silver_forecast, ADR 088). -->
+      <section class="calculator-section" id="silver-next-section" aria-labelledby="silver-next-heading" hidden>
+        <h2 id="silver-next-heading" data-i18n="silverNextHeading">The next rate: our estimate</h2>
+        <div class="calculator-card" id="silver-next"></div>
+      </section>
+
       <section class="chart-section" id="silver-chart-section" aria-labelledby="silver-chart-heading" hidden>
         <div class="chart-header">
           <h2 id="silver-chart-heading" data-i18n="priceTrendHeading">Price trend</h2>
@@ -101,7 +107,7 @@ SUB_PAGES = {
         <ul class="silver-facts">
           <li data-i18n="silverFact999">999 silver is 99.9% pure. This is a rate for the metal, not the price of a coin or an ornament in a shop.</li>
           <li data-i18n="silverFact925">Many silver ornaments are 925, which is 92.5% pure, so each gram holds less silver.</li>
-          <li data-i18n="silverScope">A shop's price can be different: GST and any making charge come on top. We are testing a silver forecast. We will show it only if it does better than "no change" on new days.</li>
+          <li id="silver-scope" data-i18n="silverScope">A shop's price can be different: GST and any making charge come on top. We are testing a silver forecast. We will show it only if it does better than "no change" on new days.</li>
         </ul>
       </section>
 

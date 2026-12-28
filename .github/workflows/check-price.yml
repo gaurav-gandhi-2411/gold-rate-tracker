@@ -60,6 +60,7 @@ on:
       - "ml/macro.py"
       - "ml/ibja.py"
       - "ml/silver.py"
+      - "ml/silver_live.py"
       - "ml/calibration.py"
       - "ml/notifications.py"
       - "scripts/build_ibja_derived_prices.py"
@@ -273,6 +274,12 @@ jobs:
           python scripts/parquet_roundtrip_check.py data/ibja_silver.parquet
           python -m ml.silver
 
+      - name: Silver forecast (only after its test is passed)
+        # ADR 088. Does nothing, and reads nothing, while ml/silver_live.py PROMOTED is None. NON-BLOCKING.
+        continue-on-error: true
+        timeout-minutes: 4
+        run: python -m ml.silver_live
+
       - name: Price-history integrity (blocking on gaps and basis errors)
         # GG P0 2026-11-05 item 1f: unexplained day-over-day moves in the full IBJA-based
         # history, gaps in the published chart file, and a sample vs COMEX x USD/INR x duty.
@@ -386,6 +393,8 @@ jobs:
           git add data/hourly_live_record.json || true
           git add data/silver_rate.json || true
           git add data/silver_history.json || true
+          git add data/silver_forecast.json || true
+          git add data/silver_forecast_live.json || true
           # ADR 072: exists only after a promotion. Its own line, because one missing pathspec makes
           # git add stage NOTHING from the whole command (verified), so it cannot join the list above.
           if [ -f data/champion_state.json ]; then git add data/champion_state.json || true; fi

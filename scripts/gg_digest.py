@@ -333,6 +333,28 @@ def band_alert_lines(root: Path, now: datetime) -> list[str]:
     return [f"{text}. It stays on; its own daily check decides whether to remove it."]
 
 
+SILVER_NEWS_H = 30.0  # the note is daily and can be late: said once, at most twice
+
+
+def silver_forecast_lines(root: Path, now: datetime) -> list[str]:
+    """One plain line in the first notes after the silver forecast was taken off the page (ADR 088, point 8)."""
+    path = root / "data" / "silver_forecast_live.json"
+    try:
+        gone = _load(path)["demoted"] if path.exists() else None
+        if not gone or (now - _parse(gone["on"])).total_seconds() / 3600 > SILVER_NEWS_H:
+            return []
+        why = {
+            "range": "its range did not hold the rate as often as it should, or was too wide",
+            "error": "it missed by no less than 'no change' does",
+        }[gone["why"]]
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as err:
+        print(
+            f"gg_digest: silver forecast state unavailable ({type(err).__name__})", file=sys.stderr
+        )
+        return []
+    return [f"The silver forecast was taken off the page: {why}. It does not come back by itself."]
+
+
 def next_range_line(root: Path) -> str:
     def build() -> str:
         fc = _load(root / "data" / "forecast.json")
@@ -649,6 +671,7 @@ def daily(root: Path, now: datetime, looks: list[str] | None = None) -> str:
             *model_pause_lines(root, now),
             *hourly_lines(root),
             *band_alert_lines(root, now),
+            *silver_forecast_lines(root, now),
             accuracy_line(root),
             challengers_note(root),
             *(looks or []),

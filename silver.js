@@ -1,13 +1,16 @@
 // silver.js -- /silver/ (and /hi/silver/, /ta/silver/): IBJA's latest silver 999 rate, its price chart and a cost
-// sum. A published rate only: no forecast and no advice. The files are written by ml/silver.py. Loaded after
-// common.js; the page's own colours are the silver tokens in style.css.
+// sum. Never advice. A forecast of the next rate is shown only once it has passed its test (flag silver_forecast,
+// ADR 088). The files are written by ml/silver.py and ml/silver_live.py. Loaded after common.js; the page's own
+// colours are the silver tokens in style.css.
 
 const SILVER_URL = "data/silver_rate.json";
 const SILVER_HISTORY_URL = "data/silver_history.json";
+const SILVER_NEXT_URL = "data/silver_forecast.json";
 const SILVER_OLD_DAYS = 5; // IBJA's longest normal break (weekend plus holidays) in the four months to 2026-12-24
 const SILVER_MAX_STEP = 0.15; // as in ml/silver.py: a step this big that the next day takes back is a wrong rate
 let silverData = null;    // null: loading, false: not available
 let silverHistory = null; // null: loading, false: not available, else [[ISO date, ₹ per kg], ...]
+let silverNext = null;    // the forecast's file as it came, or null; silverNextFor decides whether it is shown
 let silverRange = "30";
 let silverChart = null;
 
@@ -86,7 +89,36 @@ function silverBody(d, nowMs = Date.now()) {
 function renderSilver() {
   const body = document.getElementById("silver-body");
   if (body) body.innerHTML = silverBody(silverData);
+  renderSilverNext();
   renderSilverCost();
+}
+
+// ─── THE NEXT RATE (flag silver_forecast, ADR 088) ───────────────────────────
+
+// The forecast if it is sound, was made from the very rate the page shows, and its day has not passed; else null. Pure.
+function silverNextFor(file, rate, nowMs = Date.now()) {
+  const f = file?.schema === 1 && file.forecast;
+  const r = file?.record;
+  if (!f || !rate || !r || f.base?.date !== rate.date || f.base?.fix !== rate.fix) return null;
+  if (!isDay(f.target?.date) || !["am", "pm"].includes(f.target?.fix) || silverAgeDays(f.target.date, nowMs) > 0) return null;
+  const n = [f.low, f.per_kg, f.high, r.days, r.miss_pct, r.no_change_miss_pct, r.held_pct];
+  if (!n.every((x) => Number.isFinite(x) && x > 0) || !(f.low < f.per_kg && f.per_kg < f.high)) return null;
+  return { ...f, record: r };
+}
+
+function renderSilverNext() {
+  const section = document.getElementById("silver-next-section");
+  if (!section) return;
+  const f = silverNextFor(silverNext, silverData);
+  section.hidden = !f;
+  document.getElementById("silver-scope").textContent = t(f ? "silverScopeLive" : "silverScope");
+  // XSS-safe: only validated numbers and dates, formatted here, and t() catalogue strings are interpolated.
+  document.getElementById("silver-next").innerHTML = !f ? "" : `
+    <p class="silver-next-rate" data-silver-next="${f.per_kg}">₹${fmtINR(f.per_kg)} <span class="silver-unit">${t("silverPerKg")}</span></p>
+    <p class="silver-small">${t("silverNextRange", { low: fmtINR(f.low), high: fmtINR(f.high) })}</p>
+    <p class="silver-when">${t(f.target.fix === "am" ? "silverWhenAm" : "silverWhenPm", { date: fmtDateShort(f.target.date, true) })}</p>
+    <p class="calc-disclaimer">${t("silverNextRecord", { days: f.record.days, miss: f.record.miss_pct, hold: f.record.no_change_miss_pct, held: f.record.held_pct })}</p>
+    <p class="calc-disclaimer">${t("silverNextNote")}</p>`;
 }
 
 // ─── WHAT X GRAMS COST ────────────────────────────────────────────────────────
@@ -249,12 +281,14 @@ function initSilverRange() {
 // A failed re-fetch keeps what the page already shows.
 async function loadSilver() {
   const get = async (flag, url, validate) => (silverOn(flag) ? validate(await loadJSON(url).catch(() => null)) : null);
-  const [d, rows] = await Promise.all([
+  const [d, rows, next] = await Promise.all([
     get("silver_rate", SILVER_URL, silverValidate),
     get("silver_history", SILVER_HISTORY_URL, silverHistoryValidate),
+    get("silver_forecast", SILVER_NEXT_URL, (x) => x),
   ]);
   if (d || !silverData) silverData = d || false;
   if (rows || !silverHistory) silverHistory = rows || false;
+  silverNext = next || silverNext;
   renderSilver();
   renderSilverChart();
 }

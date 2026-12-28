@@ -41,6 +41,7 @@ const history = (over = {}) => {
 // What each data file answers: an object, a number (HTTP status) or a promise of one. Flags to switch off.
 let served = {};
 let off = [];
+let forecastOn = false;
 const reset = () => { served = { "/data/silver_rate.json": rate(), "/data/silver_history.json": history() }; off = []; };
 reset();
 const server = http.createServer(async (req, res) => {
@@ -53,7 +54,10 @@ const server = http.createServer(async (req, res) => {
   }
   try {
     let body = fs.readFileSync(path.join(ROOT, url));
-    if (url === "/flags.js") for (const f of off) body = String(body).replace(`${f}: true,`, `${f}: false,`);
+    if (url === "/flags.js") {
+      for (const f of off) body = String(body).replace(`${f}: true,`, `${f}: false,`);
+      body = String(body).replace(/silver_forecast: (true|false),/, `silver_forecast: ${forecastOn},`);
+    }
     return send(200, MIME[path.extname(url)] || "application/octet-stream", body);
   } catch { return send(404, "text/plain", "Not found"); }
 });
@@ -184,6 +188,37 @@ try {
   off = ["silver_history"];
   s = await chartState(history());
   check("takedown flag off: no section, no request, the rate stands", !s.shown && !s.asked && s.rate && !s.errors.length, s);
+  reset();
+
+  console.log("\nThe forecast");
+  const forecast = (over = {}) => ({
+    schema: 1, record: { days: 20, miss_pct: 1.02, no_change_miss_pct: 1.7, held_pct: 81 },
+    forecast: { base: { date: iso(0), fix: "pm" }, target: { date: iso(-1), fix: "am" }, low: 98123, per_kg: 100543, high: 103021 }, ...over,
+  });
+  const nextState = async (route, width, v) => {
+    if (v !== undefined) served["/data/silver_forecast.json"] = v;
+    const x = await open(route, width);
+    const out = {
+      shown: await x.page.locator("#silver-next-section").isVisible(), text: await text(x.page), asked: x.seen.data.includes("/data/silver_forecast.json"),
+      scope: await x.page.textContent("#silver-scope"), errors: x.seen.errors, side: await x.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+    };
+    await x.ctx.close();
+    return out;
+  };
+  s = await nextState("/silver/", 390, forecast());
+  check("off: no forecast, no request, one line says it is being tested", !s.shown && !s.asked && /testing a silver forecast/.test(s.scope) && !s.text.includes("1,00,543"), s);
+  forecastOn = true;
+  for (const route of ["/silver/", "/hi/silver/", "/ta/silver/"]) {
+    s = await nextState(route, 360);
+    check(`on, ${route}: the estimate, its range and its measured record`, s.shown && ["1,00,543", "98,123", "1,03,021", "20", "1.02%", "1.7%", "81%", "80%"].every((x) => s.text.includes(x)) && s.side && !s.errors.length, s);
+    check(`on, ${route}: the line about testing goes away, and no other language appears`, !/testing|परख रहे|சோதித்து/.test(s.scope) && !OTHER[route === "/silver/" ? "en" : route.slice(1, 3)].test(s.text), s.scope);
+  }
+  for (const [name, v] of [["HTTP 404", 404], ["taken off the page", forecast({ forecast: null })],
+    ["made from another rate", forecast({ forecast: { ...forecast().forecast, base: { date: iso(1), fix: "pm" } } })], ["an unknown shape", { schema: 2 }]]) {
+    s = await nextState("/silver/", 390, v);
+    check(`on, ${name}: no forecast, the rate stands, the testing line is back`, !s.shown && s.text.includes("1,00,126") && /testing a silver forecast/.test(s.scope) && !s.errors.length, s);
+  }
+  forecastOn = false;
   reset();
 
   console.log("\nCost");
