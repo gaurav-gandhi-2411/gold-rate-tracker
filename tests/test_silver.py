@@ -487,6 +487,8 @@ def test_the_one_request_sends_the_user_agent_and_no_other_header(tmp_path, monk
 def test_no_model_reads_silver() -> None:
     """Display only: outside these files nothing names the store, the page's file or the module."""
     allowed = {"ml/silver.py", "scripts/data_crypt.py"}
+    # compares the published history with world silver, report-only
+    allowed.add("scripts/check_price_history_integrity.py")
     hits = {
         p.relative_to(ROOT).as_posix()
         for folder in ("ml", "scripts")
