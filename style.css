@@ -620,8 +620,9 @@ main {
   position: relative; display: flex; align-items: center; min-height: 28px; padding: 0 12px;
   color: var(--cream-dim); font-family: var(--sans); font-size: 13px; font-weight: 600; line-height: 1.2; white-space: nowrap;
 }
-/* 40px to the finger, 28px to the eye: a taller switch would push the phone header past 60px. */
-.metal-switch a::before { content: ""; position: absolute; inset: -6px 0; }
+/* 40px to the finger, 28px to the eye: a taller switch would push the phone header past 60px. Most of the
+   extra is below: on a phone the switch stands at the top edge of the screen. */
+.metal-switch a::before { content: ""; position: absolute; inset: -4px 0 -12px; }
 .metal-switch a:first-child { border-radius: 999px 0 0 999px; }
 .metal-switch a:last-child { border-radius: 0 999px 999px 0; }
 .metal-switch a:hover { color: var(--gold); text-decoration: none; }

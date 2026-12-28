@@ -134,12 +134,20 @@ function silverRows(rows, range) {
   return rows.filter((r) => Date.parse(r[0]) >= from);
 }
 
-// Where the time axis is labelled: up to `max` of the shown days, evenly spread and never the same day twice. Pure.
+// Where the time axis is labelled: the first and last shown day and up to max - 2 between, a quarter of the axis
+// apart at least (closer, two dates run into each other on a phone). Pure.
 function silverTicks(xs, max = 4) {
   const first = xs[0];
-  const step = (xs[xs.length - 1] - first) / (max - 1);
+  const last = xs[xs.length - 1];
+  if (last === first) return [first];
+  const step = (last - first) / (max - 1);
   const near = (at) => xs.reduce((a, b) => (Math.abs(b - at) < Math.abs(a - at) ? b : a));
-  return [...new Set(Array.from({ length: max }, (_, i) => near(first + i * step)))];
+  const ticks = [first];
+  for (let i = 1; i < max - 1; i++) {
+    const x = near(first + i * step);
+    if (Math.min(x - ticks[ticks.length - 1], last - x) >= (last - first) / 4) ticks.push(x);
+  }
+  return [...ticks, last];
 }
 
 function renderSilverChart() {

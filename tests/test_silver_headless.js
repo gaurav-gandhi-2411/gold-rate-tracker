@@ -196,6 +196,8 @@ try {
   check("a kilo: whole rupees", said.includes("1,00,126") && said.includes("1,03,130") && !/\.\d\d/.test(said), said);
   said = await cost("0");
   check("zero: no sum, marked wrong", !/₹/.test(said) && (await wrong()) === "true", said);
+  said = await cost("1000001");
+  check("more than 1,000 kg: no sum, marked wrong", !/₹/.test(said) && (await wrong()) === "true", said);
   said = await cost("");
   check("empty: asks for a quantity, not marked wrong", /Enter a quantity/.test(said) && (await wrong()) === "false", said);
 
@@ -252,6 +254,28 @@ try {
   reset();
 
   console.log("\nThe switch, the language list and the gold page");
+  o = await open("/", 360);
+  for (const mode of ["dark", "light"]) {
+    if (mode === "light") await o.page.click("#theme-toggle");
+    await o.page.waitForTimeout(400);
+    const sw = await o.page.evaluate(() => {
+      const lum = (s) => { const [r, g, b] = s.match(/[\d.]+/g).slice(0, 3).map((v) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+      const nav = document.querySelector(".metal-switch");
+      const [a, b] = [lum(getComputedStyle(nav).borderTopColor), lum(getComputedStyle(document.body).backgroundColor)];
+      const pill = document.getElementById("freshness-pill");
+      const tall = ["5 min ago", "Not updating · 12 hours ago, two lines"].map((s) => { // a long label moves the switch up
+        pill.textContent = s;
+        const link = nav.querySelector('[data-metal="silver"]');
+        const r = link.getBoundingClientRect();
+        let n = 0;
+        for (let y = 0; y < 80; y++) if (document.elementFromPoint(r.left + r.width / 2, y) === link) n++;
+        return n;
+      });
+      return { border: (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05), tall };
+    });
+    check(`gold page, 360 px, ${mode}: the switch has a 3:1 border and 40 px on the screen to tap, whatever the label under it says`, sw.border >= 3 && sw.tall.every((n) => n >= 40), sw);
+  }
+  await o.ctx.close();
   o = await open("/hi/");
   const gold = await o.page.evaluate(() => ({
     silver: document.querySelectorAll("#silver-section, #silver-body").length, ink: getComputedStyle(document.documentElement).getPropertyValue("--ink").trim(),
