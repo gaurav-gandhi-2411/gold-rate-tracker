@@ -118,6 +118,37 @@ def test_rates_left_on_the_page_overnight_are_not_the_new_days() -> None:
     assert s.parse_page(page(), at)["2026-12-18"] == {s.AM: 100100.0}
 
 
+def test_todays_cells_are_told_from_the_day_befores() -> None:
+    # neither table nor chart has the 17th: only the rates of earlier runs show whose the cells are
+    behind = page(
+        today=("100400", "100700"),
+        am=(("16/12/2026", "99300"),),
+        pm=(("16/12/2026", "98600"),),
+        chart=(),
+    )
+    assert "2026-12-18" not in s.parse_page(behind, NOW, STORED)
+    # the 17th's morning is not known, and nothing repeats: the new morning is today's
+    unknown = page(am=(("16/12/2026", "99300"),))
+    assert s.parse_page(unknown, NOW)["2026-12-18"] == {s.AM: 100100.0}
+    # the page itself dates a rate today, so a morning that did not move is today's too
+    same = page(today=("100400", "100900"), chart=(("17/12/2026", 100700), ("18/12/2026", 100900)))
+    assert s.parse_page(same, NOW)["2026-12-18"] == {s.AM: 100400.0, s.PM: 100900.0}
+
+
+@pytest.mark.parametrize(
+    ("read", "kept"),
+    [
+        ("2026-12-18T03:29:59+00:00", False),  # 08:59:59 IST on the day itself
+        ("2026-12-18T03:30:00+00:00", True),  # 09:00 IST
+        ("2026-12-18T05:00:00+00:00", True),
+        ("2026-12-18T20:30:00+00:00", True),  # 02:00 IST the next night: a late read of the 18th
+    ],
+)
+def test_only_a_day_read_before_its_own_morning_is_removed(read, kept) -> None:
+    row = {"date": "2026-12-18", s.AM: 100100.0, s.PM: None, "fetched_at": read}
+    assert len(s.drop_impossible(pd.DataFrame([row]))) == kept
+
+
 def test_the_morning_is_read_also_when_the_chart_already_has_todays_afternoon() -> None:
     both = page(today=("100100", "100900"), chart=(("17/12/2026", 100700), ("18/12/2026", 100900)))
     assert s.parse_page(both, NOW)["2026-12-18"] == {s.AM: 100100.0, s.PM: 100900.0}
