@@ -17,6 +17,11 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+SHARDS = ("ibja", "world")
+if __name__ == "__main__" and sys.argv[1:] == ["--list-shards"]:
+    print(json.dumps(SHARDS))  # the workflow's first job has no packages installed
+    raise SystemExit(0)
+
 import numpy as np
 import pandas as pd
 
@@ -29,7 +34,6 @@ from scripts.look_adr082 import dm_one_sided, wilson
 
 LOOK = RULE["look"]
 P_MAX = 0.05 / 3
-SHARDS = ("ibja", "world")
 
 
 def _interval_score(err: float, half: float) -> float:
@@ -195,14 +199,10 @@ def run_shard(name: str, bars: pd.DataFrame) -> dict[str, Any]:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--list-shards", action="store_true")
     ap.add_argument("--shard", choices=SHARDS)
     ap.add_argument("--aggregate", type=Path)
     ap.add_argument("--out", type=Path)
     a = ap.parse_args(argv)
-    if a.list_shards:
-        print(json.dumps(list(SHARDS)))
-        return 0
     if rule_hash() != RULE_SHA256:
         raise SystemExit("the ADR 088 rule no longer hashes to its registered value")
     if a.shard:
@@ -223,7 +223,7 @@ def main(argv: list[str] | None = None) -> int:
         a.out.write_text(text + "\n", encoding="utf-8")
         print(text)
         return 0
-    ap.error("one of --list-shards, --shard, --aggregate")
+    ap.error("one of --list-shards (alone), --shard, --aggregate")
     return 2
 
 
