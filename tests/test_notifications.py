@@ -1923,6 +1923,35 @@ def test_get_prior_day_price_never_compares_a_reading_with_itself():
     assert _get_prior_day_price(prices) == (14200, date(2026, 5, 17))
 
 
+def test_get_prior_day_price_counts_indian_days_and_sorts():
+    """23:50 and 00:10 in India are two days though one UTC day; row order does not matter."""
+    base = _prices_up(n=1)[0]
+    rows = [
+        {**base, "timestamp": "2026-05-18T18:40:00.000Z", "22k": 14300},  # 00:10 on the 19th
+        {**base, "timestamp": "2026-05-18T18:20:00.000Z", "22k": 14200},  # 23:50 on the 18th
+        {**base, "timestamp": "2026-05-17T09:00:00.000Z", "22k": 14100},
+    ]
+    assert _get_prior_day_price(rows) == (14200, date(2026, 5, 18))
+
+
+def test_t8_evening_names_the_day_it_is_counted_from():
+    """Yesterday only when it was: read today, against the 18th; not read today, 18th against the 17th."""
+    bodies = []
+    for n in (10, 9):
+        alerts = check_triggers(
+            _forecast(),
+            _probe(),
+            _prices_up(n=n),
+            _backtest_accurate(),
+            NotificationState(last_t8_morning_ist_date="2026-05-19"),
+            _ist(2026, 5, 19, 19, 0),
+        )
+        bodies.append(next(a for a in alerts if a.trigger_id == "T8_EVENING").body)
+    assert "from yesterday" in bodies[0]
+    assert "since 17 May" in bodies[1]
+    assert "yesterday" not in bodies[1]
+
+
 def test_get_prior_day_price_returns_none_when_no_prior():
     """_get_prior_day_price returns None when all readings are from today or future."""
     from datetime import UTC as _UTC
