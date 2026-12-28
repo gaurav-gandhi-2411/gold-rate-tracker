@@ -266,7 +266,7 @@ for (const route of ["", "hi/", "ta/", "how-we-know.html", "tools/", "hi/tools/"
   await ctx.close();
 }
 
-for (const route of ["", "how-we-know.html", "tools/", "hi/tools/"]) {
+for (const route of ["", "how-we-know.html", "tools/", "hi/tools/", "silver/", "hi/silver/"]) {
   const { ctx, page, errors } = await open(390, "light", BLOCKED);
   await go(page, route);
   check(`/${route} with blocked storage: starts from the device setting`, (await theme(page)) === "light", await theme(page));

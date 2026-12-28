@@ -68,6 +68,8 @@ test("the rate, its units and the change since the previous day", () => {
   assert.match(show(change(500, "2026-12-23"), "2026-12-24T08:00:00Z"), /↑ ₹500 per kg \(0\.5%\) since yesterday</);
   assert.match(show(change(0, "2026-12-23"), "2026-12-24T08:00:00Z"), /No change since yesterday</);
   assert.match(show(change(5, "2026-12-23"), "2026-12-24T08:00:00Z"), /↑ ₹5 per kg \(<0\.1%\) since yesterday</); // not "0.0%"
+  assert.match(show(change(45, "2026-12-23"), "2026-12-24T08:00:00Z"), /\(<0\.1%\)/); // 0.045%
+  assert.match(show(change(55, "2026-12-23"), "2026-12-24T08:00:00Z"), /\(0\.1%\)/); // 0.055%
   // after a break, and on the next day, "yesterday" would be wrong: the date is shown
   assert.match(show(change(500, "2026-12-21"), "2026-12-24T08:00:00Z"), /since 21 Dec</);
   assert.match(show(change(500, "2026-12-23"), "2026-12-25T08:00:00Z"), /since 23 Dec</);
@@ -122,11 +124,13 @@ test("a range counts back from the newest rate", () => {
   assert.deepEqual(rows(long, "30").map((r) => r[0]), ["2026-11-18", "2026-12-10", "2026-12-11", "2026-12-18"]);
 });
 
-test("the axis labels shown days, evenly, and never one twice", () => {
+test("the axis labels shown days, far enough apart to read, and never one twice", () => {
   const ticks = app.pure("silverTicks");
   assert.deepEqual(ticks([1, 2, 3, 4, 5, 6, 7]), [1, 3, 5, 7]);
   assert.deepEqual(ticks([1, 2]), [1, 2]);
-  assert.deepEqual(ticks([1, 2, 30]), [1, 2, 30]);
+  assert.deepEqual(ticks([1, 2, 30]), [1, 30]);
+  assert.deepEqual(ticks([21, 22, 23, 24, 28]), [21, 23, 28]); // the week of Christmas 2026: "23 Dec" and "24 Dec" ran into each other
+  assert.deepEqual(ticks([5]), [5]);
 });
 
 // ── what X grams cost ──
