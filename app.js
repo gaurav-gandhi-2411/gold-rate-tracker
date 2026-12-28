@@ -2053,8 +2053,7 @@ function renderSparkline(readings, estimate = false) {
   const fillPath = `M ${coords[0]} L ${coords.slice(1).join(" L ")} L ${lastX},${H} L ${firstX},${H} Z`;
 
   const trendDown = prices[prices.length - 1] <= prices[0];
-  const lineClr   = trendDown ? "#6a9a72" : "#c66a4b";
-  const fillClr   = trendDown ? "rgba(106,154,114,0.18)" : "rgba(198,106,75,0.15)";
+  const lineClr   = trendDown ? "var(--down)" : "var(--up)"; // follows the theme without a redraw
   const netChange = prices[prices.length - 1] - prices[0];
 
   svgEl.setAttribute("aria-label", t("sparklineAria", {
@@ -2062,10 +2061,10 @@ function renderSparkline(readings, estimate = false) {
     delta: fmtINR(Math.abs(Math.round(netChange))),
   }));
   // XSS-safe: all interpolated values are derived from numeric price data
-  // (coords = toFixed(1) floats, fillClr/lineClr = hardcoded rgba/hex literals).
+  // (coords = toFixed(1) floats, lineClr = one of two literals).
   svgEl.innerHTML = `
-    <path d="${fillPath}" fill="${fillClr}" stroke="none"/>
-    <polyline points="${coords.join(" ")}" fill="none" stroke="${lineClr}"
+    <path d="${fillPath}" style="fill:${lineClr}" fill-opacity="0.17" stroke="none"/>
+    <polyline points="${coords.join(" ")}" fill="none" style="stroke:${lineClr}"
               stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
   `;
 
@@ -2871,7 +2870,7 @@ function renderChart(readings, range) {
           backgroundColor: "#241E16",
           borderColor: "#3A3028",
           borderWidth: 1,
-          titleColor: axisColor,
+          titleColor: "#C8BFAE", // fixed like the box behind it
           bodyColor: "#F5EDE0",
           padding: 12,
           callbacks: {
@@ -3142,7 +3141,7 @@ function renderForecastVsActual(bt) {
           backgroundColor: "#241E16",
           borderColor: "#3A3028",
           borderWidth: 1,
-          titleColor: axisColor,
+          titleColor: "#C8BFAE", // fixed like the box behind it
           bodyColor: "#F5EDE0",
           padding: 12,
           filter: (item) => item.datasetIndex !== 0,
@@ -4326,6 +4325,12 @@ function applyLanguage(lang) {
       location.assign(new URL(`${lang}/`, document.baseURI).href);
     });
   }
+
+  // The charts are canvas and keep the colours they were drawn with (theme.js; the rest is CSS).
+  document.addEventListener("themechange", () => {
+    if (allReadings.length) renderChart(allReadings, currentRange);
+    if (lastBacktest) renderForecastVsActual(lastBacktest);
+  });
 
   renderNarrowingCard(); // flag narrowing_range (OFF): loading state until forecast.json resolves; no-op while off
   bindRangeToggle();

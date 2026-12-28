@@ -124,6 +124,7 @@
    TOKENS
 ═══════════════════════════════════════════════════════════════ */
 :root {
+  color-scheme: dark;
   /* Dark-mode palette (default) */
   --ink:          #1A1612;   /* page background */
   --surface:      #241E16;   /* card background */
@@ -150,7 +151,7 @@
   --hero-gradient: linear-gradient(135deg, var(--gold-warm) 0%, var(--gold) 45%, var(--gold-rich) 100%);
 
   /* Semantic up/down */
-  --up:           #c66a4b;   /* terracotta — price rose (bad for buyer) */
+  --up:           #D37B5D;   /* terracotta — price rose (bad for buyer) */
   --down:         #6a9a72;   /* sage — price fell (good for buyer) */
 
   /* Verdict banner token colours (dark mode) */
@@ -271,52 +272,56 @@
   --shadow-lg: 0 10px 28px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 
-/* Light mode overrides — colours only, layout unchanged */
-@media (prefers-color-scheme: light) {
-  :root {
-    --ink:          #FBF7EE;
-    --surface:      #FFFFFF;
-    --surface-2:    #F5EDE0;
-    --line:         #E2D5C0;
-    --line-strong:  #C8B89A;
+/* Light mode overrides — colours only, layout unchanged. data-theme is set before the first paint by the
+   script in <head>: the reader's choice, else the device (theme.js). */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --ink:          #FBF7EE;
+  --surface:      #FFFFFF;
+  --surface-2:    #F5EDE0;
+  --surface-alt:  #FAF4E8;
+  --line:         #E2D5C0;
+  --line-strong:  #C8B89A;
 
-    --cream:        #1A1208;
-    --cream-dim:    #412C14;
-    --cream-mute:   #6B5540;
+  --cream:        #1A1208;
+  --cream-dim:    #412C14;
+  --cream-mute:   #6B5540;
 
-    --gold:         #633806;   /* --gold-deep becomes primary in light mode */
-    --gold-glow:    rgba(99, 56, 6, 0.12);
+  --gold:         #633806;   /* --gold-deep becomes primary in light mode */
+  --gold-glow:    rgba(99, 56, 6, 0.12);
 
-    --verdict-down-text:   #173404;
-    --verdict-up-text:     #501313;
-    --verdict-flat-text:   #412402;
+  --up:           #9A3F22;   /* the dark-mode pair is too pale on white */
+  --down:         #37653F;
 
-    --cmp-good-text:    #173404;
-    --cmp-caution-text: #412402;
+  --verdict-down-text:   #173404;
+  --verdict-up-text:     #501313;
+  --verdict-flat-text:   #412402;
 
-    /* Status family — darkened/richened for contrast on a light surface,
-       same pattern as the verdict/comparison text overrides above. */
-    --status-live:          #2E5A72;
-    --status-live-bg:       rgba(46, 90, 114, 0.10);
-    --status-live-border:   rgba(46, 90, 114, 0.30);
+  --cmp-good-text:    #173404;
+  --cmp-caution-text: #412402;
 
-    --status-carryover:        #7A5A1E;
-    --status-carryover-bg:     rgba(122, 90, 30, 0.10);
-    --status-carryover-border: rgba(122, 90, 30, 0.30);
+  /* Status family — darkened/richened for contrast on a light surface,
+     same pattern as the verdict/comparison text overrides above. */
+  --status-live:          #2E5A72;
+  --status-live-bg:       rgba(46, 90, 114, 0.10);
+  --status-live-border:   rgba(46, 90, 114, 0.30);
 
-    --status-stale:        #A32B44;
-    --status-stale-bg:     rgba(163, 43, 68, 0.10);
-    --status-stale-border: rgba(163, 43, 68, 0.28);
+  --status-carryover:        #7A5A1E;
+  --status-carryover-bg:     rgba(122, 90, 30, 0.10);
+  --status-carryover-border: rgba(122, 90, 30, 0.30);
 
-    /* Elevation — light mode: a conventional soft shadow off a light
-       surface; no top-highlight needed (nothing to catch light against). */
-    --shadow-sm: 0 1px 3px rgba(26, 18, 8, 0.07);
-    --shadow-md: 0 4px 14px rgba(26, 18, 8, 0.09);
-    --shadow-lg: 0 10px 28px rgba(26, 18, 8, 0.12);
+  --status-stale:        #A32B44;
+  --status-stale-bg:     rgba(163, 43, 68, 0.10);
+  --status-stale-border: rgba(163, 43, 68, 0.28);
 
-    /* Light mode needs darker stops than dark mode for contrast on white. */
-    --hero-gradient: linear-gradient(135deg, var(--gold-rich) 0%, var(--gold-deep) 55%, var(--gold-deep) 100%);
-  }
+  /* Elevation — light mode: a conventional soft shadow off a light
+     surface; no top-highlight needed (nothing to catch light against). */
+  --shadow-sm: 0 1px 3px rgba(26, 18, 8, 0.07);
+  --shadow-md: 0 4px 14px rgba(26, 18, 8, 0.09);
+  --shadow-lg: 0 10px 28px rgba(26, 18, 8, 0.12);
+
+  /* Light mode needs darker stops than dark mode for contrast on white. */
+  --hero-gradient: linear-gradient(135deg, var(--gold-rich) 0%, var(--gold-deep) 55%, var(--gold-deep) 100%);
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -579,7 +584,9 @@ main {
 .app-header-left {
   display: flex;
   align-items: center;
-  flex-shrink: 0;
+  gap: 12px;
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 .app-title {
@@ -613,16 +620,16 @@ main {
   color: var(--cream-mute);
   font-variant-numeric: tabular-nums;
 }
-.freshness-pill { transition: color 0.3s ease-out; }
-/* Tamil words are long: a smaller title on phones leaves the pill room for two lines. */
+.freshness-pill { margin-left: auto; transition: color 0.3s ease-out; } /* wide screens: beside the controls */
+/* Phones: the pill sits under the title, where a long state has room beside four controls. */
 @media (max-width: 480px) {
-  html[lang="ta"] .app-header .app-title { font-size: 16px; }
+  .app-header-left { flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; }
+  .app-header .app-title { font-size: 17px; }
+  .app-header .freshness-pill { margin-left: 0; text-align: left; }
 }
+/* Small phones (360px): a tighter header. */
 @media (max-width: 380px) {
-  html[lang="ta"] .app-header .app-title { font-size: 14px; }
-}
-/* Small phones (360px): a tighter header so the pill has room for one line. */
-@media (max-width: 380px) {
+  .app-header { padding-left: 14px; padding-right: 8px; gap: 4px; }
   .app-title { font-size: 17px; }
   .app-header-right { gap: 2px; }
   .freshness-pill { letter-spacing: 0.02em; }
@@ -642,6 +649,7 @@ main {
 
 .refresh-btn,
 .share-btn,
+.theme-toggle,
 .pwa-help-btn {
   background: none;
   border: none;
@@ -662,8 +670,12 @@ main {
   touch-action: manipulation;
   flex-shrink: 0;
 }
+.theme-toggle svg { display: none; }
+:root:not([data-theme="light"]) .theme-sun,
+:root[data-theme="light"] .theme-moon { display: block; }
 .refresh-btn:active,
 .share-btn:active,
+.theme-toggle:active,
 .pwa-help-btn:active { color: var(--gold); }
 
 /* Language toggle — a compact pill (not a circular icon button like
@@ -1199,7 +1211,7 @@ main { overflow-x: clip; }
   font-size: 12px;
   text-transform: uppercase;
   letter-spacing: 0.14em;
-  color: var(--cream-mute);
+  color: var(--cream-dim); /* on a tinted card --cream-mute is under 4.5:1 */
   margin-bottom: 6px;
 }
 .cmp-value {
@@ -1221,7 +1233,7 @@ main { overflow-x: clip; }
   min-height: 16.5px;
   margin-top: 4px;
   font-size: var(--ts-xs);
-  color: var(--cream-mute);
+  color: var(--cream-dim);
   letter-spacing: 0.02em;
 }
 
@@ -1268,7 +1280,7 @@ main { overflow-x: clip; }
   font-feature-settings: "tnum" 1, "lnum" 1;
   line-height: 1.1;
 }
-.karat-price .rupee { color: var(--gold); font-style: italic; margin-right: 0.04em; opacity: 0.7; }
+.karat-price .rupee { color: var(--gold); font-style: italic; margin-right: 0.04em; opacity: 0.85; }
 .karat-sub {
   font-size: var(--ts-xs);
   color: var(--cream-mute);
@@ -1715,7 +1727,7 @@ main { overflow-x: clip; }
 .history-table .rupee { color: var(--gold); font-style: italic; }
 .delta-up   { color: var(--up);        }
 .delta-down { color: var(--down);      }
-.delta-flat { color: var(--cream-mute); opacity: 0.45; }
+.delta-flat { color: var(--cream-mute); }
 .empty { text-align: center; color: var(--cream-mute); padding: 30px !important; }
 
 /* Show-all button -- visibility driven purely by the [hidden] attribute
@@ -2177,9 +2189,7 @@ main { overflow-x: clip; }
   box-shadow: 0 -1px 12px rgba(0, 0, 0, 0.30);
 }
 
-@media (prefers-color-scheme: light) {
-  .bottom-nav { background: rgba(251, 247, 238, 0.94); }
-}
+:root[data-theme="light"] .bottom-nav { background: rgba(251, 247, 238, 0.94); }
 
 .bottom-nav-item {
   flex: 1;
@@ -2342,9 +2352,9 @@ html.ptr-pulling {
   margin: 0 0 10px;
   line-height: 1.3;
 }
-.good-price-verdict--cheap     { color: #6a9a72; }
-.good-price-verdict--below-mid { color: #8aad91; }
-.good-price-verdict--high      { color: #c66a4b; }
+.good-price-verdict--cheap     { color: var(--down); }
+.good-price-verdict--below-mid { color: var(--down); }
+.good-price-verdict--high      { color: var(--up); }
 .good-price-supporting {
   list-style: none;
   padding: 0;
@@ -2366,7 +2376,7 @@ html.ptr-pulling {
 }
 .good-price-data-note {
   font-size: 12px;
-  color: #c66a4b;
+  color: var(--up);
   margin: 0 0 8px;
   font-style: italic;
 }

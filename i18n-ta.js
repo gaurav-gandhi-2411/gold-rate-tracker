@@ -195,6 +195,8 @@ STRINGS.ta = {
   navHistory: "பழைய விலை",
   navInfo: "தகவல்",
   langToggleAriaLabel: "மொழியை மாற்று",
+  themeToLight: "லைட் மோடுக்கு மாற்று",
+  themeToDark: "டார்க் மோடுக்கு மாற்று",
 
   // ── Verdict ─────────────────────────────────────────────────────────────────
   verdictHeadlineUnknown: "இன்னும் போதுமான விலைகள் இல்லை",
