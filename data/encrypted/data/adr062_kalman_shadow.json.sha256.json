@@ -1,10 +1,10 @@
 {
  "category": "Kalman shadow entries: differences from the last reading in Rs/g, ages and counts (ADR 062); encrypted because with the public prices they recover levels",
  "ciphertext": "data/encrypted/data/adr062_kalman_shadow.json.enc",
- "ciphertext_sha256": "73a8a67ee3b1105f3c807221f2d65ac34e10532483739e85bd5286d86ba67521",
+ "ciphertext_sha256": "d0d19c32c512ddb69a8ed77d5ab72ff10bc75c85071a02d313abfbc9ee67a0bc",
  "format": "GRTENC v1, AES-256-GCM, scrypt",
  "key_id": "88fadeb62be0b8f4",
  "path": "data/adr062_kalman_shadow.json",
- "plaintext_bytes": 61028,
- "plaintext_sha256": "ad1b13c6bf972f296ab55b380d3cb87da2e3746980ce332768a29eac05581db6"
+ "plaintext_bytes": 62993,
+ "plaintext_sha256": "b7f7ac81ef96e6641bbe92f2e58b65d848a142616bc25a71b2491c32be12cb77"
 }
