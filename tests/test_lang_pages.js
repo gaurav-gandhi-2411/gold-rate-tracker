@@ -58,3 +58,36 @@ for (const code of CODES) {
     assert.deepEqual(left, []);
   });
 }
+
+// A swapped pair ("up" where the English says "down") reads fluently and carries the right values, so only this
+// catches it: the word that decides the meaning, per language, checked against docs/TAMIL_GLOSSARY.md.
+const MUST_SAY = {
+  ta: {
+    "உயர்": ["verdictHeadlineUp", "dayWordUp", "silverUp", "driverGoldUp"],
+    "குறை": ["verdictHeadlineDown", "dayWordDown", "silverDown", "driverGoldDown", "cmpCheaperThan", "billLower"],
+    "அதிகம்": ["cmpPricierThan", "billHigher"],
+    "முன்": ["oldGoldFull"],
+    "அல்ல": ["footerMuted"], // "this is NOT investment advice"
+  },
+};
+
+for (const code of CODES) {
+  const app = loadApp({ forcedLang: code, strings: [`i18n-${code}.js`] });
+  test.after(() => app.dispose());
+  test(`${code}: up, down, before and "not advice" are the right way round`, () => {
+    assert.ok(MUST_SAY[code], `add the deciding words of ${code} to MUST_SAY`);
+    const wrong = [];
+    for (const [word, keys] of Object.entries(MUST_SAY[code])) {
+      for (const k of keys) {
+        const s = app.run(`(() => { const v = STRINGS.${code}[${JSON.stringify(k)}]; return typeof v === "function" ? v({}) : v; })()`);
+        if (!String(s).includes(word)) wrong.push([k, word, s]);
+      }
+    }
+    assert.deepEqual(wrong, []);
+    // "cheaper than {days} of the {total} days": the two numbers must not trade places
+    for (const k of ["proofLineCheaper", "proofLinePricier"]) {
+      const s = app.run(`STRINGS.${code}.${k}({ days: 3, total: 20 })`);
+      assert.ok(s.indexOf("20") < s.indexOf(" 3 ") && s.includes(" 3 "), s);
+    }
+  });
+}
