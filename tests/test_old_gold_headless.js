@@ -135,7 +135,7 @@ try {
     assert("a half-typed rate is marked, not replaced by the page's", (await worth()) === null
       && (await page.getAttribute("#oldgold-rate", "aria-invalid")) === "true");
     await page.fill("#oldgold-rate", "11700");
-    await page.click("#lang-toggle");
+    await page.selectOption("#lang-toggle", "hi");
     assert("a language switch keeps what was typed", (await page.inputValue("#oldgold-new")) === "200000"
       && (await worth()) === "112320");
     const hi = await page.locator("#oldgold-section").innerText();

@@ -135,7 +135,7 @@ try {
     assert("a bad value is marked and gives no result", (await sum()) === null
       && (await page.getAttribute("#bill-grams", "aria-invalid")) === "true");
     await page.fill("#bill-grams", "10");
-    await page.click("#lang-toggle");
+    await page.selectOption("#lang-toggle", "hi");
     assert("a language switch keeps what was typed", (await page.inputValue("#bill-total")) === "135000" && (await sum()) === "higher");
     assert("no choice is cut off in Hindi", (await clipped(page)).length === 0, (await clipped(page)).join("; "));
     const hi = await page.locator("#bill-section").innerText();
