@@ -14,12 +14,13 @@ let silverChart = null;
 const silverOn = (flag) => typeof isFeatureOn === "function" && isFeatureOn("silver_rate") && isFeatureOn(flag);
 const isDay = (s) => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && Number.isFinite(Date.parse(s));
 
-// The file if every field is what the page shows, else null. Pure.
-function silverValidate(d) {
+// The file if every field is what the page shows, else null. A rate dated after today is wrong, not new. Pure.
+function silverValidate(d, nowMs = Date.now()) {
   const rate = (n) => Number.isFinite(n) && n > 0;
   if (!d || d.schema !== 1 || !isDay(d.date) || !["am", "pm"].includes(d.fix) || !rate(d.per_kg)) return null;
+  if (silverAgeDays(d.date, nowMs) < 0) return null;
   const c = d.change;
-  if (c !== null && !(c && Number.isFinite(c.per_kg) && isDay(c.since) && ["am", "pm"].includes(c.since_fix))) return null;
+  if (c !== null && !(c && Number.isFinite(c.per_kg) && c.per_kg < d.per_kg && isDay(c.since) && ["am", "pm"].includes(c.since_fix))) return null;
   return d;
 }
 
@@ -48,13 +49,14 @@ function silverLines(d, nowMs = Date.now()) {
   // change since the same day's morning.
   const c = d.change && d.change.since < d.date && d.change.since_fix === d.fix ? d.change : null;
   const since = c && sinceDayText(c.since, nowMs);
+  const pct = c && Math.abs(100 * c.per_kg / (d.per_kg - c.per_kg));
   return {
     when: t(d.fix === "am" ? "silverWhenAm" : "silverWhenPm", { date: fmtDateShort(d.date, true) }),
     change: !c ? "" : c.per_kg === 0
       ? t("silverSame", { since })
       : t(c.per_kg > 0 ? "silverUp" : "silverDown", {
           delta: fmtINR(Math.abs(c.per_kg)),
-          pct: Math.abs(100 * c.per_kg / (d.per_kg - c.per_kg)).toFixed(1),
+          pct: pct < 0.05 ? "<0.1" : pct.toFixed(1), // a real change is never "0.0%"
           since,
         }),
   };
@@ -89,9 +91,11 @@ function renderSilver() {
 
 // ─── WHAT X GRAMS COST ────────────────────────────────────────────────────────
 
-// Pure: { metal, gst, total } in rupees at the given rate, or null for anything that is not a positive weight.
+const SILVER_GRAMS = [0.01, 1_000_000]; // less costs a rupee at most; more is a typing slip
+
+// Pure: { metal, gst, total } in rupees at the given rate, or null for a weight outside SILVER_GRAMS.
 function silverCost(grams, perKg) {
-  if (!Number.isFinite(grams) || grams <= 0 || !Number.isFinite(perKg) || perKg <= 0) return null;
+  if (!(grams >= SILVER_GRAMS[0] && grams <= SILVER_GRAMS[1]) || !Number.isFinite(perKg) || perKg <= 0) return null;
   const metal = grams * perKg / 1000;
   const gst = metal * CALC_GST_PCT / 100;
   return { metal, gst, total: metal + gst };
@@ -102,7 +106,7 @@ function renderSilverCost() {
   const input = document.getElementById("silver-grams");
   if (!out || !input) return;
   const grams = input.value.trim() === "" ? NaN : Number(input.value);
-  const wrong = input.validity.badInput || grams <= 0;
+  const wrong = input.validity.badInput || grams < SILVER_GRAMS[0] || grams > SILVER_GRAMS[1];
   input.setAttribute("aria-invalid", String(wrong));
   const r = silverData ? silverCost(grams, silverData.per_kg) : null;
   if (!r) {
@@ -128,6 +132,14 @@ function silverRows(rows, range) {
   if (range === "all") return rows;
   const from = Date.parse(rows[rows.length - 1][0]) - Number(range) * 86_400_000;
   return rows.filter((r) => Date.parse(r[0]) >= from);
+}
+
+// Where the time axis is labelled: up to `max` of the shown days, evenly spread and never the same day twice. Pure.
+function silverTicks(xs, max = 4) {
+  const first = xs[0];
+  const step = (xs[xs.length - 1] - first) / (max - 1);
+  const near = (at) => xs.reduce((a, b) => (Math.abs(b - at) < Math.abs(a - at) ? b : a));
+  return [...new Set(Array.from({ length: max }, (_, i) => near(first + i * step)))];
 }
 
 function renderSilverChart() {
@@ -194,7 +206,8 @@ function renderSilverChart() {
           type: "linear", // time, not one slot per row: a gap in the rates is as wide as it was long
           min: points[0].x,
           max: points[last].x,
-          ticks: { color: axis, maxTicksLimit: 5, autoSkip: true, font, callback: (v) => chartTickLabel(v, withYear) },
+          afterBuildTicks: (scale) => { scale.ticks = silverTicks(points.map((p) => p.x)).map((value) => ({ value })); },
+          ticks: { color: axis, font, callback: (v) => chartTickLabel(v, withYear) },
           grid: { color: "transparent" },
           border: { color: grid },
         },

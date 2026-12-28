@@ -3631,17 +3631,23 @@ function applyLanguage(lang) {
 
 // ─── INIT ─────────────────────────────────────────────────────────────────────
 
+// Sections that moved to a page of their own: an old link goes there, also when this page is already open.
+const MOVED_SECTIONS = {
+  "#bill-section": "tools/", // 2026-12-29, with the next one
+  "#oldgold-section": "tools/",
+  "#silver-section": "silver/",
+};
+function followMovedSection() {
+  const page = Object.hasOwn(MOVED_SECTIONS, location.hash) && MOVED_SECTIONS[location.hash];
+  if (!page) return false;
+  const at = page === "tools/" ? location.hash : ""; // silver is a whole page
+  location.replace(new URL(langPath(page) + location.search + at, document.baseURI).href);
+  return true;
+}
+
 (async function init() {
-  // The bill checker and the old-gold sum moved to /tools/ (2026-12-29): an old link to either goes there.
-  if (["#bill-section", "#oldgold-section"].includes(location.hash)) {
-    location.replace(new URL(langPath("tools/") + location.hash, document.baseURI).href);
-    return;
-  }
-  // Silver has its own page since 2026-12-29.
-  if (location.hash === "#silver-section") {
-    location.replace(new URL(langPath("silver/"), document.baseURI).href);
-    return;
-  }
+  window.addEventListener("hashchange", followMovedSection);
+  if (followMovedSection()) return;
   // Apply the starting language (persisted choice, or navigator.language default for a
   // first-time visitor — see getLang() in i18n.js) to every static string immediately,
   // before any data fetch. The synchronous head script in index.html already set

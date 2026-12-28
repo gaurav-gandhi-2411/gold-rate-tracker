@@ -68,6 +68,16 @@ for (const lang of ["", "hi/", "ta/"]) {
     await page.waitForURL(/tools/, { timeout: 5000 }).catch(() => {});
     await page.waitForTimeout(700);
     check(`/${lang}#${id}: the old link leads to the new page`, where(page) === `/${lang}tools/#${id}` && await atTop(page, id), where(page));
+    await page.goBack();
+    check(`/${lang}#${id}: Back leaves, and does not bounce`, page.url() === "about:blank", page.url());
+    // the same link opened while the home page is already open, and one with a query string
+    await page.goto(`${base}${lang}?utm_source=x`, { waitUntil: "load" });
+    await page.waitForTimeout(500);
+    await page.evaluate((h) => { location.hash = h; }, `#${id}`);
+    await page.waitForURL(/tools/, { timeout: 5000 }).catch(() => {});
+    await page.waitForTimeout(700);
+    check(`/${lang}#${id}: also from the open home page, and the query string stays`, page.url() === `${base}${lang}tools/?utm_source=x#${id}`, page.url());
+    check(`/${lang}tools/: a screen reader is told of a new result (${id})`, (await page.locator(`#${id} [aria-live="polite"]`).count()) === 1);
   }
   const text = await page.innerText("main");
   check(`/${lang}tools/: in its language`, NAME[lang].every((s) => text.includes(s)), text.slice(0, 200));
