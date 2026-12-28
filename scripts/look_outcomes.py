@@ -15,7 +15,7 @@ Before ADR 082's looks it also adds one line of COUNTS (GG, 2026-12-27): how man
 needs have been logged. The record is encrypted and this job cannot read it, so the counts come from the
 public log of the last finished ``adr082-look.yml`` run, which prints nothing else before a look. A test whose look
 is taken drops out of the line.
-Stdlib plus scripts/ops_log.py.
+Stdlib plus two modules of scripts/.
 """
 
 from __future__ import annotations
@@ -29,6 +29,7 @@ from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
 
 import ops_log
+from check_scraper_dependency_change import ESCAPE_FLAG, ESCAPE_REFUSAL
 
 SOURCE = "dated-looks"  # = scripts/dated_look_record.py SOURCE
 DEFAULT_WINDOW_H = 36
@@ -126,11 +127,20 @@ def read_counts(repo: str, now: datetime) -> str | None:
     """The counts line from the last finished look run, or None. Never raises: a note is never held back.
 
     A failed run counts as the last one: it may have taken one of the looks, and an older run's log would
-    still list that test as unfinished.
+    still list that test as unfinished. Why there is no line is printed (GitHub's own error text), since
+    2026-12-28 it was missing with nothing in the job log to say so.
     """
 
     def gh(path: str) -> tuple[int, str, str]:
-        return ops_log.run_gh([f"repos/{repo}/{path}"], timeout=COUNTS_CALL_TIMEOUT_S)
+        call = [f"repos/{repo}/{path}"]
+        rc, out, err = ops_log.run_gh(call, timeout=COUNTS_CALL_TIMEOUT_S)
+        if rc != 0 and ESCAPE_REFUSAL in err:
+            # A job log carries colour codes, and the gh on GitHub's runners refuses to print them
+            # unless told to. The log is only searched for plain text.
+            rc, out, err = ops_log.run_gh([*call, ESCAPE_FLAG], timeout=COUNTS_CALL_TIMEOUT_S)
+        if rc != 0:
+            print(f"look-outcomes: {path.split('?')[0]}: {ops_log.one_line(err)[:200]}")
+        return rc, out, err
 
     try:
         rc, out, _ = gh(LOOK_RUNS)
@@ -144,7 +154,8 @@ def read_counts(repo: str, now: datetime) -> str | None:
             return None
         rc, log, _ = gh(f"actions/jobs/{int(job['id'])}/logs")
         return counts_line(log, taken, now) if rc == 0 else None
-    except (ValueError, KeyError, IndexError, TypeError):
+    except (ValueError, KeyError, IndexError, TypeError) as exc:
+        print(f"look-outcomes: unexpected answer from GitHub ({type(exc).__name__})")
         return None
 
 
