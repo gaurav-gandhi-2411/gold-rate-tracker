@@ -489,6 +489,8 @@ def test_no_model_reads_silver() -> None:
     allowed = {"ml/silver.py", "scripts/data_crypt.py"}
     # compares the published history with world silver, report-only
     allowed.add("scripts/check_price_history_integrity.py")
+    # the forecast under test (ADR 088): its shadow reads the store, its backtest the published history
+    allowed |= {"ml/shadow_088.py", "scripts/analysis_silver_088.py"}
     hits = {
         p.relative_to(ROOT).as_posix()
         for folder in ("ml", "scripts")

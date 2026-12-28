@@ -1,0 +1,64 @@
+# ADR 088: a silver forecast that has to earn its place
+
+**Status:** registered 2026-12-29 (GG's brief of 2026-12-28, item 4), before anything was scored. The rule is `ml/experiment_family_088.RULE`; its SHA-256 is at the foot of this page and is checked on every run. It counts issue times from 2026-12-31T00:00Z.
+
+Nothing a user sees changes with this ADR. Until the look below passes, the silver page says only that a forecast is being tested: no number, no direction.
+
+## Context
+
+- The silver page shows IBJA's latest silver rate and its history (ADR 059). GG asked for a forecast that earns its place the way gold's did: a rule fixed in advance, a test on days that had not happened yet, and "no change" as the thing to beat.
+- **IBJA's silver history is thin.** The page IBJA offers starts on 2026-08-28: 80 afternoon rates by 2026-12-28. Morning rates are kept only since late December. A backtest on that is weak evidence, whatever it shows. This is why only the forward test decides.
+- World silver (COMEX futures in rupees) has about two years of free hourly prices. That can test the world part and the width of the range, not how closely IBJA follows it.
+
+## Decision
+
+1. **What is forecast.** IBJA's next silver 999 rate, morning or afternoon, whichever comes next after the issue time. Ten issue times each weekday (UTC): 01:00, 03:30, 05:30, 07:30, 09:00, 10:30, 13:00, 16:00, 19:00, 22:15.
+2. **The forecast.** Last rate x (world silver in rupees now / at the last rate)^beta. Three versions compete: beta fitted on past afternoon rates known at that time (at most 120 pairs, at least 40), beta 1.0 and beta 0.5. The opponent is "no change": the last rate.
+3. **The range.** Forecast x exp(±q x scale), where scale = sqrt(variance per hour x open hours to the rate + noise²). The variance is a weighted average of recent hourly moves (half-life 72 bars). The noise is how far IBJA's rate usually lands from the fitted line. q comes from the last 60 published rates, so that the range would have held 80% of them. "No change" gets its own range, built the same way from the hours since the last rate.
+4. **The record.** `shadow-088.yml` runs once each weekday and logs every issue time whose target date has passed. No parameter is chosen by hand, and every input is dated at or before the issue time, so computing it a day later gives the same number, except where Yahoo has revised a bar. The record is encrypted, stays on the `shadow-data` branch, and the log shows counts only. `tests/test_adr088_effect_guard.py` fails if any other file reads it.
+5. **One look**, on the first 20 target dates with a full set of forecasts and ranges. The unit is one date, so n = 20. A version passes only if all of these hold:
+   - **Point:** its absolute error is lower than "no change", by the one-sided Diebold-Mariano test with the Harvey-Leybourne-Newbold correction, p at most 0.05 / 3 (three versions).
+   - **Coverage:** 72% to 88% of rates inside the range, and the Wilson 95% interval contains 80%.
+   - **Width:** at most 1.10 times that of "no change".
+   - **Interval score (Winkler):** lower than that of "no change", by the same test at the same level.
+
+   If more than one passes, the one with the lowest error is taken. A failed look is final until a new registration on later dates.
+6. **If it passes,** the forecast and its range go on the silver page with their measured record. GG approved this in advance on 2026-12-28. A verifier checks the page change first.
+7. **If it fails,** the page keeps one plain line and nothing else changes.
+8. **Demotion, from the first live day, on live days only.** The forecast leaves the page, and does not return by itself, when:
+   - from 10 live days, the range check of `ml/band_monitor.py` trips (its thresholds are unchanged);
+   - from 20 live days, the mean error over all live days is not below that of "no change".
+
+**When.** 20 dates from Thursday 2026-12-31 end on 2027-01-27 if IBJA publishes on every weekday, and one day later for each holiday; 1 January and 26 January are candidates, which gives 2027-01-29 (INFERRED from the weekday calendar). The look can be taken on the next weekday's run.
+
+## Can a 20-date look find a good forecast?
+
+Checked on invented prices only, before registration: 138 looks of 20 dates for each row, hourly moves of 0.4%, both daily rates present. "Follows" is the share of the world move that the rate takes; "noise" is the rate's own daily scatter.
+
+| The rate follows | Noise | The look passes |
+|---|---|---|
+| 100% | 0.2% | 88% |
+| 90% | 0.5% | 72% |
+| 90% | 1.0% | 43% |
+| 60% | 1.0% | 14% |
+| 0% | 1.0% | 0% |
+
+So a pass is hard to get by luck, and a good forecast can still fail if IBJA's rate scatters by 1% or more around the world price.
+
+## Backtest
+
+Not run at the time of registration. The results are added below by a later commit, and change no number above.
+
+## Consequences
+
+- 20 dates can show a large gain only. If the gain is small, this test will miss it.
+- The coverage gate is strict at n = 20: a range that truly holds 80% can still fall outside 72% to 88% by luck.
+- Yahoo's bars can be revised after the issue time (ADR 083 measured up to 0.0007 for gold). The logged bar times make this checkable.
+
+## Alternatives
+
+- **Show it now with a warning.** Rejected by GG: no number until it passes.
+- **Judge it on the backtest.** Rejected: about four months, with half used to fit and calibrate.
+- **A separate test for morning and afternoon rates.** Rejected: it halves the data for each. Their errors are averaged within the date.
+
+SHA-256 of `RULE` (sorted-key compact JSON): `c4ad90c9d9e5b29765caede084711dd37fc018292c078c30f2cda5777f4861fc`.
