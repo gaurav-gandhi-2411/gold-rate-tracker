@@ -199,7 +199,7 @@ function renderSilverChart() {
           border: { color: grid },
         },
         y: {
-          ticks: { color: axis, font, callback: (v) => "₹" + fmtINR(v) },
+          ticks: { color: axis, font, maxTicksLimit: 6, callback: (v) => "₹" + fmtINR(v) },
           grid: { color: hexToRgba(grid, 0.5) },
           border: { display: false },
         },

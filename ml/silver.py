@@ -34,7 +34,7 @@ import json
 import logging
 import os
 import re
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, time
 from io import StringIO
 from pathlib import Path
 from typing import Any
@@ -59,6 +59,9 @@ MIN_PER_KG, MAX_PER_KG = 20_000.0, 1_000_000.0
 # The largest day-to-day move in that series was 6.34% (79 moves). A bigger step than this is held back until
 # a rate of a later day confirms it.
 MAX_STEP = 0.15
+IST = ZoneInfo("Asia/Kolkata")
+# IBJA's morning rate comes out at about 09:30 IST (ml/ibja.py): a rate read earlier belongs to an earlier day.
+PUBLISHES_FROM = time(9, 0)
 USER_AGENT = "gold-rate-tracker/1.0 (+https://gaurav-gandhi-2411.github.io/gold-rate-tracker/)"
 
 Rates = dict[str, dict[str, float]]  # {"2026-01-05": {"silver999_am": 100100.0, ...}}
@@ -96,8 +99,12 @@ def _table_after(page: str, anchor: str) -> pd.DataFrame | None:
         return None
 
 
-def parse_page(page: str, today: date) -> Rates:
-    """Every silver rate on the page. The dated tables win over the chart series for the same cell."""
+def parse_page(page: str, now: datetime, stored: Rates | None = None) -> Rates:
+    """Every silver rate on the page. The dated tables win over the chart series for the same cell.
+
+    ``now`` is an aware time. ``stored`` holds the rates of earlier runs."""
+    now = now.astimezone(IST)
+    today = now.date()
     out: Rates = {}
     for anchor, col in (("tab-am", AM), ("tab-pm", PM)):
         table = _table_after(page, anchor)
@@ -107,20 +114,6 @@ def parse_page(page: str, today: date) -> Rates:
             day = pd.to_datetime(str(row.iloc[0]), format="%d/%m/%Y", errors="coerce")
             if pd.notna(day) and day.date() <= today:
                 _put(out, day.date(), col, row["Silver 999"])
-
-    # Today's cells carry no date. A cell that repeats the newest dated day's rate is taken as that day's, left
-    # standing, and is not dated today. If the rate really did not move, tomorrow's dated table fills it in.
-    cells = {}
-    for name, col in (("AM", AM), ("PM", PM)):
-        m = re.search(rf'id="lblSilver999_{name}"[^>]*>([^<]*)<', page)
-        value = as_rate(m.group(1)) if m else None
-        if value is not None:
-            cells[col] = value
-    last = out[max(out)] if out else {}
-    if today.isoformat() not in out:
-        for col, value in cells.items():
-            if value != last.get(col):
-                _put(out, today, col, value)
 
     m = re.search(r'id="HdnSilver"\s+value="([^"]*)"', page)
     if m:
@@ -134,7 +127,43 @@ def parse_page(page: str, today: date) -> Rates:
             day = pd.to_datetime(str(label), format="%d/%m/%Y", errors="coerce")
             if pd.notna(day) and day.date() <= today:
                 _put(out, day.date(), PM, value)
+
+    # Today's cells carry no date. Overnight they still hold the day before's rates, while the tables end a day
+    # earlier still (seen 2026-12-29 00:51 IST), so nothing read before PUBLISHES_FROM is dated today. After it,
+    # a cell that repeats the newest earlier day's rate is taken as that day's, left standing; so is one beside
+    # it whose rate for that day is not known. If the rate really did not move, tomorrow's table fills it in.
+    if now.time() < PUBLISHES_FROM:
+        return out
+    known = {d: {**(stored or {}).get(d, {}), **out.get(d, {})} for d in {*out, *(stored or {})}}
+    before = [d for d in known if d < today.isoformat()]
+    last = known[max(before)] if before else {}
+    cells = {}
+    for name, col in (("AM", AM), ("PM", PM)):
+        m = re.search(rf'id="lblSilver999_{name}"[^>]*>([^<]*)<', page)
+        value = as_rate(m.group(1)) if m else None
+        if value is not None:
+            cells[col] = value
+    published = today.isoformat() in out  # the page itself dates a rate today
+    standing = any(v == last.get(col) for col, v in cells.items())
+    for col, value in cells.items():
+        if published or not (value == last.get(col) or (standing and col not in last)):
+            _put(out, today, col, value)
     return out
+
+
+def drop_impossible(df: pd.DataFrame) -> pd.DataFrame:
+    """Remove stored days whose rates were read before IBJA could have published them.
+
+    Until 2026-12-29 a run between midnight and the morning rate stored the day before's rates under the new
+    day. ``fetched_at`` shows it: a time before PUBLISHES_FROM on the row's own date. The day's real rates are
+    then stored as usual, when they are out."""
+    bad = []
+    for row in df.to_dict("records"):
+        read = datetime.fromisoformat(str(row["fetched_at"])).astimezone(IST)
+        bad.append(read.date().isoformat() == str(row["date"]) and read.time() < PUBLISHES_FROM)
+    if any(bad):
+        logger.warning("silver: %d stored day(s) read before publication removed", sum(bad))
+    return df[[not b for b in bad]].reset_index(drop=True)
 
 
 def _sequence(rates: Rates) -> list[tuple[str, str, float]]:
@@ -309,15 +338,15 @@ def update(
     """Read one copy of the page into the store and the page's files. Returns the cells added.
 
     A series with a problem is not published: the last good file stays, and the run says why."""
-    today = now.astimezone(ZoneInfo("Asia/Kolkata")).date()
-    df = load_store(store)
-    found = parse_page(page, today)
+    kept = load_store(store)
+    df = drop_impossible(kept)
+    stored = _stored_rates(df)
+    found = parse_page(page, now, stored)
     if not found:
         raise ValueError("no silver rate found on the page: its layout may have changed")
-    stored = _stored_rates(df)
     check_agrees(found, stored)
     merged, filled = merge(df, hold_jumps(found, stored), now)
-    if filled:
+    if filled or len(df) < len(kept):
         _replace(store, lambda tmp: merged.to_parquet(tmp, index=False))
     rates = _stored_rates(merged)
     view = public_view(rates)

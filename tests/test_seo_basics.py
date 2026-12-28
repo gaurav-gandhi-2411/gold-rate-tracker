@@ -34,7 +34,20 @@ def test_canonical_agrees_with_og_url() -> None:
 
 def test_sitemap_lists_only_indexable_pages() -> None:
     locs = [e.text for e in ET.parse(ROOT / "sitemap.xml").getroot().findall("s:url/s:loc", NS)]
-    assert locs == [HOME + p for p in ("", "hi/", "ta/", "tools/", "hi/tools/", "ta/tools/")]
+    assert locs == [
+        HOME + p
+        for p in (
+            "",
+            "hi/",
+            "ta/",
+            "tools/",
+            "hi/tools/",
+            "ta/tools/",
+            "silver/",
+            "hi/silver/",
+            "ta/silver/",
+        )
+    ]
     # how-we-know.html is noindex: listing it would contradict itself
     assert 'content="noindex"' in (ROOT / "how-we-know.html").read_text(encoding="utf-8")
     assert not any("how-we-know" in (loc or "") for loc in locs)

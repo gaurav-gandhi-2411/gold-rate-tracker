@@ -103,7 +103,7 @@ const header = () => {
   for (const s of texts) {
     pill.className = "freshness-pill freshness--stale";
     pill.textContent = s;
-    const boxes = [...document.querySelectorAll(".app-header .app-title, .app-header .freshness-pill, .app-header select, .app-header button")]
+    const boxes = [...document.querySelectorAll(".app-header .app-title, .app-header .metal-switch, .app-header .freshness-pill, .app-header select, .app-header button")]
       .filter((e) => e.checkVisibility()).map((e) => e.getBoundingClientRect());
     const apart = boxes.every((a, i) => boxes.slice(i + 1).every((b) => a.right <= b.left + 1 || b.right <= a.left + 1 || a.bottom <= b.top + 1 || b.bottom <= a.top + 1));
     const inside = boxes.every((b) => b.left >= 0 && b.right <= innerWidth) && document.documentElement.scrollWidth <= innerWidth;
@@ -115,7 +115,7 @@ const header = () => {
   return { n: texts.length, bad };
 };
 
-for (const route of ["", "hi/", "ta/", "how-we-know.html", "tools/", "hi/tools/", "ta/tools/"]) {
+for (const route of ["", "hi/", "ta/", "how-we-know.html", "tools/", "hi/tools/", "ta/tools/", "silver/", "hi/silver/", "ta/silver/"]) {
   for (const mode of ["light", "dark"]) {
     const { ctx, page, errors } = await open(360, mode);
     await go(page, route);

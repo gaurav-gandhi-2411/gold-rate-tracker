@@ -1,4 +1,4 @@
-// tests/test_silver.js -- the silver section's data check, age and wording (flag silver_rate).
+// tests/test_silver.js -- the silver page's data checks, age, wording, chart rows, cost sum and shared text.
 // Run: node --test tests/test_silver.js  (from repo root)
 
 import assert from "assert/strict";
@@ -38,7 +38,7 @@ test("the age counts IST calendar days", () => {
 });
 
 test("both languages have every string, and none advises or forecasts", () => {
-  assert.equal(Object.keys(en).length, 13);
+  assert.equal(Object.keys(en).length, 26);
   assert.deepEqual(Object.keys(en), Object.keys(hi));
   for (const v of [...Object.values(en), ...Object.values(hi)]) {
     assert.doesNotMatch(v, /should|buy|sell|cheap|will (rise|fall)|expected|ख़?रीद|बेच|सस्त|बढ़ेगा|गिरेगा/i, v);
@@ -74,4 +74,61 @@ test("the rate, its units and the change since the previous day", () => {
   assert.match(hi.silverUp, /प्रति किलो .*ज़्यादा/);
   assert.match(hi.silverDown, /प्रति किलो .*कम/);
   for (const v of [en, hi]) for (const k of ["silverUp", "silverDown", "silverSame"]) assert.ok(v[k].includes("${since}"), k);
+});
+
+// ── the chart's file ──
+const history = (rows, over = {}) => ({ schema: 1, source: "IBJA", fix: "pm", unit: "INR per kg", rows, ...over });
+const ROWS = [["2026-12-15", 99900], ["2026-12-16", 98600], ["2026-12-17", 100700], ["2026-12-18", 100900]];
+const NOW = Date.parse("2026-12-18T12:00:00Z");
+const check = (d) => app.pure("silverHistoryValidate")(d, NOW);
+
+test("a sound history is shown as it is, and the committed one is sound", () => {
+  assert.deepEqual(check(history(ROWS)), ROWS);
+  const file = JSON.parse(fs.readFileSync(new URL("../data/silver_history.json", import.meta.url), "utf8"));
+  assert.ok(app.pure("silverHistoryValidate")(file)?.length > 20);
+});
+
+test("one wrong row refuses the whole history", () => {
+  const at = (i, row) => ROWS.map((r, j) => (j === i ? row : r));
+  for (const [why, d] of Object.entries({
+    "taken down": history([]), "one day": history(ROWS.slice(0, 1)), "no rows": history(undefined),
+    schema: history(ROWS, { schema: 2 }), "the morning rate": history(ROWS, { fix: "am" }),
+    "out of order": history([...ROWS].reverse()), "a day twice": history(at(1, ["2026-12-15", 98600])),
+    "a weekend": history([["2026-12-13", 99000], ...ROWS]), "a later day": history([...ROWS, ["2026-12-21", 100000]]),
+    "a lone spike": history(at(1, ["2026-12-16", 130000])), "a jump at the end": history(at(3, ["2026-12-18", 130000])),
+    text: history(at(1, ["2026-12-16", "98600"])), markup: history(at(1, ["<b>", 98600])), zero: history(at(1, ["2026-12-16", 0])), nothing: null,
+  })) assert.equal(check(d), null, why);
+});
+
+test("a big move that the next day confirms is real", () => {
+  const rows = [["2026-12-15", 99900], ["2026-12-16", 130000], ["2026-12-17", 131000]];
+  assert.deepEqual(check(history(rows)), rows);
+});
+
+test("a range counts back from the newest rate", () => {
+  const rows = app.pure("silverRows");
+  assert.deepEqual(rows(ROWS, "all"), ROWS);
+  const long = [["2026-11-17", 1], ["2026-11-18", 1], ["2026-12-10", 1], ["2026-12-11", 1], ["2026-12-18", 1]];
+  assert.deepEqual(rows(long, "7").map((r) => r[0]), ["2026-12-11", "2026-12-18"]);
+  assert.deepEqual(rows(long, "30").map((r) => r[0]), ["2026-11-18", "2026-12-10", "2026-12-11", "2026-12-18"]);
+});
+
+// ── what X grams cost ──
+test("the cost of a weight, with 3% GST", () => {
+  const cost = app.pure("silverCost");
+  const r = cost(50, 100000);
+  assert.deepEqual([r.metal, r.gst, r.total].map((x) => Math.round(x * 100) / 100), [5000, 150, 5150]);
+  for (const g of [0, -1, NaN, Infinity]) assert.equal(cost(g, 100000), null, String(g));
+  assert.equal(cost(50, 0), null);
+});
+
+// ── the shared message ──
+test("a shared message says what the page shows, and only a title when there is no rate", () => {
+  const share = app.pure("silverShareText");
+  const d = { ...committed(), date: "2026-12-24", fix: "pm", per_kg: 100126, change: { per_kg: -2174, since: "2026-12-23", since_fix: "pm" } };
+  assert.equal(share(d, "https://x.test/silver/", Date.parse("2026-12-24T12:00:00Z")), [
+    "Silver rate: ₹1,00,126 per kg", "₹1,001.26 per 10 g · ₹100.13 per gram", "Afternoon rate of 24 Dec 2026",
+    "↓ ₹2,174 per kg (2.1%) since yesterday", "https://x.test/silver/",
+  ].join("\n"));
+  assert.equal(share(false, "https://x.test/silver/"), "Silver rate today in India, per kg and per gram\nhttps://x.test/silver/");
 });

@@ -459,7 +459,7 @@ jobs:
         # New check: starts non-blocking (GG 2026-10-30) until 5 clean real runs over 24 h.
         continue-on-error: true
         run: node tests/test_old_gold_headless.js
-      - name: Run the silver headless test
+      - name: Run the silver page headless test
         # New check: starts non-blocking (GG 2026-10-30) until 5 clean real runs over 24 h.
         continue-on-error: true
         run: node tests/test_silver_headless.js

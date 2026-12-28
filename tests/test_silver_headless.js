@@ -1,18 +1,17 @@
-// tests/test_silver_headless.js -- the silver rate section (flag silver_rate) in the REAL page, headless Chromium.
+// tests/test_silver_headless.js -- the silver page (/silver/) and the header's Gold | Silver switch, headless Chromium.
 //
-// Covers: the rate, its change, date and units; that there is no chart and no older rate; weekend, old, loading, missing and malformed data;
-// 360/390/1280 px in both languages; and that the rest of the page has exactly the same text, the same share
-// message and the same data requests with the section on and off.
+// Covers: the rate, its change, date, units and freshness note; the chart (rows, range, gap, colours, the takedown
+// flag, a bad file, no chart library); the cost sum; the share message; loading, missing and malformed data; the
+// switch and the language list; 360/390/1280 px in three languages; and that the gold page carries no silver
+// data and keeps its own colours.
 //
 // Run: node tests/test_silver_headless.js   (from repo root; needs scraper/node_modules)
-// SCREENSHOT_DIR=<dir> also writes silver-<width>.png and silver-hi-<width>.png.
 
 import http from "node:http";
 import path from "node:path";
 import fs from "node:fs";
 import pkg from "../scraper/node_modules/playwright/index.js";
 import { LOCAL_ONLY_ARGS } from "./helpers/local_only_browser.js";
-const { chromium } = pkg;
 
 const ROOT = path.resolve(".");
 const MIME = {
@@ -22,34 +21,45 @@ const MIME = {
 let failures = 0;
 const check = (label, ok, detail = "") => {
   if (!ok) failures++;
-  console.log(`  ${ok ? "PASS" : "FAIL"}  ${label}${ok ? "" : ` -- ${detail}`}`);
+  console.log(`  ${ok ? "PASS" : "FAIL"}  ${label}${ok ? "" : ` -- ${typeof detail === "string" ? detail : JSON.stringify(detail)}`}`);
 };
 
 const iso = (daysAgo) => new Date(Date.now() - daysAgo * 86_400_000).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
-const silver = (over = {}) => ({
+const rate = (over = {}) => ({
   schema: 1, source: "IBJA", date: iso(0), fix: "pm", per_kg: 100126, change: { per_kg: 2926, since: iso(1), since_fix: "pm" }, ...over,
 });
+// Invented rates of the last 90 days: weekdays only, and a break of 11 days about 50 days ago.
+const history = (over = {}) => {
+  const rows = [];
+  for (let i = 90; i >= 0; i--) {
+    if ([0, 6].includes(new Date(iso(i)).getUTCDay()) || (i >= 45 && i <= 55)) continue;
+    rows.push([iso(i), 100000 + ((i * 37) % 900)]);
+  }
+  return { schema: 1, source: "IBJA", fix: "pm", unit: "INR per kg", rows, ...over };
+};
 
-// `served` is what data/silver_rate.json answers: an object, a number (HTTP status) or a promise of one.
-let served = silver();
-let flagOn = true;
+// What each data file answers: an object, a number (HTTP status) or a promise of one. Flags to switch off.
+let served = {};
+let off = [];
+const reset = () => { served = { "/data/silver_rate.json": rate(), "/data/silver_history.json": history() }; off = []; };
+reset();
 const server = http.createServer(async (req, res) => {
   let url = req.url.split("?")[0];
   if (url.endsWith("/")) url += "index.html";
   const send = (status, type, body) => { res.writeHead(status, { "Content-Type": type }); res.end(body); };
-  if (url === "/data/silver_rate.json") {
-    const s = await served;
+  if (url in served) {
+    const s = await served[url];
     return typeof s === "number" ? send(s, "text/plain", "") : send(200, "application/json", JSON.stringify(s));
   }
   try {
     let body = fs.readFileSync(path.join(ROOT, url));
-    if (url === "/flags.js" && !flagOn) body = String(body).replace("silver_rate: true,", "silver_rate: false,");
+    if (url === "/flags.js") for (const f of off) body = String(body).replace(`${f}: true,`, `${f}: false,`);
     return send(200, MIME[path.extname(url)] || "application/octet-stream", body);
   } catch { return send(404, "text/plain", "Not found"); }
 });
 await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
 const base = `http://127.0.0.1:${server.address().port}`;
-const browser = await chromium.launch({ headless: true, args: LOCAL_ONLY_ARGS });
+const browser = await pkg.chromium.launch({ headless: true, args: LOCAL_ONLY_ARGS });
 
 // Chart.js comes from a CDN on the live page. Here a small stand-in records what the page asks it to draw.
 const CHART_STUB = `window.__charts = {}; window.Chart = class {
@@ -58,8 +68,7 @@ const CHART_STUB = `window.__charts = {}; window.Chart = class {
 };`;
 
 async function open(route, width = 1280, { chart = true } = {}) {
-  const ctx = await browser.newContext({ viewport: { width, height: 900 }, serviceWorkers: "block", timezoneId: "Asia/Kolkata" });
-  await ctx.addInitScript(() => { Math.random = () => 0.5; });
+  const ctx = await browser.newContext({ viewport: { width, height: 900 }, serviceWorkers: "block", timezoneId: "Asia/Kolkata", colorScheme: "dark" });
   if (chart) await ctx.addInitScript(CHART_STUB);
   const page = await ctx.newPage();
   const seen = { errors: [], data: [] };
@@ -67,124 +76,224 @@ async function open(route, width = 1280, { chart = true } = {}) {
   page.on("request", (r) => { const m = r.url().match(/\/data\/[^?]+/); if (m) seen.data.push(m[0]); });
   await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
   await page.goto(base + route, { waitUntil: "load" });
-  await page.waitForFunction(() => /\d/.test(document.getElementById("hero-price").textContent), null, { timeout: 15000 });
-  await page.waitForTimeout(700); // the number tick
+  await page.waitForTimeout(700);
   return { ctx, page, seen };
 }
-const text = (page) => page.locator("#silver-section").innerText();
+const text = (page) => page.locator("main").innerText();
+const drawn = (page) => page.evaluate(() => {
+  const c = window.__charts["silver-chart"];
+  if (!c) return null;
+  const s = c.config.data.datasets[0];
+  const tip = c.config.options.plugins.tooltip.callbacks;
+  return {
+    data: s.data, join: s.spanGaps, color: s.borderColor, tick: c.config.options.scales.x.ticks.callback(s.data[0].x),
+    n: c.config.data.datasets.length, title: tip.title([{ dataIndex: 0 }]), label: tip.label({ parsed: { y: 100126 } }),
+  };
+});
+
+const OTHER = { en: /[\u0900-\u097F\u0B80-\u0BFF]/, hi: /[\u0B80-\u0BFF]|\b(rate|silver|chart|gram|per)\b/i, ta: /[\u0900-\u097F]|\b(rate|silver|chart|gram|per)\b/i };
 
 try {
-  for (const [lang, route] of [["en", "/"], ["hi", "/hi/"]]) {
+  for (const [lang, route] of [["en", "/silver/"], ["hi", "/hi/silver/"], ["ta", "/ta/silver/"]]) {
     for (const width of [360, 390, 1280]) {
       console.log(`\n${lang} ${width} px`);
-      served = silver();
       const { ctx, page, seen } = await open(route, width);
       const got = await text(page);
       check("rate per kg, per 10 g and per gram", ["1,00,126", "1,001.26", "100.13"].every((x) => got.includes(x)), got);
-      check("the change, its share and the word for its direction", /↑/.test(got) && got.includes("2,926") && got.includes("3.0%"), got);
-      check("it is counted since yesterday", got.includes(lang === "en" ? "since yesterday" : "बीते कल से"), got);
-      check("no note on the day of the rate", (await page.locator("[data-silver-note]").count()) === 0);
-      check("no advice wording", !/should (buy|sell)|buy now|sell now|good (time|price)|खरीद लें|बेच दें|अभी (खरीद|बेच)/i.test(got), got);
-      check("no text left in the other language", lang === "en" ? !/[\u0900-\u097F]/.test(got) : !/\b(rate|per|Chart|silver)\b/i.test(got), got);
-      const drawn = await page.evaluate(() => document.querySelectorAll("#silver-section canvas, #silver-section svg, #silver-section img, #silver-section table").length);
-      check("no chart and no table of older rates", drawn === 0 && (got.match(/₹/g) || []).length === 4, `${drawn} ${got}`);
+      check("the change, its share and direction", /↑/.test(got) && got.includes("2,926") && got.includes("3.0%"), got);
+      check("the note calls it today's rate", (await page.getAttribute("[data-silver-note]", "data-silver-note")) === "today");
+      check("no advice and no forecast wording", !/should (buy|sell)|buy now|sell now|good (time|price)|will (rise|fall)|expected|खरीद लें|बेच दें|बढ़ेगा|गिरेगा/i.test(got), got);
+      check("no text in another language", !OTHER[lang].test(got), got.match(OTHER[lang])?.[0]);
       const box = await page.evaluate(() => {
-        const s = document.getElementById("silver-section");
-        const cut = [...s.querySelectorAll("p, h2")].filter((el) => el.scrollWidth > el.clientWidth + 1).length;
-        return { side: document.documentElement.scrollWidth <= window.innerWidth, cut };
+        const cut = [...document.querySelectorAll("main p, main h1, main h2, main li, main label, .metal-switch a")]
+          .filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent.slice(0, 30));
+        const nav = document.querySelector(".metal-switch");
+        return { side: document.documentElement.scrollWidth <= innerWidth, cut, current: nav.querySelector("[aria-current]").dataset.metal, tall: nav.querySelector("a").getBoundingClientRect().height };
       });
-      check("no sideways scroll, nothing cut", box.side && box.cut === 0, JSON.stringify(box));
-      check("no page errors", seen.errors.length === 0, seen.errors.join("; "));
-      if (process.env.SCREENSHOT_DIR) {
-        await page.locator("#silver-section").screenshot({ path: path.join(process.env.SCREENSHOT_DIR, `silver-${lang === "hi" ? "hi-" : ""}${width}.png`) });
-      }
+      check("no sideways scroll, nothing cut", box.side && !box.cut.length, box);
+      check("the switch marks silver, and its links are at least 24 px tall", box.current === "silver" && box.tall >= 24, box);
+      check("no page errors", !seen.errors.length, seen.errors);
+      check("only the silver files are fetched", seen.data.sort().join() === "/data/silver_history.json,/data/silver_rate.json", seen.data);
       await ctx.close();
     }
   }
 
-  console.log("\nOther states");
-  const state = async (s) => {
-    served = s;
-    const o = await open("/");
-    const out = { text: await text(o.page), hero: await o.page.textContent("#hero-price"), errors: o.seen.errors };
-    await o.ctx.close();
+  console.log("\nChart");
+  let o = await open("/silver/");
+  let c = await drawn(o.page);
+  const all = history().rows;
+  const newest = all.at(-1);
+  const days = (n) => all.filter((r) => Date.parse(r[0]) >= Date.parse(newest[0]) - n * 86_400_000).length;
+  check("one series, 30 days at first", c.n === 1 && c.data.length === days(30), c.data.length);
+  check("a point stands at 17:00 IST of its day", c.data.at(-1).x === Date.parse(`${newest[0]}T17:00:00+05:30`) && c.data.at(-1).y === newest[1]);
+  check("the tooltip has the year and the unit", /\d{4}/.test(c.title) && c.label === "₹1,00,126 per kg", c);
+  await o.page.click('[data-range="7"]');
+  check("7 days", (await drawn(o.page)).data.length === days(7));
+  await o.page.click('[data-range="all"]');
+  c = await drawn(o.page);
+  check("all of them", c.data.length === all.length, c.data.length);
+  const gaps = c.data.slice(1).map((p, i) => p.x - c.data[i].x).filter((g) => g > c.join);
+  check("the 11-day break is not joined, weekends are", gaps.length === 1 && c.join === 7 * 86_400_000, { gaps, join: c.join });
+  const chosen = await o.page.evaluate(() => [...document.querySelectorAll('.range-toggle [aria-selected="true"]')].map((b) => b.dataset.range).join());
+  check("the buttons say which range is on", chosen === "all", chosen);
+  const note = await o.page.textContent("#silver-chart-note");
+  check("the note names the source and the first day", /IBJA's afternoon rate/.test(note) && /\d{4}/.test(note), note);
+  const dark = c.color;
+  await o.page.click("#theme-toggle");
+  c = await drawn(o.page);
+  check("a theme change redraws it in the other mode's silver", c.color !== dark && /^#/.test(c.color), [dark, c.color]);
+  const bar = await o.page.getAttribute('meta[name="theme-color"]', "content");
+  check("the browser's bar follows the silver background", bar.toUpperCase() === "#F3F5F8", bar);
+  await o.page.selectOption("#lang-toggle", "hi");
+  check("the language switch redraws page and chart in Hindi", /चांदी/.test(await text(o.page)) && /किलो/.test((await drawn(o.page)).label));
+  await o.ctx.close();
+
+  served["/data/silver_history.json"] = history({ rows: [["2025-12-29", 100000], ["2025-12-30", 100400], ["2026-01-02", 100900]] });
+  o = await open("/silver/");
+  await o.page.click('[data-range="all"]');
+  c = await drawn(o.page);
+  check("across a new year the axis carries the year", /2025/.test(c.tick), c.tick);
+  await o.ctx.close();
+
+  const chartState = async (value, opts) => {
+    served["/data/silver_history.json"] = value;
+    const x = await open("/silver/", 1280, opts);
+    const out = {
+      shown: await x.page.locator("#silver-chart-section").isVisible(), canvas: await x.page.locator("#silver-chart").isVisible(),
+      note: await x.page.textContent("#silver-chart-note"), drawn: opts?.chart === false ? null : await drawn(x.page), rate: (await text(x.page)).includes("1,00,126"),
+      asked: x.seen.data.includes("/data/silver_history.json"), errors: x.seen.errors,
+    };
+    await x.ctx.close();
     return out;
   };
-  let s = await state(silver({ change: { per_kg: -2174, since: iso(1), since_fix: "am" }, fix: "am" }));
-  check("a fall in the morning rate", /↓ ₹2,174 per kg \(2\.1%\)/.test(s.text) && /Morning rate of/.test(s.text), s.text);
-  s = await state(silver({ change: { per_kg: 700, since: iso(0), since_fix: "am" } }));
-  check("a change since the same day's morning is not shown", !/since|[↑↓]/.test(s.text) && /1,00,126/.test(s.text), s.text);
-  s = await state(silver({ change: { per_kg: 700, since: iso(4), since_fix: "pm" } }));
-  check("after a break the day is named by its date", /↑ ₹700 per kg \(0\.7%\) since \d{1,2} [A-Z]/.test(s.text) && !/yesterday/.test(s.text), s.text);
-  s = await state(silver({ change: { per_kg: 0, since: iso(1), since_fix: "pm" } }));
-  check("no change says so", /No change since/.test(s.text), s.text);
-  s = await state(silver({ date: iso(2), change: null }));
-  check("a rate of two days ago says it is the latest; no change is invented", /latest rate we have/.test(s.text) && !/[↑↓]/.test(s.text), s.text);
-  s = await state(silver({ date: iso(9) }));
-  check("a rate of nine days ago is called old", /9 days old/.test(s.text), s.text);
-  for (const [name, bad] of [["HTTP 404", 404], ["an unknown shape", { schema: 2 }], ["a zero rate", silver({ per_kg: 0 })],
-    ["a rate as text", silver({ per_kg: "<b>1</b>" })], ["a change without its fix", silver({ change: { per_kg: 5, since: iso(1) } })]]) {
-    s = await state(bad);
-    check(`${name}: says it can't show the rate, the gold price stands`, /can't show the silver rate/.test(s.text) && /\d/.test(s.hero) && !s.errors.length, JSON.stringify(s));
+  const bad = history();
+  bad.rows[5] = [bad.rows[5][0], bad.rows[5][1] * 10];
+  for (const [name, v] of [["HTTP 404", 404], ["a taken-down file", history({ rows: [] })], ["one wrong row", bad]]) {
+    const s = await chartState(v);
+    check(`${name}: no chart, says so, the rate stands`, !s.canvas && !s.drawn && /can't show the chart/.test(s.note) && s.rate && !s.errors.length, s);
   }
+  let s = await chartState(history(), { chart: false });
+  check("without the chart library: no empty box, the rate stands", !s.canvas && s.rate && !s.errors.length, s);
+  off = ["silver_history"];
+  s = await chartState(history());
+  check("takedown flag off: no section, no request, the rate stands", !s.shown && !s.asked && s.rate && !s.errors.length, s);
+  reset();
 
-  let release;
-  served = new Promise((r) => { release = r; });
-  const slow = await open("/");
-  check("while loading: a placeholder, no number", (await slow.page.locator("#silver-body .calc-skeleton").count()) === 1 && !/₹\d/.test(await slow.page.locator("#silver-body").innerText()));
-  release(silver());
-  await slow.page.waitForSelector("[data-silver-per-kg='100126']");
-  served = 500;
-  await slow.page.click("#refresh-btn");
-  await slow.page.waitForTimeout(700);
-  check("a failed refresh keeps the last rate", (await slow.page.locator("[data-silver-per-kg='100126']").count()) === 1);
-  await slow.page.selectOption("#lang-toggle", "hi");
-  check("the language switch redraws it in Hindi", /चांदी/.test(await text(slow.page)));
-  await slow.ctx.close();
+  console.log("\nCost");
+  o = await open("/silver/", 390);
+  const cost = async (v) => { await o.page.fill("#silver-grams", v); return o.page.locator("#silver-cost").innerText(); };
+  const wrong = () => o.page.getAttribute("#silver-grams", "aria-invalid");
+  let said = await cost("50");
+  check("50 g: metal, 3% GST and total", ["5,006.30", "150.19", "5,156.49"].every((x) => said.includes(x)) && /GST \(3%\)/.test(said), said);
+  said = await cost("1000");
+  check("a kilo: whole rupees", said.includes("1,00,126") && said.includes("1,03,130") && !/\.\d\d/.test(said), said);
+  said = await cost("0");
+  check("zero: no sum, marked wrong", !/₹/.test(said) && (await wrong()) === "true", said);
+  said = await cost("");
+  check("empty: asks for a quantity, not marked wrong", /Enter a quantity/.test(said) && (await wrong()) === "false", said);
 
-  served = silver();
-  const bare = await open("/", 1280, { chart: false });
-  check("without the chart library the rate shows", /1,00,126/.test(await text(bare.page)));
-  await bare.ctx.close();
+  console.log("\nShare");
+  const href = await o.page.evaluate(() => {
+    const a = document.getElementById("share-wa"); // the page fills in the message on the click
+    a.addEventListener("click", (e) => e.preventDefault());
+    a.click();
+    return decodeURIComponent(a.href);
+  });
+  check("the message is about silver, with its unit, and links here", /Silver rate: ₹1,00,126 per kg/.test(href) && href.endsWith("/silver/") && !/gold rate/i.test(href.split("\n")[0]), href);
+  await o.ctx.close();
 
-  console.log("\nThe gold page is the same with silver on and off");
-  const rest = async (route, on) => {
-    flagOn = on;
-    const { ctx, page, seen } = await open(route);
-    await page.waitForLoadState("networkidle");
-    const out = await page.evaluate(() => {
-      const wa = document.getElementById("share-wa"); // the page fills in the message on the click
-      wa.addEventListener("click", (e) => e.preventDefault());
-      wa.click();
-      const share = wa.href;
-      const body = document.body.cloneNode(true);
-      body.querySelector("#silver-section")?.remove();
-      body.querySelectorAll("script").forEach((x) => x.remove());
-      const gold = Object.entries(window.__charts).sort()
-        .map(([id, c]) => [id, c.config.data.datasets.map((d) => d.data)]);
-      return {
-        html: body.innerHTML.replace(/ data-revealed="[^"]*"| style="[^"]*"/g, ""),
-        gold: JSON.stringify(gold),
-        title: document.title,
-        share,
-        silver: document.querySelectorAll("#silver-section").length,
-      };
-    });
-    out.data = seen.data.filter((u) => u !== "/data/silver_rate.json").sort().join();
-    await ctx.close();
+  console.log("\nOther states of the rate");
+  const state = async (v) => {
+    served["/data/silver_rate.json"] = v;
+    const x = await open("/silver/");
+    const out = {
+      text: await x.page.locator("#silver-body").innerText(), errors: x.seen.errors,
+      note: await x.page.evaluate(() => document.querySelector("[data-silver-note]")?.dataset.silverNote ?? null),
+    };
+    await x.ctx.close();
     return out;
   };
-  for (const route of ["/", "/hi/"]) {
-    const on = await rest(route, true);
-    const off = await rest(route, false);
-    check(`${route}: the section is there only when on`, on.silver === 1 && off.silver === 0);
-    for (const k of ["html", "gold", "title", "share", "data"]) {
-      check(`${route}: same ${k} (${on[k].length} characters)`, on[k] === off[k] && on[k].length > 30, `${on[k].length} vs ${off[k].length}`);
+  s = await state(rate({ change: { per_kg: -2174, since: iso(1), since_fix: "am" }, fix: "am" }));
+  check("a fall in the morning rate", /↓ ₹2,174 per kg \(2\.1%\)/.test(s.text) && /Morning rate of/.test(s.text), s.text);
+  s = await state(rate({ change: { per_kg: 700, since: iso(0), since_fix: "am" } }));
+  check("a change since the same day's morning is not shown", !/since|[↑↓]/.test(s.text) && /1,00,126/.test(s.text), s.text);
+  s = await state(rate({ change: { per_kg: 700, since: iso(4), since_fix: "pm" } }));
+  check("after a break the day is named by its date", /since \d{1,2} [A-Z]/.test(s.text) && !/yesterday/.test(s.text), s.text);
+  s = await state(rate({ date: iso(2), change: null }));
+  check("two days old: the latest rate; no change is invented", s.note === "latest" && !/[↑↓]/.test(s.text), s);
+  s = await state(rate({ date: iso(9) }));
+  check("nine days old: called old", s.note === "old" && /9 days old/.test(s.text), s);
+  for (const [name, v] of [["HTTP 404", 404], ["an unknown shape", { schema: 2 }], ["a zero rate", rate({ per_kg: 0 })],
+    ["a rate as text", rate({ per_kg: "<b>1</b>" })], ["a change without its fix", rate({ change: { per_kg: 5, since: iso(1) } })]]) {
+    s = await state(v);
+    check(`${name}: says it can't show the rate`, /can't show the silver rate/.test(s.text) && !s.errors.length, s);
+  }
+  reset();
+  let release;
+  served["/data/silver_rate.json"] = new Promise((r) => { release = r; });
+  o = await open("/silver/");
+  const body = o.page.locator("#silver-body");
+  check("while loading: a placeholder, no number", (await body.locator(".calc-skeleton").count()) === 1 && !/₹\d/.test(await body.innerText()));
+  release(rate());
+  await o.page.waitForSelector("[data-silver-per-kg='100126']");
+  served["/data/silver_rate.json"] = 500;
+  served["/data/silver_history.json"] = 500;
+  await o.page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await o.page.waitForTimeout(500);
+  check("a failed refresh keeps the last rate and chart", (await o.page.locator("[data-silver-per-kg='100126']").count()) === 1 && (await drawn(o.page)) !== null);
+  await o.ctx.close();
+  reset();
+
+  console.log("\nThe switch, the language list and the gold page");
+  o = await open("/hi/");
+  const gold = await o.page.evaluate(() => ({
+    silver: document.querySelectorAll("#silver-section, #silver-body").length, ink: getComputedStyle(document.documentElement).getPropertyValue("--ink").trim(),
+    current: document.querySelector(".metal-switch [aria-current]").dataset.metal,
+  }));
+  check("the gold page has no silver section, asks for no silver file and keeps its own background",
+    gold.silver === 0 && gold.current === "gold" && gold.ink === "#1A1612" && !o.seen.data.some((u) => /silver/.test(u)), { gold, data: o.seen.data });
+  const lands = async (label, pathname) => {
+    const ok = await o.page.waitForURL((u) => u.pathname === pathname, { timeout: 5000 }).then(() => true, () => false);
+    check(label, ok, o.page.url());
+  };
+  await o.page.click('[data-metal="silver"]');
+  await lands("Silver on the Hindi gold page opens the Hindi silver page", "/hi/silver/");
+  await o.page.selectOption("#lang-toggle", "ta");
+  await lands("Tamil from the language list stays on silver", "/ta/silver/");
+  await o.page.click('[data-metal="gold"]');
+  await lands("Gold goes back in Tamil", "/ta/");
+  await o.ctx.close();
+  o = await open("/#silver-section");
+  await lands("an old link to the silver section opens the silver page", "/silver/");
+  await o.ctx.close();
+  off = ["silver_rate"];
+  o = await open("/silver/");
+  const dead = { switch: await o.page.locator(".metal-switch").isVisible(), chart: await o.page.locator("#silver-chart-section").isVisible(), text: await text(o.page), data: o.seen.data };
+  check("flag silver_rate off: no switch, no request, no rate and no chart", !dead.switch && !dead.chart && !dead.data.length && /can't show the silver rate/.test(dead.text), dead);
+  await o.ctx.close();
+
+  console.log("\nOffline");
+  reset();
+  {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 900 }, serviceWorkers: "allow", timezoneId: "Asia/Kolkata" });
+    const page = await ctx.newPage();
+    await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
+    await page.goto(`${base}/silver/`, { waitUntil: "load" });
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    await page.waitForFunction(async () => (await caches.keys()).length > 0 && (await (await caches.open((await caches.keys())[0])).keys()).length > 25, null, { timeout: 20000 });
+    await page.waitForTimeout(3500); // the first visit stores the data files 2 s after the worker takes over
+    await ctx.setOffline(true);
+    for (const route of ["/silver/", "/hi/silver/", "/ta/silver/"]) {
+      await page.goto(base + route, { waitUntil: "load" });
+      await page.waitForTimeout(700);
+      const got = await page.evaluate(() => [document.documentElement.dataset.page, document.querySelector("[data-silver-per-kg]")?.dataset.silverPerKg]);
+      check(`offline ${route} opens with the last rate`, got.join() === "silver,100126", got);
     }
+    await ctx.close();
   }
 } finally {
   await browser.close();
   server.close();
 }
-console.log(failures ? `\n${failures} check(s) failed` : "\nAll silver checks passed.");
+console.log(failures ? `\n${failures} check(s) failed` : "\nAll silver page checks passed.");
 process.exit(failures ? 1 : 0);
