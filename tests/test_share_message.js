@@ -18,8 +18,9 @@ const HOUR = 3_600_000;
 const iso = (hoursAgo) => new Date(NOW - hoursAgo * HOUR).toISOString();
 const URL_ = "https://gaurav-gandhi-2411.github.io/gold-rate-tracker/";
 
+// The latest reading and one 15h before it, on the IST day before.
 const tanishqRows = (hoursAgo, value, prev) => [
-  { timestamp: iso(hoursAgo + 2), "22k": prev, "24k": value + 1200, "18k": value - 2500 },
+  { timestamp: iso(hoursAgo + 15), "22k": prev, "24k": value + 1200, "18k": value - 2500 },
   { timestamp: iso(hoursAgo), "22k": value, "24k": value + 1300, "18k": value - 2400 },
 ];
 const tier1 = (value, scrapedH) => ({ price_source: "tanishq_scrape", current_22k: value, scraped_at: iso(scrapedH) });
@@ -105,13 +106,15 @@ for (const lang of ["en", "hi"]) {
 
 test("render: the change line is exactly the chip's amount and label", () => {
   const r = rendered(tanishqRows(1, 14040, 14000), tier1(14040, 1), "en");
-  assert.equal(r.state.changeLine, "+₹40 today");
+  assert.equal(r.state.changeLine, "+₹40 since yesterday");
+  assert.equal(rendered(tanishqRows(1, 14040, 14000), tier1(14040, 1), "hi").state.changeLine, "बीते कल से +₹40");
   assert.equal(r.state.dated, true);
 });
 
 test("render: an old Tanishq reading is shared without today's date (its line says when)", () => {
   const r = rendered(tanishqRows(30, 14040, 14000), null, "en");
   assert.equal(r.state.dated, false);
+  assert.equal(r.state.changeLine, "+₹40 since 23 Sept", "an undated message never says yesterday");
   assert.ok(r.state.sourceLine, "the source line carries when it was checked");
   const app = loadApp({ nowMs: NOW });
   try {

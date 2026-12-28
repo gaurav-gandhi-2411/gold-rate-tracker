@@ -195,7 +195,7 @@ Nothing was deleted or rewritten in this PR, and history is not rewritten.
 
 ## Addendum, 2026-12-27: silver, and what waits for IBJA's permission
 
-GG added IBJA's silver 999 rate to the page (brief B1) and chose **option A**: until IBJA gives written permission, the public site shows one silver rate, the latest, with its date and its change from the rate published just before it.
+GG added IBJA's silver 999 rate to the page (brief B1) and chose **option A**: until IBJA gives written permission, the public site shows one silver rate, the latest, with its date and its change since the previous publishing day's same rate, morning with morning and afternoon with afternoon (GG, 2026-12-28; before that, since the rate published just before it).
 
 - **The silver chart waits for IBJA's written permission.** So does any other public silver history: a table, a download, or a data file with more than one rate. The full series is kept only in the encrypted store (`data/ibja_silver.parquet`, ADR 060).
 - **Why.** The API terms quoted above ask for written permission to publish rates and historic data. We are not an API subscriber, but the terms show IBJA's position.

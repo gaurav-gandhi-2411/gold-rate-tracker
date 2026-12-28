@@ -82,6 +82,7 @@ try {
       const got = await text(page);
       check("rate per kg, per 10 g and per gram", ["1,00,126", "1,001.26", "100.13"].every((x) => got.includes(x)), got);
       check("the change, its share and the word for its direction", /↑/.test(got) && got.includes("2,926") && got.includes("3.0%"), got);
+      check("it is counted since yesterday", got.includes(lang === "en" ? "since yesterday" : "बीते कल से"), got);
       check("no note on the day of the rate", (await page.locator("[data-silver-note]").count()) === 0);
       check("no advice wording", !/should (buy|sell)|buy now|sell now|good (time|price)|खरीद लें|बेच दें|अभी (खरीद|बेच)/i.test(got), got);
       check("no text left in the other language", lang === "en" ? !/[\u0900-\u097F]/.test(got) : !/\b(rate|per|Chart|silver)\b/i.test(got), got);
@@ -109,10 +110,12 @@ try {
     await o.ctx.close();
     return out;
   };
-  let s = await state(silver({ change: { per_kg: -2174, since: iso(1), since_fix: "pm" }, fix: "am" }));
+  let s = await state(silver({ change: { per_kg: -2174, since: iso(1), since_fix: "am" }, fix: "am" }));
   check("a fall in the morning rate", /↓ ₹2,174 per kg \(2\.1%\)/.test(s.text) && /Morning rate of/.test(s.text), s.text);
   s = await state(silver({ change: { per_kg: 700, since: iso(0), since_fix: "am" } }));
-  check("an afternoon rate is compared with that morning's", /↑ ₹700 per kg \(0\.7%\) since the morning rate of/.test(s.text), s.text);
+  check("a change since the same day's morning is not shown", !/since|[↑↓]/.test(s.text) && /1,00,126/.test(s.text), s.text);
+  s = await state(silver({ change: { per_kg: 700, since: iso(4), since_fix: "pm" } }));
+  check("after a break the day is named by its date", /↑ ₹700 per kg \(0\.7%\) since \d{1,2} [A-Z]/.test(s.text) && !/yesterday/.test(s.text), s.text);
   s = await state(silver({ change: { per_kg: 0, since: iso(1), since_fix: "pm" } }));
   check("no change says so", /No change since/.test(s.text), s.text);
   s = await state(silver({ date: iso(2), change: null }));

@@ -1,0 +1,9 @@
+{"id": "d003", "model": "qwen3:30b-a3b", "scores": {"natural": 4, "correct": 5, "glossary": 5, "grammar": 5}, "note": "Good but 'ज़्यादा' should be 'अधिक'", "raw": null}
+{"id": "d004", "model": "qwen3:30b-a3b", "scores": {"natural": 3, "correct": 4, "glossary": 3, "grammar": 4}, "note": "Date order reversed, 'ज़्यादा' not standard.", "raw": null}
+{"id": "d005", "model": "qwen3:30b-a3b", "scores": {"natural": 4, "correct": 5, "glossary": 5, "grammar": 5}, "note": "Good but 'बीते कल' is slightly off.", "raw": null}
+{"id": "d006", "model": "qwen3:30b-a3b", "scores": {"natural": 3, "correct": 4, "glossary": 4, "grammar": 4}, "note": "Date order reversed.", "raw": null}
+{"id": "d007", "model": "qwen3:30b-a3b", "scores": {"natural": 5, "correct": 5, "glossary": 5, "grammar": 5}, "note": "Perfect match.", "raw": null}
+{"id": "d008", "model": "qwen3:30b-a3b", "scores": {"natural": 5, "correct": 5, "glossary": 5, "grammar": 5}, "note": "Perfect match.", "raw": null}
+{"id": "d000", "model": "qwen3:30b-a3b", "scores": {"natural": 4, "correct": 5, "glossary": 5, "grammar": 5}, "note": "Good but 'कल' is more common than 'बीते कल'", "raw": null}
+{"id": "d001", "model": "qwen3:30b-a3b", "scores": {"natural": 3, "correct": 4, "glossary": 3, "grammar": 4}, "note": "Date order reversed, missing 'since'", "raw": null}
+{"id": "d002", "model": "qwen3:30b-a3b", "scores": {"natural": 4, "correct": 5, "glossary": 5, "grammar": 5}, "note": "Good but 'कल' is informal for 'कल'.", "raw": null}
