@@ -1,18 +1,68 @@
 # For GG: things only your account or decision can clear
 
-## TODO for GG before 2027-01-05: merge #5205 (lets the two ADR 082 looks be taken)
+## TODO for GG, any time: merge #5213 (today's silver rate on the page, option A)
 
-1. Open https://github.com/gaurav-gandhi-2411/gold-rate-tracker/pull/5205
-2. Click **Squash and merge**, then **Confirm**. It is yours because it edits `check-price.yml` and the ADR 082 guard. Nothing on the site changes.
+1. Open https://github.com/gaurav-gandhi-2411/gold-rate-tracker/pull/5213 and look at the screenshots.
+2. Click **Squash and merge**, then **Confirm**. It is yours because it adds steps to `check-price.yml`. Merging puts the section live.
 
-Without it nobody can take the looks: the shadow record can be read only on GitHub's runner, and no workflow took them. Projected: bands 2027-01-05, P4 2027-01-13. By merging you also accept one reading: the look is the first run that finds enough days, and later days are not scored.
+The page then shows one silver rate, its date and its change. No chart and no history file. Each version of the public file holds one rate, but git keeps every version, so the repository's history slowly collects the daily rates (ADR 060). To turn silver off later, tell CC, or set `silver_rate` to `false` in `flags.js` with a new page version.
 
-## DECISION for GG, any time: merge #5208 (silver rate on the page), or not
+## DECISION for GG, any time: send IBJA the permission request below, or not
 
-1. Open https://github.com/gaurav-gandhi-2411/gold-rate-tracker/pull/5208 and look at the screenshots.
-2. To put it live: click **Squash and merge**, then **Confirm**.
+CC has sent nothing and will not. Read it, change what you like, and send it from your own address.
 
-From then on the public repo keeps IBJA's exact silver rate of each day in its git history. IBJA's API terms ask for written permission to publish its rates (ADR 059, also open for gold). To turn silver off later, tell CC, or set `silver_rate` to `false` in `flags.js` with a new page version.
+- **To:** `info@ibja.in`
+- **Cc:** `nagaraj.iyer@ibja.in`
+- **Where the addresses are from (read 2026-12-27):** both are on IBJA's contact page, https://ibja.co/Contact.aspx. IBJA's Terms and Conditions there give `info@ibja.in` for questions about the terms. IBJA names `nagaraj.iyer@ibja.in` for its rates and API, there and on its API site, https://www.indiagoldratesapi.com/.
+- **Send it after #5213 is merged.** If you send it earlier, take out the silver point and the words "twice each time".
+
+> **Subject:** Request for written permission to show IBJA gold and silver rates on a free website
+>
+> Dear IBJA team,
+>
+> My name is Gaurav Gandhi. I am an individual developer, and I run a free website that helps people in India understand the gold price before they buy jewellery:
+>
+> https://gaurav-gandhi-2411.github.io/gold-rate-tracker/
+>
+> The site is not a business. It is free, has no ads and no sign-up, and sells nothing.
+>
+> It uses the rates you publish on ibjarates.com. This is what it shows:
+>
+> 1. Gold: an estimated shop price per gram for 22K, 24K and 18K. It is worked out from your afternoon rate and adjusted to the level of shop prices. The page calls it an estimate and does not show your own rate figure. When Tanishq's listed price is available, the top of the page shows that price instead.
+> 2. Gold history: a chart and a table of the same estimates, daily from 1 June 2026, and one point a month for most earlier months back to January 2022.
+> 3. Gold, next rate: a range for your next rate, at the level of shop prices, and a chart comparing past estimates with the rate that followed.
+> 4. Silver: your latest silver 999 rate without GST, per kg, per 10 g and per gram, with its date and its change from the rate before it. There is no silver chart or history.
+>
+> Because the adjustment is a simple one, your gold rate could be worked out from the estimates.
+>
+> The site's program reads your public rates page about 8 to 12 times a day, twice each time. The page is updated when you publish a new rate.
+>
+> The foot of the page names IBJA as the source, with a link to ibjarates.com. I will gladly use any other wording or link you prefer.
+>
+> May I have your written permission:
+>
+> (a) to keep showing the above, and
+> (b) to show a chart of past gold and silver rates, with IBJA named as the source?
+>
+> If you allow this on certain conditions, please tell me what they are. If you would like anything changed or removed, tell me and I will do it promptly.
+>
+> Thank you for your time.
+>
+> Gaurav Gandhi
+> [the email address or phone number you want them to reply to]
+
+**How each statement was checked (2026-12-27):**
+
+| Statement | Check |
+|---|---|
+| Free, no ads, no sign-up | The live page has none; README says the same. "Sells nothing" and "not a business" are yours to confirm |
+| Shop-price estimate for 22K, 24K, 18K; IBJA's own figure not shown | Read the live page with every section open, and every line of How we know that names a rate, IBJA or a source. On 27 December the top price was Tanishq's listed rate |
+| Daily from 1 June 2026, monthly back to January 2022 | `data/ibja_derived_prices.json`: 142 days, first 1 June, last 24 December. `data/long_history_monthly.json`: 41 of the 53 months from January 2022 to May 2026 |
+| A range for the next rate, and a chart of past estimates | On the live page |
+| 8 to 12 reads a day | Price runs on 21, 22, 23, 24 and 26 December: 12, 8, 8, 8, 12. Each reads the page once for gold, and once more for silver after #5213. A failed read is tried again |
+| Source named and linked at the foot of the page | On the live page |
+
+**One thing the letter leaves out, for you to decide:** IBJA's own gold rates are encrypted in the repository since 9 October 2026, but older copies are still in its public git history (ADR 060). If you want to tell IBJA, add: "The site's code is public. Older versions of it, from before 9 October 2026, still contain a file of your gold rates." CC's suggestion is to add it, because they can find it themselves.
 
 ## OPTIONAL, weekly, 2 minutes: Google Search Console
 
@@ -264,7 +314,7 @@ show as a separate path starting `/app`.)
 | # | Item | Exact steps |
 |---|---|---|
 | 1 | Check the Cloudflare Worker secrets for stale names | In `worker-deadman/` run `npx wrangler secret list`. The Worker's code expects `NTFY_TOPIC`, `TRIGGER_TOKEN`, `GITHUB_PR_HEALTH_PAT`, and (parked, optional) `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`. Delete any other name from the list. |
-| 2 | Ask IBJA for written permission to publish its rate history | ADR 059: IBJA's API terms say publishing IBJA rates or history on a website needs written permission. Send IBJA a short email (the contact is on https://ibjarates.com): who you are, the product (free, no ads, plain-language gold tracker), that the page shows the latest official fix and a next-fix range built from it, and ask in writing whether this and a history chart are allowed and on what terms. The raw IBJA series is now encrypted in the repo (the metrics-history migration, #2651, is merged). |
+| 2 | Ask IBJA for written permission to publish its rate history | ADR 059: IBJA's API terms say publishing IBJA rates or history on a website needs written permission. The letter is drafted at the top of this file. The raw IBJA series is now encrypted in the repo (the metrics-history migration, #2651, is merged). |
 | 3 | The 8 contested Hindi strings | All Hindi wording is LLM consensus, not native review, and it is live. `docs/HINDI_CONTESTED.md`, "START HERE" table: the 8 strings that most need a native speaker. Reply with the choices (or "keep") and CC applies them. |
 | 4 | Optional: scheduled Claude shifts while you are away (autonomy spec section 1.2) | On 2026-10-22 the auto-mode classifier refused writing the wrapper script that the `GRT-Autonomy-Shift` task would run (a headless `claude -p ... --permission-mode auto` shift three times a day). Per the spec this was recorded and not worked around: no task exists, and the dated items run from GitHub Actions instead (daily digest, Monday push, T19, the look workflows). Nothing is needed. Treat the scheduled self-shift as not available: plan any future absence on GitHub Actions, proven before you leave (`docs/HANDOVER_2026-10-27.md`, "Lessons for the next absence"). |
 | 5 | Optional: merge claude-config #74 (the trailer-strip hook fix) | https://github.com/gaurav-gandhi-2411/claude-config/pull/74. The hook amended local master when a commit and a branch switch ran in one command (three times on 2026-10-22/23). It now amends only a commit that command just made on the same branch. Selftest 538/538 with the fix; the old hook fails the new bug case. CC does not merge claude-config PRs. |
