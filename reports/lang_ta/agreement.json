@@ -15,13 +15,13 @@
   "qwen3:30b-a3b"
  ],
  "lines": 372,
- "agreed": 173,
+ "agreed": 172,
  "contested_by_one": 158,
- "contested_by_more": 41,
+ "contested_by_more": 42,
  "pass_rate": {
-  "gemma2:9b": 0.844,
+  "gemma2:9b": 0.841,
   "qwen2.5:14b": 0.513,
-  "claude-sonnet": 0.995
+  "claude-sonnet": 0.992
  },
  "pairs": [
   {
@@ -29,24 +29,24 @@
     "gemma2:9b",
     "qwen2.5:14b"
    ],
-   "same_answer": 0.578,
-   "kappa": 0.14
+   "same_answer": 0.581,
+   "kappa": 0.146
   },
   {
    "judges": [
     "gemma2:9b",
     "claude-sonnet"
    ],
-   "same_answer": 0.844,
-   "kappa": 0.023
+   "same_answer": 0.839,
+   "kappa": 0.017
   },
   {
    "judges": [
     "qwen2.5:14b",
     "claude-sonnet"
    ],
-   "same_answer": 0.513,
-   "kappa": 0.0
+   "same_answer": 0.511,
+   "kappa": -0.005
   }
  ]
 }

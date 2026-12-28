@@ -1420,9 +1420,9 @@
  },
  "relDaysAgo": {
   "en": "{n}d ago",
-  "text": "{n} நாட்கள் முன்",
+  "text": "{n} நாள் முன்",
   "scores": {
-   "natural": 5,
+   "natural": 4,
    "correct": 5,
    "glossary": 5,
    "grammar": 5
@@ -1530,10 +1530,10 @@
  },
  "freshnessAwaiting": {
   "en": "Awaiting first reading",
-  "text": "முதல் விலை இன்னும் வரவில்லை",
+  "text": "விலை வரவில்லை",
   "scores": {
-   "natural": 5,
-   "correct": 5,
+   "natural": 4,
+   "correct": 4,
    "glossary": 5,
    "grammar": 5
   },
@@ -2432,10 +2432,10 @@
  },
  "freshnessStale": {
   "en": "Stale · {rel}",
-  "text": "பழைய விலை · {rel}",
+  "text": "பழையது · {rel}",
   "scores": {
-   "natural": 5,
-   "correct": 5,
+   "natural": 4,
+   "correct": 4,
    "glossary": 5,
    "grammar": 5
   },
@@ -3246,10 +3246,10 @@
  },
  "freshnessNotUpdating": {
   "en": "Not updating · {rel}",
-  "text": "புதிய விலை இல்லை · {rel}",
+  "text": "பழையது · {rel}",
   "scores": {
-   "natural": 5,
-   "correct": 5,
+   "natural": 4,
+   "correct": 4,
    "glossary": 5,
    "grammar": 5
   },
@@ -3873,14 +3873,14 @@
  },
  "freshnessConsensus": {
   "en": "Consensus estimate · {rel}",
-  "text": "பல கடைகளின் மதிப்பீடு · {rel}",
+  "text": "மதிப்பீடு · {rel}",
   "scores": {
    "natural": 5,
-   "correct": 5,
+   "correct": 3,
    "glossary": 5,
    "grammar": 5
   },
-  "note": ""
+  "note": "drops 'consensus'; reads as plain estimate"
  },
  "supportLine2At": {
   "en": "Right at the usual price for the month.",

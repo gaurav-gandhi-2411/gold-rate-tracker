@@ -39,7 +39,8 @@ LLM consensus, not native review. Every line that at least one kept judge scored
 | `band90dCheaper` | Over the past 90 days: cheaper than {pct}% of the {n} days. | கடந்த 90 நாட்களில்: விலை உள்ள {n} நாட்களில் {pct}% நாட்களை விட குறைவு. | gemma2:9b [3, 4, 5, 4]: A bit stiff, but understandable; qwen2.5:14b [3, 4, 5, 4]: Improves flow, keep placeholders |
 | `band90dMoreExpensive` | Over the past 90 days: more expensive than {pct}% of the {n} days. | கடந்த 90 நாட்களில்: விலை உள்ள {n} நாட்களில் {pct}% நாட்களை விட அதிகம். | gemma2:9b [3, 4, 5, 4]: A bit stiff, but understandable; qwen2.5:14b [3, 4, 5, 4]: Improves flow, keep tense consistent |
 | `fusionSourceGrt` | GRT | GRT | gemma2:9b [1, 1, 1, 1]: Too short to judge; qwen2.5:14b [3, 3, 3, 3]: Improve natural and glossary usage |
-| `freshnessAwaiting` | Awaiting first reading | முதல் விலை இன்னும் வரவில்லை | gemma2:9b [3, 1, 5, 5]: Literal translation, misses the point of the label; qwen2.5:14b [1, 1, 1, 2]: Literal, incorrect, no glossary terms |
+| `freshnessAwaiting` | Awaiting first reading | விலை வரவில்லை | gemma2:9b [1, 1, 1, 1]: Too short, doesn't convey meaning; qwen2.5:14b [1, 1, 1, 2]: Literal translation, no glossary terms |
+| `freshnessNotUpdating` | Not updating · {rel} | பழையது · {rel} | gemma2:9b [1, 1, 5, 5]: <=12 words; qwen2.5:14b [1, 1, 5, 5]: Uses correct terms, but meaning is wrong |
 | `longHistoryLabel` | Monthly sample | மாதத்துக்கு ஒரு விலை | gemma2:9b [2, 1, 1, 3]: Missing 'sample' and 'gold rate'; qwen2.5:14b [2, 3, 1, 3]: Improves vocabulary and context fit |
 | `driverPartRupeeAdded` | a weaker rupee added about ₹{inr} | ரூபாய் மதிப்பு குறைந்ததால் சுமார் ₹{inr} கூடியது | gemma2:9b [3, 4, 5, 5]: A bit formal, but understandable; qwen2.5:14b [4, 3, 1, 5]: Improves glossary, context |
 | `driverPartRupeeTookOff` | a stronger rupee took off about ₹{inr} | ரூபாய் மதிப்பு உயர்ந்ததால் சுமார் ₹{inr} குறைந்தது | gemma2:9b [3, 2, 5, 4]: Literal translation, 'took off' unclear; qwen2.5:14b [4, 3, 5, 5]: Improves clarity, keep placeholders |
@@ -159,9 +160,9 @@ LLM consensus, not native review. Every line that at least one kept judge scored
 | `fusionSourceMalabar` | Malabar | Malabar | qwen2.5:14b [1, 1, 1, 1]: No translation provided, just 'Malabar' |
 | `fusionSourceFallback` | retail consensus | பல கடைகளின் விலை | qwen2.5:14b [3, 4, 1, 4]: uses wrong glossary term |
 | `freshnessAsOfClose` | As of {weekday} close | {weekday} இறுதி விலை | qwen2.5:14b [4, 3, 1, 5]: uses price instead of gold rate, missing price |
-| `freshnessNotUpdating` | Not updating · {rel} | புதிய விலை இல்லை · {rel} | qwen2.5:14b [2, 3, 5, 5]: Uses 'விலை' instead of 'தங்கம் விலை' |
+| `freshnessConsensus` | Consensus estimate · {rel} | மதிப்பீடு · {rel} | claude-sonnet [5, 3, 5, 5]: drops 'consensus'; reads as plain estimate |
 | `freshnessNotUpdatingAria` | Not updating, last updated {rel} | புதிய விலை வரவில்லை; கடைசியாகப் புதுப்பிக்கப்பட்டது {rel} | qwen2.5:14b [3, 2, 5, 4]: Improve natural flow, correct meaning |
-| `freshnessStale` | Stale · {rel} | பழைய விலை · {rel} | qwen2.5:14b [4, 3, 5, 5]: Uses பழைய விலை but not natural for label |
+| `freshnessStale` | Stale · {rel} | பழையது · {rel} | qwen2.5:14b [3, 2, 5, 5]: Uses correct glossary, but context wrong |
 | `freshnessStaleAria` | Data stale, last updated {rel} | பழைய விலை; கடைசியாகப் புதுப்பிக்கப்பட்டது {rel} | qwen2.5:14b [3, 2, 3, 4]: Improves clarity, fix glossary |
 | `heroTanishqLastRate` | Tanishq's listed rate, checked {when}: ₹{price} | Tanishq தளத்தில் உள்ள விலை; பார்த்தது {when}: ₹{price} | qwen2.5:14b [4, 5, 3, 5]: Improves gold rate term |
 | `whenOnDate` | {time}, {date} | {date}, {time} | qwen2.5:14b [2, 3, 5, 4]: time order mismatch, date before time |
@@ -194,7 +195,7 @@ LLM consensus, not native review. Every line that at least one kept judge scored
 | `errCouldntLoadHistory` | Couldn't load price history. | பழைய விலைகளைப் பெற முடியவில்லை. | qwen2.5:14b [3, 3, 5, 4]: Literal but understandable |
 | `relMinAgo` | {n} min ago | {n} நிமி. முன் | qwen2.5:14b [4, 3, 5, 5]: Use நிமிடங்கள் instead of நிமி. |
 | `relHoursAgo` | {n}h ago | {n} மணி நேரம் முன் | qwen2.5:14b [3, 2, 5, 5]: Uses time but not in common shopper terms |
-| `relDaysAgo` | {n}d ago | {n} நாட்கள் முன் | qwen2.5:14b [3, 3, 5, 5]: Uses time but not glossary terms |
+| `relDaysAgo` | {n}d ago | {n} நாள் முன் | qwen2.5:14b [4, 3, 5, 5]: Uses correct date format, but contextually less natural |
 | `nrTitle` | Where the next official rate may land | அடுத்த அதிகாரப்பூர்வ விலை எந்த வரம்பில் வரலாம் | qwen2.5:14b [3, 2, 1, 4]: Improves clarity, uses 'தங்கம் விலை' |
 | `nrUpdated` | Estimate issued {at} | மதிப்பீடு வெளியிட்ட நேரம்: {at} | gemma2:9b [3, 4, 5, 5]: A bit formal, but understandable |
 | `nrLead` | Estimated range for India's official 22K rate at {fix}, per gram (not the shop price at the top). | {fix} நேரத்தில் வெளியாகும் இந்தியாவின் 22 காரட் அதிகாரப்பூர்வ விலைக்கு எங்கள் மதிப்பீட்டு வரம்பு, கிராமுக்கு (மேலே உள்ள கடை விலைக்கு அல்ல). | gemma2:9b [3, 4, 5, 5]: Good, but 'எங்கள் மதிப்பீட்டு வரம்பு' is formal |
