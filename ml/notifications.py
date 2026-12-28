@@ -783,25 +783,27 @@ def _check_t7(
 # ---------------------------------------------------------------------------
 
 
-def _get_prior_day_price(prices: list[dict], now_ist: datetime) -> int | None:
-    """Return the most recent Tanishq 22K price from the IST calendar day before today."""
-    today_ist_date = now_ist.date()
-    prior: list[tuple[datetime, int]] = []
-    for p in prices:
-        ts_str = p["timestamp"].replace("Z", "+00:00")
-        ts_ist = datetime.fromisoformat(ts_str).astimezone(IST)
-        if ts_ist.date() < today_ist_date:
-            prior.append((ts_ist, int(p["22k"])))
-    if not prior:
-        return None
-    prior.sort(key=lambda x: x[0])
-    return prior[-1][1]
+def _get_prior_day_price(prices: list[dict]) -> tuple[int, date] | None:
+    """The last 22K price of the previous IST day that has one, before the newest reading's day, with that day.
+
+    Counted from the newest reading and not from today: when no reading came in today, the newest one would
+    otherwise be compared with itself and reported as unchanged."""
+    rows = sorted(
+        (
+            datetime.fromisoformat(p["timestamp"].replace("Z", "+00:00")).astimezone(IST),
+            int(p["22k"]),
+        )
+        for p in prices
+    )
+    earlier = [(ts, price) for ts, price in rows if ts.date() < rows[-1][0].date()]
+    return (earlier[-1][1], earlier[-1][0].date()) if earlier else None
 
 
 def _build_t8_content(
     current: int,
-    prior: int | None,
+    prior: tuple[int, date] | None,
     session: str,
+    today: date,
 ) -> tuple[str, str]:
     """Build (title, body) for a T8 daily digest notification.
 
@@ -809,7 +811,7 @@ def _build_t8_content(
     Describes what already happened only -- no directional hint (2026-09-21; see the comment
     where it used to be appended).
     """
-    title, body = public_copy.daily_digest(session, current, prior, _T8_FLAT_THRESHOLD_RS)
+    title, body = public_copy.daily_digest(session, current, prior, today, _T8_FLAT_THRESHOLD_RS)
 
     # This used to append "Prices may edge up/ease a little." from chronos_companion.lean_direction.
     # Removed 2026-09-21: the README says "Refuses to predict tomorrow's direction" and the hint had
@@ -845,8 +847,8 @@ def _check_t8_morning(
         return None
     sorted_p = sorted(prices, key=lambda p: p["timestamp"])
     current = int(sorted_p[-1]["22k"])
-    prior = _get_prior_day_price(prices, now_ist)
-    title, body = _build_t8_content(current, prior, "morning")
+    prior = _get_prior_day_price(prices)
+    title, body = _build_t8_content(current, prior, "morning", now_ist.date())
     return _make_alert("T8_MORNING", title, body, 2, ["bell"], now_ist, bypass_quiet=False)
 
 
@@ -878,8 +880,8 @@ def _check_t8_evening(
         return None
     sorted_p = sorted(prices, key=lambda p: p["timestamp"])
     current = int(sorted_p[-1]["22k"])
-    prior = _get_prior_day_price(prices, now_ist)
-    title, body = _build_t8_content(current, prior, "evening")
+    prior = _get_prior_day_price(prices)
+    title, body = _build_t8_content(current, prior, "evening", now_ist.date())
     return _make_alert("T8_EVENING", title, body, 2, ["bell"], now_ist, bypass_quiet=True)
 
 

@@ -13,6 +13,8 @@ Every function returns (title, body) and depends only on its arguments, so it is
 
 from __future__ import annotations
 
+from datetime import date, timedelta
+
 _PER_GRAM = "per gram"
 
 
@@ -61,14 +63,22 @@ def weekly_summary(current: int, delayed: bool = False) -> tuple[str, str]:
 
 
 def daily_digest(
-    session: str, current: int, prior: int | None, flat_threshold: int
+    session: str, current: int, prior: tuple[int, date] | None, today: date, flat_threshold: int
 ) -> tuple[str, str]:
-    """T8: `session` is 'morning' or 'evening'. Compares with yesterday's price."""
+    """T8: `session` is 'morning' or 'evening'. Compares with the last price of the previous day that has one.
+
+    `prior` is that price and its (Indian) day; the day is named unless it was yesterday, and without an
+    earlier price nothing is compared (GG, 2026-12-28: the same rule as the page's own change label)."""
     assert session in ("morning", "evening")
     title = f"Gold this {session}: {rs(current)} {_PER_GRAM}"
     lead = f"22K gold is {rs(current)} {_PER_GRAM}."  # each body stands alone, whatever the client shows
-    if prior is None or abs(current - prior) < flat_threshold:
-        return title, f"{lead} About the same as yesterday."
-    delta = abs(current - prior)
-    direction = "Up" if current > prior else "Down"
-    return title, f"{lead} {direction} {rs(delta)} from yesterday."
+    if prior is None:
+        return title, lead
+    price, day = prior
+    yesterday = today - day == timedelta(days=1)
+    named = f"{day.day} {day:%b}"
+    if abs(current - price) < flat_threshold:
+        return title, f"{lead} About the same as {'yesterday' if yesterday else f'on {named}'}."
+    direction = "Up" if current > price else "Down"
+    since = "from yesterday" if yesterday else f"since {named}"
+    return title, f"{lead} {direction} {rs(abs(current - price))} {since}."

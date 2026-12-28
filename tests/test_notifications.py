@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from unittest.mock import MagicMock
 from zoneinfo import ZoneInfo
@@ -1629,7 +1629,7 @@ def test_t8_scenario_dropped():
 
 def test_t8_scenario_flat():
     """Flat scenario: message contains 'held steady'. ASCII-safe."""
-    # _prices_flat(n=3): all prices = 14000; at May 19, prior is May 12 = 14000, delta = 0
+    # _prices_flat(n=3): all prices = 14000; the newest reading is May 12's, prior is May 11 = 14000, delta = 0
     alerts = check_triggers(
         _forecast(),
         _probe(),
@@ -1639,7 +1639,7 @@ def test_t8_scenario_flat():
         _ist(2026, 5, 19, 10, 0),
     )
     t8m = next(a for a in alerts if a.trigger_id == "T8_MORNING")
-    assert "About the same as yesterday" in t8m.body
+    assert "About the same as on 11 May" in t8m.body
     assert "₹" not in t8m.body
     assert "Rs." in t8m.body
 
@@ -1910,12 +1910,17 @@ def test_t8_state_round_trip(tmp_path: Path):
 
 
 def test_get_prior_day_price_returns_most_recent_prior():
-    """_get_prior_day_price returns last reading from the day before now_ist."""
+    """_get_prior_day_price returns the last reading of the day before the newest one, and its day."""
     # _prices_up(10) creates readings May 10–19.
     # At May 19 14:00 IST → prior = May 18 reading (base + 8*100 = 14300)
     prices = _prices_up(n=10)
-    result = _get_prior_day_price(prices, _ist(2026, 5, 19, 14, 0))
-    assert result == 14300  # 13500 + 8 * 100
+    assert _get_prior_day_price(prices) == (14300, date(2026, 5, 18))  # 13500 + 8 * 100
+
+
+def test_get_prior_day_price_never_compares_a_reading_with_itself():
+    """No reading today: the newest one is yesterday's, and is compared with the day before that."""
+    prices = _prices_up(n=9)  # the newest reading is May 18 = 14300
+    assert _get_prior_day_price(prices) == (14200, date(2026, 5, 17))
 
 
 def test_get_prior_day_price_returns_none_when_no_prior():
@@ -1933,8 +1938,7 @@ def test_get_prior_day_price_returns_none_when_no_prior():
             "source": "test",
         }
     ]
-    result = _get_prior_day_price(prices, _ist(2026, 5, 19, 14, 0))
-    assert result is None
+    assert _get_prior_day_price(prices) is None
 
 
 # ---------------------------------------------------------------------------

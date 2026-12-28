@@ -5,7 +5,7 @@ from __future__ import annotations
 import ast
 import inspect
 import re
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -229,7 +229,7 @@ def _public_outputs() -> dict[str, list[tuple[str, str]]]:
         public_copy.weekly_summary(c, delayed=d) for c in (999, 14215) for d in (False, True)
     ]
     out["daily_digest"] = [
-        public_copy.daily_digest(s, cur, prior, 25)
+        public_copy.daily_digest(s, cur, prior and (prior, day), date(2026, 12, 28), 25)
         for s in ("morning", "evening")
         for cur, prior in (
             (14215, None),
@@ -238,6 +238,7 @@ def _public_outputs() -> dict[str, list[tuple[str, str]]]:
             (14330, 14215),
             (999, 1010),
         )
+        for day in (date(2026, 12, 27), date(2026, 12, 24))
     ]
     return out
 
@@ -267,10 +268,23 @@ def test_public_copy_meets_the_standard(fn: str):
         assert 0 < len(title) <= 70 and 0 < len(body) <= 160, f"unreasonable length: {text!r}"
 
 
+@pytest.mark.parametrize(
+    ("prior", "says"),
+    [
+        ((14330, date(2026, 12, 27)), " Down Rs. 115 from yesterday."),
+        ((14330, date(2026, 12, 24)), " Down Rs. 115 since 24 Dec."),
+        ((14200, date(2026, 12, 27)), " About the same as yesterday."),
+        ((14200, date(2026, 12, 24)), " About the same as on 24 Dec."),
+        (None, ""),  # nothing earlier: no comparison is claimed
+    ],
+)
+def test_the_daily_digest_names_the_day_it_compares_with(prior, says):
+    body = public_copy.daily_digest("evening", 14215, prior, date(2026, 12, 28), 25)[1]
+    assert body == f"22K gold is Rs. 14,215 per gram.{says}"
+
+
 def test_public_copy_describes_the_past_and_uses_the_right_direction():
     assert public_copy.price_move(14000, 14200)[0] == "Gold price down Rs. 200"
     assert public_copy.price_move(14350, 14200)[0] == "Gold price up Rs. 150"
-    assert "Down Rs. 115 from yesterday" in public_copy.daily_digest("evening", 14215, 14330, 25)[1]
-    assert "About the same as yesterday" in public_copy.daily_digest("morning", 14215, None, 25)[1]
     assert "a day late" in public_copy.weekly_summary(14215, delayed=True)[1]
     assert "a day late" not in public_copy.weekly_summary(14215)[1]
