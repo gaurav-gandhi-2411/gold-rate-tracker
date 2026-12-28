@@ -435,8 +435,10 @@ def scan_readme(path: Path) -> list[Violation]:
 def collect_violations() -> list[Violation]:
     violations: list[Violation] = []
     violations += scan_index_html(ROOT / "index.html")
+    violations += scan_index_html(ROOT / "tools" / "index.html")
     violations += scan_i18n_js(ROOT / "i18n.js")
-    violations += scan_app_js(ROOT / "app.js")
+    for script in ("app.js", "common.js", "tools.js"):
+        violations += scan_app_js(ROOT / script)
     violations += scan_python_file(ROOT / "ml" / "public_copy.py")
     violations += scan_readme(ROOT / "README.md")
     return violations

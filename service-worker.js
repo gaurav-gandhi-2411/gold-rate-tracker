@@ -212,7 +212,7 @@
 // can never be paired with a freshly fetched script; a request tagged with another build goes to the
 // network (that page came from a newer deploy than this worker). install fails, and is retried on the
 // next update check, if the page it just cached is not tagged with this VERSION (deploy caught mid-way).
-const VERSION = "v131-20261229-theme";
+const VERSION = "v132-20261229-tools";
 const SHELL_CACHE = `gold-shell-${VERSION}`;
 
 const SHELL_FILES = [
@@ -221,11 +221,16 @@ const SHELL_FILES = [
   "./hi/", // the Hindi URL as a navigation asks for it (scripts/sw_shell_files.py reads it as hi/index.html)
   "./hi/index.html", // the same page by file name (scripts/build_hi_page.py)
   "./ta/", // Tamil, as Hindi above; its strings are a file of their own
+  "./tools/", // the bill and old-gold calculators, in each language
+  "./hi/tools/",
+  "./ta/tools/",
   "./i18n-ta.js",
   "./style.css",
   "./flags.js",
   "./analytics.js",
+  "./common.js", // shared by app.js and tools.js
   "./app.js",
+  "./tools.js",
   "./i18n.js",
   "./theme.js", // the light/dark button
   "./how-we-know.html",
