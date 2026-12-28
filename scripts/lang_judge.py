@@ -20,6 +20,8 @@ The second and third parts are new: good lines give most of the answers, so a ju
 scores high on the first part alone. A language goes ahead only with kept judges from at least two families.
 
 A line is agreed when every kept judge gives it 4 or 5 on all four questions, and contested otherwise.
+`analyze` takes the names of kept judges that were not run (too big for the computer's memory, say). They
+are named in the result, and the judges that are left must still come from two families.
 """
 
 from __future__ import annotations
@@ -243,11 +245,14 @@ def kappa(a: list[bool], b: list[bool]) -> float | None:
     return round((sum(x == y for x, y in zip(a, b, strict=True)) / n - pe) / (1 - pe), 3)
 
 
-def analyze(code: str) -> None:
+def analyze(code: str, left_out: list[str]) -> None:
     out = ROOT / "reports" / f"lang_{code}"
     items = json.loads((out / "items.json").read_text(encoding="utf-8"))
     cal = json.loads((out / "calibration.json").read_text(encoding="utf-8"))
-    kept = [m for m, v in cal.items() if v["kept"]]
+    able = [m for m, v in cal.items() if v["kept"]]
+    kept = [m for m in able if m not in left_out]
+    if len({cal[m]["family"] for m in kept}) < MIN_FAMILIES:
+        raise SystemExit(f"judges {kept} are not from {MIN_FAMILIES} families")
     votes = {}
     for m in kept:
         path = out / f"judgments_{m.replace(':', '_')}.json"
@@ -264,6 +269,7 @@ def analyze(code: str) -> None:
         "label": "LLM consensus, not native review",
         "judges": {m: cal[m]["family"] for m in kept},
         "dropped_at_calibration": [m for m, v in cal.items() if not v["kept"]],
+        "able_but_not_run": [m for m in able if m in left_out],
         "lines": len(ids),
         "agreed": sum(not f for f in fails.values()),
         "contested_by_one": sum(len(f) == 1 for f in fails.values()),
@@ -320,7 +326,7 @@ def main(argv: list[str] | None = None) -> int:
         judge(a.code, a.models)
         return 0
     if a.command == "analyze":
-        analyze(a.code)
+        analyze(a.code, a.models)
         return 0
     return 0 if calibrate(a.code, a.models) else 1
 
