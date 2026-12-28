@@ -238,6 +238,28 @@ def test_tampered_ciphertext_does_not_overwrite_existing_plaintext(
     assert (repo / IBJA).read_bytes() == b"local copy"
 
 
+def test_only_a_display_only_file_may_be_skipped_by_decrypt_all(repo: Path, key_env: bytes) -> None:
+    """A broken silver store must not stop gold; a broken gold file must still stop everything."""
+    silver = "data/ibja_silver.parquet"
+    assert [lp for lp, e in dc.REGISTRY.items() if "display_only" in e] == [silver]
+    p = dc.Paths(repo)
+    last = "data/metrics_history.json"
+    for lp in (IBJA, silver, last):
+        _put(repo, lp, b"rows of " + lp.encode())
+        dc.encrypt_one(p, lp, key_env)
+        (repo / lp).unlink()
+    good = p.enc(silver).read_bytes()
+    p.enc(silver).write_bytes(good[:-1])
+    r = _cli(repo, "decrypt", "--all")
+    assert r.returncode == 0 and f"::warning::data_crypt: {silver} not decrypted" in r.stdout
+    assert (repo / IBJA).exists() and (repo / last).exists() and not (repo / silver).exists()
+    assert _cli(repo, "decrypt", silver).returncode == 1  # asked for by name, it is an error
+    assert _cli(repo, "verify", "--all").returncode == 1  # and the check still reports it
+    p.enc(silver).write_bytes(good)
+    p.enc(IBJA).write_bytes(p.enc(IBJA).read_bytes()[:-1])
+    assert _cli(repo, "decrypt", "--all").returncode == 1
+
+
 def test_wrong_key_cli_fails_cleanly(repo: Path, key_env: bytes) -> None:
     _put(repo, IBJA, b"rows")
     dc.encrypt_one(dc.Paths(repo), IBJA, key_env)
@@ -486,6 +508,7 @@ def test_every_registered_path_a_workflow_commits_is_re_encrypted_by_it() -> Non
         ("data/nextfix_intraday_shadow.json", "check-price.yml"),
         ("data/adr082_shadow.json", "check-price.yml"),
         ("data/hourly_live_record.json", "check-price.yml"),
+        ("data/ibja_silver.parquet", "check-price.yml"),
         ("data/weekly_range_shadow_log.json", "weekly-backtest.yml"),
         ("data/metrics_history.json", "check-price.yml"),
         ("data/metrics_history.json", "weekly-backtest.yml"),
