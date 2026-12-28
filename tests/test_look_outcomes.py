@@ -210,6 +210,8 @@ def _gh(log: str) -> object:
     def fake(args: list[str], **_k: object) -> tuple[int, str, str]:
         path = args[0]
         assert 0 < float(str(_k["timeout"])) <= 20
+        if "shadow-088.yml/runs" in path:
+            return 1, "", "no such workflow"
         if "adr082-look.yml/runs" in path:
             assert "status=completed" in path and "branch=master" in path and "per_page=1" in path
             return (

@@ -20,6 +20,8 @@ ALLOWED = {
     "ml/shadow_088.py",
     "ml/experiment_family_088.py",
     "scripts/analysis_silver_088.py",  # the backtest, on data before the registration; reads no record
+    "scripts/adr088_look_run.py",  # the one look: counts only before 20 dates
+    "tests/test_adr088_look_run.py",
     "tests/test_shadow_088.py",
     "tests/test_adr088_effect_guard.py",
     "tests/test_silver.py",  # its list of the files that may read the silver store
@@ -76,7 +78,11 @@ def test_no_module_imports_the_writer_except_its_own_tests() -> None:
                 names = [(node.module or "")] + [f"{node.module}.{a.name}" for a in node.names]
             if any(n.endswith(("shadow_088", "experiment_family_088")) for n in names):
                 importers.append(p)
-    assert set(importers) <= {"scripts/analysis_silver_088.py"}, importers
+    assert set(importers) <= {
+        "scripts/analysis_silver_088.py",
+        "scripts/adr088_look_run.py",
+        "tests/test_adr088_look_run.py",
+    }, importers
 
 
 def test_the_writer_defines_no_scoring_function() -> None:

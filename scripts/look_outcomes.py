@@ -11,9 +11,9 @@ A look is therefore in exactly one note unless two notes fall within the same wi
 written anywhere; an unreadable ops log yields no line and exit 0 (a note is never held back).
 The sentence carries the verdict only. The numbers stay in the ops log and the look run's report.
 
-Before ADR 082's looks it also adds one line of COUNTS (GG, 2026-12-27): how many of the days each test
+Before the looks of ADR 082 and ADR 088 it also adds one line of COUNTS for each (GG, 2026-12-27): how many of the days each test
 needs have been logged. The record is encrypted and this job cannot read it, so the counts come from the
-public log of the last finished ``adr082-look.yml`` run, which prints nothing else before a look. A test whose look
+public log of the last finished ``adr082-look.yml`` and ``shadow-088.yml`` runs, which print nothing else before a look. A test whose look
 is taken drops out of the line.
 Stdlib plus two modules of scripts/.
 """
@@ -35,7 +35,7 @@ SOURCE = "dated-looks"  # = scripts/dated_look_record.py SOURCE
 DEFAULT_WINDOW_H = 36
 MAX_LINES = 3
 TITLE = re.compile(
-    r"^look taken: adr(\d{3}):(after_morning_rate|after_afternoon_rate|w2_range|bands|p4)$"
+    r"^look taken: adr(\d{3}):(after_morning_rate|after_afternoon_rate|w2_range|bands|p4|silver)$"
 )
 WORD = {
     "after_morning_rate": "morning",
@@ -43,12 +43,18 @@ WORD = {
     "w2_range": "W2 range",
     "bands": "narrower range",
     "p4": "P4 forecast",
+    "silver": "silver forecast",
 }
-READS = ("w2_range", "bands", "p4")  # a read of its own, not one window of a model
+READS = ("w2_range", "bands", "p4", "silver")  # a read of its own, not one window of a model
 MAX_VERDICT = 140
-MAX_VERDICT_082 = 240  # ADR 082's sentence carries its measured numbers (GG, 2026-12-27)
-LOOK_RUNS = "actions/workflows/adr082-look.yml/runs?status=completed&branch=master&per_page=1"
-COUNTS_CALL_TIMEOUT_S = 15.0  # three calls; the digest job has 8 minutes for everything
+MAX_VERDICT_082 = (
+    240  # the sentences of ADR 082 and 088 carry their measured numbers (GG, 2026-12-27)
+)
+LOOK_RUNS = "actions/workflows/{}/runs?status=completed&branch=master&per_page=1"
+COUNT_WORKFLOWS = ("adr082-look.yml", "shadow-088.yml")
+COUNTS_CALL_TIMEOUT_S = (
+    15.0  # three calls for each workflow; the digest job has 8 minutes for everything
+)
 # exactly what scripts/adr082_look_run.py prints before a look; anything else gives no line
 BANDS_COUNT = re.compile(
     r"adr082-look: bands: counts only, ([0-9]{1,3}) paired days; the look needs ([0-9]{1,3})\s*$",
@@ -58,6 +64,9 @@ P4_COUNT = re.compile(
     r"adr082-look: p4: counts only, ((?:after_(?:us_close|morning_rate): [0-9]{1,3} paired days(?:, )?){1,2})"
     r"; the P4 look needs ([0-9]{1,3}) in every tested window\s*$",
     re.M,
+)
+SILVER_COUNT = re.compile(  # scripts/adr088_look_run.py
+    r"adr088-look: counts only, ([0-9]{1,3}) days; the look needs ([0-9]{1,3})\s*$", re.M
 )
 IST = timezone(timedelta(hours=5, minutes=30))
 COUNTS_MAX_AGE = timedelta(days=4)  # older counts would mislead more than no line
@@ -94,7 +103,7 @@ def lines_since(ops_text: str, since: datetime | None, now: datetime) -> list[st
             continue
         adr, window = m.groups()
         where = f"{WORD[window]} read" if window in READS else f"{WORD[window]} window"
-        limit = MAX_VERDICT_082 if adr == "082" else MAX_VERDICT
+        limit = MAX_VERDICT_082 if adr in ("082", "088") else MAX_VERDICT
         out.append(
             (
                 t,
@@ -116,6 +125,8 @@ def counts_line(log: str, taken: datetime, now: datetime) -> str | None:
     if m := P4_COUNT.search(log):  # it lists the windows still short; the lower one counts
         low = min(int(n) for n in re.findall(r": ([0-9]{1,3}) paired", m[1]))
         parts.append(f"P4 forecast {low} of {m[2]} days")
+    if m := SILVER_COUNT.search(log):
+        parts.append(f"silver forecast {m[1]} of {m[2]} days")
     if not parts:
         return None
     ist = taken.astimezone(IST)
@@ -123,8 +134,8 @@ def counts_line(log: str, taken: datetime, now: datetime) -> str | None:
     return f"Tests not finished yet (day counts only, as of {day}): {', '.join(parts)}."
 
 
-def read_counts(repo: str, now: datetime) -> str | None:
-    """The counts line from the last finished look run, or None. Never raises: a note is never held back.
+def read_counts(repo: str, now: datetime, workflow: str = COUNT_WORKFLOWS[0]) -> str | None:
+    """The counts line from the workflow's last finished run, or None. Never raises: a note is never held back.
 
     A failed run counts as the last one: it may have taken one of the looks, and an older run's log would
     still list that test as unfinished. Why there is no line is printed (GitHub's own error text), since
@@ -143,7 +154,7 @@ def read_counts(repo: str, now: datetime) -> str | None:
         return rc, out, err
 
     try:
-        rc, out, _ = gh(LOOK_RUNS)
+        rc, out, _ = gh(LOOK_RUNS.format(workflow))
         run = json.loads(out)["workflow_runs"][0] if rc == 0 else None
         taken = _ts(str(run["created_at"])) if run else None
         if run is None or taken is None:
@@ -178,10 +189,11 @@ def main(argv: list[str] | None = None) -> int:
     lines = lines_since(got[1] if got else "", since, now)
     # the outcomes are on disk before the counts are asked for, so a slow answer cannot lose them
     args.out.write_text("".join(f"{ln}\n" for ln in lines), encoding="utf-8", newline="\n")
-    counts = read_counts(repo, now) if repo else None
-    print(f"look-outcomes: counts line: {counts or 'none'}")
-    if counts:
-        lines.append(counts)
+    for workflow in COUNT_WORKFLOWS if repo else ():
+        counts = read_counts(repo, now, workflow)
+        print(f"look-outcomes: counts line from {workflow}: {counts or 'none'}")
+        if counts:
+            lines.append(counts)
     args.out.write_text("".join(f"{ln}\n" for ln in lines), encoding="utf-8", newline="\n")
     print(f"look-outcomes: {len(lines)} line(s), looks since {since or 'the last 36 h'}")
     return 0

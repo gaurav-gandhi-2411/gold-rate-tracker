@@ -7,6 +7,9 @@ name: Shadow 088
 # yet (ml/shadow_088.py). The record is encrypted (ADR 060) and kept on the orphan branch `shadow-data`, written
 # through the GitHub API with the job token (scripts/shadow_data_branch.py). It is never committed to master and no
 # pull request is opened, so the data-sync path is untouched. Logs carry counts only.
+#
+# The last step takes the one look when 20 target dates are in (scripts/adr088_look_run.py). It then publishes
+# averages only, as one ops-log line that the next daily summary repeats. Before that it prints a day count.
 
 on:
   schedule:
@@ -39,8 +42,8 @@ jobs:
 
       - name: Install the writer's dependencies
         # Exactly the versions in ml/requirements-inference.lock (tests/test_workflow_pins_match_lock.py), without the
-        # heavy model stack: the writer needs only numpy, pandas, pyarrow, yfinance and cryptography.
-        run: pip install -q numpy==2.4.6 pandas==3.1.1 pyarrow==26.0.1 yfinance==1.8.0 cryptography==51.0.1
+        # heavy model stack: the writer needs only numpy, pandas, pyarrow, yfinance and cryptography; scipy is for the look's test.
+        run: pip install -q numpy==2.4.6 pandas==3.1.1 pyarrow==26.0.1 yfinance==1.8.0 cryptography==51.0.1 scipy==1.17.1
 
       - name: Decrypt raw data files (ADR 060)
         uses: ./.github/actions/decrypt-data
@@ -90,3 +93,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           python scripts/shadow_data_branch.py put --repo "$GITHUB_REPOSITORY" --status-file "$RUNNER_TEMP/shadow_data_status" --message "shadow-088: update record [skip ci]" data/encrypted/data/adr088_shadow.json.enc data/encrypted/data/adr088_shadow.json.sha256.json
+
+      - name: Take the one look if its day has come (a day count before that)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OPS_LOG_TOKEN: ${{ github.token }}
+        run: python scripts/adr088_look_run.py --record data/adr088_shadow.json
