@@ -31,6 +31,9 @@ const FEATURE_FLAGS = Object.freeze({
   // once GST was confirmed from official texts (docs/GST_ON_JEWELLERY.md), the Hindi was checked and it
   // was reviewed. Turning it off again needs a SW VERSION bump.
   bill_checker: true,
+  // Old-gold exchange calculator (brief B3): sums only, no default deduction
+  // (docs/OLD_GOLD_EXCHANGE.md). GG asked for it live on 2026-12-27, after the Hindi check and a review.
+  old_gold: true,
 });
 
 // Returns true only if:

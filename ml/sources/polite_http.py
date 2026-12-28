@@ -3,9 +3,9 @@
 Every retailer fetch in ``ml/sources/`` goes through :func:`polite_request` so the
 access policy lives in one place instead of four copies:
 
-* **One identifying, ordinary User-Agent** (:data:`USER_AGENT`) -- the same string all
-  three Python adapters already sent before this module existed; it names the project
-  and a contact address, so an operator who sees our traffic can reach us.
+* **One identifying, ordinary User-Agent** (:data:`USER_AGENT`), also sent by ``ml/ibja.py``.
+  It names the project and its public page, so an operator who sees our traffic can
+  find out what it is and reach us. Never a personal address (GG, 2026-12-27).
 * **Per-host spacing.** Requests to the same host inside one process are spaced at
   least :data:`MIN_HOST_INTERVAL_S` apart. The retired Kalyan adapter fetched once per
   registered city back to back (four POSTs to one host in well under a second) before this existed.
@@ -46,8 +46,8 @@ import requests
 
 from ml.sources.base import SourceNetworkError
 
-# The identifying UA every Python retailer adapter already used (unchanged value).
-USER_AGENT = "gold-rate-tracker/1.0 (portfolio project; gaurav.gandhi2411@gmail.com)"
+# The identifying UA of every Python fetch. No email: tests/test_no_personal_email_in_requests.py.
+USER_AGENT = "gold-rate-tracker/1.0 (+https://gaurav-gandhi-2411.github.io/gold-rate-tracker/)"
 
 # At most one retry. These sources run on a 3h/6h schedule; the next scheduled cycle is
 # the real retry, so a second in-process retry buys little and costs the site a request.

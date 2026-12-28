@@ -1705,7 +1705,7 @@ function billReferenceRate(karat, readings, forecast) {
     && (forecast.price_source === "ibja_calibrated" || forecast.price_source === "fusion_consensus"));
   const rate = karat === 22 && estimate ? forecast.current_22k : latest[`${karat}k`];
   if (!Number.isFinite(rate) || rate <= 0) return null;
-  return { rate, estimate: karat === 22 && (estimate || isDerivedReading(latest)), timestamp: latest.timestamp };
+  return { rate, estimate: (karat === 22 && estimate) || isDerivedReading(latest), timestamp: latest.timestamp };
 }
 
 function billNumber(id) {
@@ -1831,6 +1831,136 @@ function renderBillChecker() {
     el.addEventListener("input", renderBillResults);
   });
   renderBillResults();
+}
+
+// ─── OLD-GOLD EXCHANGE (flag old_gold) ────────────────────────────────────────
+// What a piece of old gold comes to in an exchange, and what is then left to pay on a new piece. Runs
+// only in the browser. It states sums, never whether to exchange or where.
+//
+// Sources, all quoted in docs/OLD_GOLD_EXCHANGE.md (read on 2026-12-26):
+//   * the deduction differs by shop and there is no official figure, so there is NO default (GG,
+//     2026-12-27): until the reader types one, only the value before any deduction is shown. The two
+//     published figures appear in a note, as dated examples;
+//   * GST on the new piece is on its full price, not on the difference (CGST Rule 27, illustration 1).
+
+// Input: { grams, ratePerGram, cutPct, newPrice (before GST, 0 = none) }. Taking the % off the weight or off
+// the value gives the same amount. pay < 0: the old gold is worth more than the new piece costs.
+function computeOldGold({ grams, ratePerGram, cutPct, newPrice = 0, gstPct = CALC_GST_PCT }) {
+  for (const [field, v] of Object.entries({ grams, ratePerGram })) {
+    if (!Number.isFinite(v) || v <= 0 || v > BILL_MAX) return { error: field };
+  }
+  if (!Number.isFinite(cutPct) || cutPct < 0 || cutPct > 100) return { error: "cutPct" };
+  if (!Number.isFinite(newPrice) || newPrice < 0 || newPrice > BILL_MAX) return { error: "newPrice" };
+  const full = grams * ratePerGram;
+  const credit = full * (1 - cutPct / 100);
+  const gst = newPrice * (gstPct / 100);
+  return {
+    full: Math.round(full),
+    cut: Math.round(full - credit),
+    credit: Math.round(credit),
+    gst: Math.round(gst),
+    newTotal: Math.round(newPrice + gst),
+    pay: Math.round(newPrice + gst - credit),
+  };
+}
+
+function renderOldGoldResults() {
+  const out = document.getElementById("oldgold-results");
+  if (!out) return;
+  const ids = { grams: "oldgold-grams", ratePerGram: "oldgold-rate", cutPct: "oldgold-cut", newPrice: "oldgold-new" };
+  const typed = (k) => { // "1e" reads as empty, but it is not
+    const el = document.getElementById(ids[k]);
+    return el.value.trim() !== "" || el.validity.badInput;
+  };
+  const input = Object.fromEntries(Object.entries(ids).map(([k, id]) => [k, billNumber(id)]));
+  const karat = Number(document.getElementById("oldgold-karat").value);
+  const ref = billReferenceRate(karat, allReadings, lastForecast);
+  const ownRate = typed("ratePerGram");
+  if (!ownRate) input.ratePerGram = ref ? ref.rate : NaN;
+  if (!typed("newPrice")) input.newPrice = 0;
+  const cutTyped = typed("cutPct");
+  if (!cutTyped) input.cutPct = 0; // for the value before any deduction; nothing after it is shown
+  const r = computeOldGold(input);
+  const { error } = r;
+  for (const [k, id] of Object.entries(ids)) {
+    document.getElementById(id).setAttribute("aria-invalid", String(error === k && typed(k)));
+  }
+  if (error) {
+    const key = typed(error) ? "oldGoldInvalid" : error === "ratePerGram" && typed("grams") ? "oldGoldNoRate" : "oldGoldEmpty";
+    out.innerHTML = `<p class="calc-empty${typed(error) ? " calc-error" : ""}">${t(key, { karat })}</p>`;
+    return;
+  }
+  const row = (label, value, cls = "") => `<div class="calc-result-row${cls}"><span>${label}</span><span>${value}</span></div>`;
+  const rs = (n) => `₹${fmtINR(n)}`;
+  const total = " calc-result-row--total";
+  const after = cutTyped
+    ? row(t("oldGoldCutRow", { pct: input.cutPct }), `−${rs(r.cut)}`) + row(t("oldGoldWorth"), rs(r.credit), total)
+    : "";
+  const pay = cutTyped && input.newPrice > 0 ? `
+    <div class="calc-result-card" data-oldgold-pay>
+      ${row(t("oldGoldNewRow"), rs(input.newPrice))}
+      ${row(t("oldGoldGstRow", { pct: CALC_GST_PCT }), rs(r.gst))}
+      ${row(t(r.pay < 0 ? "oldGoldLeftOver" : "oldGoldPay"), rs(Math.abs(r.pay)), total)}
+    </div>` : "";
+  const source = ownRate ? t("oldGoldOwnRate", { rate: fmtINR(input.ratePerGram) })
+    : t("oldGoldPageRate", { karat, rate: fmtINR(ref.rate), source: ref.estimate ? t("billRefEstimate") : t("billRefTanishq", { date: fmtDateShort(ref.timestamp) }) });
+  // XSS-safe: only fmtINR() of numbers, numbers and t() catalogue strings are interpolated.
+  out.innerHTML = `
+    <div class="calc-result-card" data-oldgold-full="${r.full}"${cutTyped ? ` data-oldgold-worth="${r.credit}"` : ""}>
+      ${row(t("oldGoldFull"), rs(r.full))}${after}
+    </div>${pay}
+    ${cutTyped ? "" : `<p class="calc-disclaimer">${t("oldGoldNeedCut")}</p>`}
+    <p class="calc-disclaimer">${source}</p>`;
+}
+
+// Builds the section after the bill checker (or the calculator). No-op while the flag is off. Rebuilt on
+// a language switch; what the reader typed is carried over.
+function renderOldGold() {
+  if (typeof isFeatureOn !== "function" || !isFeatureOn("old_gold")) return;
+  const after = document.getElementById("bill-section") || document.getElementById("calculator-section");
+  if (!after) return;
+  const old = document.getElementById("oldgold-section");
+  const kept = {};
+  if (old) old.querySelectorAll("input, select").forEach((el) => { kept[el.id] = el.value; });
+  const field = (id, labelKey, hintKey) => `
+    <div class="calc-input-group">
+      <label for="${id}">${t(labelKey)}</label>
+      <input type="number" id="${id}" class="calc-input" inputmode="decimal" min="0" step="any" autocomplete="off"${hintKey ? ` aria-describedby="${id}-hint"` : ""}>
+      ${hintKey ? `<p id="${id}-hint" class="calc-disclaimer calc-hint">${t(hintKey)}</p>` : ""}
+    </div>`;
+  const section = document.createElement("section");
+  section.id = "oldgold-section";
+  section.className = "calculator-section";
+  section.setAttribute("aria-labelledby", "oldgold-heading");
+  // XSS-safe: ids are literals and t() returns catalogue strings.
+  section.innerHTML = `
+    <h2 id="oldgold-heading">${t("oldGoldHeading")}</h2>
+    <div class="calculator-card">
+      <p class="calc-disclaimer bill-intro">${t("oldGoldIntro")}</p>
+      <div class="calc-inputs">
+        <div class="calc-input-group">
+          <label for="oldgold-karat">${t("oldGoldKaratLabel")}</label>
+          <select id="oldgold-karat" class="calc-input">
+            ${[22, 24, 18].map((karat) => `<option value="${karat}">${t("billKaratOption", { karat })}</option>`).join("")}
+          </select>
+        </div>
+        ${field("oldgold-grams", "oldGoldGramsLabel")}
+        ${field("oldgold-rate", "oldGoldRateLabel")}
+        ${field("oldgold-cut", "oldGoldCutLabel", "oldGoldCutHint")}
+        ${field("oldgold-new", "oldGoldNewLabel")}
+      </div>
+      <div id="oldgold-results" aria-live="polite"></div>
+      <p class="calc-disclaimer">${t("oldGoldExamples")}</p>
+      <p class="calc-disclaimer">${t("oldGoldGstNote")}</p>
+      <p class="calc-disclaimer">${t("oldGoldScope")}</p>
+    </div>`;
+  if (old) old.replaceWith(section);
+  else after.after(section);
+  section.querySelectorAll("input, select").forEach((el) => {
+    if (kept[el.id] !== undefined) el.value = kept[el.id];
+    el.addEventListener("input", renderOldGoldResults);
+  });
+  renderOldGoldResults();
 }
 
 function renderSparkline(readings, estimate = false) {
@@ -3709,6 +3839,7 @@ async function refreshData() {
     renderDriverContext(fc);
     renderCalculator(allReadings, fc);
     renderBillResults(); // no-op unless bill_checker is on
+    renderOldGoldResults(); // no-op unless old_gold is on
     renderNarrowingCard();
     updateOfflineBanner();
     // Ψ3C.2: stagger visible data cards to confirm refresh visually
@@ -4097,6 +4228,7 @@ function applyLanguage(lang) {
   renderDriverContext(lastForecast);
   renderCalculator(allReadings, lastForecast);
   renderBillChecker();
+  renderOldGold();
   renderForecastVsActual(lastBacktest);
   renderAccuracySummary(lastForecast, lastDrift);
   renderNarrowingCard();
@@ -4132,7 +4264,8 @@ function applyLanguage(lang) {
   bindRangeToggle();
   bindKaratToggles();
   bindCalculatorInputs();
-  renderBillChecker(); // flag bill_checker (OFF): no-op while off
+  renderBillChecker(); // flag bill_checker: no-op while off
+  renderOldGold(); // flag old_gold: no-op while off
   initBottomNav();
   initPullToRefresh();
   initScrollReveals();
@@ -4500,8 +4633,9 @@ function applyLanguage(lang) {
   renderModelSignal(fc, allReadings);  // first render — coverage/drift not loaded yet, reliability note uses its own fallback text
   renderDriverContext(fc);
   renderCalculator(allReadings, fc);
-  renderBillResults(); // no-op unless bill_checker is on
   lastForecast = fc;
+  renderBillResults(); // no-op unless bill_checker is on
+  renderOldGoldResults(); // no-op unless old_gold is on
   narrowingFc = fc;
   renderNarrowingCard();
   // Φ16-5: stagger on initial load — consistent with refreshData() behaviour

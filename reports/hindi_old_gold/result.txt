@@ -1,0 +1,37 @@
+gemma2:9b: calibration 0.969, kept True
+llama3.1:8b: calibration 0.906, kept True
+qwen3:30b-a3b: calibration 0.906, kept True
+OK oldGoldHeading (1 of 3 flag it)
+      qwen3:30b-a3b: {'natural': 3, 'correct': 4, 'glossary': 2, 'grammar': 4} Uses 'कीमत' instead of 'भाव'
+OK oldGoldIntro (1 of 3 flag it)
+      qwen3:30b-a3b: {'natural': 3, 'correct': 4, 'glossary': 2, 'grammar': 4} Uses 'कीमत' instead of 'भाव'
+OK oldGoldKaratLabel (1 of 3 flag it)
+      qwen3:30b-a3b: {'natural': 3, 'correct': 4, 'glossary': 2, 'grammar': 4} दुकान की जांच is unnatural; should be दुकान द्वारा मापी गई शुद्धता
+OK oldGoldGramsLabel (0 of 3 flag it)
+OK oldGoldRateLabel (0 of 3 flag it)
+OK oldGoldCutLabel (1 of 3 flag it)
+      qwen3:30b-a3b: {'natural': 3, 'correct': 4, 'glossary': 1, 'grammar': 4} दुकान की कटौती is not in glossary; should be दुकान का डिडक्शन
+OK oldGoldCutHint (0 of 3 flag it)
+OK oldGoldNewLabel (1 of 3 flag it)
+      qwen3:30b-a3b: {'natural': 3, 'correct': 3, 'glossary': 2, 'grammar': 4} Uses 'कीमत' instead of 'भाव'
+OK oldGoldEmpty (0 of 3 flag it)
+OK oldGoldNoRate (0 of 3 flag it)
+OK oldGoldInvalid (0 of 3 flag it)
+OK oldGoldFull (0 of 3 flag it)
+OK oldGoldNeedCut (0 of 3 flag it)
+OK oldGoldCutRow (0 of 3 flag it)
+OK oldGoldWorth (0 of 3 flag it)
+OK oldGoldNewRow (1 of 3 flag it)
+      llama3.1:8b: {'natural': 2, 'correct': 1, 'glossary': 1, 'grammar': 5} Literal translation, expected 'नया गहना' for 'new piece' in this context
+OK oldGoldGstRow (0 of 3 flag it)
+OK oldGoldPay (1 of 3 flag it)
+      gemma2:9b: {'natural': 3, 'correct': 5, 'glossary': 5, 'grammar': 5} Very natural, accurate, uses glossary terms
+OK oldGoldLeftOver (1 of 3 flag it)
+      qwen3:30b-a3b: {'natural': 3, 'correct': 3, 'glossary': 2, 'grammar': 4} Uses 'कीमत' instead of 'भाव'
+OK oldGoldOwnRate (0 of 3 flag it)
+OK oldGoldPageRate (0 of 3 flag it)
+OK oldGoldExamples (1 of 3 flag it)
+      qwen3:30b-a3b: {'natural': 4, 'correct': 4, 'glossary': 3, 'grammar': 5} jeweller->ज्वेलर, not जौहरी
+OK oldGoldGstNote (0 of 3 flag it)
+OK oldGoldScope (1 of 3 flag it)
+      qwen3:30b-a3b: {'natural': 4, 'correct': 4, 'glossary': 3, 'grammar': 5} शुद्धता should be purity, not purity measured by shop.

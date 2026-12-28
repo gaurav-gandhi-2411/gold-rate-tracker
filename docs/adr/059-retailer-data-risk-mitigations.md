@@ -24,7 +24,7 @@ GG knows that:
 **Retailer scraping continues, under these mitigations:**
 
 1. **Polite access (#2048).**
-   - One identifying UA for the Python adapters (unchanged value), and one consistent browser UA for Tanishq. Per-retry UA/viewport rotation is removed.
+   - One identifying UA for the Python adapters (its contact is the project's public page since 2026-12-27, no longer a personal email), and one consistent browser UA for Tanishq. Per-retry UA/viewport rotation is removed.
    - Same-host spacing of at least 2 s.
    - Capped attempts, with exponential backoff and jitter.
    - HTTP 429, and 503 with Retry-After, are honoured: the run ends for that host and never escalates to a browser load.

@@ -1,76 +1,76 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-20T07:22:38.929225+00:00",
+  "generated_at_utc": "2026-12-27T07:58:18.097043+00:00",
   "band_source": "IBJA-calibrated tier's displayed est_low/est_high (recency-weighted empirical residual quantile, ml.calibration)",
   "nominal_pct": 80,
-  "coverage": 0.7514,
-  "n": 181,
-  "n_in_band": 136,
-  "wilson_ci_low": 0.6836,
-  "wilson_ci_high": 0.8087,
+  "coverage": 0.7554,
+  "n": 184,
+  "n_in_band": 139,
+  "wilson_ci_low": 0.6885,
+  "wilson_ci_high": 0.8119,
   "resolvable_at_n": false,
   "note": "Walk-forward re-score of the band actually shown to users on the IBJA-calibrated tier (est_low/est_high) -- recomputed weekly by weekly-backtest.yml, not a one-time reading. resolvable_at_n is True only when the Wilson 95% CI does not contain nominal_pct, i.e. n is large enough to say observed coverage is statistically distinguishable from nominal, not just numerically different from it. Distinct from data/coverage_metrics.json, which scores the OTHER displayed band (headline.lower/upper).",
   "stratified_shadow": {
     "status": "shadow: NOT the displayed band. Scored weekly so out-of-sample evidence accrues.",
-    "n": 181,
+    "n": 184,
     "pooled_production": {
-      "n": 181,
-      "n_in_band": 136,
-      "coverage": 0.7514,
-      "wilson_ci_low": 0.6836,
-      "wilson_ci_high": 0.8087,
-      "p_vs_nominal": 0.1136
+      "n": 184,
+      "n_in_band": 139,
+      "coverage": 0.7554,
+      "wilson_ci_low": 0.6885,
+      "wilson_ci_high": 0.8119,
+      "p_vs_nominal": 0.1399
     },
     "pooled_stratified": {
-      "n": 181,
-      "n_in_band": 147,
-      "coverage": 0.8122,
-      "wilson_ci_low": 0.749,
-      "wilson_ci_high": 0.8623,
-      "p_vs_nominal": 0.7803
+      "n": 184,
+      "n_in_band": 150,
+      "coverage": 0.8152,
+      "wilson_ci_low": 0.7529,
+      "wilson_ci_high": 0.8646,
+      "p_vs_nominal": 0.646
     },
     "strata": {
       "same_day": {
-        "n": 124,
+        "n": 125,
         "production": {
-          "n": 124,
-          "n_in_band": 100,
-          "coverage": 0.8065,
-          "wilson_ci_low": 0.7281,
-          "wilson_ci_high": 0.8663,
-          "p_vs_nominal": 1.0
+          "n": 125,
+          "n_in_band": 101,
+          "coverage": 0.808,
+          "wilson_ci_low": 0.7302,
+          "wilson_ci_high": 0.8674,
+          "p_vs_nominal": 0.9111
         },
         "stratified": {
-          "n": 124,
-          "n_in_band": 100,
-          "coverage": 0.8065,
-          "wilson_ci_low": 0.7281,
-          "wilson_ci_high": 0.8663,
-          "p_vs_nominal": 1.0
+          "n": 125,
+          "n_in_band": 101,
+          "coverage": 0.808,
+          "wilson_ci_low": 0.7302,
+          "wilson_ci_high": 0.8674,
+          "p_vs_nominal": 0.9111
         },
-        "mean_half_width_production": 68.2,
-        "mean_half_width_stratified": 68.2
+        "mean_half_width_production": 68.1,
+        "mean_half_width_stratified": 68.1
       },
       "carry_forward": {
-        "n": 57,
+        "n": 59,
         "production": {
-          "n": 57,
-          "n_in_band": 36,
-          "coverage": 0.6316,
-          "wilson_ci_low": 0.5018,
-          "wilson_ci_high": 0.7448,
-          "p_vs_nominal": 0.0041
+          "n": 59,
+          "n_in_band": 38,
+          "coverage": 0.6441,
+          "wilson_ci_low": 0.5166,
+          "wilson_ci_high": 0.754,
+          "p_vs_nominal": 0.0051
         },
         "stratified": {
-          "n": 57,
-          "n_in_band": 47,
-          "coverage": 0.8246,
-          "wilson_ci_low": 0.7063,
-          "wilson_ci_high": 0.9018,
-          "p_vs_nominal": 0.7421
+          "n": 59,
+          "n_in_band": 49,
+          "coverage": 0.8305,
+          "wilson_ci_low": 0.7154,
+          "wilson_ci_high": 0.9052,
+          "p_vs_nominal": 0.6288
         },
-        "mean_half_width_production": 67.9,
-        "mean_half_width_stratified": 164.7
+        "mean_half_width_production": 67.8,
+        "mean_half_width_stratified": 164.9
       }
     },
     "carry_forward_fallback_days": 0

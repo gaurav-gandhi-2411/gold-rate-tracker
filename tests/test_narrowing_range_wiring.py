@@ -1,4 +1,4 @@
-"""The narrowing-range card ships dark: flag off, headless check non-blocking, tests registered."""
+"""The narrowing-range card: flag off until a look passes, headless check non-blocking, tests registered."""
 
 from __future__ import annotations
 
@@ -10,8 +10,9 @@ LINT = (ROOT / ".github" / "workflows" / "lint.yml").read_text(encoding="utf-8")
 FLAGS = (ROOT / "flags.js").read_text(encoding="utf-8")
 
 
-def test_the_flag_is_declared_and_off() -> None:
-    assert re.search(r"^\s*narrowing_range:\s*false,", FLAGS, re.MULTILINE)
+def test_the_flag_is_declared_once() -> None:
+    # When it may be true: tests/test_adr082_effect_guard.py (only with a committed look that passed).
+    assert len(re.findall(r"^\s*narrowing_range:\s*(?:true|false),", FLAGS, re.MULTILINE)) == 1
 
 
 def test_the_headless_check_is_non_blocking_until_five_clean_real_runs() -> None:
