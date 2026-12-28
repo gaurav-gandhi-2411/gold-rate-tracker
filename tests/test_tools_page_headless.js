@@ -78,6 +78,10 @@ for (const lang of ["", "hi/", "ta/"]) {
     await page.waitForTimeout(700);
     check(`/${lang}#${id}: also from the open home page, and the query string stays`, page.url() === `${base}${lang}tools/?utm_source=x#${id}`, page.url());
     check(`/${lang}tools/: a screen reader is told of a new result (${id})`, (await page.locator(`#${id} [aria-live="polite"]`).count()) === 1);
+    await page.goBack();
+    await page.waitForTimeout(700);
+    check(`/${lang}#${id}: ... and Back returns to the home page, and stays there`, page.url() === `${base}${lang}?utm_source=x`, page.url());
+    await page.goForward({ waitUntil: "load" });
   }
   const text = await page.innerText("main");
   check(`/${lang}tools/: in its language`, NAME[lang].every((s) => text.includes(s)), text.slice(0, 200));

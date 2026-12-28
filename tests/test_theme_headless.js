@@ -173,8 +173,10 @@ for (const route of ["", "hi/", "ta/", "how-we-know.html", "tools/", "hi/tools/"
     }
     const btn = await page.evaluate(() => {
       const b = document.getElementById("theme-toggle").getBoundingClientRect();
-      return { w: b.width, h: b.height, sun: document.querySelector(".theme-sun").checkVisibility(), moon: document.querySelector(".theme-moon").checkVisibility() };
+      const lang = document.getElementById("lang-toggle")?.getBoundingClientRect(); // not on every page
+      return { w: b.width, h: b.height, lang: lang ? Math.min(lang.width, lang.height) : null, sun: document.querySelector(".theme-sun").checkVisibility(), moon: document.querySelector(".theme-moon").checkVisibility() };
     });
+    check(`${at}: the language list is at least 40 px each way`, route === "how-we-know.html" || btn.lang >= 40, btn);
     check(`${at}: the button is 44 px and shows the mode it switches to`, btn.w >= 44 && btn.h >= 44 && btn.sun === (mode === "dark") && btn.moon === (mode === "light"), btn);
     const rings = [];
     for (const sel of ["#theme-toggle", "#calc-grams", "#bill-grams"]) {
@@ -226,6 +228,8 @@ for (const route of ["", "hi/", "ta/", "how-we-know.html", "tools/", "hi/tools/"
     check(`remembered on /${route}`, (await theme(page)) === "dark", await theme(page));
     await page.waitForLoadState("load");
   }
+  for (const colorScheme of ["dark", "light"]) { await page.emulateMedia({ colorScheme }); await page.waitForTimeout(300); }
+  check("a choice from an earlier visit is not undone by the device either", (await theme(page)) === "dark", await theme(page));
   for (const f of ["index.html", "how-we-know.html"]) {
     const html = fs.readFileSync(path.join(ROOT, f), "utf8");
     const at = html.indexOf('setAttribute("data-theme"');
@@ -262,15 +266,16 @@ for (const route of ["", "hi/", "ta/", "how-we-know.html", "tools/", "hi/tools/"
   await ctx.close();
 }
 
-{
+for (const route of ["", "how-we-know.html", "tools/", "hi/tools/"]) {
   const { ctx, page, errors } = await open(390, "light", BLOCKED);
-  await go(page, "");
+  await go(page, route);
+  check(`/${route} with blocked storage: starts from the device setting`, (await theme(page)) === "light", await theme(page));
   await page.click("#theme-toggle");
   await page.emulateMedia({ colorScheme: "dark" });
   await page.waitForTimeout(200); // two flips in one frame send no change event
   await page.emulateMedia({ colorScheme: "light" });
   await page.waitForTimeout(200);
-  check("blocked storage: the switch works for the visit", (await theme(page)) === "dark" && !errors.length, errors);
+  check(`/${route} with blocked storage: the switch works for the visit`, (await theme(page)) === "dark" && !errors.length, errors);
   await ctx.close();
 }
 
