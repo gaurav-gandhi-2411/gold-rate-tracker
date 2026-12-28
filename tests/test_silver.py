@@ -58,7 +58,7 @@ def page(
 
 
 def test_every_place_the_page_carries_silver_is_read() -> None:
-    assert s.parse_page(page(), DAY) == {
+    assert s.parse_page(page(), NOW) == {
         "2026-12-18": {s.AM: 100100.0},
         "2026-12-17": {s.AM: 100400.0, s.PM: 100700.0},
         "2026-12-16": {s.AM: 99300.0, s.PM: 98600.0},
@@ -72,7 +72,7 @@ def test_every_place_the_page_carries_silver_is_read() -> None:
 )
 def test_a_cell_that_is_no_rate_is_missing_and_the_rest_is_kept(bad: str) -> None:
     """Zero, NaN, text, and another unit (per gram, per 10 g)."""
-    got = s.parse_page(page(today=(bad, "100200")), DAY)
+    got = s.parse_page(page(today=(bad, "100200")), NOW)
     assert got["2026-12-18"] == {s.PM: 100200.0}
 
 
@@ -89,35 +89,90 @@ def test_a_cell_that_is_no_rate_is_missing_and_the_rest_is_kept(bad: str) -> Non
     ],
 )
 def test_yesterdays_cells_left_standing_are_not_dated_today(today, want) -> None:
-    assert s.parse_page(page(today=today), DAY).get("2026-12-18") == want
+    assert s.parse_page(page(today=today), NOW).get("2026-12-18") == want
+
+
+# The page at 00:51 IST on 2026-12-29, with invented rates: the cells still hold the 17th's, the tables end on the
+# 16th, and only the chart has the 17th's afternoon.
+NIGHT = page(
+    today=("100400", "100700"),
+    am=(("16/12/2026", "99300"),),
+    pm=(("16/12/2026", "98600"),),
+    chart=(("16/12/2026", 98600), ("17/12/2026", 100700)),
+)
+AT_NIGHT = datetime(2026, 12, 17, 19, 21, tzinfo=UTC)  # 00:51 IST on the 18th
+STORED = {"2026-12-17": {s.AM: 100400.0, s.PM: 100700.0}}
+
+
+def test_rates_left_on_the_page_overnight_are_not_the_new_days() -> None:
+    assert s.parse_page(NIGHT, AT_NIGHT) == {
+        "2026-12-16": {s.AM: 99300.0, s.PM: 98600.0},
+        "2026-12-17": {s.PM: 100700.0},
+    }
+    # after nine, the rates of earlier runs show that both cells are the day before's
+    assert "2026-12-18" not in s.parse_page(NIGHT, NOW, STORED)
+    # without them, the afternoon that the chart dates to the 17th shows it for the morning too
+    assert "2026-12-18" not in s.parse_page(NIGHT, NOW)
+    before, at = (datetime(2026, 12, 18, 3, m, tzinfo=UTC) for m in (29, 30))  # 08:59, 09:00 IST
+    assert "2026-12-18" not in s.parse_page(page(), before)
+    assert s.parse_page(page(), at)["2026-12-18"] == {s.AM: 100100.0}
+
+
+def test_the_morning_is_read_also_when_the_chart_already_has_todays_afternoon() -> None:
+    both = page(today=("100100", "100900"), chart=(("17/12/2026", 100700), ("18/12/2026", 100900)))
+    assert s.parse_page(both, NOW)["2026-12-18"] == {s.AM: 100100.0, s.PM: 100900.0}
+
+
+def test_a_day_stored_before_it_was_published_is_removed_and_its_real_rates_stored(
+    tmp_path: Path,
+) -> None:
+    store, public = tmp_path / "s.parquet", tmp_path / "p.json"
+    s.update(NIGHT, AT_NIGHT, store, public)
+    good = pd.read_parquet(store)
+    # what the old code left behind: the 17th's rates under the 18th, read at 00:51 IST
+    wrong = {
+        "date": "2026-12-18",
+        s.AM: 100400.0,
+        s.PM: 100700.0,
+        "fetched_at": AT_NIGHT.isoformat(),
+    }
+    pd.concat([good, pd.DataFrame([wrong])], ignore_index=True).to_parquet(store, index=False)
+    s.update(NIGHT, datetime(2026, 12, 18, 0, 5, tzinfo=UTC), store, public)
+    assert list(pd.read_parquet(store)["date"]) == ["2026-12-16", "2026-12-17"]
+    assert json.loads(public.read_text())["date"] == "2026-12-17"
+    s.update(page(), NOW, store, public)
+    df = pd.read_parquet(store).set_index("date")
+    assert df.loc["2026-12-18", s.AM] == 100100 and pd.isna(df.loc["2026-12-18", s.PM])
+    # rows read late at night about an earlier day, and a normal morning read, stay
+    assert len(s.drop_impossible(df.reset_index())) == len(df)
 
 
 def test_a_tab_without_a_table_does_not_get_the_next_tabs_rates() -> None:
     text = page(chart=())
     a, b = text.index("<table", text.index('id="tab-am"')), text.index('</div><div id="tab-pm"')
-    assert s.parse_page(text[:a] + text[b:], DAY)["2026-12-17"] == {s.PM: 100700.0}
+    assert s.parse_page(text[:a] + text[b:], NOW)["2026-12-17"] == {s.PM: 100700.0}
 
 
 def test_a_future_row_in_a_dated_table_is_left_out() -> None:
-    got = s.parse_page(page(pm=(("21/12/2026", "101000"), ("17/12/2026", "100700"))), DAY)
+    got = s.parse_page(page(pm=(("21/12/2026", "101000"), ("17/12/2026", "100700"))), NOW)
     assert max(got) == "2026-12-18" and got["2026-12-17"][s.PM] == 100700
 
 
 def test_the_dated_tables_win_over_the_chart() -> None:
-    got = s.parse_page(page(chart=(("17/12/2026", 101000),)), DAY)
+    got = s.parse_page(page(chart=(("17/12/2026", 101000),)), NOW)
     assert got["2026-12-17"][s.PM] == 100700.0
 
 
 def test_nothing_is_dated_on_a_weekend_or_in_the_future() -> None:
-    assert "2026-12-19" not in s.parse_page(page(), date(2026, 12, 19))
+    assert "2026-12-19" not in s.parse_page(page(), datetime(2026, 12, 19, 8, 0, tzinfo=UTC))
     ahead = page(today=None, chart=(("17/12/2026", 100700), ("21/12/2026", 101000)))
-    assert max(s.parse_page(ahead, DAY)) == "2026-12-17"
+    assert max(s.parse_page(ahead, NOW)) == "2026-12-17"
 
 
 def test_a_broken_chart_field_does_not_lose_the_tables() -> None:
     broken = page().replace("silverRate", "renamed")
-    assert "2026-12-15" not in s.parse_page(broken, DAY)
-    assert s.parse_page(broken, DAY)["2026-12-17"][s.PM] == 100700.0
+    assert "2026-12-15" not in s.parse_page(broken, NOW)
+    assert s.parse_page(broken, NOW)["2026-12-17"][s.PM] == 100700.0
 
 
 def test_a_jump_is_held_until_a_later_day_confirms_it(tmp_path: Path) -> None:
