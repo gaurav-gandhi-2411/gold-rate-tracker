@@ -696,7 +696,7 @@ failure is counted). GG decision 4b (2026-09-25) closes that gap on the GitHub s
   publishing day, 22K = IBJA pm_916 × frozen calibration. Built every `check-price.yml` run by
   `scripts/build_ibja_derived_prices.py --public-out`; the page labels it as our estimate.
 - `data/prices.json`, once #2075's migration encrypts the raw history, must keep public only the
-  real Tanishq rows "today's change" needs (fields `timestamp`, `22k`, `24k`, `18k`, `source`):
+  real Tanishq rows the change since the previous day needs (fields `timestamp`, `22k`, `24k`, `18k`, `source`):
   every row on the newest reading's IST day plus the last row before that day — at most 7 rows
   at 6 visits a day. `tests/test_hero_display_state.js` ("public Tanishq set") proves the page's
   change is identical on that set and on the full history.
