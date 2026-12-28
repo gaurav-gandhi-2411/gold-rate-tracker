@@ -132,6 +132,7 @@
   --surface-alt:  #1C1710;   /* alternate surface for table row tinting */
   --line:         #3A3028;   /* border */
   --line-strong:  #4A3E32;
+  --field-line:   #857A68;   /* border of a box to type or choose in: 3:1 against the card (WCAG 1.4.11) */
 
   --cream:        #F5EDE0;   /* primary text */
   --cream-dim:    #C8BFAE;   /* secondary text */
@@ -199,8 +200,8 @@
   --status-carryover-bg:     rgba(201, 161, 90, 0.14);
   --status-carryover-border: rgba(201, 161, 90, 0.38);
 
-  --status-stale:        #E0637A;  /* not updating / offline -- rose-crimson, distinct from --up's orange-terracotta */
-  --status-stale-bg:     rgba(224, 99, 122, 0.16);
+  --status-stale:        #E87F93;  /* not updating / offline -- rose-crimson, distinct from --up's orange-terracotta */
+  --status-stale-bg:     rgba(224, 99, 122, 0.14);
   --status-stale-border: rgba(224, 99, 122, 0.42);
 
   /* Typography */
@@ -284,6 +285,7 @@
   --surface-alt:  #FAF4E8;
   --line:         #E2D5C0;
   --line-strong:  #C8B89A;
+  --field-line:   #8F816B;
 
   --cream:        #1A1208;
   --cream-dim:    #412C14;
@@ -640,21 +642,20 @@ main {
   font-variant-numeric: tabular-nums;
 }
 .freshness-pill { margin-left: auto; transition: color 0.3s ease-out; } /* wide screens: beside the controls */
-/* Phones: the pill sits under the title, where a long state has room beside four controls. */
-@media (max-width: 480px) {
+/* Phones and small tablets: the pill sits under the title or the metal switch, where a long state has room beside four controls. */
+@media (max-width: 800px) {
   .app-header-left { flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; }
   .app-header .app-title { font-size: 17px; }
   .app-header-left:has(.metal-switch:not([hidden])) .app-title { display: none; }
-  .app-header-left { gap: 3px; }
-  .app-header .freshness-pill { margin-left: 0; text-align: left; }
+  .app-header-left { gap: 2px; }
+  html[lang="ta"] .metal-switch a { padding: 0 7px; font-size: 11.5px; } /* its two names are the longest */
+  .app-header .freshness-pill { margin-left: 0; text-align: left; letter-spacing: 0.02em; }
 }
 /* Small phones (360px): a tighter header. */
 @media (max-width: 380px) {
   .app-header { padding-left: 14px; padding-right: 8px; gap: 4px; }
   .app-title { font-size: 17px; }
   .app-header-right { gap: 2px; }
-  .freshness-pill { letter-spacing: 0.02em; }
-  html[lang="ta"] .metal-switch a { padding: 0 7px; font-size: 11.5px; } /* its two names are the longest */
 }
 .freshness-pill.freshness--ok    { color: var(--status-live); }
 .freshness-pill.freshness--warn  { color: var(--status-carryover); }
@@ -708,7 +709,7 @@ main {
    the visually shorter pill shape. */
 .lang-toggle {
   background: var(--surface-2);
-  border: 1px solid var(--line);
+  border: 1px solid var(--field-line);
   color: var(--cream-mute);
   font-family: var(--sans);
   font-size: var(--ts-xs);
@@ -729,7 +730,7 @@ main {
   transition: color 0.15s ease-out, border-color 0.15s ease-out, transform 100ms ease-out;
 }
 /* A list is as wide as its longest name; the header has room for the shown one only. */
-select.lang-toggle { width: 40px; }
+select.lang-toggle { width: 40px; height: 40px; }
 html[lang="ta"] select.lang-toggle { width: 50px; }
 .lang-toggle option { background: var(--surface-2); color: var(--cream); font-size: var(--ts-base); }
 .lang-toggle:active { color: var(--gold); border-color: var(--line-strong); transform: scale(0.95); }
@@ -1349,7 +1350,7 @@ main { overflow-x: clip; }
   font-size: var(--ts-base);
   font-variant-numeric: tabular-nums;
   background: var(--surface-2);
-  border: 1px solid var(--line);
+  border: 1px solid var(--field-line);
   border-radius: var(--radius-sm);
   padding: 0 var(--space-4);
   min-height: 44px;
@@ -2370,7 +2371,7 @@ html.ptr-pulling {
   line-height: 1.3;
 }
 .good-price-verdict--cheap     { color: var(--down); }
-.good-price-verdict--below-mid { color: var(--down); }
+.good-price-verdict--below-mid { color: color-mix(in srgb, var(--down) 70%, var(--cream)); } /* fainter than --cheap */
 .good-price-verdict--high      { color: var(--up); }
 .good-price-supporting {
   list-style: none;

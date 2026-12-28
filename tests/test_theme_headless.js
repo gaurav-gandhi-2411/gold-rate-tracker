@@ -2,7 +2,8 @@
 //
 // Covers: the page starts from the device setting, before the first paint; a choice is remembered on every page and
 // survives a device change; blocked storage; the button's name in each language; the chart redraws; every visible
-// text has WCAG AA contrast in both modes; and the header fits at 360 px in each language and freshness state.
+// text has WCAG AA contrast in both modes, the offline banner and the boxes to type in included; focus rings; the
+// button's size and icon; and the header fits from 360 to 640 px in each language and freshness state.
 //
 // Run: node tests/test_theme_headless.js   (from repo root; needs scraper/node_modules)
 
@@ -93,6 +94,22 @@ const contrast = () => {
   return { n, weak };
 };
 
+// Boxes to type or choose in: the border against the colour around it (WCAG 1.4.11).
+const boxes = () => {
+  const px = (s) => { const m = (s.match(/[\d.]+/g) || [0, 0, 0, 0]).map(Number); return m.length < 4 ? [...m.slice(0, 3), 1] : m; };
+  const lum = (c) => { const [r, g, b] = c.map((v) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const all = [...document.querySelectorAll("select, input:not([type=radio]):not([type=checkbox])")].filter((e) => e.checkVisibility());
+  const weak = [];
+  for (const e of all) {
+    let around = [255, 255, 255];
+    for (let x = e.parentElement; x; x = x.parentElement) { const c = px(getComputedStyle(x).backgroundColor); if (c[3] === 1) { around = c.slice(0, 3); break; } }
+    const [a, b] = [lum(px(getComputedStyle(e).borderTopColor).slice(0, 3)), lum(around)];
+    const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    if (ratio < 3) weak.push(`${e.id} ${ratio.toFixed(2)}`);
+  }
+  return { n: all.length, weak };
+};
+
 // The header with every text its freshness label can show: controls apart, nothing off screen, two lines at most.
 const header = () => {
   const pill = document.getElementById("freshness-pill");
@@ -110,7 +127,10 @@ const header = () => {
     const range = document.createRange();
     range.selectNodeContents(pill);
     const lines = new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size;
-    if (!apart || !inside || lines > 2) bad.push({ s, apart, inside, lines });
+    const tall = document.querySelector(".app-header").getBoundingClientRect().height;
+    const title = document.querySelector(".app-header .app-title");
+    const wraps = title.checkVisibility() && title.getBoundingClientRect().height > 1.5 * parseFloat(getComputedStyle(title).lineHeight);
+    if (!apart || !inside || lines > 2 || tall > 60 || wraps) bad.push({ s, apart, inside, lines, tall, wraps });
   }
   return { n: texts.length, bad };
 };
@@ -130,9 +150,41 @@ for (const route of ["", "hi/", "ta/", "how-we-know.html", "tools/", "hi/tools/"
     const got = await page.evaluate(contrast);
     check(`${at}: AA contrast for all ${got.n} texts`, got.n > 20 && !Object.keys(got.weak).length, got);
     if (["", "hi/", "ta/"].includes(route) && mode === "light") {
-      const h = await page.evaluate(header);
-      check(`${at}: the header fits with all ${h.n} freshness texts`, h.n > 10 && !h.bad.length, h.bad);
+      for (const w of [360, 390, 481, 640, 800, 801, 1000]) {
+        await page.setViewportSize({ width: w, height: 900 });
+        const h = await page.evaluate(header);
+        check(`${at}: at ${w} px the header fits with all ${h.n} freshness texts`, h.n > 10 && !h.bad.length, h.bad.slice(0, 3));
+      }
+      await page.setViewportSize({ width: 360, height: 900 });
     }
+    const extra = await page.evaluate(boxes);
+    check(`${at}: every box to type or choose in has a 3:1 border, ${extra.n} of them`, (extra.n > 0 || route === "how-we-know.html") && !extra.weak.length, extra.weak);
+    if (route === "") {
+      await ctx.setOffline(true);
+      await page.waitForTimeout(300);
+      const off = await page.evaluate(contrast);
+      check(`${at}: AA contrast with the offline banner showing`, (await page.locator(".offline-banner").first().isVisible()) && !Object.keys(off.weak).length, off.weak);
+      await ctx.setOffline(false);
+      await page.setViewportSize({ width: 1280, height: 900 }); // the history is a table here, cards on a phone
+      await page.waitForTimeout(300);
+      const wide = await page.evaluate(contrast);
+      check(`${at}: AA contrast at 1280 px, table rows included`, (await page.locator(".history-table td:visible").count()) > 10 && !Object.keys(wide.weak).length, wide.weak);
+      await page.setViewportSize({ width: 360, height: 900 });
+    }
+    const btn = await page.evaluate(() => {
+      const b = document.getElementById("theme-toggle").getBoundingClientRect();
+      return { w: b.width, h: b.height, sun: document.querySelector(".theme-sun").checkVisibility(), moon: document.querySelector(".theme-moon").checkVisibility() };
+    });
+    check(`${at}: the button is 44 px and shows the mode it switches to`, btn.w >= 44 && btn.h >= 44 && btn.sun === (mode === "dark") && btn.moon === (mode === "light"), btn);
+    const rings = [];
+    for (const sel of ["#theme-toggle", "#calc-grams", "#bill-grams"]) {
+      if (!(await page.locator(sel).count())) continue;
+      await page.keyboard.press("Tab"); // the next focus counts as the keyboard's
+      await page.focus(sel);
+      rings.push([sel, ...await page.evaluate((s) => { const c = getComputedStyle(document.querySelector(s)); return [c.outlineStyle, parseFloat(c.outlineWidth), c.outlineColor, getComputedStyle(document.documentElement).getPropertyValue("--gold").trim()]; }, sel)]);
+    }
+    const hex = (c) => `#${c.match(/\d+/g).slice(0, 3).map((x) => (+x).toString(16).padStart(2, "0")).join("")}`.toUpperCase();
+    check(`${at}: a clear focus ring`, rings.length > 0 && rings.every(([, st, w, c, gold]) => st === "solid" && w >= 2 && hex(c) === gold.toUpperCase()), rings);
     check(`${at}: no page errors`, !errors.length, errors);
     await ctx.close();
   }
@@ -153,8 +205,20 @@ for (const route of ["", "hi/", "ta/", "how-we-know.html", "tools/", "hi/tools/"
   await page.selectOption("#lang-toggle", "hi");
   check("the button's name follows the language", (await name(page)) === "लाइट मोड चालू करें", await name(page));
   await page.emulateMedia({ colorScheme: "dark" });
+  await page.waitForTimeout(200); // two flips in one frame send no change event
   await page.emulateMedia({ colorScheme: "light" });
+  await page.waitForTimeout(200);
+  await page.waitForTimeout(300);
   check("a choice is not undone by the device", (await theme(page)) === "dark");
+  const other = await ctx.newPage();
+  await other.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
+  await go(other, "how-we-know.html");
+  await other.click("#theme-toggle");
+  await page.waitForTimeout(300);
+  check("a choice made in another tab is followed", (await theme(page)) === "light", await theme(page));
+  await other.click("#theme-toggle");
+  await page.waitForTimeout(300);
+  await other.close();
   // At "commit" nothing of the page's own scripts (all deferred) has run: only the script in <head> can have set it.
   for (const route of ["", "hi/", "ta/", "how-we-know.html"]) {
     await page.goto(`${base}/${route}`, { waitUntil: "commit" });
@@ -166,6 +230,8 @@ for (const route of ["", "hi/", "ta/", "how-we-know.html", "tools/", "hi/tools/"
     const html = fs.readFileSync(path.join(ROOT, f), "utf8");
     const at = html.indexOf('setAttribute("data-theme"');
     check(`${f}: the mode is set before the stylesheet`, at > 0 && at < html.indexOf('rel="stylesheet"'), at);
+    const script = html.slice(html.lastIndexOf("<script", at), html.indexOf("</script>", at));
+    check(`${f}: ... at once, not on an event`, script.startsWith("<script>") && !/addEventListener|DOMContentLoaded|setTimeout|requestAnimationFrame/.test(script), script.slice(0, 80));
   }
   check("no page errors", !errors.length, errors);
   await ctx.close();
@@ -181,11 +247,29 @@ for (const route of ["", "hi/", "ta/", "how-we-know.html", "tools/", "hi/tools/"
 }
 
 {
+  const { ctx, page } = await open(390, "light", 'localStorage.setItem("theme", "purple");');
+  await go(page, "");
+  check("a stored value that is neither mode is ignored", (await theme(page)) === "light", await theme(page));
+  await ctx.close();
+}
+
+{
+  const { ctx, page } = await open(390, "dark");
+  await go(page, "ta/");
+  check("the button's name in Tamil, dark", (await name(page)) === "லைட் மோடுக்கு மாற்று", await name(page));
+  await page.click("#theme-toggle");
+  check("the button's name in Tamil, light", (await name(page)) === "டார்க் மோடுக்கு மாற்று", await name(page));
+  await ctx.close();
+}
+
+{
   const { ctx, page, errors } = await open(390, "light", BLOCKED);
   await go(page, "");
   await page.click("#theme-toggle");
   await page.emulateMedia({ colorScheme: "dark" });
+  await page.waitForTimeout(200); // two flips in one frame send no change event
   await page.emulateMedia({ colorScheme: "light" });
+  await page.waitForTimeout(200);
   check("blocked storage: the switch works for the visit", (await theme(page)) === "dark" && !errors.length, errors);
   await ctx.close();
 }
