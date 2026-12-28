@@ -111,7 +111,7 @@ def _model():  # type: ignore[no-untyped-def]
     from sklearn.pipeline import make_pipeline
     from sklearn.preprocessing import StandardScaler
 
-    return make_pipeline(StandardScaler(), LogisticRegression(C=0.1, max_iter=2000))
+    return make_pipeline(StandardScaler(), LogisticRegression(alpha=10.0, max_iter=2000))
 
 
 def _usable(X, y, idx):  # type: ignore[no-untyped-def]
