@@ -160,7 +160,7 @@ test("markup: one share control, in the header; the menu ships hidden and is not
 });
 
 test("analytics: every share is counted through the consent-checking sender only, by a fixed name", () => {
-  const src = ["app.js", "common.js", "tools.js"].map((f) => fs.readFileSync(path.join(ROOT, f), "utf8")).join("\n");
+  const src = ["app.js", "common.js", "tools.js", "silver.js"].map((f) => fs.readFileSync(path.join(ROOT, f), "utf8")).join("\n");
   const calls = [...src.matchAll(/analyticsSend\(\{[^}]*\}\)/g)].map((m) => m[0]);
   assert.deepEqual(calls, ['analyticsSend({ kind: "event", path })']);
   const names = [...src.matchAll(/countShare\("([^"]*)"\)/g)].map((m) => m[1]).sort();

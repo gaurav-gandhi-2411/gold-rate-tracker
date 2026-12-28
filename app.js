@@ -196,21 +196,7 @@ function dedupReadings(readings) {
   return groups;
 }
 
-// True when the timestamps (ISO strings or ms) fall in more than one IST calendar year. Pure.
-function spansYears(times) {
-  const years = new Set(times.map((x) =>
-    new Date(x).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }).slice(0, 4)));
-  return years.size > 1;
-}
 
-// Trend-chart x-axis tick (GG P0 2026-11-05): the axis is time-proportional, so a tick is a ms
-// value, not a row. The year is shown whenever the plotted points span two calendar years.
-function chartTickLabel(ms, withYear) {
-  return fmtDateShort(new Date(ms).toISOString(), withYear);
-}
-// Points further apart than this are not joined by the line: a straight segment across a gap
-// reads as a price path nobody observed. IBJA's longest normal break is a 4-day holiday weekend.
-const CHART_MAX_JOIN_MS = 7 * 86_400_000;
 
 let chart            = null;
 let currentRange     = "30";   // tracks active chart tab for refreshData()
@@ -439,13 +425,6 @@ function adjustFlatForDayMove(verdict, change, nowMs = Date.now()) {
 }
 
 // ─── CHANGE SINCE THE PREVIOUS DAY ─────────────────────────────────────────────
-
-// "since yesterday", or "since 24 Dec" when the day compared with is not yesterday (a weekend, a holiday,
-// a day without a reading, or a price that is itself from an earlier day). IST days. Gold and silver.
-function sinceDayText(iso, nowMs = Date.now()) {
-  if (istDayKey(new Date(iso)) === istDayKey(new Date(nowMs - 86_400_000))) return t("sinceYesterday");
-  return t("sinceDate", { date: fmtDateShort(iso) });
-}
 
 // { delta, since } or null: the latest price against the last price of the previous IST day that has one
 // (GG, 2026-12-28). `since` is that reading's timestamp; the label names its day (sinceDayText).
@@ -1482,84 +1461,6 @@ function bindCalculatorInputs() {
   });
 }
 
-// ─── SILVER RATE (flag silver_rate) ───────────────────────────────────────────
-// IBJA's latest silver 999 rate, its date, and its change since the previous publishing day's same rate
-// (morning with morning, afternoon with afternoon). A published rate only: no history, no forecast, no advice. The file is written by ml/silver.py.
-const SILVER_URL = "data/silver_rate.json";
-const SILVER_OLD_DAYS = 5; // IBJA's longest normal break (weekend plus holidays) in the four months to 2026-12-24
-let silverData = null;  // null: loading, false: not available
-
-// The file if every field is what the section shows, else null. Pure.
-function silverValidate(d) {
-  const day = (s) => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && Number.isFinite(Date.parse(s));
-  const rate = (n) => Number.isFinite(n) && n > 0;
-  if (!d || d.schema !== 1 || !day(d.date) || !["am", "pm"].includes(d.fix) || !rate(d.per_kg)) return null;
-  const c = d.change;
-  if (c !== null && !(c && Number.isFinite(c.per_kg) && day(c.since) && ["am", "pm"].includes(c.since_fix))) return null;
-  return d;
-}
-
-// Whole IST calendar days from the rate's date to now. Pure.
-function silverAgeDays(date, nowMs = Date.now()) {
-  const today = new Date(nowMs).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
-  return Math.round((Date.parse(today) - Date.parse(date)) / 86_400_000);
-}
-
-function silverBody(d, nowMs = Date.now()) {
-  if (d === null) return `<div class="calc-skeleton" aria-hidden="true"><div class="skeleton-line"></div></div>`;
-  if (!d) return `<p class="calc-empty">${t("silverError")}</p>`;
-  const small = (n) => n.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const date = (s) => fmtDateShort(s, true);
-  const age = silverAgeDays(d.date, nowMs);
-  // Only a change since an earlier day's same rate is shown: a file written before 2026-12-28 can hold a
-  // change since the same day's morning.
-  const c = d.change && d.change.since < d.date && d.change.since_fix === d.fix ? d.change : null;
-  const since = c && sinceDayText(c.since, nowMs);
-  const change = !c ? "" : c.per_kg === 0
-    ? t("silverSame", { since })
-    : t(c.per_kg > 0 ? "silverUp" : "silverDown", {
-        delta: fmtINR(Math.abs(c.per_kg)),
-        pct: Math.abs(100 * c.per_kg / (d.per_kg - c.per_kg)).toFixed(1),
-        since,
-      });
-  const note = age > SILVER_OLD_DAYS ? t("silverOld", { days: age }) : age > 0 ? t("silverLatest") : "";
-  // XSS-safe: only validated numbers and dates, formatted here, and t() catalogue strings are interpolated.
-  return `
-    <p class="silver-rate" data-silver-per-kg="${d.per_kg}">₹${fmtINR(d.per_kg)} <span class="silver-unit">${t("silverPerKg")}</span></p>
-    <p class="silver-small">${t("silverSmall", { ten: small(d.per_kg / 100), one: small(d.per_kg / 1000) })}</p>
-    <p class="silver-when">${t(d.fix === "am" ? "silverWhenAm" : "silverWhenPm", { date: date(d.date) })}</p>
-    ${change ? `<p class="silver-change">${change}</p>` : ""}
-    ${note ? `<p class="calc-disclaimer${age > SILVER_OLD_DAYS ? " calc-error" : ""}" data-silver-note>${note}</p>` : ""}`;
-}
-
-// Builds the section after the trend chart. No-op while the flag is off. Rebuilt on a language switch.
-function renderSilver() {
-  if (typeof isFeatureOn !== "function" || !isFeatureOn("silver_rate")) return;
-  const after = document.getElementById("section-trend");
-  if (!after) return;
-  let section = document.getElementById("silver-section");
-  if (!section) {
-    section = document.createElement("section");
-    section.id = "silver-section";
-    section.className = "chart-section";
-    section.setAttribute("aria-labelledby", "silver-heading");
-    after.after(section);
-  }
-  section.innerHTML = `
-    <h2 id="silver-heading">${t("silverHeading")}</h2>
-    <p class="section-karat-note">${t("silverSource")}</p>
-    <div class="calculator-card" id="silver-body" aria-live="polite">${silverBody(silverData)}</div>
-    <p class="section-karat-note">${t("silverScope")}</p>`;
-}
-
-// Fetched on its own, so a silver problem never touches the gold page. A failed re-fetch keeps the last rate.
-async function loadSilver() {
-  if (typeof isFeatureOn !== "function" || !isFeatureOn("silver_rate")) return;
-  const d = silverValidate(await loadJSON(SILVER_URL).catch(() => null));
-  if (d || !silverData) silverData = d || false;
-  renderSilver();
-}
-
 function renderSparkline(readings, estimate = false) {
   const wrap    = document.getElementById("sparkline-wrap");
   const svgEl   = document.getElementById("sparkline");
@@ -2135,31 +2036,6 @@ const CALLOUT_PLUGIN = {
   },
 };
 
-// Chart.js colors read from CSS custom properties (not hardcoded hex) so both
-// charts adapt to light/dark automatically instead of being permanently
-// dark-tuned -- gridColor/axisColor previously stayed the same hex in light
-// mode, where they were tuned for contrast against --ink, not --surface's
-// light-mode white. Tooltip backgrounds intentionally stay a fixed dark
-// literal below (not tokenized) -- a dark floating overlay reads fine
-// against either page theme, same convention Chart.js tooltips use by
-// default, so there's no legibility gap there to fix.
-function getChartColors() {
-  const s = getComputedStyle(document.documentElement);
-  const get = (name, fallback) => (s.getPropertyValue(name) || fallback).trim();
-  return {
-    gold: get("--gold", "#E09B2E"),
-    axis: get("--cream-mute", "#9A9282"),
-    grid: get("--line", "#3A3028"),
-  };
-}
-
-function hexToRgba(hex, alpha) {
-  const h    = hex.replace("#", "");
-  const full = h.length === 3 ? h.split("").map((c) => c + c).join("") : h;
-  const n    = parseInt(full, 16);
-  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
-}
-
 // GG 4c (2026-09-25): which series the trend chart plots. Pure.
 //   1. data/ibja_derived_prices.json (>= 2 valid rows): our IBJA-based estimate -> estimate.
 //   2. prices.json is itself IBJA-derived (retailer takedown, ADR 059) -> estimate.
@@ -2257,15 +2133,6 @@ function bindKaratToggles() {
 }
 function sourceNoteText(estimate) {
   return `${t("perGram")} · ${t(estimate ? "chartNoteEstimate" : "chartNoteTanishq")}`;
-}
-
-// Chart.js comes from a third-party CDN (index.html). If that request fails -- blocked, offline,
-// a CDN outage -- `Chart` is undefined and `new Chart(...)` throws. Before this guard that throw
-// escaped renderChart(), which init() calls BEFORE renderHero(), so one CDN failure left the
-// hero on its loading skeleton for the whole page (the render-smoke failure of 2026-09-21).
-// Missing chart = hide the chart, keep every other card.
-function chartLibAvailable() {
-  return typeof Chart !== "undefined";
 }
 
 // Chart.js is an async <script> (index.html), so app.js can start -- and render the price -- before
@@ -3434,7 +3301,6 @@ async function refreshData() {
     renderModelSignal(fc, allReadings, lastBacktest, lastCoverage, lastDrift);
     renderDriverContext(fc);
     renderCalculator(allReadings, fc);
-    loadSilver();
     renderNarrowingCard();
     updateOfflineBanner();
     // Ψ3C.2: stagger visible data cards to confirm refresh visually
@@ -3755,7 +3621,6 @@ function applyLanguage(lang) {
   renderModelSignal(lastForecast, allReadings, lastBacktest, lastCoverage, lastDrift);
   renderDriverContext(lastForecast);
   renderCalculator(allReadings, lastForecast);
-  renderSilver();
   renderForecastVsActual(lastBacktest);
   renderAccuracySummary(lastForecast, lastDrift);
   renderNarrowingCard();
@@ -3770,6 +3635,11 @@ function applyLanguage(lang) {
   // The bill checker and the old-gold sum moved to /tools/ (2026-12-29): an old link to either goes there.
   if (["#bill-section", "#oldgold-section"].includes(location.hash)) {
     location.replace(new URL(langPath("tools/") + location.hash, document.baseURI).href);
+    return;
+  }
+  // Silver has its own page since 2026-12-29.
+  if (location.hash === "#silver-section") {
+    location.replace(new URL(langPath("silver/"), document.baseURI).href);
     return;
   }
   // Apply the starting language (persisted choice, or navigator.language default for a
@@ -3795,8 +3665,6 @@ function applyLanguage(lang) {
     const link = document.getElementById(id);
     if (link) link.hidden = !(typeof isFeatureOn === "function" && isFeatureOn(flag)); // off: no way to it from here
   }
-  renderSilver(); // flag silver_rate: no-op while off
-  loadSilver();
   initBottomNav();
   initPullToRefresh();
   initScrollReveals();

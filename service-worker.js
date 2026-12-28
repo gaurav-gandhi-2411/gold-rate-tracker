@@ -212,7 +212,7 @@
 // can never be paired with a freshly fetched script; a request tagged with another build goes to the
 // network (that page came from a newer deploy than this worker). install fails, and is retried on the
 // next update check, if the page it just cached is not tagged with this VERSION (deploy caught mid-way).
-const VERSION = "v132-20261229-tools";
+const VERSION = "v133-20261229-silver";
 const SHELL_CACHE = `gold-shell-${VERSION}`;
 
 const SHELL_FILES = [
@@ -224,13 +224,17 @@ const SHELL_FILES = [
   "./tools/", // the bill and old-gold calculators, in each language
   "./hi/tools/",
   "./ta/tools/",
+  "./silver/", // the silver rate, in each language
+  "./hi/silver/",
+  "./ta/silver/",
   "./i18n-ta.js",
   "./style.css",
   "./flags.js",
   "./analytics.js",
-  "./common.js", // shared by app.js and tools.js
+  "./common.js", // shared by app.js, tools.js and silver.js
   "./app.js",
   "./tools.js",
+  "./silver.js",
   "./i18n.js",
   "./theme.js", // the light/dark button
   "./how-we-know.html",

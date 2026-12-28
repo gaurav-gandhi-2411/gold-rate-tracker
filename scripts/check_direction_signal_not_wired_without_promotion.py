@@ -60,6 +60,7 @@ SURFACE_FILES: list[Path] = [
     ROOT / "app.js",
     ROOT / "common.js",
     ROOT / "tools.js",
+    ROOT / "silver.js",
     ROOT / "i18n.js",
     ROOT / "index.html",
     ROOT / "service-worker.js",

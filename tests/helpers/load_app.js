@@ -102,7 +102,7 @@ export function loadApp({ nowMs, lang = "en", globals = {}, forcedLang = null, s
   const onRejection = (e) => initErrors.push(e);
   process.on("unhandledRejection", onRejection);
 
-  for (const file of ["i18n.js", ...strings, "common.js", "app.js", "tools.js"]) {
+  for (const file of ["i18n.js", ...strings, "common.js", "app.js", "tools.js", "silver.js"]) {
     vm.runInContext(fs.readFileSync(path.join(ROOT, file), "utf8"), ctx, { filename: file });
   }
   ctx.run = (expr) => vm.runInContext(expr, ctx);
