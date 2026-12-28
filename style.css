@@ -610,7 +610,7 @@ main {
 
 /* Gold | Silver: links, not a toggle; each metal has its own page. On phones it takes the title's place. */
 .metal-switch {
-  display: inline-flex; flex: none; overflow: hidden;
+  display: inline-flex; flex: none;
   border: 1px solid var(--line-strong); border-radius: 999px;
 }
 .metal-switch[hidden] { display: none; }
@@ -618,6 +618,8 @@ main {
   display: flex; align-items: center; min-height: 28px; padding: 0 12px;
   color: var(--cream-dim); font-family: var(--sans); font-size: 13px; font-weight: 600; line-height: 1.2; white-space: nowrap;
 }
+.metal-switch a:first-child { border-radius: 999px 0 0 999px; }
+.metal-switch a:last-child { border-radius: 0 999px 999px 0; }
 .metal-switch a:hover { color: var(--gold); text-decoration: none; }
 .metal-switch a[aria-current] { background: var(--gold); color: var(--ink); }
 .metal-switch a:focus-visible { outline-offset: -3px; }
@@ -652,6 +654,7 @@ main {
   .app-title { font-size: 17px; }
   .app-header-right { gap: 2px; }
   .freshness-pill { letter-spacing: 0.02em; }
+  html[lang="ta"] .metal-switch a { padding: 0 7px; font-size: 11.5px; } /* its two names are the longest */
 }
 .freshness-pill.freshness--ok    { color: var(--status-live); }
 .freshness-pill.freshness--warn  { color: var(--status-carryover); }
