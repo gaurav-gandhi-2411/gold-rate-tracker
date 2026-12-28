@@ -68,3 +68,29 @@ Rules that apply everywhere:
 - **A feature that is switched off** (`pv2...` strings): it needs Tamil before it is switched on in Tamil.
   `tests/test_lang_pages.js` holds the list, so a new string without Tamil fails.
 - **The visit-counting note:** English only, as on the Hindi page.
+
+## How it was judged (2026-12-28)
+
+Three judges read all 372 lines without knowing who wrote them: gemma2:9b (Google), qwen2.5:14b (Alibaba) and a
+separate Claude Sonnet reader (Anthropic). Each first had to pass 30 test cases with known answers, 18 of them with
+one planted error (`scripts/lang_judge.py` has the rule). Four other models failed that test. One more model that passed,
+qwen3:30b-a3b, was not run: the laptop ran low on memory while it was loading.
+
+| Judge | Test answers right | Planted errors caught | Of the 372 lines, passed |
+|---|---|---|---|
+| gemma2:9b | 98.5% | 94% | 84.4% |
+| qwen2.5:14b | 90.9% | 83% | 51.3% |
+| Claude Sonnet | 100% | 100% | 99.5% |
+
+A line is contested when at least two of the three score it below 4 on any question.
+
+- 173 lines passed all three, 158 were flagged by one judge, 41 by two or more: `reports/lang_ta/contested.md`.
+- **The judges agree weakly.** Kappa between pairs is 0.00 to 0.14, close to chance. The two local models mostly
+  mark lines down as "a bit formal" or "too short"; Claude rarely marks anything down.
+- The one line all three flag says the linked page is in English. That is deliberate.
+- Seven lines were reworded after the first reading. One rewording was wrong ("Custom" became "other weight"; the
+  option sets the making charge). No judge named that fault: they do not see the page. The author found it by
+  reading the code.
+
+Limits: the author of the strings and of the test cases is Claude too, so the third judge is not independent of the
+author. Passing here means "no planted-type error found", not "a Tamil speaker would write it this way".

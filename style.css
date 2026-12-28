@@ -614,6 +614,13 @@ main {
   font-variant-numeric: tabular-nums;
 }
 .freshness-pill { transition: color 0.3s ease-out; }
+/* Tamil words are long: a smaller title on phones leaves the pill room for two lines. */
+@media (max-width: 480px) {
+  html[lang="ta"] .app-header .app-title { font-size: 16px; }
+}
+@media (max-width: 380px) {
+  html[lang="ta"] .app-header .app-title { font-size: 14px; }
+}
 /* Small phones (360px): a tighter header so the pill has room for one line. */
 @media (max-width: 380px) {
   .app-title { font-size: 17px; }

@@ -1,0 +1,52 @@
+{
+ "label": "LLM consensus, not native review",
+ "judges": {
+  "gemma2:9b": "Google Gemma",
+  "qwen2.5:14b": "Alibaba Qwen",
+  "claude-sonnet": "Anthropic"
+ },
+ "dropped_at_calibration": [
+  "llama3.1:8b",
+  "qwen3:8b",
+  "gemma3:4b",
+  "devstral-small-2:latest"
+ ],
+ "able_but_not_run": [
+  "qwen3:30b-a3b"
+ ],
+ "lines": 372,
+ "agreed": 173,
+ "contested_by_one": 158,
+ "contested_by_more": 41,
+ "pass_rate": {
+  "gemma2:9b": 0.844,
+  "qwen2.5:14b": 0.513,
+  "claude-sonnet": 0.995
+ },
+ "pairs": [
+  {
+   "judges": [
+    "gemma2:9b",
+    "qwen2.5:14b"
+   ],
+   "same_answer": 0.578,
+   "kappa": 0.14
+  },
+  {
+   "judges": [
+    "gemma2:9b",
+    "claude-sonnet"
+   ],
+   "same_answer": 0.844,
+   "kappa": 0.023
+  },
+  {
+   "judges": [
+    "qwen2.5:14b",
+    "claude-sonnet"
+   ],
+   "same_answer": 0.513,
+   "kappa": 0.0
+  }
+ ]
+}
