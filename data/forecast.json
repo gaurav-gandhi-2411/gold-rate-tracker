@@ -1,5 +1,5 @@
 {
-  "predicted_at": "2026-12-28T08:31:04.514927+00:00",
+  "predicted_at": "2026-12-28T08:46:56.830085+00:00",
   "target_window": "5d",
   "headline": {
     "method": "hourly_pass_through_am_to_pm",
@@ -26,7 +26,7 @@
     }
   },
   "driver_context": {
-    "computed_at": "2026-12-28T08:31:05.563490+00:00",
+    "computed_at": "2026-12-28T08:46:57.392038+00:00",
     "macro_staleness_days": 0.0,
     "macro_fresh": true,
     "premium_threshold_pct": 15.0,
