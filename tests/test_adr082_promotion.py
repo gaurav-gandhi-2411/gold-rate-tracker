@@ -241,6 +241,8 @@ def test_a_passing_band_goes_from_the_look_to_the_card_the_monitor_and_the_summa
     )
     assert [t for _s, t, _b in ops] == ["look taken: adr082:bands"]  # P4 has only counts yet
     assert "p4: counts only" in printed
+    left = lo.counts_line(printed, taken, taken)  # the taken look is out of the counts line
+    assert left is not None and "narrower range" not in left and "P4 forecast" in left
     for e in known["entries"]:  # a public log: aggregates, never a rate
         assert str(e["last_fix"]) not in printed and str(e["target"]) not in printed
 
@@ -361,6 +363,10 @@ def test_nothing_is_scored_before_the_day_or_twice_or_with_an_unreadable_log(
     out = io.StringIO()
     assert run.process(early, early_folds, "", tmp_path, {}, out) == 0
     assert "bands: counts only, 14 paired days; the look needs 15" in out.getvalue() and ops == []
+    # the daily summary reads these very lines (scripts/look_outcomes.py)
+    noon = datetime(2026, 5, 1, 12, tzinfo=UTC)
+    counts = lo.counts_line(out.getvalue(), noon, noon + timedelta(hours=2))
+    assert counts is not None and "narrower range 14 of 15 days, P4 forecast" in counts
 
     rec, folds, days = world()  # again: the entries above lost their prices
     due, due_folds = at(rec, folds, days[N_LOOK], slots=0)
