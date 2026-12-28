@@ -43,8 +43,8 @@ test("both languages have every string, and none advises or forecasts", () => {
   for (const v of [...Object.values(en), ...Object.values(hi)]) {
     assert.doesNotMatch(v, /should|buy|sell|cheap|will (rise|fall)|expected|ख़?रीद|बेच|सस्त|बढ़ेगा|गिरेगा/i, v);
   }
-  assert.match(en.silverScope, /no forecast/);
-  assert.match(hi.silverScope, /कोई अनुमान नहीं/);
+  assert.match(en.silverScope, /testing a silver forecast.*only if it does better than .{1,2}no change/);
+  assert.match(hi.silverScope, /परख रहे हैं.*तभी हम उसे दिखाएंगे/);
 });
 
 test("the rate, its units and the change since the previous day", () => {
