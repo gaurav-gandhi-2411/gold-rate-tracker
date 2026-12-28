@@ -61,6 +61,11 @@ def _simulated_look(monkeypatch: pytest.MonkeyPatch, window: str) -> str:
     return _entry(t, b, source=s)
 
 
+@pytest.fixture(autouse=True)
+def _no_network(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(ops_log, "run_gh", lambda *_a, **_k: (1, "", "no network in tests"))
+
+
 def test_a_simulated_completed_look_becomes_one_plain_line_in_the_next_note(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
@@ -165,3 +170,119 @@ def test_the_digest_workflow_runs_it_before_the_note_and_cannot_fail_the_run() -
 
 def test_a_missing_look_file_adds_nothing(tmp_path: Path) -> None:
     assert gd.read_looks(None) == [] and gd.read_looks(tmp_path / "absent.txt") == []
+
+
+# --- the counts line before ADR 082's looks (GG, 2026-12-27) ---
+
+STAMP = "2026-12-27T18:01:33.4071799Z "
+TAKEN = datetime(2026, 12, 27, 18, 1, tzinfo=UTC)
+LATER = datetime(2026, 12, 28, 14, 35, tzinfo=UTC)
+BANDS = "adr082-look: bands: counts only, 8 paired days; the look needs 15"
+P4 = (
+    "adr082-look: p4: counts only, after_us_close: 7 paired days, after_morning_rate: 8 paired days; "
+    "the P4 look needs 20 in every tested window"
+)
+
+
+def test_the_counts_line_says_how_far_both_tests_are() -> None:
+    log = f"{STAMP}{BANDS}\n{STAMP}{P4}\n"
+    assert lo.counts_line(log, TAKEN, LATER) == (
+        "Tests not finished yet (day counts only, as of 27 Dec): narrower range 8 of 15 days, "
+        "P4 forecast 7 of 20 days."
+    )
+
+
+def test_a_taken_look_leaves_the_counts_line_and_two_leave_none() -> None:
+    one = f"{STAMP}adr082-look: bands: look already taken\n{STAMP}{P4}\n"
+    line = lo.counts_line(one, TAKEN, LATER)
+    assert line is not None and "narrower" not in line and "P4 forecast 7 of 20" in line
+    new = "ADR082-RESULT bands {}\nadr082-look: bands: NEW LOOK the narrower range PASSED, over 15 days"
+    assert lo.counts_line(new, TAKEN, LATER) is None
+
+
+def test_old_or_reworded_counts_give_no_line() -> None:
+    assert lo.counts_line(BANDS, TAKEN, TAKEN + timedelta(days=5)) is None
+    assert lo.counts_line(BANDS, LATER, TAKEN) is None  # a run from the future
+    assert lo.counts_line(BANDS + " and scored 0.7", TAKEN, LATER) is None
+
+
+def _gh(log: str) -> object:
+    def fake(args: list[str], **_k: object) -> tuple[int, str, str]:
+        path = args[0]
+        assert 0 < float(str(_k["timeout"])) <= 20
+        if "adr082-look.yml/runs" in path:
+            assert "status=completed" in path and "branch=master" in path and "per_page=1" in path
+            return (
+                0,
+                json.dumps({"workflow_runs": [{"id": 5, "created_at": "2026-12-27T18:01:02Z"}]}),
+                "",
+            )
+        if path.endswith("actions/runs/5/jobs"):
+            return 0, json.dumps({"jobs": [{"id": 9}]}), ""
+        assert path.endswith("actions/jobs/9/logs")
+        return 0, log, ""
+
+    return fake
+
+
+def test_main_writes_the_counts_line_even_when_the_ops_log_is_unreadable(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def boom(*_a: object, **_k: object) -> None:
+        raise ops_log.OpsLogWriteError("down")
+
+    monkeypatch.setenv("GITHUB_REPOSITORY", "o/r")
+    monkeypatch.setattr(ops_log, "run_gh", _gh(f"{STAMP}{BANDS}\n{STAMP}{P4}\n"))
+    monkeypatch.setattr(ops_log, "read_remote", boom)
+    out = tmp_path / "looks.txt"
+    assert lo.main(["--out", str(out), "--now", LATER.isoformat()]) == 0
+    assert gd.read_looks(out) == [
+        "Tests not finished yet (day counts only, as of 27 Dec): narrower range 8 of 15 days, P4 forecast 7 of 20 days."
+    ]
+
+
+@pytest.mark.parametrize(
+    "answer", [(1, "", "x"), (0, "not json", ""), (0, "{}", ""), (0, '{"workflow_runs": []}', "")]
+)
+def test_no_answer_from_github_gives_no_counts_line(
+    answer, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(ops_log, "run_gh", lambda *_a, **_k: answer)
+    assert lo.read_counts("o/r", LATER) is None
+
+
+def test_the_window_that_is_still_short_is_the_one_counted() -> None:
+    one = P4.replace("after_us_close: 7 paired days, ", "").replace(": 8 ", ": 19 ")
+    line = lo.counts_line(one, TAKEN, LATER)
+    assert line is not None and "P4 forecast 19 of 20 days" in line
+
+
+def test_the_date_is_the_indian_one() -> None:
+    late = datetime(2026, 12, 27, 18, 45, tzinfo=UTC)
+    line = lo.counts_line(BANDS, late, LATER)
+    assert line is not None and "as of 28 Dec" in line
+
+
+@pytest.mark.parametrize("bad", ["8 (0.71 inside)", "PASSED", "\u0668", "9" * 40, ""])
+def test_only_a_short_plain_number_can_reach_the_note(bad: str) -> None:
+    assert lo.counts_line(BANDS.replace("only, 8 ", f"only, {bad} "), TAKEN, LATER) is None
+    assert lo.counts_line(P4.replace("close: 7 ", f"close: {bad} "), TAKEN, LATER) is None
+
+
+def test_a_look_taken_in_a_run_that_then_failed_is_not_listed_as_unfinished(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    log = "adr082-look: bands: NEW LOOK the narrower range PASSED, over 15 days\nadr082-look: p4: FAILED (ValueError)\n"
+    monkeypatch.setattr(ops_log, "run_gh", _gh(log))
+    assert lo.read_counts("o/r", LATER) is None
+
+
+def test_a_log_that_could_not_be_fetched_gives_no_line(monkeypatch: pytest.MonkeyPatch) -> None:
+    whole = _gh(BANDS)
+
+    def fake(args: list[str], **k: object) -> tuple[int, str, str]:
+        rc, out, err = whole(args, **k)  # type: ignore[operator]
+        return (1 if args[0].endswith("/logs") else rc), out, err
+
+    monkeypatch.setattr(ops_log, "run_gh", fake)
+    assert lo.read_counts("o/r", LATER) is None

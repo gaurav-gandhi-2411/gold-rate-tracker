@@ -84,6 +84,12 @@ test("only 22K ever uses the estimate; 24K and 18K stay Tanishq's last reading",
   assert.deepEqual([ref(24, [READING], est).rate, ref(24, [READING], est).estimate], [12780, false]);
 });
 
+test("a latest reading that is itself an estimate is called one, for every purity", () => {
+  const derived = { ...READING, source: "ibja_calibrated" };
+  for (const k of [22, 24, 18]) assert.equal(ref(k, [derived], null).estimate, true, `${k}K`);
+  for (const k of [22, 24, 18]) assert.equal(ref(k, [READING], null).estimate, false, `${k}K`);
+});
+
 test("no reading or no rate for the purity gives no comparison", () => {
   assert.equal(ref(22, [], null), null);
   assert.equal(ref(18, [{ ...READING, "18k": null }], null), null);

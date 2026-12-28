@@ -1,130 +1,130 @@
 {
-  "as_of": "2026-12-18",
-  "generated_at_utc": "2026-12-20T07:23:42.758366+00:00",
-  "git_sha": "b732c2e58dcf0177ad93db3ae8947b8661cf413f",
+  "as_of": "2026-12-24",
+  "generated_at_utc": "2026-12-27T07:59:20.016540+00:00",
+  "git_sha": "eca8a1a657227e0758593a8d91e8eb74251040e2",
   "horizons": {
     "1": {
       "prob": {
-        "n": 257,
-        "p_hat": 0.5369649805447471,
+        "n": 261,
+        "p_hat": 0.5363984674329502,
         "naive_wilson_95": [
-          0.4759063963258536,
-          0.5969347850028432
+          0.4758101361268091,
+          0.5959308974885644
         ],
-        "effective_n": 257.0,
+        "effective_n": 261.0,
         "effective_n_wilson_95": [
-          0.4759063963258536,
-          0.5969347850028432
+          0.4758101361268091,
+          0.5959308974885644
         ],
-        "non_overlap_n": 257,
+        "non_overlap_n": 261,
         "non_overlap_stride": 1,
         "non_overlap_wilson_95": [
-          0.4759063963258536,
-          0.5969347850028432
+          0.4758101361268091,
+          0.5959308974885644
         ],
-        "dm_stat": 1.188439678145641,
-        "p_value_two_sided": 0.23466023196306995,
-        "mean_diff": 0.03696498054474708,
-        "gamma_0": 0.24863359021332643,
-        "long_run_var": 0.24863359021332643,
+        "dm_stat": 1.1791991459197628,
+        "p_value_two_sided": 0.23831888610715524,
+        "mean_diff": 0.03639846743295019,
+        "gamma_0": 0.2486751515685325,
+        "long_run_var": 0.2486751515685325,
         "about_equally_likely": true,
         "times_out_of_10": 5
       },
       "range": {
         "scale": 0.9826308469498098,
-        "lo_rs": -2163.7,
-        "hi_rs": 2430.4,
-        "x_rs": 2430.4,
-        "n_cal": 256
+        "lo_rs": -2172.0,
+        "hi_rs": 2439.7,
+        "x_rs": 2439.7,
+        "n_cal": 260
       },
       "volatility": {
-        "realized_vol_20d": 0.017676755502264448,
-        "percentile": 0.906301824212272,
+        "realized_vol_20d": 0.012516644281973209,
+        "percentile": 0.7857932559425097,
         "category": "moving_more_than_usual"
       },
-      "sentence": "Waiting 1 day: prices are about equally likely to go up or down. This week they're moving more than usual \u2014 up to about \u20b92430/g either way."
+      "sentence": "Waiting 1 day: prices are about equally likely to go up or down. This week they're moving more than usual \u2014 up to about \u20b92440/g either way."
     },
     "2": {
       "prob": {
-        "n": 243,
-        "p_hat": 0.5061728395061729,
+        "n": 247,
+        "p_hat": 0.5101214574898786,
         "naive_wilson_95": [
-          0.4437066722855302,
-          0.5684468776664624
+          0.44810347979146026,
+          0.5718294293197649
         ],
-        "effective_n": 187.29589428975933,
+        "effective_n": 191.1188340807175,
         "effective_n_wilson_95": [
-          0.4369304169238041,
-          0.578789437758394
+          0.4375005427898107,
+          0.577896590952453
         ],
-        "non_overlap_n": 122,
+        "non_overlap_n": 124,
         "non_overlap_stride": 2,
         "non_overlap_wilson_95": [
-          0.4285798342234588,
-          0.6032061927146064
+          0.4290154460449416,
+          0.6022733082989076
         ],
-        "dm_stat": 0.16897101348405635,
-        "p_value_two_sided": 0.8658194414176974,
-        "mean_diff": 0.006172839506172839,
-        "gamma_0": 0.2499618960524312,
-        "long_run_var": 0.32430364248546084,
+        "dm_stat": 0.27990702259209543,
+        "p_value_two_sided": 0.7795488392542471,
+        "mean_diff": 0.010121457489878543,
+        "gamma_0": 0.24989755609828057,
+        "long_run_var": 0.32296501102662845,
         "about_equally_likely": true,
         "times_out_of_10": 5
       },
       "range": {
-        "scale": 0.9878094497482666,
-        "lo_rs": -2886.3,
-        "hi_rs": 3494.4,
-        "x_rs": 3494.4,
-        "n_cal": 242
+        "scale": 0.9599938978781258,
+        "lo_rs": -2816.8,
+        "hi_rs": 3407.6,
+        "x_rs": 3407.6,
+        "n_cal": 246
       },
       "volatility": {
-        "realized_vol_20d": 0.017676755502264448,
-        "percentile": 0.906301824212272,
+        "realized_vol_20d": 0.012516644281973209,
+        "percentile": 0.7857932559425097,
         "category": "moving_more_than_usual"
       },
-      "sentence": "Waiting 2 days: prices are about equally likely to go up or down. This week they're moving more than usual \u2014 up to about \u20b93494/g either way."
+      "sentence": "Waiting 2 days: prices are about equally likely to go up or down. This week they're moving more than usual \u2014 up to about \u20b93408/g either way."
     },
     "7": {
       "prob": {
-        "n": 219,
-        "p_hat": 0.54337899543379,
+        "n": 223,
+        "p_hat": 0.5515695067264574,
         "naive_wilson_95": [
-          0.4772266725667398,
-          0.6080357382097399
+          0.4859708955941021,
+          0.6154215047174312
         ],
-        "effective_n": 67.70205846416992,
+        "effective_n": 67.93473461189745,
         "effective_n_wilson_95": [
-          0.42656606428685023,
-          0.6569511707260847
+          0.4408186530458819,
+          0.6705376603046981
         ],
-        "non_overlap_n": 44,
+        "non_overlap_n": 45,
         "non_overlap_stride": 5,
         "non_overlap_wilson_95": [
-          0.4222414699362943,
-          0.703172765914822
+          0.43300788709203136,
+          0.710312975327297
         ],
-        "dm_stat": 0.7165575253192926,
-        "p_value_two_sided": 0.4736471606021415,
-        "mean_diff": 0.04337899543378995,
-        "gamma_0": 0.2481182627551553,
-        "long_run_var": 0.802603359130304,
+        "dm_stat": 0.8546557645080174,
+        "p_value_two_sided": 0.3927417462802443,
+        "mean_diff": 0.0515695067264574,
+        "gamma_0": 0.2473405859759899,
+        "long_run_var": 0.8119108875268364,
         "about_equally_likely": true,
         "times_out_of_10": 5
       },
       "range": {
         "scale": 1.036325158945746,
-        "lo_rs": -4859.8,
-        "hi_rs": 6351.1,
-        "x_rs": 6351.1,
-        "n_cal": 219
+        "lo_rs": -4878.4,
+        "hi_rs": 6375.4,
+        "x_rs": 6375.4,
+        "n_cal": 223
       },
       "volatility": {
-        "realized_vol_20d": 0.017676755502264448,
-        "percentile": 0.906301824212272,
+        "realized_vol_20d": 0.012516644281973209,
+        "percentile": 0.7857932559425097,
         "category": "moving_more_than_usual"
       },
-      "sentence": "Waiting 7 days: prices are about equally likely to go up or down. This week they're moving more than usual \u2014 up to about \u20b96351/g either way."
+      "sentence": "Waiting 7 days: prices are about equally likely to go up or down. This week they're moving more than usual \u2014 up to about \u20b96375/g either way."
     }
   }
 }

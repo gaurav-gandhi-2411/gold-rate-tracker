@@ -1,0 +1,218 @@
+[
+ {
+  "id": "g000",
+  "key": "oldGoldHeading",
+  "which": "new",
+  "kind": "label",
+  "screen": "old-gold exchange calculator: the reader types the weight, purity and the shop deduction",
+  "en": "What is old gold worth in an exchange?",
+  "hi": "बदलने पर पुराने सोने की कीमत कितनी होगी?"
+ },
+ {
+  "id": "g001",
+  "key": "oldGoldIntro",
+  "which": "new",
+  "kind": "sentence",
+  "screen": "old-gold exchange calculator: the reader types the weight, purity and the shop deduction",
+  "en": "Type the weight and purity of your old gold. We work out its value and, if you add a new piece, what is left to pay. Nothing you type leaves your device.",
+  "hi": "अपने पुराने सोने का वज़न और शुद्धता लिखें। हम उसकी कीमत निकालते हैं, और नया गहना जोड़ने पर यह भी कि कितना देना बाकी रहेगा। आप जो लिखते हैं, वह आपके फ़ोन या कंप्यूटर से बाहर नहीं जाता।"
+ },
+ {
+  "id": "g002",
+  "key": "oldGoldKaratLabel",
+  "which": "new",
+  "kind": "label",
+  "screen": "old-gold exchange calculator: the reader types the weight, purity and the shop deduction",
+  "en": "Purity the shop measured",
+  "hi": "दुकान की जांच में निकली शुद्धता"
+ },
+ {
+  "id": "g003",
+  "key": "oldGoldGramsLabel",
+  "which": "new",
+  "kind": "label",
+  "screen": "old-gold exchange calculator: the reader types the weight, purity and the shop deduction",
+  "en": "Gold weight without stones (grams)",
+  "hi": "नग के बिना सोने का वज़न (ग्राम)"
+ },
+ {
+  "id": "g004",
+  "key": "oldGoldRateLabel",
+  "which": "new",
+  "kind": "sentence",
+  "screen": "old-gold exchange calculator: the reader types the weight, purity and the shop deduction",
+  "en": "Shop's rate for old gold (₹ per gram), if you know it",
+  "hi": "पुराने सोने का दुकान का भाव (₹ प्रति ग्राम), अगर पता हो"
+ },
+ {
+  "id": "g005",
+  "key": "oldGoldCutLabel",
+  "which": "new",
+  "kind": "label",
+  "screen": "old-gold exchange calculator: the reader types the weight, purity and the shop deduction",
+  "en": "Shop's deduction (%)",
+  "hi": "दुकान की कटौती (%)"
+ },
+ {
+  "id": "g006",
+  "key": "oldGoldCutHint",
+  "which": "new",
+  "kind": "sentence",
+  "screen": "old-gold exchange calculator: the reader types the weight, purity and the shop deduction",
+  "en": "What your shop takes off. Type 0 if it takes off nothing.",
+  "hi": "आपकी दुकान जितना काटती है, वह लिखें। कुछ न काटे तो 0 लिखें।"
+ },
+ {
+  "id": "g007",
+  "key": "oldGoldNewLabel",
+  "which": "new",
+  "kind": "sentence",
+  "screen": "old-gold exchange calculator: the reader types the weight, purity and the shop deduction",
+  "en": "New piece: price without the exchange, before GST (₹), optional",
+  "hi": "नए गहने की कीमत, एक्सचेंज और GST से पहले (₹), ज़रूरी नहीं"
+ },
+ {
+  "id": "g008",
+  "key": "oldGoldEmpty",
+  "which": "new",
+  "kind": "label",
+  "screen": "old-gold exchange calculator: the reader types the weight, purity and the shop deduction",
+  "en": "Enter the weight of the old gold.",
+  "hi": "पुराने सोने का वज़न डालें।"
+ },
+ {
+  "id": "g009",
+  "key": "oldGoldNoRate",
+  "which": "new",
+  "kind": "sentence",
+  "screen": "old-gold exchange calculator: the reader types the weight, purity and the shop deduction",
+  "en": "We have no {karat}K rate right now. Type the shop's rate.",
+  "hi": "हमारे पास अभी {karat} कैरेट का भाव नहीं है। दुकान का भाव डालें।"
+ },
+ {
+  "id": "g010",
+  "key": "oldGoldInvalid",
+  "which": "new",
+  "kind": "sentence",
+  "screen": "old-gold exchange calculator: the reader types the weight, purity and the shop deduction",
+  "en": "Check the marked number: weight and rate must be above 0, the deduction 0 to 100, and the price 0 or more.",
+  "hi": "निशान लगा नंबर देखें: वज़न और भाव 0 से ज़्यादा, कटौती 0 से 100 के बीच, और कीमत 0 या उससे ज़्यादा होनी चाहिए।"
+ },
+ {
+  "id": "g011",
+  "key": "oldGoldFull",
+  "which": "new",
+  "kind": "label",
+  "screen": "old-gold exchange calculator: the reader types the weight, purity and the shop deduction",
+  "en": "Value before any deduction",
+  "hi": "कटौती से पहले का दाम"
+ },
+ {
+  "id": "g012",
+  "key": "oldGoldNeedCut",
+  "which": "new",
+  "kind": "sentence",
+  "screen": "old-gold exchange calculator: the reader types the weight, purity and the shop deduction",
+  "en": "Type the shop's deduction to see the value after it.",
+  "hi": "कटौती के बाद का दाम देखने के लिए दुकान की कटौती लिखें।"
+ },
+ {
+  "id": "g013",
+  "key": "oldGoldCutRow",
+  "which": "new",
+  "kind": "label",
+  "screen": "old-gold exchange calculator: the reader types the weight, purity and the shop deduction",
+  "en": "Deduction ({pct}%)",
+  "hi": "कटौती ({pct}%)"
+ },
+ {
+  "id": "g014",
+  "key": "oldGoldWorth",
+  "which": "new",
+  "kind": "label",
+  "screen": "old-gold exchange calculator: the reader types the weight, purity and the shop deduction",
+  "en": "Value of your old gold",
+  "hi": "आपके पुराने सोने का दाम"
+ },
+ {
+  "id": "g015",
+  "key": "oldGoldNewRow",
+  "which": "new",
+  "kind": "label",
+  "screen": "old-gold exchange calculator: the reader types the weight, purity and the shop deduction",
+  "en": "New piece",
+  "hi": "नया गहना"
+ },
+ {
+  "id": "g016",
+  "key": "oldGoldGstRow",
+  "which": "new",
+  "kind": "label",
+  "screen": "old-gold exchange calculator: the reader types the weight, purity and the shop deduction",
+  "en": "GST on the new piece ({pct}%)",
+  "hi": "नए गहने पर GST ({pct}%)"
+ },
+ {
+  "id": "g017",
+  "key": "oldGoldPay",
+  "which": "new",
+  "kind": "label",
+  "screen": "old-gold exchange calculator: the reader types the weight, purity and the shop deduction",
+  "en": "Left to pay",
+  "hi": "देना बाकी"
+ },
+ {
+  "id": "g018",
+  "key": "oldGoldLeftOver",
+  "which": "new",
+  "kind": "label",
+  "screen": "old-gold exchange calculator: the reader types the weight, purity and the shop deduction",
+  "en": "Old gold value left over",
+  "hi": "पुराने सोने की बची हुई कीमत"
+ },
+ {
+  "id": "g019",
+  "key": "oldGoldOwnRate",
+  "which": "new",
+  "kind": "label",
+  "screen": "old-gold exchange calculator: the reader types the weight, purity and the shop deduction",
+  "en": "Uses the rate you typed, ₹{rate} per gram.",
+  "hi": "यह हिसाब आपके लिखे भाव (₹{rate} प्रति ग्राम) से लगाया गया है।"
+ },
+ {
+  "id": "g020",
+  "key": "oldGoldPageRate",
+  "which": "new",
+  "kind": "sentence",
+  "screen": "old-gold exchange calculator: the reader types the weight, purity and the shop deduction",
+  "en": "Uses {source} for {karat}K, ₹{rate} per gram. A shop's rate for old gold can be different.",
+  "hi": "यह हिसाब {karat} कैरेट के लिए {source} (₹{rate} प्रति ग्राम) से लगाया गया है। पुराने सोने के लिए दुकान का भाव अलग हो सकता है।"
+ },
+ {
+  "id": "g021",
+  "key": "oldGoldExamples",
+  "which": "new",
+  "kind": "sentence",
+  "screen": "old-gold exchange calculator: the reader types the weight, purity and the shop deduction",
+  "en": "Two published examples, not a norm: in October 2025 Tanishq advertised 0% for a limited time, and a news report of 22 April 2026 said jewellers might take off 2 to 4% of the weight. Your shop's deduction can be different.",
+  "hi": "छपे हुए दो उदाहरण, कोई आम दर नहीं: अक्टूबर 2025 में Tanishq ने सीमित समय के लिए 0% कटौती का विज्ञापन दिया था, और 22 अप्रैल 2026 की एक ख़बर में लिखा था कि ज्वेलर वज़न का 2 से 4% काट सकते हैं। आपकी दुकान की कटौती अलग हो सकती है।"
+ },
+ {
+  "id": "g022",
+  "key": "oldGoldGstNote",
+  "which": "new",
+  "kind": "sentence",
+  "screen": "old-gold exchange calculator: the reader types the weight, purity and the shop deduction",
+  "en": "GST is counted here on the full price of the new piece, not on the difference. That is our reading of the phone example in the GST rules (rule 27).",
+  "hi": "यहां GST नए गहने की पूरी कीमत पर जोड़ा गया है, पुराना सोना घटाने के बाद बची रकम पर नहीं। यह GST के नियम 27 में दिए फ़ोन के उदाहरण से हमारी समझ है।"
+ },
+ {
+  "id": "g023",
+  "key": "oldGoldScope",
+  "which": "new",
+  "kind": "sentence",
+  "screen": "old-gold exchange calculator: the reader types the weight, purity and the shop deduction",
+  "en": "The value changes with the purity, so use the one the shop measured. Stones and any other fee the shop charges are not included.",
+  "hi": "शुद्धता बदलने से कीमत बदलती है, इसलिए वही शुद्धता चुनें जो दुकान की जांच में निकली हो। नग और दुकान की कोई और फ़ीस इसमें शामिल नहीं है।"
+ }
+]

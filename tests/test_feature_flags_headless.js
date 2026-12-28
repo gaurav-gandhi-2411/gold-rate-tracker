@@ -32,7 +32,9 @@ function startServer(root) {
     const filePath = path.join(root, urlPath === "/" ? "index.html" : urlPath);
     const ext = path.extname(filePath);
     try {
-      const data = fs.readFileSync(filePath);
+      let data = fs.readFileSync(filePath);
+      // The cases below start from the flag OFF, also once an ADR 082 band has switched it on for real.
+      if (path.basename(filePath) === "flags.js") data = String(data).replace("narrowing_range: true,", "narrowing_range: false,");
       res.writeHead(200, { "Content-Type": MIME[ext] || "application/octet-stream" });
       res.end(data);
     } catch {
@@ -140,7 +142,8 @@ async function run() {
       // element whenever the flag is true, regardless of which optional data files exist --
       // exactly the property this check needs to prove the leak-detection mechanism itself
       // can fail loud.
-      const flagsSrc = fs.readFileSync(path.join(ROOT, "flags.js"), "utf8");
+      const flagsSrc = fs.readFileSync(path.join(ROOT, "flags.js"), "utf8")
+        .replace("narrowing_range: true,", "narrowing_range: false,");
       const leaked = flagsSrc.replace("page_v2: false,", "page_v2: true,");
       if (leaked === flagsSrc) {
         throw new Error("precondition failed: could not construct the flags.js violation variant");
@@ -197,7 +200,8 @@ async function run() {
 
     console.log(`\nViolation check: flags.js variant with narrowing_range hardcoded true`);
     {
-      const flagsSrc = fs.readFileSync(path.join(ROOT, "flags.js"), "utf8");
+      const flagsSrc = fs.readFileSync(path.join(ROOT, "flags.js"), "utf8")
+        .replace("narrowing_range: true,", "narrowing_range: false,");
       const leaked = flagsSrc.replace("narrowing_range: false,", "narrowing_range: true,");
       if (leaked === flagsSrc) {
         throw new Error("precondition failed: could not construct the narrowing_range violation variant");

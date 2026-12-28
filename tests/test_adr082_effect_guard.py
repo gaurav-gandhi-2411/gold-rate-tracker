@@ -31,10 +31,12 @@ ALLOWED = {
     "docs/AUTONOMY_LOG.md",
     "docs/FOR_GG.md",
     "docs/analysis/ADR082_REGISTRATION_2026-12.md",
-    # The one look (GG 2026-12-20, Interpretation 1): run by hand, never by a workflow, and it refuses
-    # before 15 paired days (tests/test_look_adr082.py pins both).
+    # The one look (GG 2026-12-20, Interpretation 1): it refuses before 15 paired days. Only adr082-look.yml
+    # runs it (tests/test_adr082_promotion.py pins both).
     "scripts/look_adr082.py",
     "tests/test_look_adr082.py",
+    ".github/workflows/adr082-look.yml",
+    "tests/test_adr082_promotion.py",
     # The live path prepared before the looks, OFF (tests/test_adr082_live.py pins that it reads nothing
     # while no look has passed). Naming it here is GG's decision: that is why its PR is GG's to merge.
     "ml/adr082_live.py",
@@ -85,13 +87,19 @@ def test_no_module_imports_the_writer_except_its_own_tests() -> None:
         "tests/test_adr082_experiment_family.py",
         "ml/adr082_live.py",
         "tests/test_adr082_live.py",
+        "tests/test_adr082_promotion.py",
     }, importers
 
 
-def test_the_live_path_scores_nothing_and_is_off_until_a_look_passes() -> None:
-    from ml import adr082_live
+def test_the_live_path_is_off_until_a_look_passes() -> None:
+    from tests.test_adr082_promotion import committed_winners, switches
 
-    assert frozenset() == adr082_live.PROMOTED_P4 and adr082_live.PROMOTED_BAND is None
+    band, on, p4, flag = switches(ROOT)
+    bands, windows = committed_winners(ROOT)
+    assert band is None or [band] == bands
+    assert set(p4) <= set(windows)
+    assert (on is not None) == (band is not None)
+    assert not flag or band is not None
 
 
 def test_the_writer_defines_no_scoring_function() -> None:
