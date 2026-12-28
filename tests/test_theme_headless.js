@@ -115,7 +115,7 @@ const header = () => {
   return { n: texts.length, bad };
 };
 
-for (const route of ["", "hi/", "ta/", "how-we-know.html"]) {
+for (const route of ["", "hi/", "ta/", "how-we-know.html", "tools/", "hi/tools/", "ta/tools/"]) {
   for (const mode of ["light", "dark"]) {
     const { ctx, page, errors } = await open(360, mode);
     await go(page, route);
@@ -129,7 +129,7 @@ for (const route of ["", "hi/", "ta/", "how-we-know.html"]) {
     await page.waitForTimeout(700);
     const got = await page.evaluate(contrast);
     check(`${at}: AA contrast for all ${got.n} texts`, got.n > 20 && !Object.keys(got.weak).length, got);
-    if (route !== "how-we-know.html" && mode === "light") {
+    if (["", "hi/", "ta/"].includes(route) && mode === "light") {
       const h = await page.evaluate(header);
       check(`${at}: the header fits with all ${h.n} freshness texts`, h.n > 10 && !h.bad.length, h.bad);
     }

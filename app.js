@@ -3791,6 +3791,10 @@ function applyLanguage(lang) {
   bindRangeToggle();
   bindKaratToggles();
   bindCalculatorInputs();
+  for (const [flag, id] of [["bill_checker", "bill-link"], ["old_gold", "oldgold-link"]]) {
+    const link = document.getElementById(id);
+    if (link) link.hidden = !(typeof isFeatureOn === "function" && isFeatureOn(flag)); // off: no way to it from here
+  }
   renderSilver(); // flag silver_rate: no-op while off
   loadSilver();
   initBottomNav();

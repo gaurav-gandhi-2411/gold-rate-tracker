@@ -1,6 +1,6 @@
 # GST on a jewellery bill: what the official texts say
 
-Read on 2026-12-26 for the bill checker (`computeBillCheck` in `app.js`). The page states only what is
+Read on 2026-12-26 for the bill checker (`computeBillCheck` in `tools.js`). The page states only what is
 confirmed here. This is a reading of the texts, not tax advice.
 
 ## What the page uses

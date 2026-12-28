@@ -86,10 +86,12 @@ def test_every_page_carries_the_same_reciprocal_hreflang_set() -> None:
 def test_the_sitemap_names_every_url_with_the_same_alternates() -> None:
     ns = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9", "x": "http://www.w3.org/1999/xhtml"}
     urls = ET.parse(ROOT / "sitemap.xml").getroot().findall("s:url", ns)
-    assert [u.findtext("s:loc", None, ns) for u in urls] == [HOME, HOME + "hi/", HOME + "ta/"]
-    for u in urls:
+    want = [(p, HOME + hp.url_path(c, p)) for p in ("", *hp.SUB_PAGES) for c in ("en", *CODES)]
+    assert [u.findtext("s:loc", None, ns) for u in urls] == [url for _, url in want]
+    for (page, _), u in zip(want, urls, strict=True):
         alts = [(a.get("hreflang"), a.get("href")) for a in u.findall("x:link", ns)]
-        assert alts == ALTERNATES
+        assert alts == hp.alternates(page)
+    assert hp.alternates("") == ALTERNATES
 
 
 @pytest.mark.parametrize("code", CODES)
@@ -119,3 +121,45 @@ def test_the_generator_refuses_an_index_it_does_not_recognise() -> None:
         hp.build("hi", EN.replace('<link rel="canonical"', '<link rel="x"'), STRINGS["hi"])
     with pytest.raises(ValueError, match=r"no i18n\.js script tag"):
         hp.build("ta", EN.replace('src="i18n.js', 'src="x.js'), STRINGS["ta"])
+
+
+# --- Pages of their own (SUB_PAGES), in every language ---
+SUB = [(p, c) for p in hp.SUB_PAGES for c in ("en", *CODES)]
+
+
+def test_every_generated_file_is_exactly_what_the_generator_writes() -> None:
+    for name, want in hp.outputs().items():
+        assert (ROOT / name).read_text(encoding="utf-8") == want, name
+
+
+@pytest.mark.parametrize(("page", "code"), SUB)
+def test_a_sub_page_is_its_own_page_in_its_language(page: str, code: str) -> None:
+    path = hp.url_path(code, page)
+    html_ = (ROOT / path / "index.html").read_text(encoding="utf-8")
+    forced = "" if code == "en" else f' data-forced-lang="{code}"'
+    assert f'<html lang="{code}"{forced} data-page="{page}">' in html_
+    assert f'<base href="{"../" * path.count("/")}" />' in html_
+    assert re.findall(r'<link rel="canonical" href="([^"]+)"', html_) == [HOME + path]
+    assert f'<meta property="og:url" content="{HOME}{path}" />' in html_
+    assert _hreflang(html_) == hp.alternates(page)
+    said = hp.page_strings(code, STRINGS.get(code, STRINGS["hi"]), page)
+    assert f"<title>{said['pageTitle']}</title>" in html_
+    # one heading, its own script instead of the main page's, and no part of the main page's body
+    assert html_.count("<h1") == 1
+    scripts = [name for name, _ in tags.refs(html_) if name.endswith(".js")]
+    assert hp.SUB_PAGES[page]["script"] in scripts and "app.js" not in scripts
+    assert scripts.index("common.js") < scripts.index(hp.SUB_PAGES[page]["script"])
+    assert "chart.js" not in html_ and 'id="section-home"' not in html_
+    # a reader who chose Tamil goes to the same page in Tamil
+    assert f'location.replace("{hp.url_path("ta", page)}"' in html_
+    # served, cached and build-tagged
+    assert f"{path}index.html" in tags.TAGGED_PAGES
+    assert f'"./{path}"' in (ROOT / "service-worker.js").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("code", ["en", *CODES])
+def test_links_to_the_sites_other_pages_stay_in_the_language(code: str) -> None:
+    html_ = (ROOT / hp.url_path(code, "") / "index.html").read_text(encoding="utf-8")
+    links = re.findall(r'href="([^"]*)" data-lang-href="([^"]*)"', html_)
+    assert len(links) >= 2
+    assert all(href == hp.url_path(code, "") + target for href, target in links)
