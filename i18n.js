@@ -369,12 +369,12 @@ const STRINGS = {
     verdictReasonFlatBarely: "Barely moved this week.",
     verdictReasonFlatMoved: ({ dirWord, amount }) =>
       `Prices ${dirWord} ₹${amount} this week — within normal weekly movement.`,
-    // Flat week, but the shop rate moved a lot today: say both, so the headline never sits beside
+    // Flat week, but the shop rate moved a lot since the previous day: say both, so the headline never sits beside
     // a large day move and reads as "nothing happened" (2026-12-05: +Rs.445 next to "Steady").
     // Short on purpose: it must fit one line at 390 px (tests/test_heading_room_headless.js); both numbers are in the reason.
-    verdictHeadlineFlatDayMove: "Flat week, big move today",
-    verdictReasonFlatDayMove: ({ weekText, dayWord, amount }) =>
-      `The week is little changed (${weekText}), but today's shop rate ${dayWord} ₹${amount}.`,
+    verdictHeadlineFlatDayMove: "Flat week, big latest change",
+    verdictReasonFlatDayMove: ({ weekText, dayWord, amount, since }) =>
+      `The week is little changed (${weekText}), but the shop rate ${dayWord} ₹${amount} ${since}.`,
     weekTextBarely: "barely moved",
     weekTextMoved: ({ dirWord, amount }) => `${dirWord} ₹${amount}`,
     dayWordUp: "rose",
@@ -916,9 +916,9 @@ const STRINGS = {
     verdictReasonFlatBarely: "इस हफ़्ते भाव में मुश्किल से कोई बदलाव हुआ।",
     verdictReasonFlatMoved: ({ dirWord, amount }) =>
       `इस हफ़्ते भाव ${dirWord}, ₹${amount} तक — यह हफ़्ते के आम उतार-चढ़ाव के दायरे में है।`,
-    verdictHeadlineFlatDayMove: "हफ़्ता लगभग स्थिर, पर आज बड़ा उतार-चढ़ाव",
-    verdictReasonFlatDayMove: ({ weekText, dayWord, amount }) =>
-      `हफ़्ते में भाव ज़्यादा नहीं बदला (${weekText}), पर आज दुकान का भाव ₹${amount} ${dayWord}।`,
+    verdictHeadlineFlatDayMove: "हफ़्ता लगभग स्थिर, पर ताज़ा बदलाव बड़ा",
+    verdictReasonFlatDayMove: ({ weekText, dayWord, amount, since }) =>
+      `हफ़्ते में भाव ज़्यादा नहीं बदला (${weekText}), पर दुकान का भाव ${since} ₹${amount} ${dayWord}।`,
     weekTextBarely: "मुश्किल से बदला",
     weekTextMoved: ({ dirWord, amount }) => `${dirWord}, ₹${amount} तक`,
     dayWordUp: "बढ़ा",

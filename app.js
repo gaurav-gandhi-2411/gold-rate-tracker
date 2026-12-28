@@ -527,11 +527,12 @@ function computeVerdict(prices, forecast) {
   };
 }
 
-// A flat week next to a large move today must not read as "steady": the hero shows the day's move
+// A flat week next to a large move since the previous day must not read as "steady": the hero shows the day's move
 // (Tanishq rows), the verdict describes the week (our estimate series), and 2026-12-05 showed
 // "+Rs.445 today" above "Steady this week". When the verdict is flat and the shop rate moved by
-// at least the verdict's own trend threshold (Rs.100) today, say both. Pure; other verdicts pass
-// through unchanged. dayDelta is computeDayChange().delta, or null when no change is shown.
+// at least the verdict's own trend threshold (Rs.100), say both, naming the day it is counted from
+// as the line above does: after a weekend that is not "today". Other verdicts pass through
+// unchanged. change is computeDayChange()'s, or null when no change is shown.
 // The measured live record of the shown range: how many days it was issued live and on how many the
 // real rate stayed inside (forecast.json next_fix.demotion.live_monitor, written by ml.live_monitor).
 // Pure. null (claim dropped) below the monitor's own first look of 10 live days or on any odd shape.
@@ -549,7 +550,8 @@ function liveRangeRecord(nf) {
 }
 
 const DAY_MOVE_NOTE_MIN = 100; // the same Rs.100 computeVerdict uses for "a trend"
-function adjustFlatForDayMove(verdict, dayDelta) {
+function adjustFlatForDayMove(verdict, change, nowMs = Date.now()) {
+  const dayDelta = change?.delta;
   if (!verdict || verdict.type !== "flat" || typeof verdict.weekText !== "string") return verdict;
   if (typeof dayDelta !== "number" || !Number.isFinite(dayDelta)) return verdict;
   if (Math.abs(dayDelta) < DAY_MOVE_NOTE_MIN) return verdict;
@@ -560,6 +562,7 @@ function adjustFlatForDayMove(verdict, dayDelta) {
       weekText: verdict.weekText,
       dayWord: t(dayDelta > 0 ? "dayWordUp" : "dayWordDown"),
       amount: fmtINR(Math.abs(Math.round(dayDelta))),
+      since: sinceDayText(change.since, nowMs),
     }),
   };
 }
@@ -1427,7 +1430,7 @@ function renderHero(readings, forecast) {
   const hist = historyRows(readings);
   const verdict = adjustFlatForDayMove(
     computeVerdict(hist.rows, hist.estimate ? null : forecast),
-    change === null ? null : change.delta,
+    change,
   );
   document.getElementById("verdict-icon").textContent    = verdict.icon;
   document.getElementById("verdict-headline").textContent = verdict.headline;
