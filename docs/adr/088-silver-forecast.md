@@ -47,7 +47,30 @@ So a pass is hard to get by luck, and a good forecast can still fail if IBJA's r
 
 ## Backtest
 
-Not run at the time of registration. The results are added below by a later commit, and change no number above.
+Added after registration; it changed no number above. CI run 52381317450 at commit `9ea65356`, `reports/adr088/backtest.json`.
+
+**IBJA's own rates: very thin.** 80 afternoon rates from 2026-08-28 to 2026-12-28. The fit needs 40 pairs and the range 20 more rates, which leaves **14 scored dates** (2026-12-07 to 2026-12-24). No morning rate is in it.
+
+| | Mean error | Against no change | p | Inside the range (Wilson 95%) | Range width |
+|---|---|---|---|---|---|
+| fitted beta | 0.95% | 0.56 | under 0.001 | 99% (77% to 100%) | 5.5% |
+| beta 1.0 | 1.04% | 0.61 | under 0.001 | 96% (72% to 99%) | 5.9% |
+| beta 0.5 | 1.08% | 0.63 | under 0.001 | 98% (75% to 100%) | 6.9% |
+| no change | 1.70% | 1 |  | 100% (78% to 100%) | 9.8% |
+
+- Every version had a clearly smaller error than "no change".
+- **None would have passed.** Their ranges held 96% to 99% of the rates, above the gate's 88%: they were too wide. A likely cause, not tested: the range learns from November, when the rate moved 2.7% a day on average, against 1.9% in December. If that continues, the look fails on coverage even if the forecast is good. That is the rule doing its job, and it is not loosened.
+
+**World silver alone: about two years.** World silver in rupees at 11:30 UTC stands in for the rate, 527 scored dates from 2024-11-04 to 2026-12-28. It shows that the range holds what it says over calm and wild months. It cannot show how closely IBJA follows, because here the "rate" is the world price itself, so its errors are too kind.
+
+| | Mean error | Against no change | p | Inside the range (Wilson 95%) | Range width |
+|---|---|---|---|---|---|
+| fitted beta | 1.14% | 0.55 | under 0.001 | 79% (76% to 83%) | 3.4% |
+| beta 1.0 | 1.14% | 0.55 | under 0.001 | 79% (76% to 83%) | 3.4% |
+| beta 0.5 | 1.48% | 0.71 | under 0.001 | 79% (76% to 82%) | 5.3% |
+| no change | 2.08% | 1 |  | 79% (75% to 82%) | 6.7% |
+
+Of 26 separate 20-date looks on this series, 22 would have passed.
 
 ## Consequences
 
