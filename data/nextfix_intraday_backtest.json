@@ -1,14 +1,14 @@
 {
- "generated_at": "2026-12-28T02:11:22.599831Z",
- "ready": true,
- "bars_from": "2026-10-16T05:00:00Z",
- "bars_to": "2026-12-24T05:00:00Z",
- "n_decisions": 5,
- "n_decisions_after_adr076_cutoff": 1123,
+ "generated_at": "2026-12-28T05:19:05.700017Z",
+ "ready": false,
+ "bars_from": "2026-10-19T01:00:00Z",
+ "bars_to": "2026-12-28T06:00:00Z",
+ "n_decisions": 0,
+ "n_decisions_after_adr076_cutoff": 1108,
  "scored_on_last_decision_per_fix": {
   "after_morning_rate": {
-   "n_fixes": 1,
-   "n_decisions": 1,
+   "n_fixes": 0,
+   "n_decisions": 0,
    "n_excluded_logged_after_target": 0,
    "ready": false
   },
@@ -27,8 +27,8 @@
  },
  "scored_on_every_hour": {
   "after_morning_rate": {
-   "n_fixes": 1,
-   "n_decisions": 5,
+   "n_fixes": 0,
+   "n_decisions": 0,
    "n_excluded_logged_after_target": 0,
    "ready": false
   },
