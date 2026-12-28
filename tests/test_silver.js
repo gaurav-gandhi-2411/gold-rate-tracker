@@ -38,7 +38,7 @@ test("the age counts IST calendar days", () => {
 });
 
 test("both languages have every string, and none advises or forecasts", () => {
-  assert.equal(Object.keys(en).length, 16);
+  assert.equal(Object.keys(en).length, 13);
   assert.deepEqual(Object.keys(en), Object.keys(hi));
   for (const v of [...Object.values(en), ...Object.values(hi)]) {
     assert.doesNotMatch(v, /should|buy|sell|cheap|will (rise|fall)|expected|ख़?रीद|बेच|सस्त|बढ़ेगा|गिरेगा/i, v);
@@ -47,26 +47,31 @@ test("both languages have every string, and none advises or forecasts", () => {
   assert.match(hi.silverScope, /कोई अनुमान नहीं/);
 });
 
-test("the rate, its units and the day the change is counted from", () => {
-  const body = app.pure("silverBody")({ ...committed(), date: "2026-12-24", fix: "am", per_kg: 100126, change: { per_kg: -2174, since: "2026-12-21", since_fix: "pm" } });
+test("the rate, its units and the change since the previous day", () => {
+  const at = (iso) => Date.parse(iso);
+  const show = (over, now) => app.pure("silverBody")({ ...committed(), date: "2026-12-24", fix: "am", per_kg: 100126, ...over }, at(now));
+  const change = (per_kg, since, since_fix = "am") => ({ change: { per_kg, since, since_fix } });
+  const body = show(change(-2174, "2026-12-23"), "2026-12-24T08:00:00Z");
   assert.match(body, /1,00,126/);
   assert.match(body, /1,001\.26 per 10 g/);
   assert.match(body, /100\.13 per gram/);
   assert.match(body, /Morning rate of 24 Dec/);
-  assert.match(body, /2,174 per kg \(2\.1%\) since the afternoon rate of 21 Dec/);
+  assert.match(body, /↓ ₹2,174 per kg \(2\.1%\) since yesterday</);
+  assert.match(show(change(500, "2026-12-23"), "2026-12-24T08:00:00Z"), /↑ ₹500 per kg \(0\.5%\) since yesterday</);
+  assert.match(show(change(0, "2026-12-23"), "2026-12-24T08:00:00Z"), /No change since yesterday</);
+  // after a break, and on the next day, "yesterday" would be wrong: the date is shown
+  assert.match(show(change(500, "2026-12-21"), "2026-12-24T08:00:00Z"), /since 21 Dec</);
+  assert.match(show(change(500, "2026-12-23"), "2026-12-25T08:00:00Z"), /since 23 Dec</);
+  assert.match(show(change(0, "2026-12-21"), "2026-12-24T08:00:00Z"), /No change since 21 Dec</);
+  // a change since the same day's morning (a file from before 2026-12-28) or the other rate is not shown
+  for (const c of [change(-26, "2026-12-24"), change(-26, "2026-12-24", "pm"), change(-26, "2026-12-23", "pm")]) {
+    const got = show(c, "2026-12-24T08:00:00Z");
+    assert.doesNotMatch(got, /since|silver-change/);
+    assert.match(got, /1,00,126/);
+  }
   assert.match(hi.silverPerKg, /प्रति किलो/);
   assert.match(hi.silverSmall, /प्रति 10 ग्राम .* प्रति ग्राम/);
-  for (const [fix, word, hindi] of [["Am", "morning", "सुबह"], ["Pm", "afternoon", "दोपहर"]]) {
-    for (const k of ["Up", "Down", "Same"]) {
-      assert.ok(en["silver" + k + fix].includes(word + " rate of"), k + fix);
-      assert.ok(hi["silver" + k + fix].includes(hindi + " के भाव से"), k + fix);
-    }
-    assert.match(hi["silverUp" + fix], /प्रति किलो .*ज़्यादा/);
-    assert.match(hi["silverDown" + fix], /प्रति किलो .*कम/);
-  }
-  const since = (per_kg, since_fix) => app.pure("silverBody")({ ...committed(), per_kg: 100126, change: { per_kg, since: "2026-12-21", since_fix } });
-  assert.match(since(500, "am"), /↑ ₹500 per kg \(0\.5%\) since the morning rate of 21 Dec/);
-  assert.match(since(-500, "am"), /↓ ₹500 per kg \(0\.5%\) since the morning rate of 21 Dec/);
-  assert.match(since(0, "am"), /No change since the morning rate of 21 Dec/);
-  assert.match(since(0, "pm"), /No change since the afternoon rate of 21 Dec/);
+  assert.match(hi.silverUp, /प्रति किलो .*ज़्यादा/);
+  assert.match(hi.silverDown, /प्रति किलो .*कम/);
+  for (const v of [en, hi]) for (const k of ["silverUp", "silverDown", "silverSame"]) assert.ok(v[k].includes("${since}"), k);
 });

@@ -137,7 +137,7 @@ def test_a_jump_is_held_until_a_later_day_confirms_it(tmp_path: Path) -> None:
     s.update(monday, datetime(2026, 12, 21, 8, 0, tzinfo=UTC), store, public)
     got = json.loads(public.read_text())
     assert (got["date"], got["fix"], got["per_kg"]) == ("2026-12-21", "am", 182000)
-    assert got["change"] == {"per_kg": 1000, "since": "2026-12-18", "since_fix": "pm"}
+    assert got["change"] == {"per_kg": 2000, "since": "2026-12-18", "since_fix": "am"}
     assert pd.read_parquet(store).set_index("date").loc["2026-12-18", s.PM] == 181000
 
 
@@ -212,27 +212,48 @@ def test_the_pages_file_holds_the_latest_rate_and_nothing_older(tmp_path: Path) 
         "date": "2026-12-18",
         "fix": "am",
         "per_kg": 100100,
-        "change": {"per_kg": 100100 - 100700, "since": "2026-12-17", "since_fix": "pm"},
+        "change": {"per_kg": 100100 - 100400, "since": "2026-12-17", "since_fix": "am"},
     }
     s.update(
         page(today=("100100", "100900")), NOW, store, public
     )  # the afternoon replaces the morning
     got = json.loads(public.read_text())
     assert (got["fix"], got["per_kg"]) == ("pm", 100900)
-    assert got["change"] == {"per_kg": 800, "since": "2026-12-18", "since_fix": "am"}
+    assert got["change"] == {"per_kg": 100900 - 100700, "since": "2026-12-17", "since_fix": "pm"}
 
 
-def test_the_change_is_from_the_rate_published_just_before() -> None:
-    rates = {
-        "2026-12-16": {s.PM: 98600.0},
-        "2026-12-17": {s.AM: 100400.0},
-        "2026-12-18": {s.AM: 100100.0},
-    }
+@pytest.mark.parametrize(
+    ("rates", "want"),
+    [
+        # Monday against Friday, morning with morning, afternoon with afternoon
+        (
+            {"2026-12-18": {s.AM: 100400.0, s.PM: 99000.0}, "2026-12-21": {s.AM: 100100.0}},
+            {"per_kg": -300, "since": "2026-12-18", "since_fix": "am"},
+        ),
+        (
+            {
+                "2026-12-18": {s.AM: 100400.0, s.PM: 99000.0},
+                "2026-12-21": {s.AM: 100100.0, s.PM: 99500.0},
+            },
+            {"per_kg": 500, "since": "2026-12-18", "since_fix": "pm"},
+        ),
+        # the day before has no such rate: the last day that has one, by its date
+        (
+            {
+                "2026-12-16": {s.AM: 98600.0},
+                "2026-12-17": {s.PM: 100400.0},
+                "2026-12-18": {s.AM: 100100.0},
+            },
+            {"per_kg": 1500, "since": "2026-12-16", "since_fix": "am"},
+        ),
+        # never the same day's other rate
+        ({"2026-12-18": {s.AM: 100400.0, s.PM: 99000.0}}, None),
+        ({"2026-12-17": {s.PM: 100400.0}, "2026-12-18": {s.AM: 100100.0}}, None),
+    ],
+)
+def test_the_change_is_since_the_previous_days_same_rate(rates, want) -> None:
     view = s.public_view(rates)
-    assert view is not None
-    assert view["change"] == {"per_kg": -300, "since": "2026-12-17", "since_fix": "am"}
-    only = s.public_view({"2026-12-18": {s.AM: 100100.0}})
-    assert only is not None and only["change"] is None
+    assert view is not None and view["change"] == want
 
 
 def test_no_committed_file_holds_more_than_the_latest_silver_rate() -> None:
@@ -241,7 +262,7 @@ def test_no_committed_file_holds_more_than_the_latest_silver_rate() -> None:
     assert set(d) == {"schema", "source", "date", "fix", "per_kg", "change"}
     assert d["schema"] == 1 and d["fix"] in ("am", "pm")
     assert isinstance(d["per_kg"], int) and s.MIN_PER_KG <= d["per_kg"] <= s.MAX_PER_KG
-    assert set(d["change"]) == {"per_kg", "since", "since_fix"}
+    assert d["change"] is None or set(d["change"]) == {"per_kg", "since", "since_fix"}
     assert not any(isinstance(v, list) for v in d.values())
     tracked = subprocess.run(
         ["git", "ls-files", "data", "reports", "archive"],

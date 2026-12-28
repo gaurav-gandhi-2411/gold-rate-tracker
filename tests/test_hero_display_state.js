@@ -26,10 +26,10 @@ const HOUR = 3_600_000;
 const iso = (hoursAgo) => new Date(NOW - hoursAgo * HOUR).toISOString();
 const TANISHQ_RE = /tanishq|तनिष्क/i;
 
-// Two Tanishq rows: the latest `hoursAgo` old at `value`, one 5h before it.
+// Two Tanishq rows: the latest `hoursAgo` old at `value`, one 15h before it (on the IST day before).
 function tanishqRows(hoursAgo, value) {
   return [
-    { timestamp: iso(hoursAgo + 5), "22k": value - 20, "24k": value + 1200, "18k": value - 2500 },
+    { timestamp: iso(hoursAgo + 15), "22k": value - 20, "24k": value + 1200, "18k": value - 2500 },
     { timestamp: iso(hoursAgo), "22k": value, "24k": value + 1300, "18k": value - 2400 },
   ];
 }
@@ -138,7 +138,7 @@ for (const st of STATES) {
   }
 }
 
-test("today's change: shown only when the hero shows Tanishq's own latest reading", () => {
+test("the day's change: shown only when the hero shows Tanishq's own latest reading", () => {
   // Hero = fresh Tanishq, or last Tanishq with no estimate (tier 4): shown.
   assert.equal(render(tanishqRows(1, 14040), tier1(14040, 1), "en").changeShown, true);
   assert.equal(render(tanishqRows(30, 14040), tier1(14040, 30), "en").changeShown, true);
@@ -158,20 +158,21 @@ test("today's change: shown only when the hero shows Tanishq's own latest readin
 
 // Reads the real renderHero's change row: the stub element keeps whatever is assigned to it,
 // so give #hero-change a querySelector that returns remembered sub-elements.
-function renderChange(readings, forecast) {
-  const app = loadApp({ nowMs: NOW, lang: "en" });
+function renderChange(readings, forecast, lang = "en") {
+  const app = loadApp({ nowMs: NOW, lang });
   try {
     const sub = {};
     const el = app.element("hero-change");
-    el.querySelector = (sel) => (sub[sel] ||= { textContent: "" });
+    el.querySelector = (sel) => (sub[sel] ||= { textContent: "", before() { order = "label first"; }, after() { order = "amount first"; } });
+    let order = null;
     app.renderHero(readings, forecast);
-    return el.hidden ? null : { amount: sub[".hero-change-amount"].textContent, label: sub[".hero-change-label"].textContent };
+    return el.hidden ? null : { amount: sub[".hero-change-amount"].textContent, label: sub[".hero-change-label"].textContent, order };
   } finally {
     app.dispose();
   }
 }
 
-test("today's change is Tanishq-vs-previous-Tanishq only: an IBJA-derived row in between is ignored (no false +Rs.24)", () => {
+test("the day's change is Tanishq-vs-previous-Tanishq only: an IBJA-derived row in between is ignored (no false +Rs.24)", () => {
   // Previous Tanishq 14,000 (30h ago), a derived estimate row 14,016 (20h ago), latest Tanishq
   // 14,040 (1h ago). Mixing would give +₹24 (14,040 - 14,016); the real Tanishq move is +₹40.
   const rows = [
@@ -179,20 +180,58 @@ test("today's change is Tanishq-vs-previous-Tanishq only: an IBJA-derived row in
     { timestamp: iso(20), "22k": 14016, "24k": 15290, "18k": 11467, source: "ibja_calibrated_derived" },
     { timestamp: iso(1), "22k": 14040, "24k": 15316, "18k": 11487 },
   ];
-  assert.deepEqual(renderChange(rows, tier1(14040, 1)), { amount: "+₹40", label: "since last" });
+  assert.deepEqual(renderChange(rows, tier1(14040, 1)), { amount: "+₹40", label: "since yesterday", order: "amount first" });
+  assert.deepEqual(renderChange(rows, tier1(14040, 1), "hi"), { amount: "+₹40", label: "बीते कल से", order: "label first" });
   // Same rows, but the hero shows an estimate: no change at all.
   assert.equal(renderChange(rows.slice(0, 2), ibja(14100)), null);
 });
 
-// ── The public Tanishq set (GG 4c): what must stay public for "today's change" ──
+// GG, 2026-12-28: the change is since the previous day, never since an earlier reading of the same day.
+test("the day's change counts from the last price of the previous day, and names that day", () => {
+  const app = loadApp({ nowMs: NOW, lang: "en" });
+  try {
+    const change = app.pure("computeDayChange");
+    const label = app.pure("sinceDayText");
+    const row = (timestamp, v) => ({ timestamp, "22k": v });
+    const now = Date.parse("2026-12-28T10:30:00Z"); // Monday 16:00 IST
+    const rows = [
+      row("2026-12-26T20:00:00Z", 14100), // 27 Dec 01:30 IST: already Sunday
+      row("2026-12-27T14:00:00Z", 14000),
+      row("2026-12-27T20:00:00Z", 14010), // 28 Dec 01:30 IST: today's first reading
+      row("2026-12-28T05:00:00Z", 13900),
+      row("2026-12-28T10:00:00Z", 13880),
+    ];
+    assert.deepEqual(change(rows), { delta: -120, since: "2026-12-27T14:00:00Z" }); // not -130, not -20
+    assert.equal(label("2026-12-27T14:00:00Z", now), "since yesterday");
+    // the same rate all day after a move at the first reading is still a move since yesterday
+    assert.equal(change([row("2026-12-27T14:00:00Z", 14000), row("2026-12-28T05:00:00Z", 13900), row("2026-12-28T10:00:00Z", 13900)]).delta, -100);
+    // no reading on Sunday: Saturday's price, by its date
+    assert.deepEqual(change([row("2026-12-26T10:00:00Z", 14100), rows[4]]), { delta: -220, since: "2026-12-26T10:00:00Z" });
+    assert.equal(label("2026-12-26T10:00:00Z", now), "since 26 Dec");
+    // before today's first reading the price is Sunday's own, and its change is since Saturday
+    const early = change([row("2026-12-26T10:00:00Z", 14100), row("2026-12-27T14:00:00Z", 14000)]);
+    assert.equal(label(early.since, Date.parse("2026-12-27T19:00:00Z")), "since 26 Dec"); // 28 Dec 00:30 IST
+    assert.equal(change([rows[3], rows[4]]), null); // one day only: nothing to compare with
+    assert.equal(change([]), null);
+  } finally {
+    app.dispose();
+  }
+  const hindi = loadApp({ nowMs: NOW, lang: "hi" });
+  try {
+    assert.equal(hindi.pure("sinceDayText")("2026-12-27T14:00:00Z", Date.parse("2026-12-28T10:30:00Z")), "बीते कल से");
+    assert.match(hindi.pure("sinceDayText")("2026-12-26T10:00:00Z", Date.parse("2026-12-28T10:30:00Z")), /^26 दिस.* से$/);
+  } finally {
+    hindi.dispose();
+  }
+});
+
+// ── The public Tanishq set (GG 4c): what must stay public for the day's change ──
 // DEFINITION (for #2075's migration): public data/prices.json keeps, per the rules below, only
 // real Tanishq rows (fields timestamp, 22k, 24k, 18k, source):
-//   * every real Tanishq row on the newest reading's IST day (the newest reading itself and,
-//     when it has one, today's earliest reading -- "today's" baseline), plus
-//   * the last real Tanishq row before that IST day (the "previous" reading: the "since last"
-//     baseline, and the 3% day-boundary guard's reference).
+//   * every real Tanishq row on the newest reading's IST day, plus
+//   * the last real Tanishq row before that IST day (what the change is counted from).
 // With 6 visits a day that is at most 7 rows. Everything older can be encrypted. This test
-// proves the set is sufficient: the real computeTodayChange gives the identical answer on the
+// proves the set is sufficient: the real computeDayChange gives the identical answer on the
 // full history and on the public set, for every history shape below.
 function publicTanishqSet(rows) {
   const real = rows.filter((r) => !(typeof r.source === "string" && r.source.startsWith("ibja_calibrated")));
@@ -204,16 +243,16 @@ function publicTanishqSet(rows) {
   return real.slice(Math.max(0, i - 1));
 }
 
-test("public Tanishq set: today's change is identical on the full history and on the public set", () => {
+test("public Tanishq set: the day's change is identical on the full history and on the public set", () => {
   const app = loadApp({ nowMs: NOW, lang: "en" });
   try {
-    const change = app.pure("computeTodayChange");
+    const change = app.pure("computeDayChange");
     const r = (h, v) => ({ timestamp: iso(h), "22k": v, "24k": v + 1276, "18k": v - 2553, source: "tanishq" });
     const shapes = {
       "3 visits today, rate moved at 10:40": [r(60, 13900), r(30, 14000), r(26, 14000), r(9, 14000), r(0.5, 14040), r(0.1, 14040)],
       "single visit today": [r(60, 13900), r(30, 14000), r(26, 14010), r(1, 14040)],
       "no visit today, last two yesterday": [r(60, 13900), r(30, 14000), r(26, 14010)],
-      ">3% day-boundary jump (guard)": [r(60, 13900), r(30, 14000), r(9, 14600), r(1, 14650)],
+      ">3% day-boundary jump": [r(60, 13900), r(30, 14000), r(9, 14600), r(1, 14650)],
       "derived rows interleaved": [r(60, 13900), { ...r(40, 14016), source: "ibja_calibrated_derived" }, r(30, 14000), r(1, 14040)],
       "only one reading": [r(1, 14040)],
     };

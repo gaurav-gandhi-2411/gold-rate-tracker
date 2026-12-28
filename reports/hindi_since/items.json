@@ -1,0 +1,83 @@
+[
+ {
+  "id": "d000",
+  "key": "sinceYesterday",
+  "which": "new",
+  "kind": "label",
+  "screen": "gold price: the change shown beside today's 22K price",
+  "en": "₹{delta} less since yesterday",
+  "hi": "बीते कल से −₹{delta}"
+ },
+ {
+  "id": "d001",
+  "key": "sinceDate",
+  "which": "new",
+  "kind": "label",
+  "screen": "gold price: the change shown beside today's 22K price",
+  "en": "₹{delta} more since {date}",
+  "hi": "{date} से +₹{delta}"
+ },
+ {
+  "id": "d002",
+  "key": "sinceYesterday-same",
+  "which": "new",
+  "kind": "label",
+  "screen": "gold price: the change shown beside today's 22K price",
+  "en": "no change since yesterday",
+  "hi": "बीते कल से कोई बदलाव नहीं"
+ },
+ {
+  "id": "d003",
+  "key": "silverUp-yesterday",
+  "which": "new",
+  "kind": "label",
+  "screen": "silver rate section: the change of the published rate per kg",
+  "en": "↑ ₹{delta} per kg ({pct}%) since yesterday",
+  "hi": "↑ बीते कल से ₹{delta} प्रति किलो ({pct}%) ज़्यादा"
+ },
+ {
+  "id": "d004",
+  "key": "silverUp-date",
+  "which": "new",
+  "kind": "label",
+  "screen": "silver rate section: the change of the published rate per kg",
+  "en": "↑ ₹{delta} per kg ({pct}%) since {date}",
+  "hi": "↑ {date} से ₹{delta} प्रति किलो ({pct}%) ज़्यादा"
+ },
+ {
+  "id": "d005",
+  "key": "silverDown-yesterday",
+  "which": "new",
+  "kind": "label",
+  "screen": "silver rate section: the change of the published rate per kg",
+  "en": "↓ ₹{delta} per kg ({pct}%) since yesterday",
+  "hi": "↓ बीते कल से ₹{delta} प्रति किलो ({pct}%) कम"
+ },
+ {
+  "id": "d006",
+  "key": "silverDown-date",
+  "which": "new",
+  "kind": "label",
+  "screen": "silver rate section: the change of the published rate per kg",
+  "en": "↓ ₹{delta} per kg ({pct}%) since {date}",
+  "hi": "↓ {date} से ₹{delta} प्रति किलो ({pct}%) कम"
+ },
+ {
+  "id": "d007",
+  "key": "silverSame-yesterday",
+  "which": "new",
+  "kind": "label",
+  "screen": "silver rate section: the change of the published rate per kg",
+  "en": "No change since yesterday",
+  "hi": "बीते कल से कोई बदलाव नहीं"
+ },
+ {
+  "id": "d008",
+  "key": "silverSame-date",
+  "which": "new",
+  "kind": "label",
+  "screen": "silver rate section: the change of the published rate per kg",
+  "en": "No change since {date}",
+  "hi": "{date} से कोई बदलाव नहीं"
+ }
+]

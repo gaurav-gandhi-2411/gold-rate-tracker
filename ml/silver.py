@@ -19,7 +19,8 @@ Files:
   * ``data/ibja_silver.parquet``: every rate, encrypted (ADR 060). Never published: IBJA's API terms ask for
     written permission to publish its rate history (ADR 059);
   * ``data/silver_rate.json``: what the page shows, overwritten each time. The latest rate, its date, and the
-    change from the rate published just before it. Nothing else: no series, no chart (GG, 2026-12-27).
+    change from the same rate (morning or afternoon) of the previous publishing day (GG, 2026-12-28). Nothing
+    else: no series, no chart (GG, 2026-12-27).
 """
 
 from __future__ import annotations
@@ -213,16 +214,21 @@ def merge(df: pd.DataFrame, new: Rates, now: datetime) -> tuple[pd.DataFrame, in
 
 
 def public_view(rates: Rates) -> dict[str, Any] | None:
-    """The page's file: the latest rate and its change from the rate published just before it."""
+    """The page's file: the latest rate and its change since the previous day.
+
+    Morning is compared with morning and afternoon with afternoon, never with the same day's other rate. The
+    earlier day is the last one with that rate, so after a weekend or a holiday it is not yesterday; the page
+    names its date. ``since_fix`` always equals ``fix``; copies of the page from before 2026-12-28 read it."""
     seq = _sequence(rates)
     if not seq:
         return None
     name = {AM: "am", PM: "pm"}
     day, col, value = seq[-1]
     change = None
-    if len(seq) > 1:
-        since, base_col, base = seq[-2]
-        change = {"per_kg": round(value - base), "since": since, "since_fix": name[base_col]}
+    since = max((d for d, cells in rates.items() if d < day and col in cells), default=None)
+    if since is not None:
+        moved = round(value - rates[since][col])
+        change = {"per_kg": moved, "since": since, "since_fix": name[col]}
     return {
         "schema": 1,
         "source": "IBJA, ibjarates.com, silver 999, without GST",
