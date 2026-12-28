@@ -1,8 +1,8 @@
 {
- "generated_at": "2026-12-28T08:46:57.954459Z",
+ "generated_at": "2026-12-28T10:16:01.115286Z",
  "ready": false,
  "bars_from": "2026-10-19T01:00:00Z",
- "bars_to": "2026-12-28T09:00:00Z",
+ "bars_to": "2026-12-28T11:00:00Z",
  "n_decisions": 0,
  "n_decisions_after_adr076_cutoff": 1108,
  "scored_on_last_decision_per_fix": {
