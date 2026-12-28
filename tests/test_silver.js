@@ -26,9 +26,17 @@ test("anything else is refused, never half shown", () => {
     null, 7, {}, { schema: 2 }, { date: "24 Dec" }, { date: "2026-13-45" }, { fix: "noon" }, { per_kg: 0 }, { per_kg: "100100" },
     { change: undefined }, { change: { per_kg: null, since: "2026-12-23", since_fix: "pm" } },
     { change: { per_kg: 5, since: "<b>", since_fix: "pm" } }, { change: { per_kg: 5, since: "2026-12-23" } },
+    { change: { per_kg: committed().per_kg, since: "2026-12-23", since_fix: "pm" } }, // the rate before would be 0
+    { date: "2099-01-01" }, // dated after today
   ]) {
     assert.equal(validate(bad && typeof bad === "object" && Object.keys(bad).length ? { ...committed(), ...bad } : bad), null, JSON.stringify(bad));
   }
+});
+
+test("a rate is refused before its own day and shown on it", () => {
+  const d = { ...committed(), date: "2026-12-24", change: null };
+  assert.equal(validate(d, Date.parse("2026-12-23T18:29:00Z")), null); // 23:59 IST the day before
+  assert.ok(validate(d, Date.parse("2026-12-23T18:31:00Z")));
 });
 
 test("the age counts IST calendar days", () => {
@@ -59,6 +67,7 @@ test("the rate, its units and the change since the previous day", () => {
   assert.match(body, /↓ ₹2,174 per kg \(2\.1%\) since yesterday</);
   assert.match(show(change(500, "2026-12-23"), "2026-12-24T08:00:00Z"), /↑ ₹500 per kg \(0\.5%\) since yesterday</);
   assert.match(show(change(0, "2026-12-23"), "2026-12-24T08:00:00Z"), /No change since yesterday</);
+  assert.match(show(change(5, "2026-12-23"), "2026-12-24T08:00:00Z"), /↑ ₹5 per kg \(<0\.1%\) since yesterday</); // not "0.0%"
   // after a break, and on the next day, "yesterday" would be wrong: the date is shown
   assert.match(show(change(500, "2026-12-21"), "2026-12-24T08:00:00Z"), /since 21 Dec</);
   assert.match(show(change(500, "2026-12-23"), "2026-12-25T08:00:00Z"), /since 23 Dec</);
@@ -96,7 +105,7 @@ test("one wrong row refuses the whole history", () => {
     "out of order": history([...ROWS].reverse()), "a day twice": history(at(1, ["2026-12-15", 98600])),
     "a weekend": history([["2026-12-13", 99000], ...ROWS]), "a later day": history([...ROWS, ["2026-12-21", 100000]]),
     "a lone spike": history(at(1, ["2026-12-16", 130000])), "a jump at the end": history(at(3, ["2026-12-18", 130000])),
-    text: history(at(1, ["2026-12-16", "98600"])), markup: history(at(1, ["<b>", 98600])), zero: history(at(1, ["2026-12-16", 0])), nothing: null,
+    text: history(at(1, ["2026-12-16", "98600"])), markup: history(at(1, ["<b>", 98600])), zero: history(at(1, ["2026-12-16", 0])), "three fields": history(at(1, ["2026-12-16", 98600, 1])), nothing: null,
   })) assert.equal(check(d), null, why);
 });
 
@@ -113,12 +122,19 @@ test("a range counts back from the newest rate", () => {
   assert.deepEqual(rows(long, "30").map((r) => r[0]), ["2026-11-18", "2026-12-10", "2026-12-11", "2026-12-18"]);
 });
 
+test("the axis labels shown days, evenly, and never one twice", () => {
+  const ticks = app.pure("silverTicks");
+  assert.deepEqual(ticks([1, 2, 3, 4, 5, 6, 7]), [1, 3, 5, 7]);
+  assert.deepEqual(ticks([1, 2]), [1, 2]);
+  assert.deepEqual(ticks([1, 2, 30]), [1, 2, 30]);
+});
+
 // ── what X grams cost ──
 test("the cost of a weight, with 3% GST", () => {
   const cost = app.pure("silverCost");
   const r = cost(50, 100000);
   assert.deepEqual([r.metal, r.gst, r.total].map((x) => Math.round(x * 100) / 100), [5000, 150, 5150]);
-  for (const g of [0, -1, NaN, Infinity]) assert.equal(cost(g, 100000), null, String(g));
+  for (const g of [0, -1, NaN, Infinity, 0.0099, 1_000_001, 1e21]) assert.equal(cost(g, 100000), null, String(g));
   assert.equal(cost(50, 0), null);
 });
 

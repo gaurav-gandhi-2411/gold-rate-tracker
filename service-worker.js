@@ -261,6 +261,10 @@ const SHELL_FILES = [
   // visitors only).
 ];
 
+// Kept at install so the silver page has its rate offline for someone who has only seen the gold page. Not part of
+// the shell: they change with every rate, and a visit to the silver page stores the newer ones.
+const OFFLINE_DATA = ["./data/silver_rate.json", "./data/silver_history.json"];
+
 // The page this worker cached must carry this worker's build tag, or the cache-first answers below
 // would pair that page with scripts from another build. Throwing fails the install (retried later).
 function assertCachedPageMatchesVersion(cache) {
@@ -280,7 +284,7 @@ self.addEventListener("install", (e) => {
       // Don't fail install if one optional asset misses. cache: "reload" goes to the network
       // (c.add() would be answered from the HTTP cache, which can hold the previous deploy's file).
       Promise.all(
-        SHELL_FILES.map((f) =>
+        [...SHELL_FILES, ...OFFLINE_DATA].map((f) =>
           fetch(new Request(f, { cache: "reload" }))
             .then((res) => (res.ok ? c.put(f, res) : null))
             .catch(() => null)

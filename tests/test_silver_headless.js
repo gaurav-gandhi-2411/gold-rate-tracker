@@ -86,7 +86,7 @@ const drawn = (page) => page.evaluate(() => {
   const s = c.config.data.datasets[0];
   const tip = c.config.options.plugins.tooltip.callbacks;
   return {
-    data: s.data, join: s.spanGaps, color: s.borderColor, tick: c.config.options.scales.x.ticks.callback(s.data[0].x),
+    data: s.data, join: s.spanGaps, tension: s.tension, color: s.borderColor, tick: c.config.options.scales.x.ticks.callback(s.data[0].x),
     n: c.config.data.datasets.length, title: tip.title([{ dataIndex: 0 }]), label: tip.label({ parsed: { y: 100126 } }),
   };
 });
@@ -108,10 +108,15 @@ try {
         const cut = [...document.querySelectorAll("main p, main h1, main h2, main li, main label, .metal-switch a")]
           .filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent.slice(0, 30));
         const nav = document.querySelector(".metal-switch");
-        return { side: document.documentElement.scrollWidth <= innerWidth, cut, current: nav.querySelector("[aria-current]").dataset.metal, tall: nav.querySelector("a").getBoundingClientRect().height };
+        return { side: document.documentElement.scrollWidth <= innerWidth, cut, current: nav.querySelector("[aria-current]").dataset.metal, tall: Math.min(...[...nav.querySelectorAll("a")].map((a) => { // the height a tap reaches, through whatever lies on top
+          const r = a.getBoundingClientRect();
+          let n = 0;
+          for (let y = r.top - 20; y < r.bottom + 20; y++) if (document.elementFromPoint(r.left + r.width / 2, y) === a) n++;
+          return n;
+        })) };
       });
       check("no sideways scroll, nothing cut", box.side && !box.cut.length, box);
-      check("the switch marks silver, and its links are at least 24 px tall", box.current === "silver" && box.tall >= 24, box);
+      check("the switch marks silver, and a tap reaches its links over at least 40 px", box.current === "silver" && box.tall >= 40, box);
       check("no page errors", !seen.errors.length, seen.errors);
       check("only the silver files are fetched", seen.data.sort().join() === "/data/silver_history.json,/data/silver_rate.json", seen.data);
       await ctx.close();
@@ -124,6 +129,7 @@ try {
   const all = history().rows;
   const newest = all.at(-1);
   const days = (n) => all.filter((r) => Date.parse(r[0]) >= Date.parse(newest[0]) - n * 86_400_000).length;
+  check("straight lines between rates, no invented curve", c.tension === 0, c.tension);
   check("one series, 30 days at first", c.n === 1 && c.data.length === days(30), c.data.length);
   check("a point stands at 17:00 IST of its day", c.data.at(-1).x === Date.parse(`${newest[0]}T17:00:00+05:30`) && c.data.at(-1).y === newest[1]);
   check("the tooltip has the year and the unit", /\d{4}/.test(c.title) && c.label === "₹1,00,126 per kg", c);
@@ -136,8 +142,9 @@ try {
   check("the 11-day break is not joined, weekends are", gaps.length === 1 && c.join === 7 * 86_400_000, { gaps, join: c.join });
   const chosen = await o.page.evaluate(() => [...document.querySelectorAll('.range-toggle [aria-selected="true"]')].map((b) => b.dataset.range).join());
   check("the buttons say which range is on", chosen === "all", chosen);
+  const first = await o.page.evaluate((d) => fmtDateShort(d, true), all[0][0]);
   const note = await o.page.textContent("#silver-chart-note");
-  check("the note names the source and the first day", /IBJA's afternoon rate/.test(note) && /\d{4}/.test(note), note);
+  check("the note names the source and the first day", /IBJA's afternoon rate/.test(note) && note.includes(first), note);
   const dark = c.color;
   await o.page.click("#theme-toggle");
   c = await drawn(o.page);
@@ -278,7 +285,7 @@ try {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 900 }, serviceWorkers: "allow", timezoneId: "Asia/Kolkata" });
     const page = await ctx.newPage();
     await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
-    await page.goto(`${base}/silver/`, { waitUntil: "load" });
+    await page.goto(`${base}/`, { waitUntil: "load" }); // only the gold page has been seen
     await page.evaluate(() => navigator.serviceWorker.ready);
     await page.waitForFunction(async () => (await caches.keys()).length > 0 && (await (await caches.open((await caches.keys())[0])).keys()).length > 25, null, { timeout: 20000 });
     await page.waitForTimeout(3500); // the first visit stores the data files 2 s after the worker takes over
@@ -286,8 +293,8 @@ try {
     for (const route of ["/silver/", "/hi/silver/", "/ta/silver/"]) {
       await page.goto(base + route, { waitUntil: "load" });
       await page.waitForTimeout(700);
-      const got = await page.evaluate(() => [document.documentElement.dataset.page, document.querySelector("[data-silver-per-kg]")?.dataset.silverPerKg]);
-      check(`offline ${route} opens with the last rate`, got.join() === "silver,100126", got);
+      const got = await page.evaluate(() => [document.documentElement.dataset.page, document.querySelector("[data-silver-per-kg]")?.dataset.silverPerKg, silverHistory && silverHistory.length > 20]);
+      check(`offline ${route} opens with the last rate and its history, after a visit to the gold page only`, got.join() === "silver,100126,true", got);
     }
     await ctx.close();
   }

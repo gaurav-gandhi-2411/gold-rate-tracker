@@ -216,5 +216,6 @@ GG decided on 2026-12-28 to publish IBJA's silver history on the new silver page
 1. In `flags.js`, set `silver_history` to `false`. The page then shows no chart and asks for no history file; `ml/silver.py` reads the same line and publishes no rates.
 2. Run `python -m ml.silver --clear-history`. It empties `data/silver_history.json`, so the numbers go with the same change (a test fails if they do not).
 3. Run `python scripts/bump_sw_version.py <new version>` and `python scripts/build_hi_page.py`, then merge the pull request. Installed copies of the site update on their next visit.
+   The page's description and its preview picture (`og-silver.png`) still mention a price chart: change `silverPageDescription` in each language, and the picture, in the same pull request if the chart is gone for good.
 4. If IBJA objects to the latest rate too, also set `silver_rate` to `false`: the header's switch goes away and the silver page shows no rate. Then remove the silver step from `check-price.yml`.
 5. Earlier versions of the file stay in the repository's git history, which is public. Removing them needs a history rewrite, which only GG can order.

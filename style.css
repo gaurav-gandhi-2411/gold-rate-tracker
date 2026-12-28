@@ -613,13 +613,15 @@ main {
 /* Gold | Silver: links, not a toggle; each metal has its own page. On phones it takes the title's place. */
 .metal-switch {
   display: inline-flex; flex: none;
-  border: 1px solid var(--line-strong); border-radius: 999px;
+  border: 1px solid var(--field-line); border-radius: 999px;
 }
 .metal-switch[hidden] { display: none; }
 .metal-switch a {
-  display: flex; align-items: center; min-height: 28px; padding: 0 12px;
+  position: relative; display: flex; align-items: center; min-height: 28px; padding: 0 12px;
   color: var(--cream-dim); font-family: var(--sans); font-size: 13px; font-weight: 600; line-height: 1.2; white-space: nowrap;
 }
+/* 40px to the finger, 28px to the eye: a taller switch would push the phone header past 60px. */
+.metal-switch a::before { content: ""; position: absolute; inset: -6px 0; }
 .metal-switch a:first-child { border-radius: 999px 0 0 999px; }
 .metal-switch a:last-child { border-radius: 0 999px 999px 0; }
 .metal-switch a:hover { color: var(--gold); text-decoration: none; }
@@ -2937,6 +2939,7 @@ html:not([lang="en"]) .nr-live-record { font-size: 0.875rem; }
   --surface-alt:  #171B20;
   --line:         #323A43;
   --line-strong:  #4A5562;
+  --field-line:   #7A8694;
   --cream:        #EDF1F5;
   --cream-dim:    #BCC5CF;
   --cream-mute:   #95A0AC;
@@ -2956,6 +2959,7 @@ html:not([lang="en"]) .nr-live-record { font-size: 0.875rem; }
   --surface-alt:  #EFF2F6;
   --line:         #D3DAE2;
   --line-strong:  #AEB9C5;
+  --field-line:   #76828F;
   --cream:        #12171D;
   --cream-dim:    #333E49;
   --cream-mute:   #55616D;
