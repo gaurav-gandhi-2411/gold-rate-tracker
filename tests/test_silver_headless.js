@@ -1,6 +1,7 @@
 // tests/test_silver_headless.js -- the silver page (/silver/) and the header's Gold | Silver switch, headless Chromium.
 //
-// Covers: the rate, its change, date, units and freshness note; the chart (rows, range, gap, colours, the takedown
+// Covers: the rate, its change, date, units and freshness note; the section bar (on the gold page too) and the
+// history table; the chart (rows, range, gap, colours, the takedown
 // flag, a bad file, no chart library); the cost sum; the share message; loading, missing and malformed data; the
 // switch and the language list; 360/390/1280 px in both languages; and that the gold page carries no silver
 // data and keeps its own colours.
@@ -166,7 +167,7 @@ try {
     served["/data/silver_history.json"] = value;
     const x = await open("/silver/", 1280, opts);
     const out = {
-      shown: await x.page.locator("#silver-chart-section").isVisible(), canvas: await x.page.locator("#silver-chart").isVisible(),
+      shown: await x.page.locator("#section-trend").isVisible(), canvas: await x.page.locator("#silver-chart").isVisible(),
       note: await x.page.textContent("#silver-chart-note"), drawn: opts?.chart === false ? null : await drawn(x.page), rate: (await text(x.page)).includes("1,00,126"),
       asked: x.seen.data.includes("/data/silver_history.json"), errors: x.seen.errors,
     };
@@ -297,8 +298,65 @@ try {
   await o.ctx.close();
   off = ["silver_rate"];
   o = await open("/silver/");
-  const dead = { switch: await o.page.locator(".metal-switch").isVisible(), chart: await o.page.locator("#silver-chart-section").isVisible(), text: await text(o.page), data: o.seen.data };
+  const dead = { switch: await o.page.locator(".metal-switch").isVisible(), chart: await o.page.locator("#section-trend").isVisible(), text: await text(o.page), data: o.seen.data };
   check("flag silver_rate off: no switch, no request, no rate and no chart", !dead.switch && !dead.chart && !dead.data.length && /can't show the silver rate/.test(dead.text), dead);
+  await o.ctx.close();
+
+  console.log("\nSection bar and history table");
+  reset();
+  for (const [route, words] of [["/silver/", "Today Trend History Info"], ["/hi/silver/", "आज ट्रेंड पुराने भाव जानकारी"], ["/", "Today Trend History Info"], ["/hi/", "आज ट्रेंड पुराने भाव जानकारी"]]) {
+    for (const width of [360, 1280]) {
+      const { ctx, page, seen } = await open(route, width);
+      const bar = await page.evaluate(() => {
+        const nav = document.querySelector(".bottom-nav");
+        const items = [...nav.querySelectorAll("a")];
+        const r = nav.getBoundingClientRect();
+        return {
+          words: items.map((a) => a.textContent.trim()).join(" "), named: !!nav.getAttribute("aria-label"),
+          inView: r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth, wide: Math.round(r.width), cut: items.some((a) => a.scrollWidth > a.clientWidth + 1),
+          current: items.filter((a) => a.getAttribute("aria-current") === "location").map((a) => a.dataset.section).join(),
+          tall: Math.min(...items.map((a) => a.getBoundingClientRect().height)),
+        };
+      });
+      check(`${route} ${width} px: four named links in view, the first one current`, bar.words === words && bar.named && bar.inView && !bar.cut && bar.current === "section-home" && bar.tall >= (width < 900 ? 44 : 32), bar);
+      check(`${route} ${width} px: a bar on a phone, a small pill on a desktop`, width < 900 ? bar.wide === width : bar.wide < 640, bar.wide);
+      // by keyboard: Enter on the link goes to the section, and the next Tab goes on from there
+      await page.focus('.bottom-nav [data-section="section-history"]');
+      await page.keyboard.press("Enter");
+      await page.waitForTimeout(1500);
+      const at = await page.evaluate(() => ({
+        top: document.getElementById("section-history").getBoundingClientRect().top, head: document.getElementById("utility-row").getBoundingClientRect().bottom,
+        focus: document.activeElement.id, url: location.pathname, current: document.querySelector(".bottom-nav .active").dataset.section,
+      }));
+      check(`${route} ${width} px: Enter on History shows the history, clear of the header, with the focus in it`, at.top >= at.head - 1 && at.top < at.head + 40 && at.focus === "section-history" && at.url === route && at.current === "section-history", at);
+      await page.keyboard.press("Tab");
+      check(`${route} ${width} px: the next Tab stays past the start of the page`, await page.evaluate(() => !document.activeElement.closest("header, .bottom-nav")));
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      await page.waitForTimeout(300);
+      const end = await page.evaluate(() => {
+        const last = document.querySelector("main footer").getBoundingClientRect().bottom;
+        return [document.querySelector(".bottom-nav .active").dataset.section, last <= document.querySelector(".bottom-nav").getBoundingClientRect().top + 1];
+      });
+      check(`${route} ${width} px: at the end Info is current and the bar covers no text`, end.join() === "section-info,true", end);
+      check(`${route} ${width} px: no page errors`, !seen.errors.length, seen.errors);
+      await ctx.close();
+    }
+  }
+  o = await open("/silver/", 360);
+  const table = () => o.page.evaluate(() => [...document.querySelectorAll("#silver-history-body tr")].map((r) => [...r.cells].map((x) => x.textContent)));
+  let rowsSeen = await table();
+  const newestFirst = [...all].reverse();
+  const lastMove = newestFirst[0][1] - newestFirst[1][1];
+  check("history table: 15 newest rates, each with its change from the day before", rowsSeen.length === 15
+    && rowsSeen[0][1] === `₹${newestFirst[0][1].toLocaleString("en-IN")}` && rowsSeen[0][2] === (lastMove > 0 ? `↑ ₹${lastMove}` : lastMove < 0 ? `↓ ₹${-lastMove}` : "·"), rowsSeen[0]);
+  await o.page.click("#silver-history-more");
+  rowsSeen = await table();
+  check("Show more shows every rate, and the oldest has no change", rowsSeen.length === all.length && rowsSeen.at(-1)[2] === "—" && (await o.page.textContent("#silver-history-more")) === "Show less", rowsSeen.at(-1));
+  await o.ctx.close();
+  off = ["silver_history"];
+  o = await open("/silver/", 360);
+  const gone = await o.page.evaluate(() => [...document.querySelectorAll(".bottom-nav a")].filter((a) => a.getClientRects().length).map((a) => a.dataset.section));
+  check("takedown flag off: no chart, no history table and no links to them", gone.join() === "section-home,section-info" && !(await o.page.locator("#section-history").isVisible()) && !(await o.page.locator("#section-trend").isVisible()), gone);
   await o.ctx.close();
 
   console.log("\nThe gold page keeps its own chart header");
@@ -327,7 +385,7 @@ try {
       await page.waitForTimeout(700);
       const got = await page.evaluate(() => [document.documentElement.dataset.page, document.querySelector("[data-silver-per-kg]")?.dataset.silverPerKg, silverHistory && silverHistory.length > 20]);
       check(`offline ${route} opens with the last rate and its history, after a visit to the gold page only`, got.join() === "silver,100126,true", got);
-      const seen = await page.evaluate(() => [".chart-wrap", ".range-toggle"].map((s) => document.querySelector(`#silver-chart-section ${s}`).getClientRects().length));
+      const seen = await page.evaluate(() => [".chart-wrap", ".range-toggle"].map((s) => document.querySelector(`#section-trend ${s}`).getClientRects().length));
       const said = (await page.locator("#silver-chart-note").textContent()).trim();
       check(`offline ${route} without the chart library: says so, no empty chart and no dead buttons`, seen.join() === "0,0" && (/can't show the chart/.test(said) || said === "अभी चार्ट नहीं दिखा पा रहे हैं।"), { seen, said });
     }

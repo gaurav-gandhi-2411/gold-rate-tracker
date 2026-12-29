@@ -2992,6 +2992,13 @@ html[lang="hi"] .nr-live-record { font-size: 0.875rem; }
 .silver-small { font-size: var(--ts-base); margin: var(--space-2) 0 0; }
 .silver-change, .silver-when { font-size: var(--ts-sm); margin: var(--space-2) 0 0; }
 .silver-when { color: var(--cream-dim); }
+/* Three short columns: one table at every width, no card list. */
+.silver-history { display: table; }
+.silver-history th:first-child, .silver-history td:first-child { width: auto; }
+.silver-history th.num, .silver-history td.num { width: auto; white-space: nowrap; }
+@media (max-width: 640px) {
+  .silver-history th, .silver-history td { padding: var(--space-3) var(--space-4); }
+}
 .silver-facts { margin: var(--space-4) 0 0; padding-left: 20px; color: var(--cream-dim); }
 .silver-facts li { margin-bottom: var(--space-3); }
 :root[data-page="silver"] .sub-page h1 { margin-bottom: var(--space-2); }
