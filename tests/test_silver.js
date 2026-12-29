@@ -46,7 +46,7 @@ test("the age counts IST calendar days", () => {
 });
 
 test("both languages have every string, and none advises or forecasts", () => {
-  assert.equal(Object.keys(en).length, 26);
+  assert.equal(Object.keys(en).length, 40);
   assert.deepEqual(Object.keys(en), Object.keys(hi));
   for (const v of [...Object.values(en), ...Object.values(hi)]) {
     assert.doesNotMatch(v, /should|buy|sell|cheap|will (rise|fall)|expected|ख़?रीद|बेच|सस्त|बढ़ेगा|गिरेगा/i, v);
@@ -151,4 +151,39 @@ test("a shared message says what the page shows, and only a title when there is 
     "↓ ₹2,174 per kg (2.1%) since yesterday", "https://x.test/silver/",
   ].join("\n"));
   assert.equal(share(false, "https://x.test/silver/"), "Silver rate today in India, per kg and per gram\nhttps://x.test/silver/");
+});
+
+test("against the last 7 and 30 days: averages that include the newest rate, and the lowest of 30 days", () => {
+  const f = app.pure("silverCompare");
+  const rows = [["2026-10-01", 50000], ["2026-11-23", 90000], ["2026-12-14", 100000], ["2026-12-18", 104000], ["2026-12-21", 102000]];
+  const c = f(rows);
+  assert.equal(c.day, "2026-12-21");
+  assert.equal(c.vs7, 102000 - 102000); // 14, 18 and 21 Dec
+  assert.equal(c.vs30, 102000 - 99000); // and 23 Nov; not 1 Oct
+  assert.deepEqual([...c.low], ["2026-11-23", 90000]);
+  assert.equal(f([["2026-10-01", 50000], ["2026-12-21", 102000]]).vs30, null); // one rate is no average
+  assert.equal(f([["2026-12-18", 100], ["2026-12-21", 90]]).low[1], 90);
+});
+
+test("the week's line says what happened, from the rate a week before", () => {
+  const text = app.pure("silverWeekText");
+  assert.equal(text([["2026-12-11", 1], ["2026-12-14", 100000], ["2026-12-18", 7], ["2026-12-21", 102500]]),
+    "Over the last week silver rose by ₹2,500 per kg (2.5%), from ₹1,00,000 on 14 Dec to ₹1,02,500 on 21 Dec.");
+  assert.match(text([["2026-12-14", 100000], ["2026-12-21", 99990]]), /fell by ₹10 per kg \(<0\.1%\)/);
+  assert.match(text([["2026-12-14", 100000], ["2026-12-21", 100000]]), /same rate as a week ago: ₹1,00,000 per kg on 14 Dec and on 21 Dec/);
+  assert.match(text([["2026-12-28", 100000], ["2027-01-04", 100100]]), /28 Dec 2026.*4 Jan 2027/); // two years: both are shown
+  assert.equal(text([["2026-12-09", 100000], ["2026-12-18", 5], ["2026-12-21", 100100]]), ""); // the last one is 12 days old
+});
+
+test("what you would pay: purity, making charge either way, and 3% GST on both", () => {
+  const cost = app.pure("silverCost");
+  const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, `${a} ${b}`);
+  let r = cost(10, 100000, { making: 10, unit: "pct" }); // 1000 + 100, GST 33
+  near(r.metal, 1000); near(r.making, 100); near(r.gst, 33); near(r.total, 1133);
+  r = cost(10, 100000, { making: 25, unit: "perGram" });
+  near(r.making, 250); near(r.gst, 37.5); near(r.total, 1287.5);
+  near(cost(10, 99900, { purity: 925 }).metal, 925); // IBJA's rate is for 999
+  for (const bad of [{ making: -1 }, { making: 101 }, { making: NaN }, { making: 10001, unit: "perGram" }, { purity: 916 }]) {
+    assert.equal(cost(10, 100000, bad), null, JSON.stringify(bad));
+  }
 });

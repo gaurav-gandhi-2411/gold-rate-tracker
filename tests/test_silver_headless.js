@@ -342,6 +342,37 @@ try {
       await ctx.close();
     }
   }
+  console.log("\nComparison cards, the week's line and the making charge");
+  for (const [route, width] of [["/silver/", 360], ["/hi/silver/", 360], ["/silver/", 1280]]) {
+    const { ctx, page, seen } = await open(route, width);
+    const got = await page.evaluate(() => ({
+      cards: [...document.querySelectorAll("#silver-compare .comparison-card")].map((c) => c.innerText.replace(/\s+/g, " ")),
+      tint: document.querySelectorAll("#silver-compare [data-sentiment]").length, week: document.getElementById("silver-week")?.textContent,
+      cut: [...document.querySelectorAll("#silver-compare *, #silver-pay label, #silver-pay p")].filter((e) => e.scrollWidth > e.clientWidth + 1).length,
+    }));
+    const rows = history().rows;
+    const now = rows.at(-1);
+    const mean = (days) => { const v = rows.filter((r) => Date.parse(now[0]) - Date.parse(r[0]) <= days * 86_400_000).map((r) => r[1]); return Math.round(v.reduce((a, b) => a + b, 0) / v.length); };
+    const shown = (d) => `${d < 0 ? "−" : d > 0 ? "+" : ""}₹${Math.abs(d).toLocaleString("en-IN")}`;
+    check(`${route} ${width} px: three cards with the computed figures, no good or bad colour, nothing cut`, got.cards.length === 3 && !got.tint && !got.cut
+      && got.cards[0].includes(shown(now[1] - mean(7))) && got.cards[1].includes(shown(now[1] - mean(30))), got);
+    check(`${route} ${width} px: the week's line is there, with no digits missing`, /₹[\d,]+.*%.*₹1,00,\d{3}.*₹1,00,\d{3}/.test(got.week || ""), got.week);
+    await page.fill("#silver-grams", "10");
+    await page.selectOption("#silver-purity", "925");
+    await page.fill("#silver-making", "10");
+    const paid = await page.locator("#silver-cost").innerText();
+    const metal = 10 * 100126 / 1000 * 925 / 999;
+    check(`${route} ${width} px: 10 g of 925 with 10% making`, paid.includes((metal * 1.1 * 1.03).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })) && paid.includes("925"), paid);
+    await page.selectOption("#silver-making-unit", "perGram");
+    check(`${route} ${width} px: the same number in ₹ per gram`, (await page.locator("#silver-cost").innerText()).includes(((metal + 100) * 1.03).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })));
+    await page.fill("#silver-making", "-1");
+    check(`${route} ${width} px: a making charge below 0 is refused`, (await page.getAttribute("#silver-making", "aria-invalid")) === "true" && !/\d/.test((await page.locator("#silver-cost").innerText()).replace("₹10,000", "").replace("0", "")));
+    await page.selectOption("#silver-making-unit", "pct");
+    await page.fill("#silver-making", "101");
+    check(`${route} ${width} px: over 100% is refused and the limit is named`, (await page.locator("#silver-cost").innerText()).includes("100%"));
+    check(`${route} ${width} px: no page errors`, !seen.errors.length, seen.errors);
+    await ctx.close();
+  }
   o = await open("/silver/", 360);
   const table = () => o.page.evaluate(() => [...document.querySelectorAll("#silver-history-body tr")].map((r) => [...r.cells].map((x) => x.textContent)));
   let rowsSeen = await table();
@@ -356,7 +387,7 @@ try {
   off = ["silver_history"];
   o = await open("/silver/", 360);
   const gone = await o.page.evaluate(() => [...document.querySelectorAll(".bottom-nav a")].filter((a) => a.getClientRects().length).map((a) => a.dataset.section));
-  check("takedown flag off: no chart, no history table and no links to them", gone.join() === "section-home,section-info" && !(await o.page.locator("#section-history").isVisible()) && !(await o.page.locator("#section-trend").isVisible()), gone);
+  check("takedown flag off: no chart, no history table, no comparisons and no links to them", gone.join() === "section-home,section-info" && !(await o.page.locator("#section-history").isVisible()) && !(await o.page.locator("#section-trend").isVisible()) && !(await o.page.locator("#silver-compare").isVisible()), gone);
   await o.ctx.close();
 
   console.log("\nThe gold page keeps its own chart header");
