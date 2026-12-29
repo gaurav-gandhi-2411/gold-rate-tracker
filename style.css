@@ -2884,3 +2884,21 @@ html[lang="hi"] .nr-live-record { font-size: 0.875rem; }
 @media (prefers-reduced-motion: reduce) {
   .nr-card .skel::after { animation: none; }
 }
+
+/* ─── TOOLS PAGE (/tools/) and the two buttons on the home page that lead to it ─── */
+.tool-links {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--space-3);
+  margin: calc(-1 * clamp(24px, 6vw, 36px)) 0 clamp(40px, 9vw, 56px); /* they belong to the calculator above */
+}
+.tool-link {
+  display: flex; align-items: center; justify-content: center; min-height: 48px; padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface);
+  color: var(--cream); font-size: 14px; line-height: 1.35; text-align: center; text-decoration: none;
+}
+.tool-link:hover { border-color: var(--gold); }
+.sub-page { max-width: 760px; }
+.sub-page h1 { font-family: var(--display); font-weight: 600; font-size: clamp(26px, 6.5vw, 34px); line-height: 1.25; margin: var(--space-2) 0 var(--space-7); }
+.sub-page .calculator-section h2 { font-size: 20px; }
+.back-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--cream-dim); font-size: 14px; }
+.sub-page .calculator-section { scroll-margin-top: 64px; } /* clear of the sticky header */
+.tool-link[hidden] { display: none; }

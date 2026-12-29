@@ -1,32 +1,5 @@
-// app.js — Buyer-focused gold rate tracker.
+// app.js — Buyer-focused gold rate tracker: the home page. common.js has what it shares with the other pages.
 
-// The Sentry bundle is an `async` <script> (index.html), so it can finish loading either before
-// or after this file runs. The old code initialised only if it had already loaded, so whenever
-// the bundle lost the race (slow network, cold cache) init never ran and every later
-// Sentry.captureException was a silent no-op -- even with a valid DSN. (A fast headless-browser
-// run had the bundle win, so this is a latent path, not the one measured there.) initSentry() is
-// idempotent and is called from both places: right here (bundle came first) and from the
-// bundle's onload (bundle came second).
-const SENTRY_DSN = "https://2e98b42dc04c8e5335fee33706e5ef6c@o4512123391836160.ingest.de.sentry.io/4512123398062160"; // public by design (a DSN only permits sending events)
-let sentryInitialised = false;
-function initSentry() {
-  if (sentryInitialised || typeof Sentry === "undefined") return;
-  sentryInitialised = true;
-  Sentry.init({
-    dsn: SENTRY_DSN,
-    sampleRate: 1.0,        // capture every error event
-    tracesSampleRate: 0.0,  // no performance tracing (not needed)
-    sendDefaultPii: false,  // no user identifiers; the SDK default, stated so it is visible
-    // Only the deployed Pages origin counts as production, so local/preview runs cannot
-    // pollute the production issue list.
-    environment: location.hostname === "gaurav-gandhi-2411.github.io" ? "production" : "development",
-  });
-}
-window.__onSentryReady = initSentry;
-initSentry();
-
-const DATA_URL      = "data/prices.json";
-const FORECAST_URL  = "data/forecast.json";
 const BACKTEST_URL  = "data/backtest.json";
 const DRIFT_URL     = "data/drift_metrics.json";
 const METRICS_URL   = "data/metrics_history.json";
@@ -89,48 +62,6 @@ const IS_IOS =
 
 const INSTALL_PROMPT_DISMISSED_KEY = "install-prompt-dismissed";
 const FIRST_VISIT_DISMISSED_KEY = "first-visit-dismissed";
-
-const fmtINR = (n) =>
-  typeof n === "number"
-    ? n.toLocaleString("en-IN", { maximumFractionDigits: 0 })
-    : "—";
-
-function rupee(n) {
-  if (typeof n !== "number") return "—";
-  return `<span class="rupee">₹</span>${fmtINR(n)}`;
-}
-
-// English keeps its existing hand-tuned short form ("2h ago") unchanged — only Hindi
-// gets a real Intl.RelativeTimeFormat path, which handles Hindi's grammar/pluralization
-// correctly via CLDR data (not a word-swap of the English template). numeric:"auto" lets
-// it say "अभी-अभी"-equivalent phrasing where natural, but we drive the actual "just now"
-// case ourselves for consistency with the English branch's own explicit just-now case.
-function fmtRelative(iso) {
-  const d    = new Date(iso);
-  const diff = (Date.now() - d.getTime()) / 1000;
-  if (currentLang === "hi") {
-    if (diff < 60) return t("relJustNow");
-    const rtf = new Intl.RelativeTimeFormat("hi-IN", { numeric: "auto", style: "long" });
-    if (diff < 3600)  return rtf.format(-Math.round(diff / 60), "minute");
-    if (diff < 86400) return rtf.format(-Math.round(diff / 3600), "hour");
-    return rtf.format(-Math.round(diff / 86400), "day");
-  }
-  if (diff < 60)    return t("relJustNow");
-  if (diff < 3600)  return t("relMinAgo", { n: Math.round(diff / 60) });
-  if (diff < 86400) return t("relHoursAgo", { n: Math.round(diff / 3600) });
-  return t("relDaysAgo", { n: Math.round(diff / 86400) });
-}
-
-// Retailer takedown (ADR 059, docs/RETAILER_TAKEDOWN.md): when a retailer is taken
-// down, prices.json is rebuilt from IBJA x calibration by
-// scripts/build_ibja_derived_prices.py and every row carries this source tag. Such a
-// row is NOT a Tanishq observation, so nothing that names Tanishq may be rendered
-// from it (hero location line, "Tanishq last confirmed", the long-silent banner
-// clause, the calculator's "Tanishq store rate"). Inert today: no live row has it.
-const DERIVED_SOURCE_PREFIX = "ibja_calibrated";
-function isDerivedReading(r) {
-  return !!r && typeof r.source === "string" && r.source.startsWith(DERIVED_SOURCE_PREFIX);
-}
 
 // E2 (GG decision, 2026-09-25) + ADR 059 display gates. The hero names Tanishq only for a
 // real Tanishq reading, and only one that passes both gates below; every other figure it
@@ -265,16 +196,6 @@ function dedupReadings(readings) {
   return groups;
 }
 
-// withYear (GG P0 2026-11-05): any list of dates that spans two calendar years must say which
-// year each date is in -- "19 Jan, 13 Sept, 17 Jul" on a multi-year chart read as one year.
-function fmtDateShort(iso, withYear = false) {
-  const locale = LOCALES[currentLang];
-  return new Intl.DateTimeFormat(locale, {
-    timeZone: "Asia/Kolkata", day: "numeric", month: "short", numberingSystem: "latn",
-    ...(withYear ? { year: "numeric" } : {}),
-  }).format(new Date(iso));
-}
-
 // True when the timestamps (ISO strings or ms) fall in more than one IST calendar year. Pure.
 function spansYears(times) {
   const years = new Set(times.map((x) =>
@@ -292,7 +213,6 @@ function chartTickLabel(ms, withYear) {
 const CHART_MAX_JOIN_MS = 7 * 86_400_000;
 
 let chart            = null;
-let allReadings      = [];
 let currentRange     = "30";   // tracks active chart tab for refreshData()
 let pwaHelpDismissed = false; // D5: set true when user taps ✕; survives re-renders
 let chartPinnedIndex  = null;  // index of tapped chart point; null = no callout
@@ -303,29 +223,7 @@ let trackRecordChart  = null;  // Chart.js instance for forecast-vs-actual secti
 let displayedPrice    = null;  // Φ16-4: last rendered hero price; drives number tick
 let shareState        = null;  // what the hero shows, for a shared message (null: nothing to share)
 
-// Pure (brief item 3d, 2026-12-20): the text a shared message carries. Only what the hero itself
-// shows, in the page's language: the figure, its source/time line, the change chip, the date, and
-// the link. Never the verdict or anything that reads as advice. Every phrase is an existing,
-// already-reviewed page string, so no new wording (or Hindi) is introduced here.
-function shareMessage({ eyebrow, date, price, approx, sourceLine, changeLine, url }) {
-  const lines = [];
-  if (typeof price === "number" && Number.isFinite(price) && price > 0) {
-    // date is null for an old reading: its source line already says when it was checked, and
-    // stamping today's date on it would overstate how fresh it is.
-    lines.push(`${eyebrow}${date ? ` · ${date}` : ""}: ${approx ? "≈ " : ""}₹${fmtINR(price)}`);
-    if (sourceLine) lines.push(sourceLine);
-    if (changeLine) lines.push(changeLine);
-  }
-  if (url) lines.push(url);
-  return lines.join("\n");
-}
-
-// Pure: WhatsApp's documented click-to-chat share link (no SDK, no account, nothing stored).
-function whatsappHref(text) {
-  return "https://wa.me/?text=" + encodeURIComponent(text);
-}
 let _heroTickRaf      = null;  // Φ16-4: RAF handle; cancelled when a new tick starts
-let lastForecast      = null;  // Φ16-2: stored for stale-banner re-evaluation on online restore
 let lastBacktest      = null;  // cached so applyLanguage() can re-render methodology/track-record without re-fetching
 let lastDrift         = null;
 let lastCoverage      = null;
@@ -376,33 +274,6 @@ function animateNumberTick(el, fromVal, toVal, durationMs = 400) {
     }
   };
   _heroTickRaf = requestAnimationFrame(step);
-}
-
-// No fetch here ever waited on another fetch's result — only render ordering did — but
-// with no timeout a single stalled connection could still hang a section on its "Loading…"
-// placeholder indefinitely. LOAD_TIMEOUT_MS bounds every fetch so a stall degrades to an
-// honest error within a fixed budget instead of hanging forever (render-smoke incident).
-const LOAD_TIMEOUT_MS = 10_000;
-
-async function loadJSON(url, timeoutMs = LOAD_TIMEOUT_MS) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    const res = await fetch(`${url}?t=${Date.now()}`, { signal: controller.signal });
-    if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
-    return await res.json();
-  } catch (err) {
-    if (err.name === "AbortError") throw new Error(`Timed out after ${timeoutMs}ms loading ${url}`);
-    throw err;
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-async function load() {
-  const data = await loadJSON(DATA_URL);
-  data.sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
-  return data;
 }
 
 // ─── VERDICT ──────────────────────────────────────────────────────────────────
@@ -1058,19 +929,6 @@ function computePurchaseCostRange({ ratePerGram, grams, presetId, customValue, c
 
 // ─── RENDERERS ────────────────────────────────────────────────────────────────
 
-// IST calendar-day key, matching dedupeByISTDay's convention.
-function istDayKey(d) {
-  return d.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" });
-}
-
-// Weekday name in the active UI language — e.g. "Friday" / "शुक्रवार" — via CLDR data,
-// not a lookup table. Only used for display (banner/pill text); istDayKey above stays
-// en-IN unconditionally since it's purely an internal grouping key, never shown.
-function weekdayLong(d) {
-  const locale = LOCALES[currentLang];
-  return d.toLocaleDateString(locale, { weekday: "long", timeZone: "Asia/Kolkata", numberingSystem: "latn" });
-}
-
 // AE1 (audit 2026-09-10): weekly-backtest.yml re-scores data/calibration_band_coverage.json's
 // walk-forward coverage every Sunday -- up to ~14 days old between two successive weekly
 // runs is normal (one missed cycle's worth of slack, same "N missed cycles" reasoning idiom
@@ -1456,8 +1314,6 @@ function renderHero(readings, forecast) {
 // -- same as the karat-strip cards above, which never show "≈" either; this app has never
 // estimated 24K/18K independently, only 22K, so inventing an estimate qualifier for them
 // here would claim more than the data supports.
-const CALC_GST_PCT = 3; // India's GST rate on gold jewellery — matches computePurchaseCost's own default
-
 function calcSelectedPresetId() {
   const checked = document.querySelector('input[name="calc-preset"]:checked');
   const val = checked && checked.value;
@@ -1624,326 +1480,6 @@ function bindCalculatorInputs() {
       onInput();
     });
   });
-}
-
-// ─── BILL CHECKER (flag bill_checker) ─────────────────────────────────────────
-// Redoes a jeweller's bill from the numbers printed on it. It answers three questions and nothing
-// else: does the bill add up, how does its gold rate compare with this page's rate for the same
-// purity, and what is its making charge as a % of the gold value. It never says a bill is fair or a
-// jeweller is dishonest: stones, wastage and store policy are not visible here.
-//
-// GST, from official texts read on 2026-12-26 (docs/GST_ON_JEWELLERY.md quotes them):
-//   * finished jewellery (heading 7113) is 3% of the TOTAL value, whether making is shown separately
-//     or not (CBIC FAQ on gems and jewellery, Q7). Stones set in the piece are part of that value.
-//   * charges the seller makes up to delivery are part of the value (CGST Act s.15(2)(c)), but some bills
-//     show hallmarking with its own GST. That is the bill's choice, so the reader says which.
-// Not covered, and said on the page: loose stones, and making on gold the buyer brings.
-//
-// Input: { grams, ratePerGram, makingValue, makingUnit: "pct" | "perGram" | "total", stones, other,
-//          otherGst: "with" (3% with the rest) | "own" (GST already in the amount), billTotal }.
-// Returns { error: field } for the first bad field, else the recomputed bill.
-const BILL_TOLERANCE_RS = 10; // per-line rounding on a printed bill; anything above is shown as a gap
-const JOB_WORK_GST_PCT = 5; // for a goldsmith's job work, not for selling jewellery; some bills use it on making
-
-const BILL_MAX = 1e9; // above this it is a typing slip, and the sums stop meaning anything
-
-function computeBillCheck({ grams, ratePerGram, makingValue, makingUnit, stones = 0, other = 0, otherGst = "with", billTotal, gstPct = CALC_GST_PCT }) {
-  const positive = { grams, ratePerGram, billTotal };
-  for (const [field, v] of Object.entries(positive)) {
-    if (!Number.isFinite(v) || v <= 0 || v > BILL_MAX) return { error: field };
-  }
-  if (!Number.isFinite(makingValue) || makingValue < 0 || makingValue > BILL_MAX) return { error: "makingValue" };
-  if (!Number.isFinite(stones) || stones < 0 || stones > BILL_MAX) return { error: "stones" };
-  if (!Number.isFinite(other) || other < 0 || other > BILL_MAX) return { error: "other" };
-  if (!["with", "own"].includes(otherGst)) return { error: "otherGst" };
-  if (!["pct", "perGram", "total"].includes(makingUnit)) return { error: "makingUnit" };
-  const goldValue = grams * ratePerGram;
-  const making = makingUnit === "pct" ? goldValue * (makingValue / 100)
-    : makingUnit === "perGram" ? grams * makingValue : makingValue;
-  const gst = (goldValue + making + stones + (otherGst === "with" ? other : 0)) * (gstPct / 100);
-  const expected = goldValue + making + stones + other + gst;
-  const gap = Math.round((billTotal - expected) * 100) / 100; // to the paisa; positive: the bill asks for more than its own numbers give
-  const extraAtJobRate = making * ((JOB_WORK_GST_PCT - gstPct) / 100);
-  return {
-    // the gap is what 5% instead of 3% on the making charge would add (and is not just rounding)
-    makingAtJobRate: extraAtJobRate > 2 * BILL_TOLERANCE_RS && Math.abs(gap - extraAtJobRate) <= BILL_TOLERANCE_RS,
-    stones: Math.round(stones),
-    goldValue: Math.round(goldValue),
-    making: Math.round(making),
-    makingPct: (making / goldValue) * 100,
-    other: Math.round(other),
-    gst: Math.round(gst),
-    expected: Math.round(expected),
-    gap: Math.round(gap),
-    addsUp: Math.abs(gap) <= BILL_TOLERANCE_RS,
-  };
-}
-
-// This page's rate for a purity, with what it is: 22K may be today's estimate (same gate as the hero
-// and the calculator); 24K and 18K are only ever Tanishq's last reading, never estimated.
-function billReferenceRate(karat, readings, forecast) {
-  if (!readings || readings.length === 0) return null;
-  const latest = readings[readings.length - 1];
-  const estimate = Boolean(forecast && forecast.current_22k != null
-    && (forecast.price_source === "ibja_calibrated" || forecast.price_source === "fusion_consensus"));
-  const rate = karat === 22 && estimate ? forecast.current_22k : latest[`${karat}k`];
-  if (!Number.isFinite(rate) || rate <= 0) return null;
-  return { rate, estimate: (karat === 22 && estimate) || isDerivedReading(latest), timestamp: latest.timestamp };
-}
-
-function billNumber(id) {
-  const el = document.getElementById(id);
-  const raw = el ? String(el.value).trim() : "";
-  return raw === "" ? NaN : Number(raw);
-}
-
-function renderBillResults() {
-  const out = document.getElementById("bill-results");
-  if (!out) return;
-  const ids = { grams: "bill-grams", ratePerGram: "bill-rate", makingValue: "bill-making", stones: "bill-stones", other: "bill-other", billTotal: "bill-total" };
-  const input = Object.fromEntries(Object.entries(ids).map(([k, id]) => [k, billNumber(id)]));
-  for (const k of ["stones", "other"]) { // optional fields
-    if (document.getElementById(ids[k]).value.trim() === "" && !document.getElementById(ids[k]).validity.badInput) input[k] = 0;
-  }
-  input.makingUnit = document.getElementById("bill-making-unit").value;
-  input.otherGst = document.getElementById("bill-other-gst").value;
-  const r = computeBillCheck(input);
-  const filled = ["grams", "ratePerGram", "makingValue", "billTotal"].every((k) => !Number.isNaN(input[k]));
-  // Only a value the reader typed can be wrong; an empty field is simply not filled in yet.
-  for (const [k, id] of Object.entries(ids)) {
-    const typed = !Number.isNaN(input[k]) || document.getElementById(id).validity.badInput; // "1e" reads as NaN
-    document.getElementById(id).setAttribute("aria-invalid", String(r.error === k && typed));
-  }
-  if (r.error) {
-    out.innerHTML = `<p class="calc-empty${filled ? " calc-error" : ""}">${t(filled ? "billInvalid" : "billEmpty")}</p>`;
-    return;
-  }
-  const karat = Number(document.getElementById("bill-karat").value);
-  const ref = billReferenceRate(karat, allReadings, lastForecast);
-  const row = (label, value, cls = "") => `<div class="calc-result-row${cls}"><span>${label}</span><span>${value}</span></div>`;
-  const rs = (n) => `₹${fmtINR(n)}`;
-  const sumLine = r.addsUp
-    ? t("billAddsUp", { tol: BILL_TOLERANCE_RS })
-    : t(r.gap > 0 ? "billHigher" : "billLower", { gap: fmtINR(Math.abs(r.gap)) });
-  let rateLine = t("billRateUnknown", { karat });
-  if (ref) {
-    const diff = Math.round(input.ratePerGram - ref.rate);
-    const pct = (Math.abs(diff) / ref.rate * 100).toFixed(1);
-    const source = ref.estimate ? t("billRefEstimate") : t("billRefTanishq", { date: fmtDateShort(ref.timestamp) });
-    rateLine = diff === 0
-      ? t("billRateSame", { karat, rate: fmtINR(ref.rate), source })
-      : t(diff > 0 ? "billRateHigher" : "billRateLower", { karat, rate: fmtINR(ref.rate), diff: fmtINR(Math.abs(diff)), pct, source });
-  }
-  // XSS-safe: only fmtINR()/toFixed() of numbers and t() catalogue strings are interpolated.
-  out.innerHTML = `
-    <p class="calc-estimate-label" data-bill-sum="${r.addsUp ? "ok" : r.gap > 0 ? "higher" : "lower"}">${sumLine}</p>
-    <div class="calc-result-card">
-      ${row(t("calcRowGoldValue"), rs(r.goldValue))}
-      ${row(t("calcRowMakingWithPct", { pct: r.makingPct.toFixed(1) }), rs(r.making))}
-      ${r.stones > 0 ? row(t("billStonesRow"), rs(r.stones)) : ""}
-      ${r.other > 0 ? row(t(input.otherGst === "own" ? "billOtherRowOwnGst" : "billOtherRow"), rs(r.other)) : ""}
-      ${row(t("calcRowGst", { pct: CALC_GST_PCT }), rs(r.gst))}
-      ${row(t("billRecomputed"), rs(r.expected), " calc-result-row--total")}
-    </div>
-    ${r.makingAtJobRate ? `<p class="calc-disclaimer" data-bill-job-rate>${t("billMakingAt5")}</p>` : ""}
-    <p class="calc-disclaimer">${rateLine}</p>
-    <p class="calc-disclaimer">${t("billMakingNote", { pct: r.makingPct.toFixed(1) })}</p>
-    <p class="calc-disclaimer">${t("billDisclaimer")}</p>`;
-}
-
-// Builds the section after the calculator. No-op while the flag is off, so a visitor's page has no
-// trace of it. Rebuilt on a language switch; what the reader typed is carried over.
-function renderBillChecker() {
-  if (typeof isFeatureOn !== "function" || !isFeatureOn("bill_checker")) return;
-  const calc = document.getElementById("calculator-section");
-  if (!calc) return;
-  const old = document.getElementById("bill-section");
-  const kept = {};
-  if (old) old.querySelectorAll("input, select").forEach((el) => { kept[el.id] = el.value; });
-  const field = (id, labelKey) => `
-    <div class="calc-input-group">
-      <label for="${id}">${t(labelKey)}</label>
-      <input type="number" id="${id}" class="calc-input" inputmode="decimal" min="0" step="any" autocomplete="off">
-    </div>`;
-  const section = document.createElement("section");
-  section.id = "bill-section";
-  section.className = "calculator-section";
-  section.setAttribute("aria-labelledby", "bill-heading");
-  // XSS-safe: ids are literals and t() returns catalogue strings.
-  section.innerHTML = `
-    <h2 id="bill-heading">${t("billHeading")}</h2>
-    <div class="calculator-card">
-      <p class="calc-disclaimer bill-intro">${t("billIntro")}</p>
-      <div class="calc-inputs">
-        <div class="calc-input-group">
-          <label for="bill-karat">${t("billKaratLabel")}</label>
-          <select id="bill-karat" class="calc-input">
-            ${[22, 24, 18].map((karat) => `<option value="${karat}">${t("billKaratOption", { karat })}</option>`).join("")}
-          </select>
-        </div>
-        ${field("bill-grams", "billGramsLabel")}
-        ${field("bill-rate", "billRateLabel")}
-        ${field("bill-making", "calcCustomValueLabel")}
-        <div class="calc-input-group">
-          <label for="bill-making-unit">${t("billMakingUnitLabel")}</label>
-          <select id="bill-making-unit" class="calc-input">
-            <option value="pct">${t("calcMakingModePct")}</option>
-            <option value="perGram">${t("calcMakingModePerGram")}</option>
-            <option value="total">${t("billMakingUnitTotal")}</option>
-          </select>
-        </div>
-        ${field("bill-stones", "billStonesLabel")}
-        ${field("bill-other", "billOtherLabel")}
-        <div class="calc-input-group">
-          <label for="bill-other-gst">${t("billOtherGstLabel")}</label>
-          <select id="bill-other-gst" class="calc-input">
-            <option value="with">${t("billOtherGstWith")}</option>
-            <option value="own">${t("billOtherGstOwn")}</option>
-          </select>
-        </div>
-        ${field("bill-total", "billTotalLabel")}
-      </div>
-      <div id="bill-results" aria-live="polite"></div>
-      <p class="calc-disclaimer">${t("billGstNote")}</p>
-      <p class="calc-disclaimer">${t("billScope")}</p>
-    </div>`;
-  if (old) old.replaceWith(section);
-  else calc.after(section);
-  section.querySelectorAll("input, select").forEach((el) => {
-    if (kept[el.id] !== undefined) el.value = kept[el.id];
-    el.addEventListener("input", renderBillResults);
-  });
-  renderBillResults();
-}
-
-// ─── OLD-GOLD EXCHANGE (flag old_gold) ────────────────────────────────────────
-// What a piece of old gold comes to in an exchange, and what is then left to pay on a new piece. Runs
-// only in the browser. It states sums, never whether to exchange or where.
-//
-// Sources, all quoted in docs/OLD_GOLD_EXCHANGE.md (read on 2026-12-26):
-//   * the deduction differs by shop and there is no official figure, so there is NO default (GG,
-//     2026-12-27): until the reader types one, only the value before any deduction is shown. The two
-//     published figures appear in a note, as dated examples;
-//   * GST on the new piece is on its full price, not on the difference (CGST Rule 27, illustration 1).
-
-// Input: { grams, ratePerGram, cutPct, newPrice (before GST, 0 = none) }. Taking the % off the weight or off
-// the value gives the same amount. pay < 0: the old gold is worth more than the new piece costs.
-function computeOldGold({ grams, ratePerGram, cutPct, newPrice = 0, gstPct = CALC_GST_PCT }) {
-  for (const [field, v] of Object.entries({ grams, ratePerGram })) {
-    if (!Number.isFinite(v) || v <= 0 || v > BILL_MAX) return { error: field };
-  }
-  if (!Number.isFinite(cutPct) || cutPct < 0 || cutPct > 100) return { error: "cutPct" };
-  if (!Number.isFinite(newPrice) || newPrice < 0 || newPrice > BILL_MAX) return { error: "newPrice" };
-  const full = grams * ratePerGram;
-  const credit = full * (1 - cutPct / 100);
-  const gst = newPrice * (gstPct / 100);
-  return {
-    full: Math.round(full),
-    cut: Math.round(full - credit),
-    credit: Math.round(credit),
-    gst: Math.round(gst),
-    newTotal: Math.round(newPrice + gst),
-    pay: Math.round(newPrice + gst - credit),
-  };
-}
-
-function renderOldGoldResults() {
-  const out = document.getElementById("oldgold-results");
-  if (!out) return;
-  const ids = { grams: "oldgold-grams", ratePerGram: "oldgold-rate", cutPct: "oldgold-cut", newPrice: "oldgold-new" };
-  const typed = (k) => { // "1e" reads as empty, but it is not
-    const el = document.getElementById(ids[k]);
-    return el.value.trim() !== "" || el.validity.badInput;
-  };
-  const input = Object.fromEntries(Object.entries(ids).map(([k, id]) => [k, billNumber(id)]));
-  const karat = Number(document.getElementById("oldgold-karat").value);
-  const ref = billReferenceRate(karat, allReadings, lastForecast);
-  const ownRate = typed("ratePerGram");
-  if (!ownRate) input.ratePerGram = ref ? ref.rate : NaN;
-  if (!typed("newPrice")) input.newPrice = 0;
-  const cutTyped = typed("cutPct");
-  if (!cutTyped) input.cutPct = 0; // for the value before any deduction; nothing after it is shown
-  const r = computeOldGold(input);
-  const { error } = r;
-  for (const [k, id] of Object.entries(ids)) {
-    document.getElementById(id).setAttribute("aria-invalid", String(error === k && typed(k)));
-  }
-  if (error) {
-    const key = typed(error) ? "oldGoldInvalid" : error === "ratePerGram" && typed("grams") ? "oldGoldNoRate" : "oldGoldEmpty";
-    out.innerHTML = `<p class="calc-empty${typed(error) ? " calc-error" : ""}">${t(key, { karat })}</p>`;
-    return;
-  }
-  const row = (label, value, cls = "") => `<div class="calc-result-row${cls}"><span>${label}</span><span>${value}</span></div>`;
-  const rs = (n) => `₹${fmtINR(n)}`;
-  const total = " calc-result-row--total";
-  const after = cutTyped
-    ? row(t("oldGoldCutRow", { pct: input.cutPct }), `−${rs(r.cut)}`) + row(t("oldGoldWorth"), rs(r.credit), total)
-    : "";
-  const pay = cutTyped && input.newPrice > 0 ? `
-    <div class="calc-result-card" data-oldgold-pay>
-      ${row(t("oldGoldNewRow"), rs(input.newPrice))}
-      ${row(t("oldGoldGstRow", { pct: CALC_GST_PCT }), rs(r.gst))}
-      ${row(t(r.pay < 0 ? "oldGoldLeftOver" : "oldGoldPay"), rs(Math.abs(r.pay)), total)}
-    </div>` : "";
-  const source = ownRate ? t("oldGoldOwnRate", { rate: fmtINR(input.ratePerGram) })
-    : t("oldGoldPageRate", { karat, rate: fmtINR(ref.rate), source: ref.estimate ? t("billRefEstimate") : t("billRefTanishq", { date: fmtDateShort(ref.timestamp) }) });
-  // XSS-safe: only fmtINR() of numbers, numbers and t() catalogue strings are interpolated.
-  out.innerHTML = `
-    <div class="calc-result-card" data-oldgold-full="${r.full}"${cutTyped ? ` data-oldgold-worth="${r.credit}"` : ""}>
-      ${row(t("oldGoldFull"), rs(r.full))}${after}
-    </div>${pay}
-    ${cutTyped ? "" : `<p class="calc-disclaimer">${t("oldGoldNeedCut")}</p>`}
-    <p class="calc-disclaimer">${source}</p>`;
-}
-
-// Builds the section after the bill checker (or the calculator). No-op while the flag is off. Rebuilt on
-// a language switch; what the reader typed is carried over.
-function renderOldGold() {
-  if (typeof isFeatureOn !== "function" || !isFeatureOn("old_gold")) return;
-  const after = document.getElementById("bill-section") || document.getElementById("calculator-section");
-  if (!after) return;
-  const old = document.getElementById("oldgold-section");
-  const kept = {};
-  if (old) old.querySelectorAll("input, select").forEach((el) => { kept[el.id] = el.value; });
-  const field = (id, labelKey, hintKey) => `
-    <div class="calc-input-group">
-      <label for="${id}">${t(labelKey)}</label>
-      <input type="number" id="${id}" class="calc-input" inputmode="decimal" min="0" step="any" autocomplete="off"${hintKey ? ` aria-describedby="${id}-hint"` : ""}>
-      ${hintKey ? `<p id="${id}-hint" class="calc-disclaimer calc-hint">${t(hintKey)}</p>` : ""}
-    </div>`;
-  const section = document.createElement("section");
-  section.id = "oldgold-section";
-  section.className = "calculator-section";
-  section.setAttribute("aria-labelledby", "oldgold-heading");
-  // XSS-safe: ids are literals and t() returns catalogue strings.
-  section.innerHTML = `
-    <h2 id="oldgold-heading">${t("oldGoldHeading")}</h2>
-    <div class="calculator-card">
-      <p class="calc-disclaimer bill-intro">${t("oldGoldIntro")}</p>
-      <div class="calc-inputs">
-        <div class="calc-input-group">
-          <label for="oldgold-karat">${t("oldGoldKaratLabel")}</label>
-          <select id="oldgold-karat" class="calc-input">
-            ${[22, 24, 18].map((karat) => `<option value="${karat}">${t("billKaratOption", { karat })}</option>`).join("")}
-          </select>
-        </div>
-        ${field("oldgold-grams", "oldGoldGramsLabel")}
-        ${field("oldgold-rate", "oldGoldRateLabel")}
-        ${field("oldgold-cut", "oldGoldCutLabel", "oldGoldCutHint")}
-        ${field("oldgold-new", "oldGoldNewLabel")}
-      </div>
-      <div id="oldgold-results" aria-live="polite"></div>
-      <p class="calc-disclaimer">${t("oldGoldExamples")}</p>
-      <p class="calc-disclaimer">${t("oldGoldGstNote")}</p>
-      <p class="calc-disclaimer">${t("oldGoldScope")}</p>
-    </div>`;
-  if (old) old.replaceWith(section);
-  else after.after(section);
-  section.querySelectorAll("input, select").forEach((el) => {
-    if (kept[el.id] !== undefined) el.value = kept[el.id];
-    el.addEventListener("input", renderOldGoldResults);
-  });
-  renderOldGoldResults();
 }
 
 // ─── SILVER RATE (flag silver_rate) ───────────────────────────────────────────
@@ -3898,8 +3434,6 @@ async function refreshData() {
     renderModelSignal(fc, allReadings, lastBacktest, lastCoverage, lastDrift);
     renderDriverContext(fc);
     renderCalculator(allReadings, fc);
-    renderBillResults(); // no-op unless bill_checker is on
-    renderOldGoldResults(); // no-op unless old_gold is on
     loadSilver();
     renderNarrowingCard();
     updateOfflineBanner();
@@ -4168,42 +3702,6 @@ function initScrollReveals() {
   }
 }
 
-// ─── LANGUAGE ─────────────────────────────────────────────────────────────────
-// Applies the active language to every static (non-JS-rendered) string in
-// index.html, driven entirely by data-i18n* attributes rather than a hardcoded
-// element list — adding a new translatable static string only requires adding
-// the attribute in index.html, no app.js change needed.
-//   data-i18n="key"       → element.textContent = t(key)
-//   data-i18n-html="key"  → element.innerHTML = t(key)   (only for strings that
-//                            deliberately embed markup, e.g. <strong> in the
-//                            footer/PWA-help text — every such key is a hardcoded
-//                            catalogue literal, never external data, so this is
-//                            XSS-safe the same way the rest of app.js's innerHTML
-//                            uses already are)
-//   data-i18n-attr="attr:key[,attr2:key2...]" → sets one or more attributes
-function applyStaticStrings() {
-  document.title = t("pageTitle");
-  const metaDesc = document.querySelector('meta[name="description"]');
-  if (metaDesc) metaDesc.setAttribute("content", t("pageDescription"));
-  const ogDesc = document.querySelector('meta[property="og:description"]');
-  if (ogDesc) ogDesc.setAttribute("content", t("pageDescription"));
-  const twDesc = document.querySelector('meta[name="twitter:description"]');
-  if (twDesc) twDesc.setAttribute("content", t("pageDescription"));
-
-  document.querySelectorAll("[data-i18n]").forEach(el => {
-    el.textContent = t(el.getAttribute("data-i18n"));
-  });
-  document.querySelectorAll("[data-i18n-html]").forEach(el => {
-    el.innerHTML = t(el.getAttribute("data-i18n-html"));
-  });
-  document.querySelectorAll("[data-i18n-attr]").forEach(el => {
-    el.getAttribute("data-i18n-attr").split(",").forEach(pair => {
-      const [attr, key] = pair.split(":");
-      if (attr && key) el.setAttribute(attr.trim(), t(key.trim()));
-    });
-  });
-}
-
 // R2 (audit 2026-09-04): firstVisitText/footerBody hand-typed "checked every
 // 3 hours" as a present-tense claim that stopped being true once scheduled-
 // trigger reliability degraded (docs/RUNBOOK.md). Both i18n.js entries are
@@ -4237,37 +3735,6 @@ function renderCadenceStrings(metric) {
   if (footerEl) footerEl.innerHTML = t("footerBody", params);
 }
 
-// Devanagari fonts (Sans for --heading/--sans, Serif for --display), loaded
-// only when Hindi is active — English users' browsers never discover either
-// @font-face at all (each unicode-range only matches when a Devanagari
-// character is actually painted, see style.css's TOKENS comment), so this
-// only needs to add the preload <link>s so the already-scoped font-faces
-// start downloading immediately instead of waiting for CSSOM+layout to
-// discover them, same reasoning as the three English fonts' own preload in
-// index.html. Idempotent — safe to call on every applyLanguage(), only
-// inserts each once. Mirrors the same two-font preload injected synchronously
-// in index.html's <head> for a first Hindi load; this is the fallback path
-// for a same-session language *switch* (index.html's script only runs once,
-// at initial parse, keyed off the resolved starting language).
-function applyDevanagariFont() {
-  if (currentLang !== "hi") return;
-  const devanagariFonts = [
-    ["devanagari-preload-sans", "fonts/notosans-devanagari-variable.woff2"],
-    ["devanagari-preload-serif", "fonts/notoserif-devanagari-variable.woff2"],
-  ];
-  for (const [id, href] of devanagariFonts) {
-    if (document.getElementById(id)) continue;
-    const link = document.createElement("link");
-    link.id = id;
-    link.rel = "preload";
-    link.as = "font";
-    link.type = "font/woff2";
-    link.href = href;
-    link.crossOrigin = "anonymous";
-    document.head.appendChild(link);
-  }
-}
-
 // Switches language, persists it, updates <html lang>, and re-renders every
 // section from already-cached state (allReadings/lastForecast/lastBacktest/
 // lastDrift/lastCoverage) — no re-fetch, no reload. Safe to call before the
@@ -4288,8 +3755,6 @@ function applyLanguage(lang) {
   renderModelSignal(lastForecast, allReadings, lastBacktest, lastCoverage, lastDrift);
   renderDriverContext(lastForecast);
   renderCalculator(allReadings, lastForecast);
-  renderBillChecker();
-  renderOldGold();
   renderSilver();
   renderForecastVsActual(lastBacktest);
   renderAccuracySummary(lastForecast, lastDrift);
@@ -4301,7 +3766,21 @@ function applyLanguage(lang) {
 
 // ─── INIT ─────────────────────────────────────────────────────────────────────
 
+// Sections that moved to a page of their own: an old link goes there, also when this page is already open.
+const MOVED_SECTIONS = {
+  "#bill-section": "tools/", // 2026-12-29, with the next one
+  "#oldgold-section": "tools/",
+};
+function followMovedSection() {
+  const page = Object.hasOwn(MOVED_SECTIONS, location.hash) && MOVED_SECTIONS[location.hash];
+  if (!page) return false;
+  location.replace(new URL(langPath(page) + location.search + location.hash, document.baseURI).href);
+  return true;
+}
+
 (async function init() {
+  window.addEventListener("hashchange", followMovedSection);
+  if (followMovedSection()) return;
   // Apply the starting language (persisted choice, or navigator.language default for a
   // first-time visitor — see getLang() in i18n.js) to every static string immediately,
   // before any data fetch. The synchronous head script in index.html already set
@@ -4309,16 +3788,7 @@ function applyLanguage(lang) {
   // covers the actual text content, which needs the DOM (post-parse) to exist.
   applyStaticStrings();
   applyDevanagariFont();
-  const forcedLang = document.documentElement.getAttribute("data-forced-lang");
-  // A visit to /hi/ is a language choice: remember it, so the root page and "How we know" follow.
-  if (SUPPORTED_LANGS.includes(forcedLang)) setLang(forcedLang);
-  const langToggle = document.getElementById("lang-toggle");
-  if (langToggle) {
-    langToggle.value = currentLang;
-    // Switches in place on both pages (no navigation between / and hi/): the page keeps its state
-    // and the live region announces the change (tests/test_narrowing_range_headless.js).
-    langToggle.addEventListener("change", () => applyLanguage(langToggle.value));
-  }
+  initLangToggle(applyLanguage);
 
   // The charts are canvas and keep the colours they were drawn with (theme.js; the rest is CSS).
   document.addEventListener("themechange", () => {
@@ -4330,8 +3800,10 @@ function applyLanguage(lang) {
   bindRangeToggle();
   bindKaratToggles();
   bindCalculatorInputs();
-  renderBillChecker(); // flag bill_checker: no-op while off
-  renderOldGold(); // flag old_gold: no-op while off
+  for (const [flag, id] of [["bill_checker", "bill-link"], ["old_gold", "oldgold-link"]]) {
+    const link = document.getElementById(id);
+    if (link) link.hidden = !(typeof isFeatureOn === "function" && isFeatureOn(flag)); // off: no way to it from here
+  }
   renderSilver(); // flag silver_rate: no-op while off
   loadSilver();
   initBottomNav();
@@ -4346,14 +3818,7 @@ function applyLanguage(lang) {
     renderStaleBanner(lastForecast, lastBandCoverage); // re-evaluate stale-banner now we're connected
   });
 
-  // Ambient header: add elevation (.scrolled → border + shadow) only when content
-  // is scrolling under the header. Passive listener — no layout work on scroll.
-  const appHeader = document.getElementById("utility-row");
-  if (appHeader) {
-    const onScroll = () => appHeader.classList.toggle("scrolled", window.scrollY > 0);
-    window.addEventListener("scroll", onScroll, { passive: true });
-    onScroll(); // set initial state for pages loaded at non-zero scroll position
-  }
+  initHeaderShadow();
 
   // D3: Refresh button — works in both browser and standalone mode.
   const refreshBtn = document.getElementById("refresh-btn");
@@ -4444,26 +3909,6 @@ function applyLanguage(lang) {
     }
   }
 
-  // Share: ONE control, the header's share icon (GG 2026-12-26). Where the browser has the Web Share
-  // API it opens the native share sheet; otherwise a small menu with WhatsApp and Copy link. All
-  // three carry what the hero shows. NOT an attached image: the URL lets WhatsApp/Telegram/etc. pull
-  // the live og:image preview themselves (og.html -> og.png, refreshed every cycle), which cannot go
-  // stale the way an attached file would.
-  let shareToastTimeout = null;
-  function showToast(message) {
-    const el = document.getElementById("share-toast");
-    if (!el) return;
-    el.textContent = message;
-    el.hidden = false;
-    requestAnimationFrame(() => el.classList.add("toast--visible"));
-    if (shareToastTimeout) clearTimeout(shareToastTimeout);
-    shareToastTimeout = setTimeout(() => {
-      el.classList.remove("toast--visible");
-      // same handle, so a second message during the fade cancels this hide
-      shareToastTimeout = setTimeout(() => { el.hidden = true; }, 250);
-    }, 2200);
-  }
-
   // The hero's facts as message text (url optional: the Web Share API takes the link separately).
   function currentShareText(url) {
     if (!shareState) return url ? `${t("shareTextGeneric")}\n${url}` : t("shareTextGeneric");
@@ -4476,108 +3921,7 @@ function applyLanguage(lang) {
     });
   }
 
-  // Strip query/hash -- this page has none that matter to a recipient, and a bare canonical URL is
-  // what actually matches og:url in the OG tags.
-  const shareUrl = () => `${window.location.origin}${window.location.pathname}`;
-  // One cookieless analytics event per share: a path name only, no personal data. Do Not Track and
-  // Global Privacy Control are respected by analyticsSend.
-  const countShare = (path) => {
-    if (typeof analyticsSend === "function") analyticsSend({ kind: "event", path });
-  };
-
-  const shareBtn  = document.getElementById("share-btn");
-  const shareMenu = document.getElementById("share-menu");
-  const shareItems = shareMenu ? [...shareMenu.querySelectorAll('[role="menuitem"]')] : [];
-
-  function closeShareMenu({ refocus = false } = {}) {
-    if (!shareMenu || shareMenu.hidden) return;
-    shareMenu.hidden = true;
-    shareBtn.setAttribute("aria-expanded", "false");
-    if (refocus) shareBtn.focus();
-  }
-  function openShareMenu() {
-    if (!shareMenu) return;
-    shareBtn.setAttribute("aria-haspopup", "menu");
-    shareBtn.setAttribute("aria-controls", "share-menu");
-    shareBtn.setAttribute("aria-expanded", "true");
-    shareMenu.hidden = false;
-    shareItems[0]?.focus();
-  }
-
-  async function onShareClick() {
-    if (typeof navigator.share !== "function") {
-      if (shareMenu && !shareMenu.hidden) closeShareMenu({ refocus: true });
-      else openShareMenu();
-      return;
-    }
-    try {
-      await navigator.share({ title: t("pageTitle"), text: currentShareText(null), url: shareUrl() });
-      countShare("share-native");
-    } catch (err) {
-      // AbortError: the visitor closed the sheet without picking anything. InvalidStateError: a
-      // second tap while the sheet is still open. Neither is a failure. Anything else means the sheet
-      // could not be used here, so offer the menu instead of doing nothing.
-      if (err.name === "AbortError" || err.name === "InvalidStateError") return;
-      openShareMenu();
-    }
-  }
-
-  if (shareBtn) {
-    if (typeof navigator.share !== "function") {
-      shareBtn.setAttribute("aria-haspopup", "menu");
-      shareBtn.setAttribute("aria-controls", "share-menu");
-      shareBtn.setAttribute("aria-expanded", "false");
-    }
-    shareBtn.addEventListener("click", onShareClick);
-  }
-  if (shareMenu) {
-    // WAI-ARIA menu keys: arrows move (wrapping), Home/End jump, Escape closes back to the button,
-    // Tab closes and moves on.
-    shareMenu.addEventListener("keydown", (e) => {
-      const i = shareItems.indexOf(document.activeElement);
-      const n = shareItems.length;
-      const to = { ArrowDown: (i + 1) % n, ArrowUp: (i - 1 + n) % n, Home: 0, End: n - 1 }[e.key];
-      if (to !== undefined) {
-        e.preventDefault();
-        shareItems[to].focus();
-      } else if (e.key === "Escape") {
-        e.preventDefault();
-        closeShareMenu({ refocus: true });
-      } else if (e.key === "Tab") {
-        // Focus goes back to the button first, so Tab continues from there and never from a hidden item.
-        closeShareMenu({ refocus: true });
-      } else if (e.key === " " && document.activeElement?.id === "share-wa") {
-        e.preventDefault(); // a link does not activate on Space by itself; a menu item must
-        document.activeElement.click();
-      }
-    });
-    document.addEventListener("pointerdown", (e) => {
-      if (!document.getElementById("share-wrap")?.contains(e.target)) closeShareMenu();
-    });
-  }
-
-  const waLink = document.getElementById("share-wa");
-  if (waLink) {
-    waLink.addEventListener("click", () => {
-      // Built at click time, so it carries what is on screen now.
-      waLink.href = whatsappHref(currentShareText(shareUrl()));
-      countShare("share-whatsapp");
-      closeShareMenu({ refocus: true });
-    });
-  }
-  const copyBtn = document.getElementById("share-copy");
-  if (copyBtn) {
-    copyBtn.addEventListener("click", async () => {
-      closeShareMenu({ refocus: true });
-      try {
-        await navigator.clipboard.writeText(shareUrl());
-        showToast(t("shareCopied"));
-        countShare("share-copy");
-      } catch {
-        showToast(t("shareCopyFailed")); // clipboard blocked or missing: say so, never silence
-      }
-    });
-  }
+  initShare({ title: () => t("pageTitle"), text: currentShareText });
 
   // Kick off every data fetch immediately, in parallel — none of them has a real
   // dependency on another fetch's *result*, only on the RENDER order below. This
@@ -4702,8 +4046,6 @@ function applyLanguage(lang) {
   renderDriverContext(fc);
   renderCalculator(allReadings, fc);
   lastForecast = fc;
-  renderBillResults(); // no-op unless bill_checker is on
-  renderOldGoldResults(); // no-op unless old_gold is on
   narrowingFc = fc;
   renderNarrowingCard();
   // Φ16-5: stagger on initial load — consistent with refreshData() behaviour

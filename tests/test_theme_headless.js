@@ -135,7 +135,7 @@ const header = () => {
   return { n: texts.length, bad };
 };
 
-for (const route of ["", "hi/", "how-we-know.html"]) {
+for (const route of ["", "hi/", "how-we-know.html", "tools/", "hi/tools/"]) {
   for (const mode of ["light", "dark"]) {
     const { ctx, page, errors } = await open(360, mode);
     await go(page, route);
@@ -149,7 +149,7 @@ for (const route of ["", "hi/", "how-we-know.html"]) {
     await page.waitForTimeout(700);
     const got = await page.evaluate(contrast);
     check(`${at}: AA contrast for all ${got.n} texts`, got.n > 20 && !Object.keys(got.weak).length, got);
-    if (route !== "how-we-know.html" && mode === "light") {
+    if (["", "hi/", "ta/"].includes(route) && mode === "light") {
       for (const w of [360, 390, 481, 540, 640, 641, 900]) {
         await page.setViewportSize({ width: w, height: 900 });
         const h = await page.evaluate(header);
@@ -266,7 +266,7 @@ for (const route of ["", "hi/", "how-we-know.html"]) {
   await ctx.close();
 }
 
-for (const route of ["", "how-we-know.html"]) {
+for (const route of ["", "how-we-know.html", "tools/", "hi/tools/"]) {
   const { ctx, page, errors } = await open(390, "light", BLOCKED);
   await go(page, route);
   check(`/${route} with blocked storage: starts from the device setting`, (await theme(page)) === "light", await theme(page));

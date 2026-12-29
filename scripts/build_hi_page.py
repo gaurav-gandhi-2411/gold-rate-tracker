@@ -1,15 +1,16 @@
-"""Build hi/index.html, the Hindi URL of the main page, from index.html
-(docs/design/SEARCH_DISCOVERY.md 3.1).
+"""Build every page but the main one from index.html, and the sitemap: hi/ (the main page's Hindi
+URL, docs/design/SEARCH_DISCOVERY.md 3.1), and tools/ in each language (SUB_PAGES).
 
-    python scripts/build_hi_page.py          # write it
-    python scripts/build_hi_page.py --check  # exit 1 if it is not what this would write
+    python scripts/build_hi_page.py          # write them all
+    python scripts/build_hi_page.py --check  # exit 1 if any is not what this would write
 
-It is the same app, so it is generated rather than hand-kept: every change to index.html
+A sub page keeps the main page's head, header and service-worker code, so those exist once; its own body is in
+SUB_PAGES. A language page is the same app, so it is generated rather than hand-kept: every change to index.html
 (a build-tag bump, a new tag) reaches it by re-running this script, and tests/test_hindi_url.py fails
 if anybody forgets. What differs:
 
 - <html lang="hi" data-forced-lang="hi">: the head script and i18n.js show Hindi whatever is stored.
-- <base href="../">: every relative URL (scripts, styles, data fetches, links) resolves to the site
+- <base href="../"> (deeper for a sub page): every relative URL (scripts, styles, data fetches, links) resolves to the site
   root, so the one copy of each file serves both pages.
 - The title, description and social tags are the audited Hindi pageTitle / pageDescription
   (docs/HINDI_GLOSSARY.md; no new string is introduced here).
@@ -33,14 +34,40 @@ HOME = "https://gaurav-gandhi-2411.github.io/gold-rate-tracker/"
 STRINGS_FILE = {"hi": "i18n.js"}
 
 
-def page_strings(code: str, text: str) -> dict[str, str]:
-    """pageTitle and pageDescription of one language (plain string literals)."""
+# A page of its own at /<name>/ (and /hi/<name>/): its script, and what replaces the main page's body.
+# Text: t("<name>PageTitle"), t("<name>PageDescription") and the data-i18n keys used here.
+SUB_PAGES = {
+    "tools": {
+        "script": "tools.js",
+        "body": """\
+    <main class="sub-page">
+      <a class="back-link" href="./" data-lang-href=""><span aria-hidden="true">←&nbsp;</span><span data-i18n="toolsBack">Today's gold rate</span></a>
+      <h1 data-i18n="toolsHeading">Check a bill, or an old-gold exchange</h1>
+      <!-- Both calculators are built by tools.js. -->
+      <div id="tools"></div>
+      <footer class="site-footer">
+        <p class="muted" data-i18n="footerMuted">Not financial advice. Rates are indicative.</p>
+      </footer>
+    </main>
+""",
+    },
+}
+
+
+def url_path(code: str, page: str) -> str:
+    """The page's folder from the site root: "", "hi/", "tools/", "hi/tools/"."""
+    return ("" if code == "en" else f"{code}/") + (f"{page}/" if page else "")
+
+
+def page_strings(code: str, text: str, page: str = "") -> dict[str, str]:
+    """pageTitle and pageDescription of one page in one language (plain string literals)."""
     block = text[text.index(f"\n  {code}: {{") :]
     out = {}
     for key in ("pageTitle", "pageDescription"):
-        m = re.search(rf'\n +{key}: ("(?:[^"\\]|\\.)*"),', block)
+        name = page + key[0].upper() + key[1:] if page else key
+        m = re.search(rf'\n +{name}: ("(?:[^"\\]|\\.)*"),', block)
         if m is None:
-            raise ValueError(f"{STRINGS_FILE[code]}: {code} {key} is not a plain string literal")
+            raise ValueError(f"{STRINGS_FILE[code]}: {code} {name} is not a plain string literal")
         out[key] = json.loads(m.group(1))
     return out
 
@@ -52,18 +79,53 @@ def _sub_once(pattern: str, repl: str, text: str) -> str:
     return new
 
 
-def build(code: str, index_html: str, strings: str) -> str:
-    said = page_strings(code, strings)
-    title, desc = html.escape(said["pageTitle"]), html.escape(said["pageDescription"])
-    url = f"{HOME}{code}/"
-    out = _sub_once(
-        r'<html lang="en">', f'<html lang="{code}" data-forced-lang="{code}">', index_html
+def alternates(page: str) -> list[tuple[str, str]]:
+    """The hreflang set every language version of a page carries, and the sitemap repeats."""
+    langs = [(c, HOME + url_path(c, page)) for c in ("en", *STRINGS_FILE)]
+    return [*langs, ("x-default", HOME + url_path("en", page))]
+
+
+def _between(start: str, end: str, repl: str, text: str) -> str:
+    return _sub_once(re.escape(start) + r"(?s:.*?)" + re.escape(end), repl, text)
+
+
+def sub_page(page: str, index_html: str) -> str:
+    """index.html with the sub page's body and script, before build() gives it a language and a URL."""
+    spec = SUB_PAGES[page]
+    out = _sub_once(r'<html lang="en">', f'<html lang="en" data-page="{page}">', index_html)
+    # the header keeps what works on any page: title, language, light/dark, share
+    for tag, id_ in (
+        ("span", "freshness-pill"),
+        ("button", "refresh-btn"),
+        ("button", "pwa-help-btn"),
+    ):
+        out = _sub_once(rf'\n *<{tag} class="{id_}"[^>]*>[^<]*</{tag}>', "", out)
+    out = _between("    <!-- PULL-TO-REFRESH", "    <!-- Share toast", "    <!-- Share toast", out)
+    out = _between("    <!-- First-glance orientation strip", "\n    </nav>\n", spec["body"], out)
+    out = _between("    <!-- `async` like Sentry above", "</script>\n", "", out)  # Chart.js
+    out = _sub_once(r'<script src="app\.js', f'<script src="{spec["script"]}', out)
+    return _sub_once(
+        r"    <!-- The same page in Hindi(?s:.*?)-->\n(?:    <link rel=\"alternate\"[^\n]*\n)+",
+        "".join(
+            f'    <link rel="alternate" hreflang="{c}" href="{u}" />\n' for c, u in alternates(page)
+        ),
+        out,
     )
+
+
+def build(code: str, index_html: str, strings: str, page: str = "") -> str:
+    said = page_strings(code, strings, page)
+    title, desc = html.escape(said["pageTitle"]), html.escape(said["pageDescription"])
+    path = url_path(code, page)
+    url = f"{HOME}{path}"
+    out = sub_page(page, index_html) if page else index_html
+    if code != "en":
+        out = _sub_once(r'<html lang="en"', f'<html lang="{code}" data-forced-lang="{code}"', out)
     out = _sub_once(
         r'<meta charset="utf-8" />',
         '<meta charset="utf-8" />\n'
         "    <!-- Generated by scripts/build_hi_page.py from index.html: do not edit by hand. -->\n"
-        '    <base href="../" />',
+        f'    <base href="{"../" * path.count("/")}" />',
         out,
     )
     out = _sub_once(r"<title>[^<]*</title>", f"<title>{title}</title>", out)
@@ -85,15 +147,49 @@ def build(code: str, index_html: str, strings: str) -> str:
         f'<link rel="canonical" href="{url}" />',
         out,
     )
+    out = re.sub(
+        r'href="[^"]*" data-lang-href="([^"]*)"',
+        lambda m: f'href="{url_path(code, "") + m.group(1) or "./"}" data-lang-href="{m.group(1)}"',
+        out,
+    )
     return out
 
 
-def expected(code: str) -> str:
+def expected(code: str, page: str = "") -> str:
     return build(
         code,
         SRC.read_text(encoding="utf-8"),
-        (ROOT / STRINGS_FILE[code]).read_text(encoding="utf-8"),
+        (ROOT / STRINGS_FILE.get(code, "i18n.js")).read_text(encoding="utf-8"),
+        page,
     )
+
+
+def sitemap() -> str:
+    out = [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        "<!-- Written by scripts/build_hi_page.py. Indexable pages only (how-we-know.html is noindex). Submitted in",
+        "     Google Search Console by GG (docs/FOR_GG.md). No lastmod: the home page changes every few hours, and a",
+        "     stale lastmod is worse than none. The language URLs name each other (hreflang), as the pages do. -->",
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">',
+    ]
+    for page in ("", *SUB_PAGES):
+        for code in ("en", *STRINGS_FILE):
+            out += ["  <url>", f"    <loc>{HOME}{url_path(code, page)}</loc>"]
+            out += [
+                f'    <xhtml:link rel="alternate" hreflang="{c}" href="{u}" />'
+                for c, u in alternates(page)
+            ]
+            out.append("  </url>")
+    return "\n".join([*out, "</urlset>"]) + "\n"
+
+
+def outputs() -> dict[str, str]:
+    """Every file this script owns, by its path from the repo root."""
+    pages = [("", c) for c in STRINGS_FILE]
+    pages += [(p, c) for p in SUB_PAGES for c in ("en", *STRINGS_FILE)]
+    return {f"{url_path(c, p)}index.html": expected(c, p) for p, c in pages} | {
+        "sitemap.xml": sitemap()
+    }
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -101,20 +197,20 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--check", action="store_true")
     args = ap.parse_args(argv)
     stale = 0
-    for code in STRINGS_FILE:
-        out, want = ROOT / code / "index.html", expected(code)
+    for name, want in outputs().items():
+        out = ROOT / name
         if args.check:
             ok = out.exists() and out.read_text(encoding="utf-8") == want
             stale += not ok
             print(
-                f"{code}/index.html matches index.html"
+                f"{name} is up to date"
                 if ok
-                else f"{code}/index.html is stale: run python scripts/build_hi_page.py"
+                else f"{name} is stale: run python scripts/build_hi_page.py"
             )
             continue
-        out.parent.mkdir(exist_ok=True)
+        out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(want, encoding="utf-8", newline="")
-        print(f"wrote {code}/index.html")
+        print(f"wrote {name}")
     return 1 if stale else 0
 
 
