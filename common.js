@@ -269,20 +269,14 @@ function applyDevanagariFont() {
 // The header's language list. `apply` re-renders the page in a language this page has loaded.
 function initLangToggle(apply) {
   const forcedLang = document.documentElement.getAttribute("data-forced-lang");
-  // A visit to /hi/ or /ta/ is a language choice: remember it, so the root page and "How we know" follow.
+  // A visit to /hi/ is a language choice: remember it, so the root page and "How we know" follow.
   if (SUPPORTED_LANGS.includes(forcedLang)) setLang(forcedLang);
   const langToggle = document.getElementById("lang-toggle");
   if (langToggle) {
     langToggle.value = currentLang;
-    // A language this page has loaded switches in place (no navigation between / and hi/): the page keeps
-    // its state and the live region announces the change (tests/test_narrowing_range_headless.js). Any other
-    // language lives on its own page, which is the only one that loads its strings.
-    langToggle.addEventListener("change", () => {
-      const lang = langToggle.value;
-      if (SUPPORTED_LANGS.includes(lang)) { apply(lang); return; }
-      langToggle.value = currentLang; // what this page shows if the reader comes back to it
-      location.assign(new URL(langPath(PAGE ? `${PAGE}/` : "", lang), document.baseURI).href);
-    });
+    // Switches in place (no navigation between / and hi/): the page keeps its state and the live
+    // region announces the change (tests/test_narrowing_range_headless.js).
+    langToggle.addEventListener("change", () => apply(langToggle.value));
   }
 }
 

@@ -89,7 +89,7 @@ Of 26 separate 20-date looks on this series, 22 would have passed.
 
 **Why.** In the backtest above the registered range held 96% to 99% of the rates. The rule allows at most 88%, so it could fail for being too wide although the forecast is good. GG asked on 2026-12-29 for a second candidate, registered before counting starts. **Nothing in the frozen rule changes**; its hash is the same. The second range is `ml/experiment_family_088b.RULE_B`, with its own hash.
 
-**No forward data existed at registration** (checked 2026-12-29 03:10 UTC): the `shadow-data` branch held no ADR 088 file, `shadow-088.yml` had never been on GitHub's list of workflows, and nothing of ADR 088 was on master. The first issue time that counts is 2026-12-31T00:00Z.
+**No forward data existed at registration** (checked 2026-12-29, 03:03 to 03:08 UTC; the rule was pushed at 03:08 as commit `3b258e11`): the `shadow-data` branch held no ADR 088 file, `shadow-088.yml` had never been on GitHub's list of workflows, and nothing of ADR 088 was on master. The first issue time that counts is 2026-12-31T00:00Z.
 
 **The second range.** Around the same three forecasts: forecast x exp(±half), half = sqrt((1.006 x sigma)² x open hours to the rate + premium²).
 

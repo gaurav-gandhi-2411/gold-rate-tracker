@@ -1,5 +1,5 @@
-// tests/test_lang_select_headless.js -- the header's language list on the REAL page, headless Chromium: Hindi and
-// English switch in place, Tamil opens /ta/, and from there every choice leads back to the right text.
+// tests/test_lang_select_headless.js -- the header's language list on the REAL page, headless Chromium: it offers
+// English and Hindi and nothing else, each switches in place on / and on /hi/, and the choice is remembered.
 //
 // Run: node tests/test_lang_select_headless.js   (from repo root; needs scraper/node_modules)
 
@@ -34,7 +34,7 @@ const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
 await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
 
-const FOOTER = { en: "Not financial advice", hi: "सलाह नहीं", ta: "ஆலோசனை அல்ல" };
+const FOOTER = { en: "Not financial advice", hi: "सलाह नहीं" };
 const now = async () => ({ path: new URL(page.url()).pathname, lang: await page.evaluate(() => document.documentElement.lang),
   chosen: await page.inputValue("#lang-toggle"), footer: await page.textContent('[data-i18n="footerMuted"]') });
 async function choose(lang, wantPath) {
@@ -49,12 +49,17 @@ await page.goto(`${base}/`, { waitUntil: "load" });
 await page.waitForTimeout(800);
 await choose("hi", "/");
 await choose("en", "/");
-await choose("ta", "/ta/");
-await page.goto(`${base}/`, { waitUntil: "load" }); // the installed app starts here
+await choose("hi", "/");
+await page.reload();
 await page.waitForTimeout(800);
-check("a reader who chose Tamil is taken back to it", (await now()).path === "/ta/", await now());
-await choose("hi", "/ta/"); // Hindi is loaded on every page, so it switches in place
-await choose("en", "/ta/");
+check("the choice is remembered", (await now()).lang === "hi" && (await now()).chosen === "hi", await now());
+await page.goto(`${base}/hi/`);
+await page.waitForTimeout(800);
+await choose("en", "/hi/");
+await choose("hi", "/hi/");
+check("only English and Hindi are offered",
+  (await page.locator("#lang-toggle option").allTextContents()).join() === "EN,हिं", await page.locator("#lang-toggle").innerHTML());
+check("no page links to a language that is not offered", !(await page.content()).includes("/ta/"));
 check("no page errors", !errors.length, errors);
 
 await browser.close();
