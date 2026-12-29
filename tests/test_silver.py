@@ -489,6 +489,7 @@ def test_no_model_reads_silver() -> None:
     allowed = {"ml/silver.py", "scripts/data_crypt.py"}
     allowed.add("ml/shadow_088.py")  # the forecast under test (ADR 088)
     allowed.add("scripts/analysis_silver_088.py")  # its backtest, on the published history
+    allowed.add("scripts/analysis_research_089.py")  # exploratory backtest, same file (ADR 089)
     # compares the published history with world silver, report-only
     allowed.add("scripts/check_price_history_integrity.py")
     hits = {
