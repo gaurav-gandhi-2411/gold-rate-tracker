@@ -181,6 +181,11 @@ REGISTRY: dict[str, dict[str, str]] = {
         "category": "raw IBJA silver history (ADR 059)",
         "display_only": "ml/silver.py stops by itself when its store was not decrypted",
     },
+    # One jeweller's listed silver rate per day (ml/silver_shop.py). Shown on the page only while its flag is on.
+    "data/silver_shop_history.json": {
+        "category": "raw retailer rate history (ADR 059)",
+        "display_only": "ml/silver_shop.py stops by itself when its store was not decrypted",
+    },
 }
 
 

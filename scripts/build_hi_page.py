@@ -63,8 +63,9 @@ SUB_PAGES = {
     <main class="sub-page">
       <section id="section-home" aria-labelledby="silver-heading">
       <h1 id="silver-heading" data-i18n="silverHeading">Silver rate</h1>
-      <p class="section-karat-note" data-i18n="silverSource">Silver 999, from IBJA, the jewellers' association whose gold rates we also use. Without GST.</p>
+      <p class="section-karat-note" id="silver-source" data-i18n="silverSource">Silver 999, from IBJA, the jewellers' association whose gold rates we also use. Without GST.</p>
       <!-- Everything with a number in it is filled in by silver.js. -->
+      <div class="calculator-card silver-card" id="silver-shop" aria-live="polite" hidden></div>
       <div class="calculator-card silver-card" id="silver-body" aria-live="polite"></div>
       </section>
 

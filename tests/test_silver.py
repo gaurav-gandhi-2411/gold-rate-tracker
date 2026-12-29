@@ -447,6 +447,9 @@ def test_the_committed_silver_files() -> None:
         "data/encrypted/data/ibja_silver.parquet.sha256.json",
         "data/silver_history.json",
         "data/silver_rate.json",
+        "data/encrypted/data/silver_shop_history.json.enc",  # ml/silver_shop.py
+        "data/encrypted/data/silver_shop_history.json.sha256.json",
+        "data/silver_shop.json",  # only while its flag is on (tests/test_silver_shop.py)
     }
 
 
@@ -488,6 +491,8 @@ def test_no_model_reads_silver() -> None:
     """Display only: outside these files nothing names the store, the page's file or the module."""
     allowed = {"ml/silver.py", "scripts/data_crypt.py"}
     allowed.add("ml/shadow_088.py")  # the forecast under test (ADR 088)
+    # checks a shop's listed rate against the published one; display only
+    allowed.add("ml/silver_shop.py")
     allowed.add("scripts/analysis_silver_088.py")  # its backtest, on the published history
     allowed.add("scripts/analysis_research_089.py")  # exploratory backtest, same file (ADR 089)
     # compares the published history with world silver, report-only
