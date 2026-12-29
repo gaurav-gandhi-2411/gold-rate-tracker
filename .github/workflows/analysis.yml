@@ -42,6 +42,7 @@ on:
           - band_monitor
           - silver_088
           - silver_088b
+          - research_089
 
 permissions:
   contents: read

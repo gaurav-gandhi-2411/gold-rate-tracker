@@ -128,5 +128,8 @@ def test_the_module_is_inert_nothing_imports_it() -> None:
         "tests/test_adr086_experiment_family.py",
         # ADR 087 has no writer; only its own frozen-rule test imports its module
         "tests/test_adr087_experiment_family.py",
+        # ADR 089's offline research script and its test; nothing live imports either
+        "scripts/analysis_research_089.py",
+        "tests/test_research_089.py",
     }
     assert set(out) <= allowed, out
