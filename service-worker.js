@@ -220,8 +220,6 @@ const SHELL_FILES = [
   "./index.html",
   "./hi/", // the Hindi URL as a navigation asks for it (scripts/sw_shell_files.py reads it as hi/index.html)
   "./hi/index.html", // the same page by file name (scripts/build_hi_page.py)
-  "./ta/", // Tamil, as Hindi above; its strings are a file of their own
-  "./i18n-ta.js",
   "./style.css",
   "./flags.js",
   "./analytics.js",

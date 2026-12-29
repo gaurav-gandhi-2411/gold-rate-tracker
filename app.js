@@ -1406,7 +1406,7 @@ function renderHero(readings, forecast) {
     amountEl.textContent = amountText;
     const labelEl = changeEl.querySelector(".hero-change-label");
     // Hindi says "since yesterday" before the amount, English after it.
-    const labelFirst = currentLang !== "en"; // "since yesterday" comes first in Hindi and Tamil
+    const labelFirst = currentLang !== "en"; // "since yesterday" comes first in Hindi
     if (labelEl) {
       labelEl.textContent = labelText;
       if (labelFirst) amountEl.before(labelEl);
@@ -4310,20 +4310,14 @@ function applyLanguage(lang) {
   applyStaticStrings();
   applyDevanagariFont();
   const forcedLang = document.documentElement.getAttribute("data-forced-lang");
-  // A visit to /hi/ or /ta/ is a language choice: remember it, so the root page and "How we know" follow.
+  // A visit to /hi/ is a language choice: remember it, so the root page and "How we know" follow.
   if (SUPPORTED_LANGS.includes(forcedLang)) setLang(forcedLang);
   const langToggle = document.getElementById("lang-toggle");
   if (langToggle) {
     langToggle.value = currentLang;
-    // A language this page has loaded switches in place (no navigation between / and hi/): the page keeps
-    // its state and the live region announces the change (tests/test_narrowing_range_headless.js). Any other
-    // language lives on its own page, which is the only one that loads its strings.
-    langToggle.addEventListener("change", () => {
-      const lang = langToggle.value;
-      if (SUPPORTED_LANGS.includes(lang)) { applyLanguage(lang); return; }
-      langToggle.value = currentLang; // what this page shows if the reader comes back to it
-      location.assign(new URL(`${lang}/`, document.baseURI).href);
-    });
+    // Switches in place on both pages (no navigation between / and hi/): the page keeps its state
+    // and the live region announces the change (tests/test_narrowing_range_headless.js).
+    langToggle.addEventListener("change", () => applyLanguage(langToggle.value));
   }
 
   // The charts are canvas and keep the colours they were drawn with (theme.js; the rest is CSS).

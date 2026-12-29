@@ -1,5 +1,5 @@
-"""The Hindi and Tamil URLs /hi/ and /ta/ (docs/design/SEARCH_DISCOVERY.md 3.1): generated copies of index.html
-that are truthfully in their language to a search engine, name their twins, and serve from the same files."""
+"""The Hindi URL /hi/ (docs/design/SEARCH_DISCOVERY.md 3.1): a generated copy of index.html that is
+truthfully Hindi to a search engine, names its English twin, and serves from the same files."""
 
 from __future__ import annotations
 
@@ -13,8 +13,8 @@ from scripts import shell_build_tags as tags
 
 ROOT = Path(__file__).resolve().parent.parent
 HOME = "https://gaurav-gandhi-2411.github.io/gold-rate-tracker/"
-CODES = ("hi", "ta")
-ALTERNATES = [("en", HOME), ("hi", HOME + "hi/"), ("ta", HOME + "ta/"), ("x-default", HOME)]
+CODES = ("hi",)
+ALTERNATES = [("en", HOME), ("hi", HOME + "hi/"), ("x-default", HOME)]
 EN = (ROOT / "index.html").read_text(encoding="utf-8")
 PAGE = {c: (ROOT / c / "index.html").read_text(encoding="utf-8") for c in CODES}
 STRINGS = {c: (ROOT / hp.STRINGS_FILE[c]).read_text(encoding="utf-8") for c in CODES}
@@ -59,7 +59,7 @@ def test_base_comes_before_every_relative_url_in_the_head(code: str) -> None:
 
 
 @pytest.mark.parametrize(
-    ("code", "searched"), [("hi", "सोने का भाव"), ("ta", "தங்கம் விலை")]
+    ("code", "searched"), [("hi", "सोने का भाव")]
 )  # the phrase people search for (glossary term)
 def test_title_and_descriptions_are_the_languages_own_strings(code: str, searched: str) -> None:
     said = hp.page_strings(code, STRINGS[code])
@@ -86,7 +86,7 @@ def test_every_page_carries_the_same_reciprocal_hreflang_set() -> None:
 def test_the_sitemap_names_every_url_with_the_same_alternates() -> None:
     ns = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9", "x": "http://www.w3.org/1999/xhtml"}
     urls = ET.parse(ROOT / "sitemap.xml").getroot().findall("s:url", ns)
-    assert [u.findtext("s:loc", None, ns) for u in urls] == [HOME, HOME + "hi/", HOME + "ta/"]
+    assert [u.findtext("s:loc", None, ns) for u in urls] == [HOME, HOME + "hi/"]
     for u in urls:
         alts = [(a.get("hreflang"), a.get("href")) for a in u.findall("x:link", ns)]
         assert alts == ALTERNATES
@@ -102,12 +102,6 @@ def test_the_page_is_served_cached_and_build_tagged(code: str) -> None:
     assert not re.search(rf"^\s*-\s*(?:{code}/?|i18n-{code}\.js)\s*$", config, re.M)  # published
 
 
-def test_only_the_tamil_page_loads_the_tamil_strings_right_after_the_shared_ones() -> None:
-    order = [path for path, _ in tags.refs(PAGE["ta"]) if path.endswith(".js")]
-    assert order.index("i18n-ta.js") == order.index("i18n.js") + 1 < order.index("app.js")
-    assert "i18n-ta.js" not in EN and "i18n-ta.js" not in PAGE["hi"]
-
-
 def test_the_language_list_offers_every_page() -> None:
     m = re.search(r'<select class="lang-toggle" id="lang-toggle".*?</select>', EN, re.S)
     assert m is not None
@@ -117,5 +111,3 @@ def test_the_language_list_offers_every_page() -> None:
 def test_the_generator_refuses_an_index_it_does_not_recognise() -> None:
     with pytest.raises(ValueError, match="exactly one match"):
         hp.build("hi", EN.replace('<link rel="canonical"', '<link rel="x"'), STRINGS["hi"])
-    with pytest.raises(ValueError, match=r"no i18n\.js script tag"):
-        hp.build("ta", EN.replace('src="i18n.js', 'src="x.js'), STRINGS["ta"])
