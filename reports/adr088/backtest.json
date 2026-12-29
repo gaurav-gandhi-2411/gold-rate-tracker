@@ -1,0 +1,234 @@
+{
+ "run": "52381317450",
+ "commit": "9ea65356",
+ "ibja": {
+  "shard": "ibja",
+  "rule_sha256": "c4ad90c9d9e5b29765caede084711dd37fc018292c078c30f2cda5777f4861fc",
+  "rates": 80,
+  "first_rate": "2026-08-28",
+  "last_rate": "2026-12-28",
+  "bars": 11060,
+  "first_bar_end": "2024-08-07T05:00:00Z",
+  "issue_times": 866,
+  "skipped": {
+   "no_last_rate": 6,
+   "no_beta": 390,
+   "stale_bars": 126
+  },
+  "beta_last": 0.822238534191239,
+  "all": {
+   "dates": 14,
+   "entries": 135,
+   "first": "2026-12-07",
+   "last": "2026-12-24",
+   "models": {
+    "fit": {
+     "mae_pct": 0.9543771491002874,
+     "coverage": 0.9928571428571429,
+     "wilson": [
+      0.7736501026023497,
+      0.9998231284980001
+     ],
+     "width_pct": 5.487260068692343,
+     "interval_score_pct": 5.492908813091517,
+     "mae_ratio": 0.5597724399089341,
+     "width_ratio": 0.5610751503586578,
+     "p_point": 0.00048018565970531224,
+     "p_band": 3.1413760481768804e-12,
+     "gates": {
+      "point": true,
+      "coverage": false,
+      "wilson": true,
+      "width": true,
+      "interval_score": true
+     },
+     "passes": false
+    },
+    "one": {
+     "mae_pct": 1.0449999944025945,
+     "coverage": 0.9571428571428572,
+     "wilson": [
+      0.7226204106243286,
+      0.9948040356136771
+     ],
+     "width_pct": 5.90685838418763,
+     "interval_score_pct": 6.138166726977368,
+     "mae_ratio": 0.6129256103030336,
+     "width_ratio": 0.60397929286504,
+     "p_point": 0.00024793239446152526,
+     "p_band": 2.7265412150256907e-11,
+     "gates": {
+      "point": true,
+      "coverage": false,
+      "wilson": true,
+      "width": true,
+      "interval_score": true
+     },
+     "passes": false
+    },
+    "half": {
+     "mae_pct": 1.0795525756872588,
+     "coverage": 0.975,
+     "wilson": [
+      0.74739027966717,
+      0.9980585590020078
+     ],
+     "width_pct": 6.918521453721817,
+     "interval_score_pct": 6.947413464446715,
+     "mae_ratio": 0.6331917941163216,
+     "width_ratio": 0.7074223594858032,
+     "p_point": 0.0007521775809139486,
+     "p_band": 2.6078872394919017e-10,
+     "gates": {
+      "point": true,
+      "coverage": false,
+      "wilson": true,
+      "width": true,
+      "interval_score": true
+     },
+     "passes": false
+    },
+    "hold": {
+     "mae_pct": 1.7049377230067793,
+     "coverage": 1.0,
+     "wilson": [
+      0.7846829880728186,
+      1.0
+     ],
+     "width_pct": 9.779902148909473,
+     "interval_score_pct": 9.779902148909473
+    }
+   },
+   "winner": null
+  },
+  "looks_of_20": {
+   "n": 0,
+   "passed": 0,
+   "point": {
+    "fit": 0,
+    "one": 0,
+    "half": 0
+   },
+   "band": {
+    "fit": 0,
+    "one": 0,
+    "half": 0
+   }
+  }
+ },
+ "world": {
+  "shard": "world",
+  "rule_sha256": "c4ad90c9d9e5b29765caede084711dd37fc018292c078c30f2cda5777f4861fc",
+  "rates": 588,
+  "first_rate": "2024-08-08",
+  "last_rate": "2026-12-28",
+  "bars": 11060,
+  "first_bar_end": "2024-08-07T05:00:00Z",
+  "issue_times": 6226,
+  "skipped": {
+   "no_last_rate": 6,
+   "stale_bars": 622,
+   "no_beta": 348
+  },
+  "beta_last": 0.9999999999999999,
+  "all": {
+   "dates": 527,
+   "entries": 5056,
+   "first": "2024-11-04",
+   "last": "2026-12-28",
+   "models": {
+    "fit": {
+     "mae_pct": 1.1370009212466137,
+     "coverage": 0.7938435756551617,
+     "wilson": [
+      0.7572371048463937,
+      0.8261970659882591
+     ],
+     "width_pct": 3.43274751241778,
+     "interval_score_pct": 5.524356023057886,
+     "mae_ratio": 0.5455471614032005,
+     "width_ratio": 0.5151005162169033,
+     "p_point": 0.0,
+     "p_band": 0.0,
+     "gates": {
+      "point": true,
+      "coverage": true,
+      "wilson": true,
+      "width": true,
+      "interval_score": true
+     },
+     "passes": true
+    },
+    "one": {
+     "mae_pct": 1.1370009212466141,
+     "coverage": 0.7938435756551617,
+     "wilson": [
+      0.7572371048463937,
+      0.8261970659882591
+     ],
+     "width_pct": 3.4327475124177798,
+     "interval_score_pct": 5.524356023057887,
+     "mae_ratio": 0.5455471614032007,
+     "width_ratio": 0.5151005162169032,
+     "p_point": 0.0,
+     "p_band": 0.0,
+     "gates": {
+      "point": true,
+      "coverage": true,
+      "wilson": true,
+      "width": true,
+      "interval_score": true
+     },
+     "passes": true
+    },
+    "half": {
+     "mae_pct": 1.4756046329453236,
+     "coverage": 0.7921021320954349,
+     "wilson": [
+      0.7554021199727614,
+      0.8245743687360896
+     ],
+     "width_pct": 5.269957514448845,
+     "interval_score_pct": 7.370461412158652,
+     "mae_ratio": 0.7080134270903788,
+     "width_ratio": 0.7907828426978628,
+     "p_point": 0.0,
+     "p_band": 0.0,
+     "gates": {
+      "point": true,
+      "coverage": true,
+      "wilson": true,
+      "width": true,
+      "interval_score": true
+     },
+     "passes": true
+    },
+    "hold": {
+     "mae_pct": 2.084147809186902,
+     "coverage": 0.7858370229812355,
+     "wilson": [
+      0.7488083003202415,
+      0.8187286489735257
+     ],
+     "width_pct": 6.664228445409452,
+     "interval_score_pct": 9.731562280509952
+    }
+   },
+   "winner": "fit"
+  },
+  "looks_of_20": {
+   "n": 26,
+   "passed": 22,
+   "point": {
+    "fit": 23,
+    "one": 23,
+    "half": 25
+   },
+   "band": {
+    "fit": 23,
+    "one": 23,
+    "half": 20
+   }
+  }
+ }
+}

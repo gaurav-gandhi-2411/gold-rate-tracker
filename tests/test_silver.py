@@ -401,6 +401,7 @@ def test_the_one_request_sends_the_user_agent_and_no_other_header(tmp_path, monk
 def test_no_model_reads_silver() -> None:
     """Display only: outside these files nothing names the store, the page's file or the module."""
     allowed = {"ml/silver.py", "scripts/data_crypt.py"}
+    allowed.add("ml/shadow_088.py")  # the forecast under test (ADR 088)
     hits = {
         p.relative_to(ROOT).as_posix()
         for folder in ("ml", "scripts")
