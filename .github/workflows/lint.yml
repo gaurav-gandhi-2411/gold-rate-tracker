@@ -466,6 +466,10 @@ jobs:
         # New check: starts non-blocking (GG 2026-10-30) until 5 clean real runs over 24 h.
         continue-on-error: true
         run: node tests/test_theme_headless.js
+      - name: Run the tools page headless test
+        # New check: starts non-blocking (GG 2026-10-30) until 5 clean real runs over 24 h.
+        continue-on-error: true
+        run: node tests/test_tools_page_headless.js
       - name: Run the language list headless test
         # New check: starts non-blocking (GG 2026-10-30) until 5 clean real runs over 24 h.
         continue-on-error: true
