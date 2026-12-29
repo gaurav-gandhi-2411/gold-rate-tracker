@@ -151,7 +151,7 @@
     <link rel="preload" href="fonts/fraunces-variable-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="fonts/dmsans-variable-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="fonts/rupee-sign.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="style.css?v=v136-20261230-silver-compare" />
+    <link rel="stylesheet" href="style.css?v=v137-20261230-silver-movers" />
   </head>
   <body>
     <div class="grain" aria-hidden="true"></div>
@@ -210,6 +210,11 @@
       </section>
 
       <section class="comparison-section silver-compare" id="silver-compare" aria-label="How today's price compares to recent averages" data-i18n-attr="aria-label:comparisonAriaLabel" hidden></section>
+
+      <section class="driver-context-section" id="silver-movers" aria-labelledby="silver-movers-heading" hidden>
+        <h2 id="silver-movers-heading" data-i18n="driverHeading">What's moving the price?</h2>
+        <div class="driver-context-card" id="silver-movers-body"></div>
+      </section>
 
       <section class="chart-section" id="section-trend" aria-labelledby="silver-chart-heading" hidden>
         <div class="chart-header">
@@ -350,16 +355,16 @@
             onload="if (window.__onChartReady) window.__onChartReady()"></script>
     <!-- flags.js must execute before app.js (both deferred; document order preserves this) --
          renderFlaggedFeatures() reads FEATURE_FLAGS/isFeatureOn() from it. -->
-    <script src="flags.js?v=v136-20261230-silver-compare" defer></script>
+    <script src="flags.js?v=v137-20261230-silver-movers" defer></script>
     <!-- i18n.js must execute before app.js (both deferred; document order preserves this) --
          app.js calls t()/getLang()/setLang() at its own top level (currentLang = getLang()). -->
-    <script src="i18n.js?v=v136-20261230-silver-compare" defer></script>
-    <script src="theme.js?v=v136-20261230-silver-compare" defer></script>
-    <script src="common.js?v=v136-20261230-silver-compare" defer></script>
-    <script src="silver.js?v=v136-20261230-silver-compare" defer></script>
+    <script src="i18n.js?v=v137-20261230-silver-movers" defer></script>
+    <script src="theme.js?v=v137-20261230-silver-movers" defer></script>
+    <script src="common.js?v=v137-20261230-silver-movers" defer></script>
+    <script src="silver.js?v=v137-20261230-silver-movers" defer></script>
     <!-- analytics.js: inert (no request, no DOM, no storage) unless FEATURE_FLAGS.analytics is on
          AND its endpoint is set. After app.js so it can never delay first render. -->
-    <script src="analytics.js?v=v136-20261230-silver-compare" defer></script>
+    <script src="analytics.js?v=v137-20261230-silver-movers" defer></script>
     <script>
       if ("serviceWorker" in navigator) {
         window.addEventListener("load", () => {

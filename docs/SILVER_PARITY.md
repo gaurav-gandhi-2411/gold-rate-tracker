@@ -14,7 +14,7 @@ Read from `index.html` and `scripts/build_hi_page.py` on 2026-12-29. "Published 
 | Tools (bill checker, old gold) | no: both are built for gold carats | none |
 | Weekly summary | yes: one computed line, no advice | `silver_history.json` |
 | How today's price compares (range of 90 days) | no: the published history is short | later, from `silver_history.json` |
-| What's moving the price? | **not yet**: needs world silver in dollars, which is not published | needs a new published figure |
+| What's moving the price? | yes: 30-day change of world silver in dollars, the rupee and IBJA's rate | `silver_movers.json`, `ml/silver_movers.py` |
 | Price trend chart | yes | `silver_history.json` |
 | History table | yes | `silver_history.json` |
 | How we know | yes, "About this rate" (source, days covered, the 15% check) | none |
