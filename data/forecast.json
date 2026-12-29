@@ -1,8 +1,8 @@
 {
-  "predicted_at": "2026-12-29T16:46:26.927945+00:00",
+  "predicted_at": "2026-12-29T17:31:26.544150+00:00",
   "target_window": "5d",
   "headline": {
-    "method": "hourly_pass_through_pm_to_am",
+    "method": "hold_latest_fix_pm_to_am",
     "predicted_22k": 11705,
     "lower": 11520,
     "upper": 11890,
@@ -26,7 +26,7 @@
     }
   },
   "driver_context": {
-    "computed_at": "2026-12-29T16:46:27.666458+00:00",
+    "computed_at": "2026-12-29T17:31:27.193950+00:00",
     "macro_staleness_days": 0.0,
     "macro_fresh": true,
     "premium_threshold_pct": 15.0,
@@ -93,7 +93,7 @@
   "upper": 11890,
   "target_time": "2026-12-30T00:00:00+00:00",
   "model_status": "nextfix_headline",
-  "model_version": "hourly_pass_through_pm_to_am",
+  "model_version": "hold_latest_fix_pm_to_am",
   "warmup": false,
   "next_fix": {
     "active": true,
@@ -150,7 +150,7 @@
     },
     "leak_guard": {
       "checked": true,
-      "n_inputs": 3,
+      "n_inputs": 1,
       "violations": []
     },
     "champion": {
@@ -191,15 +191,15 @@
       }
     },
     "mode": "after_afternoon_rate",
-    "model_version": "hourly_pass_through_pm_to_am",
+    "model_version": "hold_latest_fix_pm_to_am",
     "base_kind": "pm",
     "base_date": "2026-12-29",
     "base_ibja": 11404.7,
     "predicted_ibja": 11404.7,
     "target_kind": "am",
     "range_record": {
-      "coverage": null,
-      "n": null
+      "coverage": 0.78,
+      "n": 209
     },
     "predicted_22k": 11705,
     "lower": 11520,
@@ -215,9 +215,8 @@
       "coverage_live": 1.0,
       "error_breach": false,
       "coverage_alert": false,
-      "live": true,
-      "beta": 0.5,
-      "g_now_bar_end": "2026-12-29T11:00:00Z"
+      "live": false,
+      "hold_reason": "no_hourly_input"
     },
     "direction": {
       "show": false,
