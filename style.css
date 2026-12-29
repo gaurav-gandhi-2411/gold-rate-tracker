@@ -145,6 +145,8 @@
   --gold-soft:    #FAEEDA;   /* sparkline fill, soft accent */
   --gold:         #E09B2E;   /* dark mode price, links, highlights */
   --gold-glow:    rgba(212, 147, 42, 0.18);
+  --page-glow:    rgba(212, 147, 42, 0.07);
+  --page-glow-2:  rgba(212, 147, 42, 0.04);
 
   /* Hero price material — a gold-metal gradient (warm > primary > rich),
      tuned per color-scheme below since --gold itself already means a
@@ -417,8 +419,8 @@ body {
   padding-left:  env(safe-area-inset-left);
   padding-right: env(safe-area-inset-right);
   background-image:
-    radial-gradient(1100px 600px at 90% -10%, rgba(212,147,42,0.07), transparent 60%),
-    radial-gradient(900px 500px at -10% 110%, rgba(212,147,42,0.04), transparent 70%);
+    radial-gradient(1100px 600px at 90% -10%, var(--page-glow), transparent 60%),
+    radial-gradient(900px 500px at -10% 110%, var(--page-glow-2), transparent 70%);
 }
 
 a { color: var(--gold); text-decoration: none; }
@@ -602,6 +604,26 @@ main {
   gap: 6px;
 }
 
+/* Gold | Silver: links, not a toggle; each metal has its own page. On phones it takes the title's place. */
+.metal-switch {
+  display: inline-flex; flex: none;
+  border: 1px solid var(--field-line); border-radius: 999px;
+}
+.metal-switch[hidden] { display: none; }
+.metal-switch a {
+  position: relative; display: flex; align-items: center; min-height: 28px; padding: 0 12px;
+  color: var(--cream-dim); font-family: var(--sans); font-size: 13px; font-weight: 600; line-height: 1.2; white-space: nowrap;
+}
+/* 40px to the finger, 28px to the eye: a taller switch would push the phone header past 60px. Most of the
+   extra is below: on a phone the switch stands at the top edge of the screen. */
+.metal-switch a::before { content: ""; position: absolute; inset: -4px 0 -12px; }
+.metal-switch a:first-child { border-radius: 999px 0 0 999px; }
+.metal-switch a:last-child { border-radius: 0 999px 999px 0; }
+.metal-switch a:hover { color: var(--gold); text-decoration: none; }
+.metal-switch a[aria-current] { background: var(--gold); color: var(--ink); }
+.metal-switch a:focus-visible { outline-offset: -3px; }
+.metal-switch a[aria-current]:focus-visible { outline-color: var(--ink); }
+
 .freshness-pill {
   /* May wrap to two lines when its text is long; never nowrap -- a one-line pill pushed the
      header past a 390px screen and the phone zoomed the whole page out (2026-09-29). */
@@ -617,10 +639,12 @@ main {
   font-variant-numeric: tabular-nums;
 }
 .freshness-pill { margin-left: auto; transition: color 0.3s ease-out; } /* wide screens: beside the controls */
-/* Phones: the pill sits under the title, where a long state has room beside four controls. */
-@media (max-width: 640px) {
+/* Phones and small tablets: the pill sits under the title or the metal switch, where a long state has room beside four controls. */
+@media (max-width: 800px) {
   .app-header-left { flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; }
   .app-header .app-title { font-size: 17px; }
+  .app-header-left:has(.metal-switch:not([hidden])) .app-title { display: none; }
+  .app-header-left { gap: 2px; }
   .app-header .freshness-pill { margin-left: 0; text-align: left; letter-spacing: 0.02em; }
 }
 /* Small phones (360px): a tighter header. */
@@ -1575,12 +1599,8 @@ main { overflow-x: clip; }
 .model-signal-section { margin-bottom: clamp(40px, 9vw, 56px); }
 .model-signal-section h2 { font-size: clamp(22px, 3.5vw, 32px); margin-bottom: var(--space-5); }
 .chart-section { margin-bottom: clamp(40px, 9vw, 56px); }
-.silver-rate { font-size: clamp(28px, 6vw, 40px); line-height: 1.2; margin: 0; }
-.silver-unit { font-size: var(--ts-sm); color: var(--cream-mute); }
-.silver-small, .silver-when, .silver-change { font-size: var(--ts-sm); margin: var(--space-2) 0 0; }
-#silver-section .calculator-card + .section-karat-note { margin-top: var(--space-3); }
 .chart-header {
-  display: flex;
+  display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4);
   align-items: baseline;
   justify-content: space-between;
   margin-bottom: var(--space-6);
@@ -1590,7 +1610,7 @@ main { overflow-x: clip; }
   letter-spacing: -0.01em;
 }
 .range-toggle {
-  display: inline-flex;
+  display: inline-grid; grid-template-columns: repeat(3, 1fr); flex: none; /* as wide as its longest label needs */
   position: relative;       /* anchor for the sliding pill ::after */
   background: var(--surface);
   border: 1px solid var(--line);
@@ -1598,7 +1618,6 @@ main { overflow-x: clip; }
   padding: 4px;
 }
 .range-toggle button {
-  flex: 1;                  /* equal-width so pill math is exact */
   position: relative; z-index: 1; /* text layers above sliding pill */
   background: transparent; border: 0; cursor: pointer;
   color: var(--cream-mute);
@@ -2902,3 +2921,52 @@ html[lang="hi"] .nr-live-record { font-size: 0.875rem; }
 .back-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--cream-dim); font-size: 14px; }
 .sub-page .calculator-section { scroll-margin-top: 64px; } /* clear of the sticky header */
 .tool-link[hidden] { display: none; }
+
+/* ─── SILVER PAGE (/silver/) ───
+   The same tokens in cool greys, so every component follows; --gold is the page's accent, here silver.
+   Status colours (fresh, stale) keep their own hues. */
+:root[data-page="silver"] {
+  --ink:          #14171B;
+  --surface:      #1C2126;
+  --surface-2:    #242A31;
+  --surface-alt:  #171B20;
+  --line:         #323A43;
+  --line-strong:  #4A5562;
+  --field-line:   #7A8694;
+  --cream:        #EDF1F5;
+  --cream-dim:    #BCC5CF;
+  --cream-mute:   #95A0AC;
+  --gold-deep:    #3D4E60;
+  --gold-rich:    #6E7B89;
+  --gold-warm:    #8E9BA9;
+  --gold-soft:    #E3E9F0;
+  --gold:         #C3CEDA;
+  --gold-glow:    rgba(195, 206, 218, 0.16);
+  --page-glow:    rgba(160, 180, 205, 0.08);
+  --page-glow-2:  rgba(160, 180, 205, 0.05);
+}
+:root[data-page="silver"][data-theme="light"] {
+  --ink:          #F3F5F8;
+  --surface:      #FFFFFF;
+  --surface-2:    #E9EDF2;
+  --surface-alt:  #EFF2F6;
+  --line:         #D3DAE2;
+  --line-strong:  #AEB9C5;
+  --field-line:   #76828F;
+  --cream:        #12171D;
+  --cream-dim:    #333E49;
+  --cream-mute:   #55616D;
+  --gold:         #3D4E60;
+  --gold-glow:    rgba(61, 78, 96, 0.12);
+}
+.silver-card { margin: var(--space-5) 0 clamp(40px, 9vw, 56px); }
+.silver-rate { font-family: var(--display); font-size: clamp(34px, 9vw, 52px); line-height: 1.2; margin: 0; color: var(--gold); }
+.silver-unit { font-family: var(--sans); font-size: var(--ts-base); color: var(--cream-dim); }
+.silver-small { font-size: var(--ts-base); margin: var(--space-2) 0 0; }
+.silver-change, .silver-when { font-size: var(--ts-sm); margin: var(--space-2) 0 0; }
+.silver-when { color: var(--cream-dim); }
+.silver-facts { margin: var(--space-4) 0 0; padding-left: 20px; color: var(--cream-dim); }
+.silver-facts li { margin-bottom: var(--space-3); }
+:root[data-page="silver"] .sub-page h1 { margin-bottom: var(--space-2); }
+:root[data-page="silver"] .sub-page .section-karat-note { margin-top: 0; }
+#silver-cost .calc-result-card { margin-top: var(--space-3); }

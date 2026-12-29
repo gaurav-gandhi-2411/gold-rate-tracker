@@ -52,7 +52,9 @@ def excluded_paths(config_yml: str) -> list[str]:
 
 
 def find_excluded_fetches(root: Path) -> list[str]:
-    scripts = [root / f for f in ("app.js", "common.js", "tools.js") if (root / f).exists()]
+    scripts = [
+        root / f for f in ("app.js", "common.js", "tools.js", "silver.js") if (root / f).exists()
+    ]
     fetched = set().union(*(fetched_data_files(f.read_text(encoding="utf-8")) for f in scripts))
     # Fail closed: zero matches means the regex stopped matching app.js's style, not
     # that nothing is fetched -- an empty set would make this check pass vacuously.

@@ -342,28 +342,112 @@ def test_the_change_is_since_the_previous_days_same_rate(rates, want) -> None:
     assert view is not None and view["change"] == want
 
 
-def test_no_committed_file_holds_more_than_the_latest_silver_rate() -> None:
-    """GG, 2026-12-27: one day only is public until IBJA gives permission (ADR 059)."""
+def test_the_history_is_the_afternoon_rate_of_every_day_and_only_while_the_flag_is_on(
+    tmp_path: Path,
+) -> None:
+    store, public, hist = (tmp_path / n for n in ("s.parquet", "p.json", "h.json"))
+    s.update(page(), NOW, store, public, hist, publish=True)
+    first = hist.read_bytes()
+    assert json.loads(first) == {
+        "schema": 1,
+        "source": s.SOURCE,
+        "fix": "pm",
+        "unit": "INR per kg",
+        "rows": [["2026-12-15", 99900], ["2026-12-16", 98600], ["2026-12-17", 100700]],
+    }
+    s.update(page(), NOW, store, public, hist, publish=True)
+    assert hist.read_bytes() == first
+    s.update(page(), NOW, store, public, hist, publish=False)  # takedown: the next run empties it
+    assert json.loads(hist.read_text())["rows"] == []
+
+
+@pytest.mark.parametrize(
+    ("rows", "said"),
+    [
+        ([["2026-12-17", 100700]], "only 1 day"),
+        ([["2026-12-17", 100700], ["2026-12-16", 98600]], "comes after"),
+        ([["2026-12-17", 100700], ["2026-12-17", 98600]], "comes after"),
+        ([["2026-12-18", 100700], ["2026-12-19", 98600]], "weekend"),
+        ([["2026-12-17", 100700], ["2026-12-18", 1007]], "outside the limits"),
+        (
+            [["2026-12-16", 100700], ["2026-12-17", 130000], ["2026-12-18", 100000]],
+            "unconfirmed step",
+        ),
+        ([["2026-12-17", 100700], ["2026-12-18", 130000]], "unconfirmed step"),
+    ],
+)
+def test_a_wrong_series_is_a_problem(rows, said) -> None:
+    assert any(said in x for x in s.history_problems(rows))
+
+
+def test_a_real_big_move_and_a_long_break_are_no_problem() -> None:
+    rows = [["2026-12-01", 100700], ["2026-12-16", 130000], ["2026-12-17", 131000]]
+    assert s.history_problems(rows) == []
+
+
+def test_a_history_with_a_problem_leaves_the_last_good_file(tmp_path: Path, monkeypatch) -> None:
+    store, public, hist = (tmp_path / n for n in ("s.parquet", "p.json", "h.json"))
+    s.update(page(), NOW, store, public, hist, publish=True)
+    before = hist.read_bytes()
+    monkeypatch.setattr(s, "history_problems", lambda _rows: ["something"])
+    with pytest.raises(ValueError, match="not published"):
+        s.update(page(today=("100100", "100900")), NOW, store, public, hist, publish=True)
+    assert hist.read_bytes() == before
+    assert json.loads(public.read_text())["per_kg"] == 100900  # the rate itself still goes out
+
+
+@pytest.mark.parametrize(
+    ("text", "on"),
+    [
+        ("const F = {\n  silver_history: true,\n};", True),
+        ("const F = {\n  silver_history: false,\n};", False),
+        ("const F = {\n  // silver_history: true,\n};", False),
+        ("const F = {\n  silver_history: true,\n  silver_history: false,\n};", False),
+        ("const F = {};", False),
+    ],
+)
+def test_the_takedown_switch_is_the_pages_own_flag_and_unclear_means_off(
+    tmp_path, text, on
+) -> None:
+    flags = tmp_path / "flags.js"
+    assert s.history_on(flags) is False  # no file
+    flags.write_text(text, encoding="utf-8")
+    assert s.history_on(flags) is on
+
+
+def test_the_takedown_command_empties_the_file_only_after_the_flag_is_off(
+    tmp_path, monkeypatch
+) -> None:
+    monkeypatch.setattr(s, "HISTORY", tmp_path / "h.json")
+    monkeypatch.setattr(ibja, "_get_with_retry", lambda *_a: pytest.fail("fetched"))
+    monkeypatch.setattr(s, "history_on", lambda: True)
+    assert s.main(["--clear-history"]) == 1 and not s.HISTORY.exists()
+    monkeypatch.setattr(s, "history_on", lambda: False)
+    assert s.main(["--clear-history"]) == 0
+    assert json.loads(s.HISTORY.read_text())["rows"] == []
+
+
+def test_the_committed_silver_files() -> None:
+    """The latest rate, and the afternoon history while GG's switch is on (ADR 059, 2026-12-28)."""
     d = json.loads((ROOT / "data/silver_rate.json").read_text(encoding="utf-8"))
     assert set(d) == {"schema", "source", "date", "fix", "per_kg", "change"}
     assert d["schema"] == 1 and d["fix"] in ("am", "pm")
     assert isinstance(d["per_kg"], int) and s.MIN_PER_KG <= d["per_kg"] <= s.MAX_PER_KG
     assert d["change"] is None or set(d["change"]) == {"per_kg", "since", "since_fix"}
-    assert not any(isinstance(v, list) for v in d.values())
+    h = json.loads((ROOT / "data/silver_history.json").read_text(encoding="utf-8"))
+    assert set(h) == {"schema", "source", "fix", "unit", "rows"}
+    # off: a takedown must also empty the file, in the same change
+    assert (s.history_problems(h["rows"]) == []) if s.history_on() else (h["rows"] == [])
     tracked = subprocess.run(
         ["git", "ls-files", "data", "reports", "archive"],
         cwd=ROOT, capture_output=True, text=True, check=True, timeout=60,
     ).stdout.splitlines()  # fmt: skip
-    assert "data/silver_rate.json" in tracked
-    assert sorted(p for p in tracked if p.startswith("data/") and "silver" in p.lower()) in (
-        ["data/silver_rate.json"],
-        # after the first run on the runner
-        [
-            "data/encrypted/data/ibja_silver.parquet.enc",
-            "data/encrypted/data/ibja_silver.parquet.sha256.json",
-            "data/silver_rate.json",
-        ],
-    )
+    assert {p for p in tracked if p.startswith("data/") and "silver" in p.lower()} <= {
+        "data/encrypted/data/ibja_silver.parquet.enc",
+        "data/encrypted/data/ibja_silver.parquet.sha256.json",
+        "data/silver_history.json",
+        "data/silver_rate.json",
+    }
 
 
 def test_a_page_without_silver_is_an_error_not_an_empty_file(tmp_path: Path) -> None:
@@ -378,6 +462,7 @@ def test_without_a_decrypted_store_nothing_is_fetched_or_written(tmp_path, monke
     monkeypatch.setattr(s, "STORE_ENC", enc)
     monkeypatch.setattr(s, "STORE", tmp_path / "s.parquet")
     monkeypatch.setattr(s, "PUBLIC", tmp_path / "p.json")
+    monkeypatch.setattr(s, "HISTORY", tmp_path / "h.json")
     monkeypatch.setattr(ibja, "_get_with_retry", lambda *_a: pytest.fail("fetched"))
     assert s.main([]) == 1
     assert not s.STORE.exists() and not s.PUBLIC.exists()
@@ -393,6 +478,7 @@ def test_the_one_request_sends_the_user_agent_and_no_other_header(tmp_path, monk
     monkeypatch.setattr(s, "STORE_ENC", tmp_path / "none.enc")
     monkeypatch.setattr(s, "STORE", tmp_path / "s.parquet")
     monkeypatch.setattr(s, "PUBLIC", tmp_path / "p.json")
+    monkeypatch.setattr(s, "HISTORY", tmp_path / "h.json")
     monkeypatch.setattr(ibja, "_get_with_retry", lambda *a: sent.append(a))
     assert s.main([]) == 1
     assert sent == [({"User-Agent": s.USER_AGENT},)]
@@ -401,11 +487,15 @@ def test_the_one_request_sends_the_user_agent_and_no_other_header(tmp_path, monk
 def test_no_model_reads_silver() -> None:
     """Display only: outside these files nothing names the store, the page's file or the module."""
     allowed = {"ml/silver.py", "scripts/data_crypt.py"}
+    # compares the published history with world silver, report-only
+    allowed.add("scripts/check_price_history_integrity.py")
     hits = {
         p.relative_to(ROOT).as_posix()
         for folder in ("ml", "scripts")
         for p in (ROOT / folder).rglob("*.py")
-        if re.search(r"ibja_silver|silver_rate|ml\.silver|import silver", p.read_text("utf-8"))
+        if re.search(
+            r"ibja_silver|silver_rate|silver_history|ml\.silver|import silver", p.read_text("utf-8")
+        )
     }
     assert hits == allowed
 
@@ -420,6 +510,7 @@ def test_the_price_run_cannot_be_stopped_by_silver() -> None:
     assert "git add data/ibja_silver.parquet" not in text
     # a missing file must not make the commit step fail
     assert "\n          git add data/silver_rate.json || true\n" in text
+    assert "\n          git add data/silver_history.json || true\n" in text
     # and no step that gold needs handles the silver store
     code = [x for x in text.splitlines() if "ibja_silver" in x and not x.lstrip().startswith("#")]
     assert [x.strip() for x in code] == [
