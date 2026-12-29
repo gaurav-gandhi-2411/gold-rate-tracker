@@ -225,7 +225,8 @@ def build(code: str, index_html: str, strings: str, page: str = "") -> str:
         lambda m: f'href="{url_path(code, "") + m.group(1) or "./"}" data-lang-href="{m.group(1)}"',
         out,
     )
-    return out
+    # <base> would send a bare "#..." to the English gold page, for a tap before the scripts have run
+    return re.sub(r'(<a [^>]*href=")(#)', rf"\g<1>{path}\2", out)
 
 
 def expected(code: str, page: str = "") -> str:

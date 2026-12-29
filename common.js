@@ -446,3 +446,67 @@ function initShare({ title, text }) {
     });
   }
 }
+
+// ─── SECTION BAR (Today · Trend · History · Info) ─────────────────────────────
+// Links to the page's own sections, always in view: a bar at the bottom on a phone, a small pill on a desktop
+// (style.css). An item whose section is hidden is hidden too. The order of the links is the order of the page.
+
+let navLockedUntil = 0;
+
+function setActiveNav(activeId) {
+  document.querySelectorAll(".bottom-nav-item").forEach((item) => {
+    const isActive = item.dataset.section === activeId;
+    item.classList.toggle("active", isActive);
+    if (isActive) item.setAttribute("aria-current", "location");
+    else item.removeAttribute("aria-current");
+  });
+}
+
+function updateSectionNav() {
+  const sections = [];
+  document.querySelectorAll(".bottom-nav-item").forEach((item) => {
+    const el = document.getElementById(item.dataset.section);
+    item.hidden = !el || el.hidden;
+    if (!item.hidden) sections.push(el);
+  });
+  if (!sections.length || Date.now() < navLockedUntil) return;
+  const header = document.getElementById("utility-row")?.getBoundingClientRect().height ?? 52;
+  const line = header + 24; // px from the top: a section whose top is above this line is being read
+  let active = sections[0];
+  for (const el of sections) if (el.getBoundingClientRect().top <= line) active = el;
+  // At the bottom of the page the last section is the one being read, even though its top can't reach the line.
+  const room = document.documentElement.scrollHeight - window.innerHeight;
+  if (room > 4 && window.scrollY >= room - 4) active = sections[sections.length - 1];
+  setActiveNav(active.id);
+}
+
+function initSectionNav() {
+  document.querySelectorAll(".bottom-nav-item").forEach((item) => {
+    item.addEventListener("click", (e) => {
+      const el = document.getElementById(item.dataset.section);
+      if (!el || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      e.preventDefault(); // the page's <base> would send "#..." to another page
+      // Open first, scroll in the next frame: on iOS the reflow of opening cancels a scroll already running.
+      if (el.tagName === "DETAILS") el.open = true;
+      el.classList.remove("reveal-armed"); // not yet faded in, it still sits 16px low and would end under the header
+      // Hold the tapped item while the smooth scroll runs: the last section may never reach the line.
+      navLockedUntil = Date.now() + 1200;
+      setActiveNav(el.id);
+      const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      requestAnimationFrame(() => {
+        el.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" });
+        // The next Tab continues from the section, and a screen reader reads on from there.
+        const summary = el.tagName === "DETAILS" ? el.querySelector("summary") : null;
+        if (!summary) el.setAttribute("tabindex", "-1");
+        (summary || el).focus({ preventScroll: true });
+      });
+    });
+  });
+  let ticking = false;
+  window.addEventListener("scroll", () => {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(() => { updateSectionNav(); ticking = false; });
+  }, { passive: true });
+  updateSectionNav();
+}

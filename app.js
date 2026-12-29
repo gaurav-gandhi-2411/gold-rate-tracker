@@ -3354,97 +3354,6 @@ function bindRangeToggle() {
   });
 }
 
-// ─── BOTTOM NAV SCROLLSPY ─────────────────────────────────────────────────────
-// Option B: scroll-anchor nav. IntersectionObserver tracks which section is in view.
-// Click handler uses scrollIntoView({behavior:"smooth"}); CSS scroll-margin-top handles
-// the fixed header offset so sections don't slide under it.
-
-const NAV_SECTIONS = [
-  "section-home",
-  "section-trend",
-  "section-history",
-  "section-info",
-];
-
-let navLockedUntil = 0;
-function setActiveNav(activeId) {
-  document.querySelectorAll(".bottom-nav-item").forEach(item => {
-    const isActive = item.dataset.section === activeId;
-    item.classList.toggle("active", isActive);
-    item.setAttribute("aria-current", isActive ? "page" : "false");
-  });
-}
-
-function initBottomNav() {
-  const navItems = document.querySelectorAll(".bottom-nav-item");
-
-  // Click: prevent default anchor jump, use smooth scrollIntoView instead.
-  // CSS scroll-margin-top on each section accounts for the 52px header.
-  //
-  // iOS race fix (WI-Φ9B-3): the old order was scrollIntoView() then el.open=true.
-  // On iOS, el.open=true triggers a layout reflow that cancels the in-flight smooth
-  // scroll, so tap 1 opened but didn't scroll and tap 2 scrolled. Fix: open FIRST,
-  // then scrollIntoView() inside one requestAnimationFrame so the expanded DETAILS
-  // layout is stable before the browser computes the scroll target position.
-  // Single rAF is sufficient — if a future iOS regression appears, escalate to
-  // double-rAF: requestAnimationFrame(() => requestAnimationFrame(() => scroll...)).
-  navItems.forEach(item => {
-    item.addEventListener("click", (e) => {
-      e.preventDefault();
-      const sectionId = item.dataset.section;
-      const el = document.getElementById(sectionId);
-      if (!el) return;
-      if (el.tagName === "DETAILS" && !el.open) el.open = true;
-      // Highlight the tapped tab now and hold it while the smooth scroll runs: the last
-      // section (Info) sits at the page bottom and can never reach the scrollspy line.
-      navLockedUntil = Date.now() + 1200;
-      setActiveNav(sectionId);
-      requestAnimationFrame(() => {
-        el.scrollIntoView({ behavior: "smooth", block: "start" });
-      });
-    });
-  });
-
-  // Scrollspy: set active nav item as the user scrolls.
-  // Strategy: last section whose top edge is ≤ (scrollY + HEADER_H + threshold).
-  // requestAnimationFrame throttles scroll handler to one update per frame.
-  // Read actual header height so standalone mode (taller header) is accounted for.
-  const HEADER_H = document.getElementById("utility-row")?.getBoundingClientRect().height ?? 52;
-  const THRESHOLD = 24; // px below header before marking a section active
-
-  const sectionEls = NAV_SECTIONS
-    .map(id => document.getElementById(id))
-    .filter(Boolean);
-
-  function updateActiveNav() {
-    if (Date.now() < navLockedUntil) return;
-    const scrollY = window.scrollY;
-    const trigger = scrollY + HEADER_H + THRESHOLD;
-    let activeId = sectionEls[0]?.id;
-
-    for (const el of sectionEls) {
-      // getBoundingClientRect().top + scrollY = element's offset from document top
-      const elTop = el.getBoundingClientRect().top + scrollY;
-      if (elTop <= trigger) activeId = el.id;
-    }
-    // At the bottom of the page the last section is the one being read, even though its top
-    // can't scroll up to the trigger line.
-    const atBottom = window.innerHeight + scrollY >= document.documentElement.scrollHeight - 4;
-    if (atBottom && sectionEls.length) activeId = sectionEls[sectionEls.length - 1].id;
-    setActiveNav(activeId);
-  }
-
-  let ticking = false;
-  window.addEventListener("scroll", () => {
-    if (!ticking) {
-      requestAnimationFrame(() => { updateActiveNav(); ticking = false; });
-      ticking = true;
-    }
-  }, { passive: true });
-
-  updateActiveNav(); // set initial state
-}
-
 // ─── PULL-TO-REFRESH — Ψ3C.2 ────────────────────────────────────────────────
 //
 // Gesture: touch at scrollY=0 and drag down ≥60px → call refreshData().
@@ -3671,7 +3580,7 @@ function followMovedSection() {
     const link = document.getElementById(id);
     if (link) link.hidden = !(typeof isFeatureOn === "function" && isFeatureOn(flag)); // off: no way to it from here
   }
-  initBottomNav();
+  initSectionNav();
   initPullToRefresh();
   initScrollReveals();
 

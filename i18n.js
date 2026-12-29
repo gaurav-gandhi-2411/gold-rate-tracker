@@ -372,7 +372,7 @@ const STRINGS = {
     // through t() (no Hindi key on purpose; do not machine-translate it).
     privacyNote: "We count visits to this page. The count uses no cookies and stores nothing in your browser. Each visit is counted once, with which page was opened (and whether it was opened from the installed app), your browser's language setting, the website you came from, and the hour. If you use the share button, that is counted too, with only which way of sharing was used. GoatCounter, the free service that keeps the counts, says it does not store your internet address or your full browser details: it uses them only in memory, for up to 8 hours, so that one visit to a page is not counted twice. Nothing is sent, and nothing is counted, if your browser sends a Do Not Track or Global Privacy Control signal.",
     bottomNavAriaLabel: "Page sections",
-    navHome: "Home",
+    navHome: "Today",
     navTrend: "Trend",
     navHistory: "History",
     navInfo: "Info",
@@ -942,7 +942,7 @@ const STRINGS = {
     footerBody: (params) => `भाव <a href="https://ibjarates.com/" target="_blank" rel="noopener">IBJA</a> (भारत का आधिकारिक रोज़ का सोने का भाव) से लिए जाते हैं और दुकान के भाव से मिलाकर ठीक किए जाते हैं; जब मिल सके तब <a href="https://www.tanishq.co.in/gold-rate.html?lang=en_IN" target="_blank" rel="noopener">Tanishq</a> का बताया भाव भी देखा जाता है।`,
     footerMuted: "यह निवेश की सलाह नहीं है। भाव मोटे अंदाज़े के लिए हैं।",
     bottomNavAriaLabel: "पेज के हिस्से",
-    navHome: "होम",
+    navHome: "आज",
     navTrend: "ट्रेंड",
     navHistory: "पुराने भाव",
     navInfo: "जानकारी",

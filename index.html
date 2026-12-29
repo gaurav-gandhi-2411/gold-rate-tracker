@@ -150,7 +150,7 @@
     <link rel="preload" href="fonts/fraunces-variable-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="fonts/dmsans-variable-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="fonts/rupee-sign.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="style.css?v=v133-20261229-silver" />
+    <link rel="stylesheet" href="style.css?v=v134-20261230-section-bar" />
   </head>
   <body>
     <div class="grain" aria-hidden="true"></div>
@@ -613,27 +613,27 @@
       </footer>
     </main>
 
-    <!-- BOTTOM NAV — scroll-anchor style, Option B (single page preserved) -->
+    <!-- SECTION BAR (common.js, initSectionNav); the silver page gets a copy (scripts/build_hi_page.py) -->
     <nav class="bottom-nav" aria-label="Page sections" data-i18n-attr="aria-label:bottomNavAriaLabel">
-      <a class="bottom-nav-item active" href="#section-home" data-section="section-home" aria-current="page">
+      <a class="bottom-nav-item active" href="#section-home" data-section="section-home" aria-current="location">
         <span class="bottom-nav-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 12L12 4l9 8"/><path d="M5 10v9a1 1 0 001 1h4v-5h4v5h4a1 1 0 001-1v-9"/></svg>
         </span>
-        <span class="bottom-nav-label" data-i18n="navHome">Home</span>
+        <span class="bottom-nav-label" data-i18n="navHome">Today</span>
       </a>
-      <a class="bottom-nav-item" href="#section-trend" data-section="section-trend" aria-current="false">
+      <a class="bottom-nav-item" href="#section-trend" data-section="section-trend">
         <span class="bottom-nav-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
         </span>
         <span class="bottom-nav-label" data-i18n="navTrend">Trend</span>
       </a>
-      <a class="bottom-nav-item" href="#section-history" data-section="section-history" aria-current="false">
+      <a class="bottom-nav-item" href="#section-history" data-section="section-history">
         <span class="bottom-nav-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
         </span>
         <span class="bottom-nav-label" data-i18n="navHistory">History</span>
       </a>
-      <a class="bottom-nav-item" href="#section-info" data-section="section-info" aria-current="false">
+      <a class="bottom-nav-item" href="#section-info" data-section="section-info">
         <span class="bottom-nav-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8" stroke-width="2.4"/></svg>
         </span>
@@ -672,16 +672,16 @@
             onload="if (window.__onChartReady) window.__onChartReady()"></script>
     <!-- flags.js must execute before app.js (both deferred; document order preserves this) --
          renderFlaggedFeatures() reads FEATURE_FLAGS/isFeatureOn() from it. -->
-    <script src="flags.js?v=v133-20261229-silver" defer></script>
+    <script src="flags.js?v=v134-20261230-section-bar" defer></script>
     <!-- i18n.js must execute before app.js (both deferred; document order preserves this) --
          app.js calls t()/getLang()/setLang() at its own top level (currentLang = getLang()). -->
-    <script src="i18n.js?v=v133-20261229-silver" defer></script>
-    <script src="theme.js?v=v133-20261229-silver" defer></script>
-    <script src="common.js?v=v133-20261229-silver" defer></script>
-    <script src="app.js?v=v133-20261229-silver" defer></script>
+    <script src="i18n.js?v=v134-20261230-section-bar" defer></script>
+    <script src="theme.js?v=v134-20261230-section-bar" defer></script>
+    <script src="common.js?v=v134-20261230-section-bar" defer></script>
+    <script src="app.js?v=v134-20261230-section-bar" defer></script>
     <!-- analytics.js: inert (no request, no DOM, no storage) unless FEATURE_FLAGS.analytics is on
          AND its endpoint is set. After app.js so it can never delay first render. -->
-    <script src="analytics.js?v=v133-20261229-silver" defer></script>
+    <script src="analytics.js?v=v134-20261230-section-bar" defer></script>
     <script>
       if ("serviceWorker" in navigator) {
         window.addEventListener("load", () => {
