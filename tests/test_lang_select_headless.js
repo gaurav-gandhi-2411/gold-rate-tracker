@@ -60,6 +60,15 @@ await choose("hi", "/hi/");
 check("only English and Hindi are offered",
   (await page.locator("#lang-toggle option").allTextContents()).join() === "EN,हिं", await page.locator("#lang-toggle").innerHTML());
 check("no page links to a language that is not offered", !(await page.content()).includes("/ta/"));
+
+await page.goto(`${base}/how-we-know.html`);
+await page.waitForTimeout(800);
+const know = () => page.evaluate(() => [document.getElementById("hwk-lang-toggle").value, document.documentElement.lang, document.getElementById("hwk-heading").textContent]);
+const inHindi = await know();
+await page.selectOption("#hwk-lang-toggle", "en");
+const inEnglish = await know();
+check("How we know has the same list: it names the page's language and switches it",
+  inHindi[0] === "hi" && inHindi[1] === "hi" && /[\u0900-\u097F]/.test(inHindi[2]) && inEnglish.join() === "en,en,How we know", [inHindi, inEnglish]);
 check("no page errors", !errors.length, errors);
 
 await browser.close();
