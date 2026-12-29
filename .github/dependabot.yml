@@ -50,6 +50,11 @@ updates:
       # this ignore rule if/when lint.yml bumps off 3.11.
       - dependency-name: "numpy"
         versions: [">=2.5.0"]
+      # torch 2.16 changes the next-rate forecast: 6 of 100 stored values, and 5 raw gaps over the
+      # limit GG set on 2026-12-28 (docs/analysis/TORCH_216_2026-12.md). Only the measured version is
+      # ignored: a later one is offered as usual and gets the same check (scripts/compare_torch_fit.py).
+      - dependency-name: "torch"
+        versions: ["2.16.*"]
 
   - package-ecosystem: "github-actions"
     directory: "/"
