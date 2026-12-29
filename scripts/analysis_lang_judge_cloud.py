@@ -25,12 +25,7 @@ import lang_judge as lj
 VERSION = "v0.40.12"  # the laptop's version, whose answers these are compared with
 SHA = "f8adcb7e08d272283a4bd3abc18cf581afe37e64b2aee04fda4f407f215485ba"
 URL = f"https://github.com/ollama/ollama/releases/download/{VERSION}/ollama-linux-amd64.tar.zst"
-PARTS = {
-    ("hi", "gemma2:9b"): 2,
-    ("hi", "llama3.1:8b"): 2,
-    ("ta", "gemma2:9b"): 2,
-    ("ta", "qwen2.5:14b"): 3,
-}
+PARTS = {("hi", "gemma2:9b"): 2, ("hi", "llama3.1:8b"): 1}
 
 
 def shards() -> list[str]:

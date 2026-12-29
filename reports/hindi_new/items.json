@@ -1,138 +1,130 @@
 [
  {
-  "id": "n000",
-  "string": "silverCmpBelow",
+  "id": "p000",
+  "string": "silverShopHeading",
   "kind": "label",
-  "screen": "silver rate page",
-  "en": "below the average",
-  "hi": "औसत से कम"
+  "screen": "silver rate page: one shop's listed price above the official reference rate",
+  "en": "Shop price",
+  "hi": "दुकान का भाव"
  },
  {
-  "id": "n001",
-  "string": "silverCmpAbove",
+  "id": "p001",
+  "string": "silverShopPerG",
   "kind": "label",
-  "screen": "silver rate page",
-  "en": "above the average",
-  "hi": "औसत से ज़्यादा"
+  "screen": "silver rate page: one shop's listed price above the official reference rate",
+  "en": "per gram",
+  "hi": "प्रति ग्राम"
  },
  {
-  "id": "n002",
-  "string": "silverCmpAt",
+  "id": "p002",
+  "string": "silverShopSmall",
   "kind": "label",
-  "screen": "silver rate page",
-  "en": "same as the average",
-  "hi": "औसत के बराबर"
+  "screen": "silver rate page: one shop's listed price above the official reference rate",
+  "en": "₹{ten} per 10 g · ₹{kg} per kg",
+  "hi": "₹{ten} प्रति 10 ग्राम · ₹{kg} प्रति किलो"
  },
  {
-  "id": "n003",
-  "string": "silverCmpLow",
-  "kind": "label",
-  "screen": "silver rate page",
-  "en": "above the rate of {date}",
-  "hi": "{date} के भाव से ज़्यादा"
- },
- {
-  "id": "n004",
-  "string": "silverCmpAtLow",
-  "kind": "label",
-  "screen": "silver rate page",
-  "en": "the lowest of these 30 days",
-  "hi": "इन 30 दिनों का सबसे कम भाव"
- },
- {
-  "id": "n005",
-  "string": "silverCmpNote",
+  "id": "p003",
+  "string": "silverShopSource",
   "kind": "sentence",
-  "screen": "silver rate page",
-  "en": "Compares the afternoon rate of {date}, ₹ per kg, with the last 7 and 30 days.",
-  "hi": "{date} के दोपहर के भाव (₹ प्रति किलो) की पिछले 7 और 30 दिनों से तुलना।"
+  "screen": "silver rate page: one shop's listed price above the official reference rate",
+  "en": "Malabar Gold & Diamonds' listed rate for 999 silver on {date}. Other shops can list a different rate.",
+  "hi": "{date} को Malabar Gold & Diamonds की साइट पर दिया 999 चांदी का भाव। दूसरी दुकानों का भाव अलग हो सकता है।"
  },
  {
-  "id": "n006",
-  "string": "silverWeekUp",
+  "id": "p004",
+  "string": "silverShopGst",
   "kind": "sentence",
-  "screen": "silver rate page",
-  "en": "Over the last week silver rose by ₹{delta} per kg ({pct}%), from ₹{from} on {d1} to ₹{to} on {d2}.",
-  "hi": "पिछले एक हफ़्ते में चांदी का भाव ₹{delta} प्रति किलो ({pct}%) बढ़ा: {d1} को ₹{from} था, {d2} को ₹{to}।"
+  "screen": "silver rate page: one shop's listed price above the official reference rate",
+  "en": "The listing does not say whether GST is included.",
+  "hi": "साइट पर यह नहीं लिखा है कि इस भाव में GST शामिल है या नहीं।"
  },
  {
-  "id": "n007",
-  "string": "silverWeekDown",
-  "kind": "sentence",
-  "screen": "silver rate page",
-  "en": "Over the last week silver fell by ₹{delta} per kg ({pct}%), from ₹{from} on {d1} to ₹{to} on {d2}.",
-  "hi": "पिछले एक हफ़्ते में चांदी का भाव ₹{delta} प्रति किलो ({pct}%) घटा: {d1} को ₹{from} था, {d2} को ₹{to}।"
- },
- {
-  "id": "n008",
-  "string": "silverWeekSame",
-  "kind": "sentence",
-  "screen": "silver rate page",
-  "en": "Silver is at the same rate as a week ago: ₹{to} per kg on {d1} and on {d2}.",
-  "hi": "चांदी का भाव एक हफ़्ते पहले जितना ही है: {d1} और {d2} को ₹{to} प्रति किलो।"
- },
- {
-  "id": "n009",
-  "string": "silverPurity999",
+  "id": "p005",
+  "string": "silverShopToday",
   "kind": "label",
-  "screen": "silver rate page",
-  "en": "999 (99.9% pure)",
-  "hi": "999 (99.9% शुद्ध)"
+  "screen": "silver rate page: one shop's listed price above the official reference rate",
+  "en": "Today's rate.",
+  "hi": "आज का भाव।"
  },
  {
-  "id": "n010",
-  "string": "silverPurity925",
+  "id": "p006",
+  "string": "silverShopLatest",
   "kind": "label",
-  "screen": "silver rate page",
-  "en": "925 (92.5% pure)",
-  "hi": "925 (92.5% शुद्ध)"
+  "screen": "silver rate page: one shop's listed price above the official reference rate",
+  "en": "The latest rate we have read.",
+  "hi": "यह सबसे नया भाव है जो हमने पढ़ा है।"
  },
  {
-  "id": "n011",
-  "string": "silverMakingPct",
+  "id": "p007",
+  "string": "silverRefHeading",
   "kind": "label",
-  "screen": "silver rate page",
-  "en": "% of silver value",
-  "hi": "चांदी की कीमत का %"
+  "screen": "silver rate page: one shop's listed price above the official reference rate",
+  "en": "Official reference rate",
+  "hi": "आधिकारिक भाव"
  },
  {
-  "id": "n012",
-  "string": "silverCalcMetal",
-  "kind": "label",
-  "screen": "silver rate page",
-  "en": "Silver {purity}, {grams} g",
-  "hi": "चांदी {purity}, {grams} ग्राम"
- },
- {
-  "id": "n013",
-  "string": "silverCalcNote",
+  "id": "p008",
+  "string": "silverMovUsdUp",
   "kind": "sentence",
-  "screen": "silver rate page",
-  "en": "At IBJA's rate. GST is 3% on the silver and the making charge together. A shop can add its own margin. Leave the making charge empty if there is none.",
-  "hi": "IBJA के भाव पर। चांदी और मेकिंग चार्ज, दोनों को मिलाकर 3% GST लगता है। दुकान अपना मुनाफ़ा अलग से जोड़ सकती है। मेकिंग चार्ज न हो तो वह जगह खाली छोड़ दें।"
+  "screen": "silver rate page, section 'what's moving the price?'",
+  "en": "From {d1} to {d2}, the world price of silver in dollars rose by {pct}%.",
+  "hi": "{d1} से {d2} के बीच दुनिया के बाज़ार में चांदी का भाव (डॉलर में) {pct}% बढ़ा।"
  },
  {
-  "id": "n014",
-  "string": "silverFactDays",
+  "id": "p009",
+  "string": "silverMovUsdDown",
   "kind": "sentence",
-  "screen": "silver rate page",
-  "en": "IBJA publishes a morning and an afternoon rate, Monday to Friday, except on holidays. The chart, the table and the comparisons use the afternoon rate. We never fill in a day that has no rate.",
-  "hi": "IBJA सोमवार से शुक्रवार, छुट्टियों को छोड़कर, सुबह और दोपहर का भाव जारी करता है। चार्ट, तालिका और तुलना में दोपहर का भाव है। जिस दिन भाव नहीं आता, उस दिन के लिए हम अपनी ओर से कुछ नहीं भरते।"
+  "screen": "silver rate page, section 'what's moving the price?'",
+  "en": "From {d1} to {d2}, the world price of silver in dollars fell by {pct}%.",
+  "hi": "{d1} से {d2} के बीच दुनिया के बाज़ार में चांदी का भाव (डॉलर में) {pct}% घटा।"
  },
  {
-  "id": "n015",
-  "string": "silverFactCheck",
+  "id": "p010",
+  "string": "silverMovUsdSame",
   "kind": "sentence",
-  "screen": "silver rate page",
-  "en": "We read IBJA's page several times a day. A rate that moves more than 15% in one step is shown only after the rate of a later day confirms it.",
-  "hi": "हम IBJA का पेज दिन में कई बार पढ़ते हैं। भाव में एक बार में 15% से ज़्यादा का बदलाव हो, तो बाद के किसी दिन का भाव उसकी पुष्टि करे, तभी हम उसे दिखाते हैं।"
+  "screen": "silver rate page, section 'what's moving the price?'",
+  "en": "From {d1} to {d2}, the world price of silver in dollars did not change.",
+  "hi": "{d1} से {d2} के बीच दुनिया के बाज़ार में चांदी का भाव (डॉलर में) नहीं बदला।"
  },
  {
-  "id": "n016",
-  "string": "navHome",
+  "id": "p011",
+  "string": "silverMovInrWeak",
+  "kind": "sentence",
+  "screen": "silver rate page, section 'what's moving the price?'",
+  "en": "The rupee weakened by {pct}% against the dollar, which adds to the price in India.",
+  "hi": "डॉलर के मुकाबले रुपया {pct}% कमज़ोर हुआ। इससे भारत में भाव बढ़ता है।"
+ },
+ {
+  "id": "p012",
+  "string": "silverMovInrStrong",
+  "kind": "sentence",
+  "screen": "silver rate page, section 'what's moving the price?'",
+  "en": "The rupee strengthened by {pct}% against the dollar, which takes something off the price in India.",
+  "hi": "डॉलर के मुकाबले रुपया {pct}% मज़बूत हुआ। इससे भारत में भाव घटता है।"
+ },
+ {
+  "id": "p013",
+  "string": "silverMovInrSame",
   "kind": "label",
-  "screen": "bar with links to the page's sections",
-  "en": "Today",
-  "hi": "आज"
+  "screen": "silver rate page, section 'what's moving the price?'",
+  "en": "The rupee did not change against the dollar.",
+  "hi": "डॉलर के मुकाबले रुपया नहीं बदला।"
+ },
+ {
+  "id": "p014",
+  "string": "silverMovIbja",
+  "kind": "sentence",
+  "screen": "silver rate page, section 'what's moving the price?'",
+  "en": "IBJA's silver rate changed by {change} in the same time.",
+  "hi": "इसी दौरान IBJA के चांदी के भाव में {change} का बदलाव हुआ।"
+ },
+ {
+  "id": "p015",
+  "string": "silverMovNote",
+  "kind": "sentence",
+  "screen": "silver rate page, section 'what's moving the price?'",
+  "en": "World price: silver futures in New York (COMEX), at the time of IBJA's afternoon rate.",
+  "hi": "दुनिया के बाज़ार का भाव: न्यूयॉर्क के COMEX बाज़ार में चांदी का वायदा भाव, IBJA के दोपहर के भाव के समय पर।"
  }
 ]
