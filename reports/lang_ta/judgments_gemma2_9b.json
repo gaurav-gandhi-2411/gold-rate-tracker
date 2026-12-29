@@ -78,18 +78,18 @@
  },
  "pwaHelpBtnTitle": {
   "en": "About auto-refresh",
-  "text": "தானாகப் புதுப்பிப்பது பற்றி",
+  "text": "விலை தானாகப் புதுப்பிக்கப்படுவது பற்றி",
   "scores": {
    "natural": 3,
-   "correct": 1,
+   "correct": 4,
    "glossary": 5,
    "grammar": 5
   },
-  "note": "Missing 'gold rate' context"
+  "note": "Good, but could be more specific"
  },
  "pwaHelpPanelText": {
   "en": "iOS limits how often home-screen apps update in the background. Tap <strong>↻</strong> to get the latest prices. If prices remain stuck, open the App Switcher (swipe up and hold), then swipe this app away and reopen from Home Screen — that forces a full reload.",
-  "text": "முகப்புத் திரையில் உள்ள ஆப்களை iOS பின்னணியில் அடிக்கடி புதுப்பிப்பதில்லை. புதிய விலையைப் பார்க்க <strong>↻</strong> ஐ அழுத்துங்கள். விலை மாறாமலே இருந்தால், App Switcher-ஐத் திறந்து (கீழிருந்து மேலே இழுத்துப் பிடியுங்கள்) இந்த ஆப்பை மூடிவிட்டு, முகப்புத் திரையில் இருந்து மீண்டும் திறங்கள்.",
+  "text": "முகப்புத் திரையில் உள்ள ஆப்களை iOS பின்னணியில் அடிக்கடி புதுப்பிப்பதில்லை. புதிய விலையைப் பார்க்க <strong>↻</strong> ஐ அழுத்துங்கள். விலை மாறாமலே இருந்தால், App Switcher-ஐத் திறந்து (கீழிருந்து மேலே இழுத்துப் பிடியுங்கள்) இந்த ஆப்பை மூடிவிட்டு, முகப்புத் திரையில் இருந்து மீண்டும் திறக்கவும்.",
   "scores": {
    "natural": 4,
    "correct": 5,
@@ -210,14 +210,14 @@
  },
  "heroAriaLabel": {
   "en": "Current 22K gold price and buying verdict",
-  "text": "இன்றைய 22 காரட் தங்கம் விலையும் அது எப்படி இருக்கிறது என்பதும்",
+  "text": "இன்றைய 22 காரட் தங்கம் விலையும், வழக்கமான விலையுடன் அதன் ஒப்பீடும்",
   "scores": {
    "natural": 3,
    "correct": 3,
    "glossary": 5,
    "grammar": 4
   },
-  "note": "Good start, but lacks context"
+  "note": "Good start, but lacks 'buying verdict'"
  },
  "eyebrow": {
   "en": "22K gold · per gram",
@@ -298,14 +298,14 @@
  },
  "cmpHeadingFloor": {
   "en": "30-day floor",
-  "text": "30 நாள் குறைந்த விலை",
+  "text": "30 நாள் மிகக் குறைந்த விலை",
   "scores": {
    "natural": 4,
    "correct": 5,
    "glossary": 5,
    "grammar": 5
   },
-  "note": "Clear, concise, and natural"
+  "note": "Good, but 'மிகக் குறைந்த' is a bit formal"
  },
  "karatAriaLabel": {
   "en": "24K and 18K gold prices",
@@ -485,29 +485,29 @@
  },
  "calcPresetCustom": {
   "en": "Custom",
-  "text": "வேறு செய்கூலி",
+  "text": "நீங்களே உள்ளிடுங்கள்",
   "scores": {
    "natural": 1,
    "correct": 1,
    "glossary": 1,
-   "grammar": 5
+   "grammar": 1
   },
   "note": "Too short, doesn't convey meaning"
  },
  "calcPresetCustomHint": {
   "en": "Know your jeweller's exact rate? Enter it below.",
-  "text": "உங்கள் நகைக்கடையின் செய்கூலி தெரியுமா? கீழே உள்ளிடுங்கள்.",
+  "text": "உங்கள் நகைக்கடை கேட்கும் சரியான கட்டணம் தெரியுமா? கீழே உள்ளிடுங்கள்.",
   "scores": {
    "natural": 5,
-   "correct": 4,
+   "correct": 5,
    "glossary": 5,
    "grammar": 5
   },
-  "note": "Good, but 'rate' is ambiguous.  Could be price or making charge"
+  "note": "Good, natural phrasing"
  },
  "calcMakingModePct": {
   "en": "% of gold value",
-  "text": "தங்கத்தின் மதிப்பில் %",
+  "text": "தங்க மதிப்பில் %",
   "scores": {
    "natural": 5,
    "correct": 5,
@@ -562,14 +562,14 @@
  },
  "calcRowGoldValue": {
   "en": "Gold value",
-  "text": "தங்கத்தின் மதிப்பு",
+  "text": "தங்க மதிப்பு",
   "scores": {
-   "natural": 3,
-   "correct": 5,
-   "glossary": 5,
+   "natural": 2,
+   "correct": 1,
+   "glossary": 1,
    "grammar": 5
   },
-  "note": "Good, but could be more natural"
+  "note": "Too literal, 'gold value' is not common Tamil"
  },
  "calcRowMaking": {
   "en": "Making charge",
@@ -793,14 +793,14 @@
  },
  "billMakingUnitLabel": {
   "en": "How making is charged",
-  "text": "செய்கூலி எப்படிக் கணக்கிடப்பட்டுள்ளது",
+  "text": "செய்கூலி கணக்கிடும் முறை",
   "scores": {
    "natural": 3,
-   "correct": 4,
+   "correct": 3,
    "glossary": 5,
    "grammar": 5
   },
-  "note": "Good, but could be more natural"
+  "note": "Clear but a bit formal"
  },
  "billMakingUnitTotal": {
   "en": "₹ in total",
@@ -848,25 +848,25 @@
  },
  "billOtherGstWith": {
   "en": "3%, with the rest of the bill",
-  "text": "3%, பில்லின் மற்ற தொகையுடன் சேர்த்து",
+  "text": "3%, பில்லுடன் சேர்த்து",
   "scores": {
-   "natural": 4,
-   "correct": 5,
+   "natural": 3,
+   "correct": 4,
    "glossary": 5,
    "grammar": 5
   },
-  "note": "Very natural phrasing"
+  "note": "Slightly unnatural phrasing, but understandable"
  },
  "billOtherGstOwn": {
   "en": "Already in the amount I typed",
-  "text": "நான் உள்ளிட்ட தொகையில் ஏற்கனவே சேர்ந்துள்ளது",
+  "text": "தொகையில் சேர்ந்துள்ளது",
   "scores": {
    "natural": 2,
    "correct": 1,
    "glossary": 5,
-   "grammar": 3
+   "grammar": 5
   },
-  "note": "Too formal, 'சேர்ந்துள்ளது' is not common"
+  "note": "Too literal, 'in the amount' is not how a shopper would phrase it"
  },
  "billStonesRow": {
   "en": "Stones",
@@ -947,14 +947,14 @@
  },
  "billAddsUp": {
   "en": "The bill adds up (within ₹{tol}).",
-  "text": "பில் கணக்கு சரியாக உள்ளது (₹{tol} வித்தியாசத்துக்குள்).",
+  "text": "பில் கணக்கு சரி (வித்தியாசம் ₹{tol}-க்குள்).",
   "scores": {
    "natural": 3,
-   "correct": 4,
+   "correct": 5,
    "glossary": 5,
    "grammar": 5
   },
-  "note": "A bit formal, but understandable. 'வித்தியாசத்துக்குள்' is a bit awkward"
+  "note": "<=12 words"
  },
  "billHigher": {
   "en": "The bill is ₹{gap} more than its own numbers add up to. It may include a charge you have not typed in.",
@@ -969,14 +969,14 @@
  },
  "billMakingAt5": {
   "en": "The extra matches 5% GST on the making charge instead of 3%. The tax department's answer is 3% on the whole jewellery value, even when making is shown separately.",
-  "text": "செய்கூலிக்கு 3% GST-க்குப் பதிலாக 5% போட்டால் வரும் தொகையுடன் இந்த வித்தியாசம் ஒத்துப்போகிறது. செய்கூலியைத் தனியாகக் காட்டினாலும் நகையின் முழு மதிப்புக்கும் 3% என்பதே வரித்துறையின் பதில்.",
+  "text": "செய்கூலிக்கு 3%-க்குப் பதிலாக 5% GST போட்டால் வரும் கூடுதல் தொகையும் இதுவும் ஒன்றே. செய்கூலியைத் தனியாகக் காட்டினாலும், நகையின் முழு மதிப்புக்கும் 3% GST என்பதே வரித்துறையின் பதில்.",
   "scores": {
-   "natural": 3,
-   "correct": 3,
+   "natural": 4,
+   "correct": 4,
    "glossary": 5,
-   "grammar": 4
+   "grammar": 5
   },
-  "note": "Good but lacks natural flow"
+  "note": "Good flow, but could be more concise"
  },
  "billLower": {
   "en": "The bill is ₹{gap} less than its own numbers add up to. There may be a discount.",
@@ -1024,25 +1024,25 @@
  },
  "billRateHigher": {
   "en": "Gold rate: ₹{diff} per gram ({pct}%) above {source} for {karat}K, ₹{rate} per gram.",
-  "text": "தங்கம் விலை: {karat} காரட்டுக்கு ஒப்பிட்ட விலையான ₹{rate} ஐ விட கிராமுக்கு ₹{diff} ({pct}%) அதிகம் ({source}).",
+  "text": "தங்கம் விலை கிராமுக்கு ₹{diff} ({pct}%) அதிகம். ஒப்பிட்டது: {source}, {karat} காரட், கிராமுக்கு ₹{rate}.",
   "scores": {
    "natural": 3,
-   "correct": 4,
+   "correct": 2,
    "glossary": 5,
    "grammar": 4
   },
-  "note": "A bit stiff, but understandable"
+  "note": "Missing 'per gram' in first part"
  },
  "billRateLower": {
   "en": "Gold rate: ₹{diff} per gram ({pct}%) below {source} for {karat}K, ₹{rate} per gram.",
-  "text": "தங்கம் விலை: {karat} காரட்டுக்கு ஒப்பிட்ட விலையான ₹{rate} ஐ விட கிராமுக்கு ₹{diff} ({pct}%) குறைவு ({source}).",
+  "text": "தங்கம் விலை கிராமுக்கு ₹{diff} ({pct}%) குறைவு. ஒப்பிட்டது: {source}, {karat} காரட், கிராமுக்கு ₹{rate}.",
   "scores": {
    "natural": 3,
-   "correct": 4,
+   "correct": 3,
    "glossary": 5,
    "grammar": 4
   },
-  "note": "A bit stiff, but understandable"
+  "note": "Missing 'per gram' in first part"
  },
  "billRateUnknown": {
   "en": "We have no {karat}K rate to compare with right now.",
@@ -1056,15 +1056,70 @@
   "note": "Good, natural phrasing"
  },
  "billMakingNote": {
-  "en": "Making charge: {pct}% of the gold value. The usual ranges by type of jewellery are in the calculator above.",
-  "text": "செய்கூலி: தங்கத்தின் மதிப்பில் {pct}%. நகை வகை வாரியாக வழக்கமான அளவுகள் மேலே உள்ள கணக்கிடும் கருவியில் உள்ளன.",
+  "en": "Making charge: {pct}% of the gold value. The usual ranges by type of jewellery are under \"How much would you pay?\" on the gold rate page.",
+  "text": "செய்கூலி: தங்கத்தின் மதிப்பில் {pct}%. நகை வகை வாரியாக வழக்கமான அளவுகள் தங்கம் விலை பக்கத்தில் \"நீங்கள் எவ்வளவு கொடுக்க வேண்டியிருக்கும்?\" பகுதியில் உள்ளன.",
   "scores": {
    "natural": 4,
    "correct": 5,
    "glossary": 5,
    "grammar": 5
   },
-  "note": "Good, natural phrasing"
+  "note": "Good flow, but a bit formal"
+ },
+ "toolsPageTitle": {
+  "en": "Check a gold bill or an old-gold exchange",
+  "text": "நகை பில், பழைய தங்கத்தின் மதிப்பு: சரிபாருங்கள்",
+  "scores": {
+   "natural": 3,
+   "correct": 4,
+   "glossary": 5,
+   "grammar": 5
+  },
+  "note": "Good, but 'பழைய தங்கத்தின் மதிப்பு' is a bit formal"
+ },
+ "toolsPageDescription": {
+  "en": "Two free calculators for buying gold jewellery: redo a jeweller's bill with 3% GST, and see what old gold comes to in an exchange. Nothing you type leaves your device.",
+  "text": "தங்க நகை வாங்குவோருக்கு இரண்டு இலவச கணக்கிடும் கருவிகள்: நகைக்கடை பில்லை 3% GST உடன் மீண்டும் கூட்டிப் பாருங்கள், பழைய தங்கத்தை மாற்றினால் என்ன மதிப்பு கிடைக்கும் என்று பாருங்கள். நீங்கள் உள்ளிடுவது உங்கள் சாதனத்தை விட்டு வெளியே போகாது.",
+  "scores": {
+   "natural": 4,
+   "correct": 4,
+   "glossary": 5,
+   "grammar": 5
+  },
+  "note": "Good, but 'மீண்டும் கூட்டிப் பாருங்கள்' is a bit formal"
+ },
+ "toolsHeading": {
+  "en": "Check a bill, or an old-gold exchange",
+  "text": "பில்லை அல்லது பழைய தங்கத்தின் மதிப்பைச் சரிபாருங்கள்",
+  "scores": {
+   "natural": 4,
+   "correct": 5,
+   "glossary": 5,
+   "grammar": 5
+  },
+  "note": "Clear, concise, uses glossary terms"
+ },
+ "toolsBack": {
+  "en": "Today's gold rate",
+  "text": "இன்றைய தங்கம் விலை",
+  "scores": {
+   "natural": 5,
+   "correct": 5,
+   "glossary": 5,
+   "grammar": 5
+  },
+  "note": "Very natural and accurate translation"
+ },
+ "toolLinksAriaLabel": {
+  "en": "More for a purchase",
+  "text": "நகை வாங்குவதற்கு மேலும் கருவிகள்",
+  "scores": {
+   "natural": 4,
+   "correct": 5,
+   "glossary": 5,
+   "grammar": 5
+  },
+  "note": "Good, but could be more natural"
  },
  "billDisclaimer": {
   "en": "Stores set their own rates, and rates change through the day, so compare with the day of the bill.",
@@ -1156,14 +1211,14 @@
  },
  "oldGoldCutLabel": {
   "en": "Shop's deduction (%)",
-  "text": "கடையின் பிடித்தம் (%)",
+  "text": "கடை பிடித்தம் செய்யும் அளவு (%)",
   "scores": {
-   "natural": 3,
+   "natural": 2,
    "correct": 5,
    "glossary": 5,
-   "grammar": 5
+   "grammar": 4
   },
-  "note": "Clear, concise, uses glossary term"
+  "note": "A bit formal, but understandable"
  },
  "oldGoldCutHint": {
   "en": "What your shop takes off. Type 0 if it takes off nothing.",
@@ -1211,29 +1266,29 @@
  },
  "oldGoldInvalid": {
   "en": "Check the marked number: weight and rate must be above 0, the deduction 0 to 100, and the price 0 or more.",
-  "text": "குறிக்கப்பட்ட எண்ணைச் சரிபாருங்கள்: எடையும் விலையும் 0-க்கு மேல், பிடித்தம் 0 முதல் 100 வரை, புதிய நகையின் விலை 0 அல்லது அதற்கு மேல் இருக்க வேண்டும்.",
+  "text": "குறித்துள்ள எண்ணைச் சரிபாருங்கள். எடையும் விலையும் 0-க்கு மேல் இருக்க வேண்டும்; பிடித்தம் 0 முதல் 100 வரை; புதிய நகையின் விலை 0 அல்லது அதற்கு மேல்.",
   "scores": {
    "natural": 3,
    "correct": 2,
    "glossary": 5,
    "grammar": 4
   },
-  "note": "Deduction is unclear, 'new jewelry' is not the intended meaning"
+  "note": "Deduction unclear, 'new jewelry' is awkward"
  },
  "oldGoldFull": {
   "en": "Value before any deduction",
-  "text": "பிடித்தத்துக்கு முன் மதிப்பு",
+  "text": "பிடித்தம் செய்வதற்கு முன் உள்ள மதிப்பு",
   "scores": {
    "natural": 3,
-   "correct": 4,
+   "correct": 5,
    "glossary": 5,
    "grammar": 5
   },
-  "note": "Good, but 'பிடித்தத்துக்கு' is a bit formal"
+  "note": "Good, but a bit formal for a shopper"
  },
  "oldGoldNeedCut": {
   "en": "Type the shop's deduction to see the value after it.",
-  "text": "பிடித்தத்துக்குப் பிந்தைய மதிப்பைப் பார்க்க, கடையின் பிடித்தத்தை உள்ளிடுங்கள்.",
+  "text": "கடையின் பிடித்தத்தை உள்ளிட்டால், அதைக் கழித்த பிறகு உள்ள மதிப்பு தெரியும்.",
   "scores": {
    "natural": 3,
    "correct": 4,
@@ -1244,14 +1299,14 @@
  },
  "oldGoldCutRow": {
   "en": "Deduction ({pct}%)",
-  "text": "பிடித்தம் ({pct}%)",
+  "text": "கடையின் பிடித்தம் ({pct}%)",
   "scores": {
-   "natural": 3,
-   "correct": 5,
+   "natural": 2,
+   "correct": 1,
    "glossary": 5,
    "grammar": 5
   },
-  "note": "Good, but a bit formal"
+  "note": "Literal, not shopper-like"
  },
  "oldGoldWorth": {
   "en": "Value of your old gold",
@@ -1354,7 +1409,7 @@
  },
  "oldGoldScope": {
   "en": "The value changes with the purity, so use the one the shop measured. Stones and any other fee the shop charges are not included.",
-  "text": "தூய்மை மாறினால் மதிப்பும் மாறும்; எனவே கடை அளந்து சொன்ன தூய்மையை உள்ளிடுங்கள். கற்களும் கடை வாங்கும் வேறு கட்டணங்களும் இதில் சேரவில்லை.",
+  "text": "தூய்மை மாறினால் மதிப்பும் மாறும்; எனவே கடை அளந்து சொன்ன தூய்மையை உள்ளிடுங்கள். கற்களும் கடை வசூலிக்கும் வேறு கட்டணங்களும் இதில் சேரவில்லை.",
   "scores": {
    "natural": 4,
    "correct": 5,
@@ -1518,15 +1573,70 @@
   "note": "Good, but could be more natural"
  },
  "silverScope": {
-  "en": "A shop's price can be different: GST and any making charge come on top. We make no forecast for silver.",
-  "text": "கடையில் விலை வேறாக இருக்கலாம்: GST-யும் செய்கூலியும் தனியாகச் சேரும். வெள்ளி விலைக்கு நாங்கள் எந்தக் கணிப்பும் தருவதில்லை.",
+  "en": "A shop's price can be different: GST and any making charge come on top. We are testing a silver forecast. We will show it only if it does better than \"no change\" on new days.",
+  "text": "கடை விலை வேறாக இருக்கலாம்: GST-யும், செய்கூலி இருந்தால் அதுவும், இதற்கு மேல் சேரும். வெள்ளி விலைக்கான கணிப்பைச் சோதித்து வருகிறோம். புதிய நாட்களில் அது \"மாற்றம் இல்லை\" என்பதை விடச் சரியாக இருந்தால் மட்டுமே காட்டுவோம்.",
   "scores": {
    "natural": 4,
    "correct": 3,
    "glossary": 5,
+   "grammar": 4
+  },
+  "note": "Some phrasing is stiff"
+ },
+ "silverScopeLive": {
+  "en": "A shop's price can be different: GST and any making charge come on top.",
+  "text": "கடை விலை வேறாக இருக்கலாம்: GST-யும், செய்கூலி இருந்தால் அதுவும், இதற்கு மேல் சேரும்.",
+  "scores": {
+   "natural": 4,
+   "correct": 5,
+   "glossary": 5,
+   "grammar": 4
+  },
+  "note": "A bit formal, but understandable"
+ },
+ "silverNextHeading": {
+  "en": "The next rate: our estimate",
+  "text": "அடுத்த விலை: எங்கள் மதிப்பீடு",
+  "scores": {
+   "natural": 5,
+   "correct": 5,
+   "glossary": 5,
    "grammar": 5
   },
-  "note": "Uses 'கணிப்பு' instead of 'மதிப்பீடு'"
+  "note": "Very natural and accurate"
+ },
+ "silverNextRange": {
+  "en": "Likely between ₹{low} and ₹{high} per kg",
+  "text": "கிலோவுக்கு ₹{low} முதல் ₹{high} வரை இருக்கலாம்",
+  "scores": {
+   "natural": 5,
+   "correct": 5,
+   "glossary": 5,
+   "grammar": 5
+  },
+  "note": "Natural phrasing, accurate translation"
+ },
+ "silverNextRecord": {
+  "en": "We tested this on {days} days before showing it. It missed by {miss}% on average, against {hold}% for \"no change\". The rate was inside the range {held}% of the time (we aim for 80%).",
+  "text": "காட்டுவதற்கு முன் இதை {days} நாட்கள் சோதித்தோம். மதிப்பீடு சராசரியாக {miss}% தவறாக இருந்தது; \"விலை மாறாது\" என்று எடுத்துக்கொண்டிருந்தால் {hold}% தவறாக இருந்திருக்கும். {held}% முறை விலை இந்த வரம்புக்குள் இருந்தது (எங்கள் இலக்கு 80%).",
+  "scores": {
+   "natural": 4,
+   "correct": 5,
+   "glossary": 5,
+   "grammar": 5
+  },
+  "note": "Good, but 'மதிப்பீடு' is formal"
+ },
+ "silverNextNote": {
+  "en": "The estimate follows the world price of silver since the last rate. It can be wrong.",
+  "text": "கடைசியாகப் பதிவான விலைக்குப் பிறகு உலகச் சந்தையில் வெள்ளி விலை எப்படி மாறியது என்பதை வைத்துச் செய்த மதிப்பீடு இது. இது தவறாகவும் இருக்கலாம்.",
+  "scores": {
+   "natural": 4,
+   "correct": 5,
+   "glossary": 5,
+   "grammar": 5
+  },
+  "note": "Good flow, but a bit formal"
  },
  "silverError": {
   "en": "We can't show the silver rate right now.",
@@ -1539,16 +1649,192 @@
   },
   "note": "Direct translation, natural and grammatically correct"
  },
- "commentaryAriaLabel": {
-  "en": "Market commentary",
-  "text": "இன்றைய விலை பற்றிய குறிப்பு",
+ "silverPageTitle": {
+  "en": "Silver rate today in India, per kg and per gram",
+  "text": "இந்தியாவில் இன்றைய வெள்ளி விலை: கிலோவுக்கும் கிராமுக்கும்",
   "scores": {
-   "natural": 3,
+   "natural": 5,
+   "correct": 5,
+   "glossary": 5,
+   "grammar": 5
+  },
+  "note": "Good, natural phrasing"
+ },
+ "silverPageDescription": {
+  "en": "Today's silver rate from IBJA for 1 kg, 10 g and 1 gram of 999 silver, its change since the previous day, a price chart and a cost calculator.",
+  "text": "IBJA வெளியிட்ட இன்றைய வெள்ளி 999 விலை: 1 கிலோ, 10 கிராம், 1 கிராமுக்கு. முந்தைய நாளிலிருந்து மாற்றம், விலை வரைபடம், செலவுக் கணக்கு.",
+  "scores": {
+   "natural": 4,
    "correct": 4,
    "glossary": 5,
    "grammar": 5
   },
-  "note": "Good, but could be more specific"
+  "note": "Good, but could be more natural"
+ },
+ "metalSwitchLabel": {
+  "en": "Gold or silver",
+  "text": "தங்கம் அல்லது வெள்ளி",
+  "scores": {
+   "natural": 5,
+   "correct": 5,
+   "glossary": 5,
+   "grammar": 5
+  },
+  "note": "Direct, natural translation"
+ },
+ "metalGold": {
+  "en": "Gold",
+  "text": "தங்கம்",
+  "scores": {
+   "natural": 5,
+   "correct": 5,
+   "glossary": 5,
+   "grammar": 5
+  },
+  "note": "Direct, accurate, and natural"
+ },
+ "metalSilver": {
+  "en": "Silver",
+  "text": "வெள்ளி",
+  "scores": {
+   "natural": 5,
+   "correct": 5,
+   "glossary": 5,
+   "grammar": 5
+  },
+  "note": "Direct, natural translation"
+ },
+ "silverToday": {
+  "en": "Today's rate",
+  "text": "இன்றைய விலை",
+  "scores": {
+   "natural": 5,
+   "correct": 5,
+   "glossary": 5,
+   "grammar": 5
+  },
+  "note": "Very natural and accurate"
+ },
+ "silverChartLabel": {
+  "en": "Silver price chart",
+  "text": "வெள்ளி விலை வரைபடம்",
+  "scores": {
+   "natural": 5,
+   "correct": 5,
+   "glossary": 5,
+   "grammar": 5
+  },
+  "note": "Direct, natural translation"
+ },
+ "silverChartNote": {
+  "en": "IBJA's afternoon rate, ₹ per kg, without GST.",
+  "text": "IBJA பிற்பகல் விலை, கிலோவுக்கு ₹, GST சேர்க்காமல்.",
+  "scores": {
+   "natural": 5,
+   "correct": 5,
+   "glossary": 5,
+   "grammar": 5
+  },
+  "note": "Very natural, accurate, and grammatically correct."
+ },
+ "silverChartFrom": {
+  "en": "Our rates start on {date}.",
+  "text": "{date} முதல் விலைகள் எங்களிடம் உள்ளன.",
+  "scores": {
+   "natural": 5,
+   "correct": 5,
+   "glossary": 5,
+   "grammar": 5
+  },
+  "note": "<=12 words"
+ },
+ "silverChartError": {
+  "en": "We can't show the chart right now.",
+  "text": "வரைபடத்தை இப்போது காட்ட முடியவில்லை.",
+  "scores": {
+   "natural": 5,
+   "correct": 5,
+   "glossary": 5,
+   "grammar": 5
+  },
+  "note": "<=12 words"
+ },
+ "silverCalcHeading": {
+  "en": "What would this much silver cost?",
+  "text": "இவ்வளவு வெள்ளிக்கு எவ்வளவு செலவாகும்?",
+  "scores": {
+   "natural": 5,
+   "correct": 5,
+   "glossary": 5,
+   "grammar": 5
+  },
+  "note": "Direct translation, natural for asking price"
+ },
+ "silverCalcMetal": {
+  "en": "Silver, {grams} g",
+  "text": "வெள்ளி, {grams} கிராம்",
+  "scores": {
+   "natural": 5,
+   "correct": 5,
+   "glossary": 5,
+   "grammar": 5
+  },
+  "note": "Accurate and natural"
+ },
+ "silverCalcNote": {
+  "en": "At IBJA's rate, with 3% GST. A shop can add its own margin and, on jewellery, a making charge.",
+  "text": "IBJA விலையில், 3% GST சேர்த்து. கடை தன் லாபத்தையும், நகைக்குச் செய்கூலியையும் தனியாகச் சேர்க்கலாம்.",
+  "scores": {
+   "natural": 4,
+   "correct": 5,
+   "glossary": 5,
+   "grammar": 5
+  },
+  "note": "Good, natural phrasing"
+ },
+ "silverFactsHeading": {
+  "en": "About this rate",
+  "text": "இந்த விலையைப் பற்றி",
+  "scores": {
+   "natural": 5,
+   "correct": 5,
+   "glossary": 5,
+   "grammar": 5
+  },
+  "note": "Very natural, accurate, and concise."
+ },
+ "silverFact999": {
+  "en": "999 silver is 99.9% pure. This is a rate for the metal, not the price of a coin or an ornament in a shop.",
+  "text": "999 வெள்ளி என்பது 99.9% சுத்தமான வெள்ளி. இது உலோகத்தின் விலை; கடையில் வாங்கும் நாணயம் அல்லது நகையின் விலை அல்ல.",
+  "scores": {
+   "natural": 5,
+   "correct": 5,
+   "glossary": 5,
+   "grammar": 5
+  },
+  "note": "Very natural, accurate, and grammatically sound."
+ },
+ "silverFact925": {
+  "en": "Many silver ornaments are 925, which is 92.5% pure, so each gram holds less silver.",
+  "text": "பல வெள்ளி நகைகள் 925 வகை, அதாவது 92.5% சுத்தம். அதனால் அவற்றில் ஒரு கிராமில் உள்ள வெள்ளி 999 வெள்ளியை விடக் குறைவு.",
+  "scores": {
+   "natural": 3,
+   "correct": 2,
+   "glossary": 5,
+   "grammar": 4
+  },
+  "note": "999 silver is not mentioned in source"
+ },
+ "commentaryAriaLabel": {
+  "en": "Market commentary",
+  "text": "சந்தை பற்றிய குறிப்பு",
+  "scores": {
+   "natural": 5,
+   "correct": 5,
+   "glossary": 5,
+   "grammar": 5
+  },
+  "note": "Direct translation, fits context"
  },
  "todaysReadEyebrow": {
   "en": "Today's read",
@@ -1574,14 +1860,14 @@
  },
  "goodPriceHeading": {
   "en": "How today's price compares",
-  "text": "இன்றைய விலை அதிகமா, குறைவா",
+  "text": "மற்ற நாட்களுடன் இன்றைய விலை ஒப்பீடு",
   "scores": {
-   "natural": 2,
-   "correct": 1,
+   "natural": 3,
+   "correct": 3,
    "glossary": 5,
-   "grammar": 5
+   "grammar": 4
   },
-  "note": "Too colloquial, misses the comparison point"
+  "note": "Could be more concise"
  },
  "driverAriaLabel": {
   "en": "What is driving gold prices",
@@ -1629,25 +1915,25 @@
  },
  "rangeToggleAriaLabel": {
   "en": "Chart time range",
-  "text": "வரைபடத்தின் காலம்",
+  "text": "வரைபடத்தில் காட்டும் நாட்கள்",
   "scores": {
    "natural": 3,
-   "correct": 4,
+   "correct": 1,
    "glossary": 5,
    "grammar": 5
   },
-  "note": "Good, but 'வரைபடத்தின் காலம்' is a bit formal"
+  "note": "Too literal, 'chart' is not common in this context"
  },
  "rangeAll": {
   "en": "All",
-  "text": "எல்லாம்",
+  "text": "முழுவதும்",
   "scores": {
    "natural": 1,
    "correct": 1,
    "glossary": 1,
    "grammar": 1
   },
-  "note": "Too short to judge naturalness"
+  "note": "Too short to judge"
  },
  "sectionKaratNote": {
   "en": "22K · per gram",
@@ -1695,14 +1981,14 @@
  },
  "thWhen": {
   "en": "When",
-  "text": "எப்போது",
+  "text": "நேரம்",
   "scores": {
    "natural": 1,
    "correct": 1,
    "glossary": 1,
    "grammar": 5
   },
-  "note": "Too short to judge naturalness"
+  "note": "Too short, doesn't convey meaning"
  },
  "thDelta": {
   "en": "Change",
@@ -1717,25 +2003,25 @@
  },
  "loadingText": {
   "en": "Loading…",
-  "text": "ஏற்றப்படுகிறது…",
+  "text": "விலை வருகிறது…",
   "scores": {
    "natural": 3,
-   "correct": 5,
+   "correct": 1,
    "glossary": 5,
    "grammar": 5
   },
-  "note": "Accurate, but lacks vibrancy"
+  "note": "Should say 'தங்கம் விலை வருகிறது...'"
  },
  "historyCardsAriaLabel": {
   "en": "Price readings",
-  "text": "பதிவான விலைகள்",
+  "text": "விலைப் பதிவுகள்",
   "scores": {
-   "natural": 3,
+   "natural": 5,
    "correct": 5,
    "glossary": 5,
    "grammar": 5
   },
-  "note": "Good, but 'பதிவான' is a bit formal"
+  "note": "Accurate and natural"
  },
  "trackRecordAriaLabel": {
   "en": "How far the estimate was from the official rate each day, in a test on past days",
@@ -1816,14 +2102,14 @@
  },
  "methodologySummary": {
   "en": "How this works",
-  "text": "இது எப்படி வேலை செய்கிறது",
+  "text": "இதை எப்படிக் கணக்கிடுகிறோம்",
   "scores": {
    "natural": 3,
-   "correct": 5,
+   "correct": 1,
    "glossary": 5,
    "grammar": 5
   },
-  "note": "Direct translation, but natural"
+  "note": "Literal translation, misses the 'How'"
  },
  "footerBody": {
   "en": "Prices come from <a>IBJA</a>, India's official daily gold rate, adjusted to match shop prices, and from <a>Tanishq</a>'s listed rate when available.",
@@ -1849,14 +2135,14 @@
  },
  "bottomNavAriaLabel": {
   "en": "Page sections",
-  "text": "பக்கத்தின் பகுதிகள்",
+  "text": "பக்கத்தின் பிரிவுகள்",
   "scores": {
    "natural": 3,
    "correct": 5,
    "glossary": 5,
    "grammar": 5
   },
-  "note": "Literal, but accurate"
+  "note": "Good, but could be more natural"
  },
  "navHome": {
   "en": "Home",
@@ -1913,6 +2199,28 @@
   },
   "note": "Very natural, accurate, and concise"
  },
+ "themeToLight": {
+  "en": "Switch to light mode",
+  "text": "லைட் மோடுக்கு மாற்று",
+  "scores": {
+   "natural": 5,
+   "correct": 5,
+   "glossary": 5,
+   "grammar": 5
+  },
+  "note": "<=12 words"
+ },
+ "themeToDark": {
+  "en": "Switch to dark mode",
+  "text": "டார்க் மோடுக்கு மாற்று",
+  "scores": {
+   "natural": 5,
+   "correct": 5,
+   "glossary": 5,
+   "grammar": 5
+  },
+  "note": "Very natural and accurate"
+ },
  "verdictHeadlineUnknown": {
   "en": "Not enough data yet",
   "text": "இன்னும் போதுமான விலைகள் இல்லை",
@@ -1959,14 +2267,14 @@
  },
  "verdictHeadlineFlat": {
   "en": "Steady this week",
-  "text": "இந்த வாரம் பெரிய மாற்றம் இல்லை",
+  "text": "இந்த வாரம் விலையில் பெரிய மாற்றம் இல்லை",
   "scores": {
-   "natural": 3,
-   "correct": 2,
+   "natural": 4,
+   "correct": 3,
    "glossary": 5,
    "grammar": 5
   },
-  "note": "Literal, not shopper-like"
+  "note": "Good, but 'Steady' is better conveyed as 'நிலை'}"
  },
  "verdictReasonDown#1": {
   "en": "Down ₹{delta} this week, and ₹{avgDelta} below the usual price for the month.",
@@ -2047,14 +2355,14 @@
  },
  "verdictHeadlineFlatDayMove": {
   "en": "Flat week, big latest change",
-  "text": "வாரத்தில் சிறிய மாற்றம், சமீபத்தில் பெரிய மாற்றம்",
+  "text": "வாரம் முழுவதும் சிறிய மாற்றம், கடைசியாகப் பெரிய மாற்றம்",
   "scores": {
-   "natural": 3,
-   "correct": 4,
+   "natural": 4,
+   "correct": 3,
    "glossary": 5,
    "grammar": 5
   },
-  "note": "Good, but 'latest' is vague, 'recent' better"
+  "note": "Good naturalness, but 'latest' is unclear if it's the last day or week"
  },
  "verdictReasonFlatDayMove#1": {
   "en": "The week is little changed (barely moved), but the shop rate rose ₹{amount} since yesterday.",
@@ -2179,7 +2487,7 @@
  },
  "cmpAtLow": {
   "en": "at low",
-  "text": "குறைந்த விலையில்",
+  "text": "மிகக் குறைந்த விலையில்",
   "scores": {
    "natural": 5,
    "correct": 5,
@@ -2201,14 +2509,14 @@
  },
  "cmpAboveLowest": {
   "en": "above this month's lowest",
-  "text": "இந்த மாதத்தின் குறைந்த விலையை விட அதிகம்",
+  "text": "இந்த மாதத்தின் மிகக் குறைந்த விலையை விட அதிகம்",
   "scores": {
    "natural": 4,
    "correct": 5,
    "glossary": 5,
    "grammar": 5
   },
-  "note": "Slightly formal, but understandable"
+  "note": "Good, but could be more concise"
  },
  "cmpBasisEstimate": {
   "en": "Compared using our daily estimate from India's official gold rate (₹{price} on {date}), not the shop price at the top.",
@@ -2366,14 +2674,14 @@
  },
  "verdictLeadCheap": {
   "en": "You're paying less than usual this month",
-  "text": "இந்த மாதம் வழக்கத்தை விட விலை குறைவு",
+  "text": "இந்த மாதத்தின் வழக்கமான விலையை விட இப்போது குறைவு",
   "scores": {
-   "natural": 3,
-   "correct": 4,
+   "natural": 4,
+   "correct": 5,
    "glossary": 5,
-   "grammar": 4
+   "grammar": 5
   },
-  "note": "Good, but 'விலை குறைவு' is a bit formal"
+  "note": "Good, but could be more colloquial"
  },
  "verdictLeadBelowMid": {
   "en": "You're paying a little less than usual this month",
@@ -2388,14 +2696,14 @@
  },
  "verdictLeadMid": {
   "en": "You're paying about the usual amount this month",
-  "text": "இந்த மாதத்தின் வழக்கமான விலையில் உள்ளது",
+  "text": "இந்த மாதத்தின் வழக்கமான விலைக்கு அருகில் உள்ளது",
   "scores": {
-   "natural": 3,
-   "correct": 4,
+   "natural": 4,
+   "correct": 5,
    "glossary": 5,
    "grammar": 5
   },
-  "note": "A bit formal, but understandable"
+  "note": "Good, but could be more colloquial"
  },
  "verdictLeadHigh": {
   "en": "You're paying a bit more than usual this month",
@@ -2454,36 +2762,36 @@
  },
  "proofLineCheaper": {
   "en": "Cheaper than on {days} of the {total} official-rate days in the past month.",
-  "text": "கடந்த ஒரு மாதத்தில் அதிகாரப்பூர்வ விலை வெளியான {total} நாட்களில், {days} நாட்களை விட விலை குறைவு.",
+  "text": "கடந்த ஒரு மாதத்தில் அதிகாரப்பூர்வ விலை வந்த {total} நாட்களில் {days} நாட்களை விட இப்போது விலை குறைவு.",
   "scores": {
-   "natural": 3,
-   "correct": 4,
+   "natural": 2,
+   "correct": 3,
    "glossary": 5,
-   "grammar": 4
+   "grammar": 3
   },
-  "note": "A bit formal, but understandable"
+  "note": "Wordy, 'official-rate days' is awkward"
  },
  "proofLinePricier": {
   "en": "Pricier than on {days} of the {total} official-rate days in the past month.",
-  "text": "கடந்த ஒரு மாதத்தில் அதிகாரப்பூர்வ விலை வெளியான {total} நாட்களில், {days} நாட்களை விட விலை அதிகம்.",
+  "text": "கடந்த ஒரு மாதத்தில் அதிகாரப்பூர்வ விலை வந்த {total} நாட்களில் {days} நாட்களை விட இப்போது விலை அதிகம்.",
   "scores": {
-   "natural": 3,
-   "correct": 4,
+   "natural": 2,
+   "correct": 3,
    "glossary": 5,
-   "grammar": 4
+   "grammar": 3
   },
-  "note": "Could be more concise"
+  "note": "Wordy, not conversational"
  },
  "dataSuffNote": {
   "en": "Only {n} distinct days in the window — treat as indicative.",
-  "text": "{n} நாட்களின் விலைகள் மட்டுமே உள்ளன; தோராயமாக எடுத்துக்கொள்ளுங்கள்.",
+  "text": "{n} வெவ்வேறு நாட்களின் விலைகள் மட்டுமே உள்ளன. இதை ஒரு குறிப்பாக மட்டும் பாருங்கள்.",
   "scores": {
-   "natural": 3,
+   "natural": 4,
    "correct": 4,
    "glossary": 5,
    "grammar": 5
   },
-  "note": "Good, but 'தோராயமாக எடுத்துக்கொள்ளுங்கள்' is a bit formal"
+  "note": "Good, but could be more concise"
  },
  "supportLine2Below": {
   "en": "₹{amount} below the usual price for the month.",
@@ -2575,14 +2883,14 @@
  },
  "directionWhy": {
   "en": "India's official rate follows world gold and the rupee with a delay. We do not predict gold prices themselves.",
-  "text": "இந்தியாவின் அதிகாரப்பூர்வ விலை, உலகச் சந்தையின் தங்கம் விலையையும் ரூபாய் மதிப்பையும் சற்று தாமதமாகப் பின்தொடர்கிறது. உலகச் சந்தையில் தங்கம் விலையை நாங்கள் கணிப்பதில்லை.",
+  "text": "இந்தியாவின் அதிகாரப்பூர்வ விலை, உலகச் சந்தையின் தங்கம் விலையையும் ரூபாய் மதிப்பையும் சற்று தாமதமாகப் பின்தொடர்கிறது. தங்கம் விலையையே நாங்கள் கணிப்பதில்லை.",
   "scores": {
    "natural": 4,
    "correct": 4,
    "glossary": 5,
    "grammar": 5
   },
-  "note": "Good, but could be more colloquial"
+  "note": "Good, but 'சற்று தாமதமாகப் பின்தொடர்கிறது' is a bit formal"
  },
  "volNoteElevated": {
   "en": "Gold has been swinging more than usual lately. Over the past month, its price typically went up or down by about ₹{z} in 5 days.",
@@ -2674,14 +2982,14 @@
  },
  "reliabilityUnknown": {
   "en": "Still building a track record for this — check back later.",
-  "text": "இது எவ்வளவு சரியாக இருக்கிறது என்பதை இன்னும் கணக்கிட்டு வருகிறோம். பிறகு பாருங்கள்.",
+  "text": "இது எவ்வளவு சரியாக இருக்கிறது என்று சொல்ல இன்னும் போதுமான நாட்கள் ஆகவில்லை. பிறகு வந்து பாருங்கள்.",
   "scores": {
    "natural": 3,
-   "correct": 4,
+   "correct": 5,
    "glossary": 5,
    "grammar": 5
   },
-  "note": "Good attempt, but could be more natural"
+  "note": "A bit formal, but understandable"
  },
  "reliabilityDriftOnTrack": {
   "en": "Recent accuracy has stayed in line with the historical average.",
@@ -2696,14 +3004,14 @@
  },
  "reliabilityDriftWatch": {
   "en": "Recent accuracy has drifted a bit from the historical average — we're keeping an eye on it.",
-  "text": "சமீபத்திய மதிப்பீடுகள் வழக்கத்தை விட சற்று அதிகமாக மாறுபடுகின்றன; கவனித்து வருகிறோம்.",
+  "text": "சமீபத்திய மதிப்பீடுகளில் தவறு வழக்கத்தை விடச் சற்று அதிகம்; கவனித்து வருகிறோம்.",
   "scores": {
-   "natural": 4,
+   "natural": 3,
    "correct": 4,
    "glossary": 5,
    "grammar": 5
   },
-  "note": "Good, but 'சற்று அதிகமாக' is a bit formal"
+  "note": "Good, but 'சற்று அதிகம்' is a bit formal"
  },
  "reliabilityDriftRetrain": {
   "en": "Our recent estimates have been further off than usual — we're adjusting them.",
@@ -2718,25 +3026,25 @@
  },
  "band90dCheaper": {
   "en": "Over the past 90 days: cheaper than {pct}% of the {n} days.",
-  "text": "கடந்த 90 நாட்களில்: விலை உள்ள {n} நாட்களில் {pct}% நாட்களை விட குறைவு.",
+  "text": "கடந்த 90 நாட்களில் விலை பதிவான {n} நாட்களில், {pct}% நாட்களை விட இப்போது விலை குறைவு.",
   "scores": {
    "natural": 3,
    "correct": 4,
    "glossary": 5,
    "grammar": 4
   },
-  "note": "A bit stiff, but understandable"
+  "note": "Good but could be more natural"
  },
  "band90dMoreExpensive": {
   "en": "Over the past 90 days: more expensive than {pct}% of the {n} days.",
-  "text": "கடந்த 90 நாட்களில்: விலை உள்ள {n} நாட்களில் {pct}% நாட்களை விட அதிகம்.",
+  "text": "கடந்த 90 நாட்களில் விலை பதிவான {n} நாட்களில், {pct}% நாட்களை விட இப்போது விலை அதிகம்.",
   "scores": {
    "natural": 3,
    "correct": 4,
    "glossary": 5,
-   "grammar": 4
+   "grammar": 3
   },
-  "note": "A bit stiff, but understandable"
+  "note": "Word choice is a bit stiff"
  },
  "band90dSuffAppend": {
   "en": "(Only {n} distinct days in this window so far — treat as indicative.)",
@@ -3081,25 +3389,25 @@
  },
  "freshnessAwaiting": {
   "en": "Awaiting first reading",
-  "text": "விலை வரவில்லை",
+  "text": "முதல் விலை வரவில்லை",
   "scores": {
    "natural": 1,
    "correct": 1,
    "glossary": 1,
-   "grammar": 1
+   "grammar": 5
   },
-  "note": "Too short, doesn't convey meaning"
+  "note": "Too short, doesn't convey the meaning"
  },
  "freshnessNotUpdating": {
   "en": "Not updating · {rel}",
-  "text": "பழையது · {rel}",
+  "text": "புதுப்பிப்பு இல்லை · {rel}",
   "scores": {
-   "natural": 1,
-   "correct": 1,
+   "natural": 5,
+   "correct": 5,
    "glossary": 5,
    "grammar": 5
   },
-  "note": "<=12 words"
+  "note": "Very natural, accurate, and concise"
  },
  "freshnessNotUpdatingAria": {
   "en": "Not updating, last updated {rel}",
@@ -3444,14 +3752,14 @@
  },
  "longHistoryLabel": {
   "en": "Monthly sample",
-  "text": "மாதத்துக்கு ஒரு விலை",
+  "text": "மாத மாதிரி விலை",
   "scores": {
-   "natural": 2,
-   "correct": 1,
-   "glossary": 1,
-   "grammar": 3
+   "natural": 3,
+   "correct": 4,
+   "glossary": 5,
+   "grammar": 5
   },
-  "note": "Missing 'sample' and 'gold rate'"
+  "note": "Good, but 'மாத மாதிரி' is a bit formal"
  },
  "longHistoryTooltip#1": {
   "en": "22K estimate: ≈ ₹{value} (the only official-rate day we have this month)",
@@ -3587,7 +3895,7 @@
  },
  "driverHeadline#1": {
   "en": "Gold is up about ₹{total} this week — global gold prices added about ₹{gold}, and a stronger rupee took off about ₹{inr}.",
-  "text": "இந்த வாரம் தங்கம் விலை சுமார் ₹{total} உயர்ந்துள்ளது: உலகச் சந்தையின் தங்கம் விலையால் சுமார் ₹{gold} கூடியது; ரூபாய் மதிப்பு உயர்ந்ததால் சுமார் ₹{inr} குறைந்தது.",
+  "text": "இந்த வாரம் தங்கம் விலை சுமார் ₹{total} உயர்ந்துள்ளது: உலகச் சந்தையின் தங்கம் விலையால் சுமார் ₹{gold} கூடியது; ரூபாய் மதிப்பு உயர்ந்ததால் விலை சுமார் ₹{inr} குறைந்தது.",
   "scores": {
    "natural": 4,
    "correct": 5,
@@ -3598,14 +3906,14 @@
  },
  "driverHeadline#2": {
   "en": "Gold is down about ₹{total} this week — global gold prices took off about ₹{gold}, and a weaker rupee added about ₹{inr}.",
-  "text": "இந்த வாரம் தங்கம் விலை சுமார் ₹{total} குறைந்துள்ளது: உலகச் சந்தையின் தங்கம் விலையால் சுமார் ₹{gold} குறைந்தது; ரூபாய் மதிப்பு குறைந்ததால் சுமார் ₹{inr} கூடியது.",
+  "text": "இந்த வாரம் தங்கம் விலை சுமார் ₹{total} குறைந்துள்ளது: உலகச் சந்தையின் தங்கம் விலையால் சுமார் ₹{gold} குறைந்தது; ரூபாய் மதிப்பு குறைந்ததால் விலை சுமார் ₹{inr} உயர்ந்தது.",
   "scores": {
    "natural": 3,
    "correct": 4,
    "glossary": 5,
-   "grammar": 4
+   "grammar": 5
   },
-  "note": "A bit stiff, but understandable"
+  "note": "Good, but 'உலகச் சந்தையின் தங்கம் விலையால்' is awkward"
  },
  "driverHeadline#3": {
   "en": "Gold is up about ₹{total} this week — global gold prices added about ₹{gold}, and the rupee was roughly flat.",
@@ -3664,25 +3972,25 @@
  },
  "driverPartRupeeAdded": {
   "en": "a weaker rupee added about ₹{inr}",
-  "text": "ரூபாய் மதிப்பு குறைந்ததால் சுமார் ₹{inr} கூடியது",
+  "text": "ரூபாய் மதிப்பு குறைந்ததால் விலை சுமார் ₹{inr} உயர்ந்தது",
   "scores": {
-   "natural": 3,
-   "correct": 4,
+   "natural": 4,
+   "correct": 5,
    "glossary": 5,
    "grammar": 5
   },
-  "note": "A bit formal, but understandable"
+  "note": "Good, but could be more colloquial"
  },
  "driverPartRupeeTookOff": {
   "en": "a stronger rupee took off about ₹{inr}",
-  "text": "ரூபாய் மதிப்பு உயர்ந்ததால் சுமார் ₹{inr} குறைந்தது",
+  "text": "ரூபாய் மதிப்பு உயர்ந்ததால் விலை சுமார் ₹{inr} குறைந்தது",
   "scores": {
    "natural": 3,
    "correct": 2,
    "glossary": 5,
    "grammar": 4
   },
-  "note": "Literal translation, 'took off' unclear"
+  "note": "Literal translation, misses nuance"
  },
  "driverPartRupeeFlat": {
   "en": "the rupee was roughly flat",
@@ -3807,14 +4115,14 @@
  },
  "accSummaryDirectionOff": {
   "en": "We don't guess whether prices will rise or fall next.",
-  "text": "அடுத்து விலை உயருமா குறையுமா என்று நாங்கள் கணிப்பதில்லை.",
+  "text": "விலை இனி உயருமா, குறையுமா என்று நாங்கள் ஊகிப்பதில்லை.",
   "scores": {
-   "natural": 3,
-   "correct": 1,
+   "natural": 5,
+   "correct": 5,
    "glossary": 5,
    "grammar": 5
   },
-  "note": "Kept 'next', but 'guess' is not 'கணிப்பு'"
+  "note": "Very natural, accurate, and grammatically sound."
  },
  "accSummaryDirectionHold": {
   "en": "We say whether the next official rate is more likely to be higher or lower only after the US market closes, until India's next morning rate is set.",
@@ -3829,25 +4137,25 @@
  },
  "accSummaryDirectionPaused": {
   "en": "We are not saying right now whether prices are more likely to rise or fall.",
-  "text": "விலை உயர வாய்ப்பு அதிகமா குறைய வாய்ப்பு அதிகமா என்று இப்போது நாங்கள் சொல்வதில்லை.",
+  "text": "விலை உயர வாய்ப்பு அதிகமா, குறைய வாய்ப்பு அதிகமா என்று இப்போது நாங்கள் சொல்லவில்லை.",
   "scores": {
-   "natural": 4,
+   "natural": 5,
    "correct": 5,
    "glossary": 5,
    "grammar": 5
   },
-  "note": "Good, but could be more concise"
+  "note": "Very natural, accurate, and grammatically sound."
  },
  "accSummaryLinkText": {
   "en": "See the numbers behind this →",
-  "text": "இதற்கான எண்களைப் பாருங்கள் (ஆங்கிலத்தில்) →",
+  "text": "இதற்குப் பின்னால் உள்ள எண்களைப் பாருங்கள் →",
   "scores": {
-   "natural": 3,
-   "correct": 4,
+   "natural": 5,
+   "correct": 5,
    "glossary": 5,
    "grammar": 5
   },
-  "note": "Good, but could be more natural"
+  "note": "Direct translation, natural for a shopper"
  },
  "errPriceUnavailable": {
   "en": "Price unavailable",
@@ -3928,14 +4236,14 @@
  },
  "relDaysAgo": {
   "en": "{n}d ago",
-  "text": "{n} நாள் முன்",
+  "text": "{n} நாளுக்கு முன்",
   "scores": {
-   "natural": 5,
+   "natural": 4,
    "correct": 5,
    "glossary": 5,
    "grammar": 5
   },
-  "note": "Very natural phrasing"
+  "note": "Good, natural phrasing"
  },
  "nrTitle": {
   "en": "Where the next official rate may land",
@@ -3983,12 +4291,12 @@
  },
  "nrRowHours": {
   "en": "{h} h before the official rate",
-  "text": "அதிகாரப்பூர்வ விலைக்கு {h} மணி நேரம் முன்",
+  "text": "அதிகாரப்பூர்வ விலை வருவதற்கு {h} மணி நேரம் முன்",
   "scores": {
    "natural": 3,
    "correct": 4,
    "glossary": 5,
-   "grammar": 4
+   "grammar": 5
   },
   "note": "A bit formal, but understandable"
  },
