@@ -123,6 +123,18 @@ Of 26 separate 20-date looks on this series, 22 would have passed.
 - On world silver the second range is a little too wide, as it must be: it allows for IBJA's scatter, and that series has none.
 - Of 26 separate 20-date looks on world silver, 22 would have promoted something: 18 ADR 088's range and 4 the second. ADR 088's rule alone also gave 22, so on that series the second range changes little.
 
+**Corrections to this page** (2026-12-29, from an independent check, before counting starts; no rule changes):
+
+- The silver text on the site is still "We make no forecast for silver." The line saying that one is being tested comes with the silver page's own later change, not with this one.
+- **"They were too wide" is too strong for 14 dates.** Every one of those intervals still contains 80%. What fails is the gate's fixed limit of 88%.
+- **The very small p values in the backtests mean little.** On 14 dates the test sees width differences that barely vary. Read the errors and the widths, not the p values.
+- These figures come from explorations that left no report file, so nobody can recheck them from the repo: the table of 138 invented looks, the daily moves of 2.7% and 1.9%, the "What it did on past days" table, and 70% and 84% for November and December.
+- 1.006 and 1.196 were measured on 548 dates. The registered backtest measured 1.0105 and 1.197 on 547. The registered values stay.
+- The world-silver rows are too kind as well: 1.006 was fitted on nearly the same dates. In the 26 looks there, the second range stayed inside the coverage gate in 16 and ADR 088's in 26.
+- The two hashes cover the rules, not the code that applies them. The code is held by its tests, among them a second, separately written calculation.
+- Entries are worked out after the target date, from inputs dated at or before the issue time. It is a replay under a frozen rule, not a forecast published in advance. The first date has 6 of its 10 issue times.
+- If the rate reader were down for longer than IBJA's page looks back, real rates it missed would count as holidays. The counts in the log would show it.
+
 **What may go live.** One version with one range at most, at ADR 088's one look, on the same 20 dates:
 
 - The interval-score test of either range must reach p at most 0.05 / 6 (three versions x two ranges). For ADR 088's own range this is stricter than its registered 0.05 / 3: the addendum can hold it back, never let it through. ADR 088's result is computed and published as registered either way.

@@ -36,6 +36,20 @@ ALLOWED = {
 # Words that mean "compute an effect or a score": none may appear as a function name in the writer.
 SCORING_WORDS = ("score", "mae", "winkler", "coverage", "wilson", "diebold", "p_value", "dm_")
 WORKFLOW = ROOT / ".github" / "workflows" / "shadow-088.yml"
+# .js and .html too: a page is the reader that matters most
+TEXT = (
+    ".py",
+    ".yml",
+    ".yaml",
+    ".md",
+    ".json",
+    ".txt",
+    ".toml",
+    ".gitignore",
+    ".js",
+    ".mjs",
+    ".html",
+)
 
 
 def _tracked_text_files() -> list[str]:
@@ -46,13 +60,7 @@ def _tracked_text_files() -> list[str]:
         text=True,
         check=True,
     ).stdout.split("\n")
-    return [
-        p
-        for p in out
-        if p
-        and p.endswith((".py", ".yml", ".yaml", ".md", ".json", ".txt", ".toml", ".gitignore"))
-        and not p.startswith(("data/", "reports/"))
-    ]
+    return [p for p in out if p and p.endswith(TEXT) and not p.startswith(("data/", "reports/"))]
 
 
 def test_only_the_registered_files_name_the_record() -> None:
@@ -153,3 +161,30 @@ def test_the_workflow_writes_only_the_data_branch_and_never_master_or_a_pull_req
     assert wf["concurrency"] == {"group": "shadow-088", "cancel-in-progress": False}
     runs = " ".join(str(s.get("run", "")) for s in job["steps"])
     assert "python -m ml.shadow_088" in runs
+
+
+def test_the_guard_looks_at_pages_too() -> None:
+    files = _tracked_text_files()
+    assert "app.js" in files and "index.html" in files
+
+
+def test_a_failed_step_stops_the_job_and_the_record_is_never_printed() -> None:
+    """The record is stored only after every earlier step worked, and the public log never shows it."""
+    steps = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))["jobs"]["shadow"]["steps"]
+    for s in steps:
+        assert "continue-on-error" not in s, s["name"]
+        assert "always()" not in str(s.get("if", "")), s["name"]
+        assert "failure()" not in str(s.get("if", "")), s["name"]
+    lines = [ln.strip() for s in steps for ln in str(s.get("run", "")).splitlines()]
+    names_it = [ln for ln in lines if re.search(r"(?<!encrypted/)data/adr088_shadow\.json", ln)]
+    # Every line that may name the plaintext record; a line that reads it out would be a new one.
+    allowed = (
+        "python scripts/data_crypt.py decrypt data/adr088_shadow.json",
+        "if [ -f data/adr088_shadow.json ]; then",
+        '> "$RUNNER_TEMP/encrypt.out" python scripts/data_crypt.py encrypt data/adr088_shadow.json',
+        "# data_crypt prints ",
+        'if grep -qx "data/adr088_shadow.json: encrypted" ',
+    )
+    assert names_it and all(ln.startswith(allowed) for ln in names_it), names_it
+    for ln in lines:  # nor through a folder or a wildcard
+        assert not (ln.startswith(("cat ", "head ", "tail ", "less ")) and "data/" in ln), ln

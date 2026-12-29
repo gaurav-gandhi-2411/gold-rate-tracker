@@ -248,6 +248,25 @@ def test_a_run_without_bars_or_with_another_record_writes_nothing(tmp_path, caps
         sh.run(NOW, tmp_path, lambda: df)
 
 
+@pytest.mark.parametrize("text", ["", "{", '{"entries": [', "[]", "null"])
+def test_a_record_that_cannot_be_read_stops_the_run_and_stays_as_it_is(tmp_path, text) -> None:
+    """It must never be taken for a first run: that would replace the stored days with an empty record."""
+    df = bars()
+    rates(df).to_parquet(tmp_path / sh.RATES)
+    path = tmp_path / sh.RECORD
+    path.write_text(text, encoding="utf-8")
+    with pytest.raises(ValueError):
+        sh.run(NOW, tmp_path, lambda: df)
+    assert path.read_text(encoding="utf-8") == text
+
+
+@pytest.mark.parametrize(("rule", "word"), [("rule_hash", "rule"), ("rule_b_hash", "addendum")])
+def test_a_changed_rule_stops_the_run(tmp_path, monkeypatch, rule, word) -> None:
+    monkeypatch.setattr(sh, rule, lambda: "0" * 64)
+    with pytest.raises(RuntimeError, match=word):
+        sh.run(NOW, tmp_path, lambda: None)
+
+
 def test_the_log_holds_counts_only(tmp_path, caplog, capsys) -> None:
     df = bars()
     rates(df).to_parquet(tmp_path / sh.RATES)
