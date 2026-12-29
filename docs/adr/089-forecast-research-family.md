@@ -42,4 +42,8 @@ So the "better rupee" idea can only reshape the Yahoo series. A true onshore rat
 - Yahoo keeps 5-minute prices for 60 days, all inside the holdout. That scan runs with the holdout and selects nothing.
 - The forward records of ADR 082, 085, 086, 087 and 088 are not read. A test checks that the script does not name them.
 
+## Result (2026-12-29)
+
+**No winner.** The holdout ran once (run 52572156477 at `fc42c6a4`; 791 forecasts, 210 rates). Three ideas had been dropped on the design part. Of the other six, five were Rs 0.2 to 0.9 a gram worse than P4, and PAXG in place of futures was Rs 0.85 better (95% interval -0.15 to +1.97, p 0.060), which does not pass. Neither range beat E3c or R4c. No shadow is built and nothing is promoted. Tables: `docs/analysis/FORECAST_RESEARCH_2026-12-30.md`.
+
 RULE SHA-256: `adcddad4728764c789d7a72347af0ab998769bff53594a0a2101a49a3b2a4460`
