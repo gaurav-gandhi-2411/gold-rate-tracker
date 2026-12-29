@@ -34,6 +34,9 @@ PUBLISH: dict[str, tuple[int, int]] = {k: tuple(v) for k, v in P["nominal_publis
 MAX_TO_TARGET = timedelta(days=int(P["max_days_to_target"]))
 MAX_STALE = timedelta(hours=int(P["max_stale_hours"]))
 BAR = timedelta(hours=1)
+# A weekday rate missing from the record is a holiday, or a reading that is still to come. It counts as a
+# holiday once the record has rates of this many later days: IBJA's page repeats the last four days.
+SETTLED_AFTER = 3
 REGISTERED_FROM = datetime.fromisoformat(RULE["registered_from"].replace("Z", "+00:00"))
 BETAS: dict[str, float | None] = {"fit": None, "one": 1.0, "half": 0.5}
 
@@ -244,16 +247,35 @@ def load_record(path: Path) -> dict[str, Any]:
     return rec
 
 
+def first_unsettled(fixes: list[Fix], now: datetime) -> datetime | None:
+    """The earliest weekday rate that is missing and may still be filled in; None when there is none."""
+    have = {(f.day, f.kind) for f in fixes}
+    days = sorted({f.day for f in fixes})
+    d = days[-SETTLED_AFTER] if len(days) >= SETTLED_AFTER else days[0]
+    while d < now.date():
+        for kind in ("AM", "PM") if d.weekday() < 5 else ():
+            if (d, kind) not in have:
+                return _at(d, PUBLISH[kind])
+        d += timedelta(days=1)
+    return None
+
+
 def update(
     rec: dict[str, Any], fixes: list[Fix], bars: pd.DataFrame, now: datetime
 ) -> dict[str, Any]:
-    """Add the issue times from the registration on that are not logged yet. A logged one never changes."""
+    """Add the issue times from the registration on that are not logged yet. A logged one never changes.
+
+    So nothing after a rate that may still be filled in is logged: with it, its last rate or its target could be
+    another one. Later runs log it, with the numbers of its issue time."""
+    hole = first_unsettled(fixes, now) if fixes else None
     have = {e["slot_utc"] for e in rec["entries"]}
     first = _iso(REGISTERED_FROM)
     new = [
         {**e, "fetched_at": _iso(now)}
         for e in build(fixes, World(bars), now)
-        if e["slot_utc"] >= first and e["slot_utc"] not in have
+        if e["slot_utc"] >= first
+        and e["slot_utc"] not in have
+        and (hole is None or (not e["void"] and e["target_at"] < _iso(hole)))
     ]
     return {**rec, "entries": sorted([*rec["entries"], *new], key=lambda e: e["slot_utc"])}
 

@@ -16,6 +16,7 @@ Nothing a user sees changes with this ADR. Until the look below passes, the silv
 2. **The forecast.** Last rate x (world silver in rupees now / at the last rate)^beta. Three versions compete: beta fitted on past afternoon rates known at that time (at most 120 pairs, at least 40), beta 1.0 and beta 0.5. The opponent is "no change": the last rate.
 3. **The range.** Forecast x exp(±q x scale), where scale = sqrt(variance per hour x open hours to the rate + noise²). The variance is a weighted average of recent hourly moves (half-life 72 bars). The noise is how far IBJA's rate usually lands from the fitted line. q comes from the last 60 published rates, so that the range would have held 80% of them. "No change" gets its own range, built the same way from the hours since the last rate.
 4. **The record.** `shadow-088.yml` runs once each weekday and logs every issue time whose target date has passed. No parameter is chosen by hand, and every input is dated at or before the issue time, so computing it a day later gives the same number, except where Yahoo has revised a bar. The record is encrypted, stays on the `shadow-data` branch, and the log shows counts only. `tests/test_adr088_effect_guard.py` fails if any other file reads it.
+   *Added 2026-12-29, before the first issue time counted; no number of the rule changes.* A logged entry never changes, so an entry must not be logged while a rate before it could still be filled in. If a weekday rate is missing, everything that aims past it waits until the record has rates of three later days. IBJA's page repeats its last four days, so by then the missing rate would have been read, and it counts as a holiday. This delays an entry; it does not change its numbers.
 5. **One look**, on the first 20 target dates with a full set of forecasts and ranges. The unit is one date, so n = 20. A version passes only if all of these hold:
    - **Point:** its absolute error is lower than "no change", by the one-sided Diebold-Mariano test with the Harvey-Leybourne-Newbold correction, p at most 0.05 / 3 (three versions).
    - **Coverage:** 72% to 88% of rates inside the range, and the Wilson 95% interval contains 80%.
@@ -29,7 +30,7 @@ Nothing a user sees changes with this ADR. Until the look below passes, the silv
    - from 10 live days, the range check of `ml/band_monitor.py` trips (its thresholds are unchanged);
    - from 20 live days, the mean error over all live days is not below that of "no change".
 
-**When.** 20 dates from Thursday 2026-12-31 end on 2027-01-27 if IBJA publishes on every weekday, and one day later for each holiday; 1 January and 26 January are candidates, which gives 2027-01-29 (INFERRED from the weekday calendar). The look can be taken on the next weekday's run.
+**When.** 20 dates from Thursday 2026-12-31 end on 2027-01-27 if IBJA publishes on every weekday, and one day later for each holiday; 1 January and 26 January are candidates, which gives 2027-01-29 (INFERRED from the weekday calendar). The look can be taken on the next weekday's run, or up to two publishing days later when a holiday falls in its last days (point 4).
 
 ## How a pass goes live, and how it comes down
 
