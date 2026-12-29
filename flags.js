@@ -34,9 +34,13 @@ const FEATURE_FLAGS = Object.freeze({
   // Old-gold exchange calculator (brief B3): sums only, no default deduction
   // (docs/OLD_GOLD_EXCHANGE.md). GG asked for it live on 2026-12-27, after the Hindi check and a review.
   old_gold: true,
-  // Silver rate section (brief B1): IBJA's latest silver 999 rate, its change and date. No history, no advice.
-  // ON from the start by GG's brief of 2026-12-27, after the Hindi check and a review.
+  // Silver (brief B1; its own page, /silver/, since GG's brief of 2026-12-28): IBJA's silver 999 rate. Off, the
+  // header's Gold | Silver switch goes away and the silver page shows no rate. Needs a SW VERSION bump.
   silver_rate: true,
+  // The silver page's price chart. GG chose on 2026-12-28 to publish IBJA's silver history before IBJA gives
+  // permission. THE TAKEDOWN SWITCH (steps in ADR 059): off, the page hides the chart and ml/silver.py, which
+  // reads this same line, stops publishing the rates. Needs a SW VERSION bump.
+  silver_history: true,
 });
 
 // Returns true only if:

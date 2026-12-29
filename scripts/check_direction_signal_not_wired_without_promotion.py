@@ -58,6 +58,9 @@ PROMOTION_RECORD_PATH = ROOT / "data" / "direction_promotion_record.json"
 # in tests/test_direction_gate.py for the paired positive/negative proof).
 SURFACE_FILES: list[Path] = [
     ROOT / "app.js",
+    ROOT / "common.js",
+    ROOT / "tools.js",
+    ROOT / "silver.js",
     ROOT / "i18n.js",
     ROOT / "index.html",
     ROOT / "service-worker.js",

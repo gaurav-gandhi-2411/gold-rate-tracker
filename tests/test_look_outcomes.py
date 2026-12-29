@@ -210,6 +210,8 @@ def _gh(log: str) -> object:
     def fake(args: list[str], **_k: object) -> tuple[int, str, str]:
         path = args[0]
         assert 0 < float(str(_k["timeout"])) <= 20
+        if "shadow-088.yml/runs" in path:
+            return 1, "", "no such workflow"
         if "adr082-look.yml/runs" in path:
             assert "status=completed" in path and "branch=master" in path and "per_page=1" in path
             return (
@@ -242,7 +244,15 @@ def test_main_writes_the_counts_line_even_when_the_ops_log_is_unreadable(
 
 
 @pytest.mark.parametrize(
-    "answer", [(1, "", "x"), (0, "not json", ""), (0, "{}", ""), (0, '{"workflow_runs": []}', "")]
+    "answer",
+    [
+        (1, "", "x"),
+        (0, "not json", ""),
+        (0, "{}", ""),
+        (0, '{"workflow_runs": []}', ""),
+        (0, '{"workflow_runs": [{"id": null, "created_at": "2026-12-27T18:01:02Z"}]}', ""),
+        (0, '{"workflow_runs": [{"id": Infinity, "created_at": "2026-12-27T18:01:02Z"}]}', ""),
+    ],
 )
 def test_no_answer_from_github_gives_no_counts_line(
     answer, monkeypatch: pytest.MonkeyPatch
@@ -314,3 +324,79 @@ def test_a_missing_counts_line_says_why_in_the_job_log(
     monkeypatch.setattr(ops_log, "run_gh", lambda *_a, **_k: (0, "not json", ""))
     assert lo.read_counts("o/r", LATER) is None
     assert "unexpected answer from GitHub" in capsys.readouterr().out
+
+
+# --- the silver forecast's count (GG, 2026-12-29) ---
+
+
+def _silver_log(entries: int = 14, days: int = 7) -> str:
+    """The line the ADR 088 writer really logs: its own count_summary, through its own format string."""
+    import ast
+
+    tree = ast.parse((ROOT / "ml" / ("shadow" + "_088.py")).read_text(encoding="utf-8"))
+    formats = [
+        n.args[0].value
+        for n in ast.walk(tree)
+        if isinstance(n, ast.Call)
+        and isinstance(n.func, ast.Attribute)
+        and n.func.attr == "info"
+        and isinstance(n.args[0], ast.Constant)
+    ]
+    assert len(formats) == 1
+    summary = next(
+        n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name == "count_summary"
+    )
+    returned = next(n.value for n in ast.walk(summary) if isinstance(n, ast.Return))
+    assert isinstance(returned, ast.Dict)
+    keys = [k.value for k in returned.keys if isinstance(k, ast.Constant)]
+    values = {"entries": entries, "dates": days, "needed": 20, "skipped": {"no_bar": 2}, "void": 1}
+    assert set(keys) == set(values)
+    return f"{STAMP}INFO:x:{formats[0] % json.dumps({k: values[k] for k in keys})}\n"
+
+
+def test_the_silver_count_is_read_from_what_its_job_really_logs() -> None:
+    assert lo.counts_line(_silver_log(), TAKEN, LATER) == (
+        "Tests not finished yet (day counts only, as of 27 Dec): silver forecast 7 of 20 days."
+    )
+    none_yet = lo.counts_line(_silver_log(0, 0), TAKEN, LATER)
+    assert none_yet is not None and "silver forecast 0 of 20 days" in none_yet
+
+
+@pytest.mark.parametrize("bad", ["-3", "0.71", "PASSED", "\u0668", "9" * 40, ""])
+def test_nothing_but_a_short_number_of_silver_days_can_reach_the_note(bad: str) -> None:
+    log = _silver_log()
+    assert '"dates": 7' in log
+    assert lo.counts_line(log.replace('"dates": 7', f'"dates": {bad}'), TAKEN, LATER) is None
+
+
+def test_the_note_gets_a_line_from_each_job_and_one_failing_does_not_lose_the_other(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def fake(args: list[str], **_k: object) -> tuple[int, str, str]:
+        path = args[0]
+        for n, (name, log) in enumerate(logs.items(), start=1):
+            if f"{name}/runs" in path:
+                run = {"id": n, "created_at": "2026-12-27T18:01:02Z"}
+                return (0, json.dumps({"workflow_runs": [run]}), "") if log else (1, "", "down")
+            if path.endswith(f"actions/runs/{n}/jobs"):
+                return 0, json.dumps({"jobs": [{"id": n}]}), ""
+            if path.endswith(f"actions/jobs/{n}/logs"):
+                return 0, log, ""
+        raise AssertionError(path)
+
+    monkeypatch.setenv("GITHUB_REPOSITORY", "o/r")
+    monkeypatch.setattr(ops_log, "run_gh", fake)
+    monkeypatch.setattr(ops_log, "read_remote", lambda repo: ("sha", ""))
+    out = tmp_path / "looks.txt"
+    head = "Tests not finished yet (day counts only, as of 27 Dec): "
+    gold = f"{head}narrower range 8 of 15 days, P4 forecast 7 of 20 days."
+    silver = f"{head}silver forecast 7 of 20 days."
+    gold_log = f"{STAMP}{BANDS}\n{STAMP}{P4}\n"
+    for g, s, expected in (
+        (gold_log, _silver_log(), [gold, silver]),
+        ("", _silver_log(), [silver]),
+        (gold_log, "", [gold]),
+    ):
+        logs = {"adr082-look.yml": g, "shadow-088.yml": s}
+        assert lo.main(["--out", str(out), "--now", LATER.isoformat()]) == 0
+        assert gd.read_looks(out) == expected

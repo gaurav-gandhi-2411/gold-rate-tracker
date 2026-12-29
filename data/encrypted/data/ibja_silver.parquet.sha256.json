@@ -1,10 +1,10 @@
 {
  "category": "raw IBJA silver history (ADR 059)",
  "ciphertext": "data/encrypted/data/ibja_silver.parquet.enc",
- "ciphertext_sha256": "99c7ac3c17ea403ab507aceda42969bc3cd2e4a1e65a5c57c4c6c2d8c5992fbf",
+ "ciphertext_sha256": "eca9e8816641774f3fe67b8f3b2ff7bb8bacd066f4600107e1ca3eacffa27f0d",
  "format": "GRTENC v1, AES-256-GCM, scrypt",
  "key_id": "88fadeb62be0b8f4",
  "path": "data/ibja_silver.parquet",
- "plaintext_bytes": 4016,
- "plaintext_sha256": "fc764c46b5b84b189098cce9580a95e63705f683894054341dfcfe17c7316b29"
+ "plaintext_bytes": 4084,
+ "plaintext_sha256": "691614b9f966a7009f97865fcf03a0a77ca17931b77a254ed14d510ef632504d"
 }

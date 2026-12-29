@@ -1,4 +1,4 @@
-// tests/test_old_gold_headless.js -- the old-gold exchange calculator (flag old_gold) on the REAL page.
+// tests/test_old_gold_headless.js -- the old-gold exchange calculator (flag old_gold) on the REAL page /tools/.
 //
 //   - flag off: no trace of it in the page;
 //   - flag on: no default deduction: with none typed, only the value before any deduction, at the page's
@@ -25,7 +25,7 @@ const MIME = {
 const server = http.createServer((req, res) => {
   const u = req.url.split("?")[0];
   try {
-    const file = path.join(ROOT, u === "/" ? "index.html" : u);
+    const file = path.join(ROOT, u.endsWith("/") ? `${u}index.html` : u);
     const data = fs.readFileSync(file);
     res.writeHead(200, { "Content-Type": MIME[path.extname(file)] || "application/octet-stream" });
     res.end(data);
@@ -55,8 +55,8 @@ async function open(browser, width, { off = false } = {}) {
   page.on("request", (r) => requests.push(r.url() + (r.postData() || "")));
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto(base, { waitUntil: "load" });
-  await page.waitForFunction(() => /\d/.test(document.getElementById("hero-price").textContent), null, { timeout: 20000 });
+  await page.goto(`${base}tools/`, { waitUntil: "load" });
+  await page.waitForFunction(() => allReadings.length && lastForecast, null, { timeout: 20000 });
   return { ctx, page, requests, errors };
 }
 
@@ -71,6 +71,8 @@ try {
     const { ctx, page } = await open(browser, 390, { off: true });
     assert("flag off: no section, no field, no text", await page.evaluate(() =>
       !document.querySelector("[id^=oldgold-]") && !document.body.textContent.includes("old gold worth")));
+    await page.goto(base, { waitUntil: "load" });
+    assert("flag off: the home page has no button to it", await page.locator("#oldgold-link").isHidden() && await page.locator("#bill-link").isVisible());
     await ctx.close();
   }
   for (const width of [360, 390, 1280]) {
@@ -87,12 +89,16 @@ try {
     await page.waitForTimeout(600);
     const before = requests.length;
     await page.fill("#oldgold-grams", "10");
-    const hero = num(await page.textContent("#hero-price"));
+    const home = await ctx.newPage(); // the home page's own 22K figure
+    await home.goto(base, { waitUntil: "load" });
+    await home.waitForFunction(() => /\d/.test(document.getElementById("hero-price").textContent), null, { timeout: 20000 });
+    const hero = num(await home.textContent("#hero-price"));
+    await home.close();
     assert("the deduction starts empty, with a hint and no placeholder number", await page.evaluate(() => {
       const el = document.getElementById("oldgold-cut");
       return el.value === "" && !el.placeholder && /Type 0 if it takes off nothing/.test(document.getElementById(el.getAttribute("aria-describedby")).textContent);
     }));
-    assert("a weight alone gives only the value before any deduction, at this page's 22K rate",
+    assert("a weight alone gives only the value before any deduction, at the home page's 22K rate",
       (await worth()) === null && (await full()) === hero * 10, `${hero} ${await full()}`);
     await page.fill("#oldgold-new", "200000");
     assert("with no deduction typed, nothing after it is shown, and the page says what is missing",
@@ -135,7 +141,7 @@ try {
     assert("a half-typed rate is marked, not replaced by the page's", (await worth()) === null
       && (await page.getAttribute("#oldgold-rate", "aria-invalid")) === "true");
     await page.fill("#oldgold-rate", "11700");
-    await page.click("#lang-toggle");
+    await page.selectOption("#lang-toggle", "hi");
     assert("a language switch keeps what was typed", (await page.inputValue("#oldgold-new")) === "200000"
       && (await worth()) === "112320");
     const hi = await page.locator("#oldgold-section").innerText();

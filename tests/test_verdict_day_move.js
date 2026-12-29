@@ -58,6 +58,14 @@ test("after a weekend it names the day it is counted from and never says today o
   assert.doesNotMatch(v.headline + v.reason, /today|yesterday/);
 });
 
+test("Hindi names the day too", () => {
+  const hi = loadApp({ lang: "hi" });
+  const flat = hi.pure("computeVerdict")(FLAT_WEEK, null);
+  const line = (day) => hi.pure("adjustFlatForDayMove")(flat, since(-120, day), NOW).reason;
+  assert.match(line(YESTERDAY), /दुकान का भाव बीते कल से ₹120 घटा।$/);
+  assert.match(line(FRIDAY), /दुकान का भाव 25 दिस॰ से ₹120 घटा।$/);
+});
+
 test("a big down move is worded as a fall, at exactly the threshold", () => {
   const v = adjustFlatForDayMove(computeVerdict(FLAT_WEEK, null), since(-100, YESTERDAY), NOW);
   assert.match(v.reason, /fell ₹100/);

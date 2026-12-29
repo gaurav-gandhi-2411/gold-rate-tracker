@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib.util
+import re
 import sys
 from pathlib import Path
 
@@ -84,3 +85,29 @@ def test_cli_output_is_lf_only_on_every_os() -> None:
     ).stdout
     assert b"\r" not in out
     assert b"i18n.js\n" in out
+
+
+def test_every_file_an_offline_page_loads_is_stored_offline_too() -> None:
+    """A script left out of the list fails only offline: planted for theme.js, it passed every other test."""
+    files = mod.shell_files(REPO_ROOT)
+    pages = [f for f in files if f.endswith(".html")]
+    assert {"index.html", "hi/index.html", "how-we-know.html", "tools/index.html"} <= set(pages)
+    for page in pages:
+        html = (REPO_ROOT / page).read_text(encoding="utf-8")
+        loaded = re.findall(r'(?:src|href)="([^":]+\.(?:js|css))(?:\?[^"]*)?"', html)
+        base = "" if '<base href="../' in html or "/" not in page else page.rsplit("/", 1)[0] + "/"
+        found = {
+            ((REPO_ROOT / (base + f)).resolve().relative_to(REPO_ROOT)).as_posix() for f in loaded
+        }
+        assert {"style.css", "theme.js"} <= found, (page, found)
+        assert found <= set(files), (page, sorted(found - set(files)))
+
+
+def test_every_page_in_the_sitemap_opens_offline() -> None:
+    site = "https://gaurav-gandhi-2411.github.io/gold-rate-tracker/"
+    urls = re.findall(
+        r"<loc>([^<]+)</loc>", (REPO_ROOT / "sitemap.xml").read_text(encoding="utf-8")
+    )
+    assert len(urls) >= 5 and all(u.startswith(site) for u in urls), urls
+    pages = {u[len(site) :] + ("index.html" if u.endswith("/") else "") for u in urls}
+    assert pages <= set(mod.shell_files(REPO_ROOT)), pages
