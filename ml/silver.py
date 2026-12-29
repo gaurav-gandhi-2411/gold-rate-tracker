@@ -2,6 +2,7 @@
 
     python -m ml.silver                  # update the store and the page's file
     python -m ml.silver --page FILE      # the same from a saved copy of the page (no request)
+    python -m ml.silver --clear-history  # takedown: empty the published history (ADR 059)
 
 Source: https://ibjarates.com/, the page ``ml/ibja.py`` reads for gold. IBJA states silver in rupees per kg,
 without 3% GST or making charges. This module is separate on purpose: it has its own request, store and step,
@@ -16,22 +17,24 @@ page and on the archived copies of 2026-06-23 and 2026-12-18):
 So every run also fills days that earlier runs missed, and the first run back-fills what the page offers.
 
 Files:
-  * ``data/ibja_silver.parquet``: every rate, encrypted (ADR 060). Never published: IBJA's API terms ask for
-    written permission to publish its rate history (ADR 059);
-  * ``data/silver_rate.json``: what the page shows, overwritten each time. The latest rate, its date, and the
-    change from the same rate (morning or afternoon) of the previous publishing day (GG, 2026-12-28). Nothing
-    else: no series, no chart (GG, 2026-12-27).
+  * ``data/ibja_silver.parquet``: every rate, morning and afternoon, encrypted (ADR 060);
+  * ``data/silver_rate.json``: the latest rate, its date, and the change from the same rate (morning or
+    afternoon) of the previous publishing day (GG, 2026-12-28);
+  * ``data/silver_history.json``: the afternoon rate of every stored day, for the silver page's chart. GG chose
+    on 2026-12-28 to publish it before IBJA gives permission (ADR 059). The flag ``silver_history`` in flags.js
+    is the one switch: off, the page hides the chart and this module writes a file with no rates in it.
 """
 
 from __future__ import annotations
 
 import argparse
 import html as html_lib
+import itertools
 import json
 import logging
 import os
 import re
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, time
 from io import StringIO
 from pathlib import Path
 from typing import Any
@@ -45,6 +48,9 @@ ROOT = Path(__file__).resolve().parent.parent
 STORE = ROOT / "data" / "ibja_silver.parquet"
 STORE_ENC = ROOT / "data" / "encrypted" / "data" / "ibja_silver.parquet.enc"
 PUBLIC = ROOT / "data" / "silver_rate.json"
+HISTORY = ROOT / "data" / "silver_history.json"
+FLAGS = ROOT / "flags.js"
+SOURCE = "IBJA, ibjarates.com, silver 999, without GST"
 AM, PM = "silver999_am", "silver999_pm"  # Rs per kg
 
 # Wide limits around the page's own four-month series (read on 2026-12-27). Outside them a cell is another unit
@@ -53,6 +59,9 @@ MIN_PER_KG, MAX_PER_KG = 20_000.0, 1_000_000.0
 # The largest day-to-day move in that series was 6.34% (79 moves). A bigger step than this is held back until
 # a rate of a later day confirms it.
 MAX_STEP = 0.15
+IST = ZoneInfo("Asia/Kolkata")
+# IBJA's morning rate comes out at about 09:30 IST (ml/ibja.py): a rate read earlier belongs to an earlier day.
+PUBLISHES_FROM = time(9, 0)
 USER_AGENT = "gold-rate-tracker/1.0 (+https://gaurav-gandhi-2411.github.io/gold-rate-tracker/)"
 
 Rates = dict[str, dict[str, float]]  # {"2026-01-05": {"silver999_am": 100100.0, ...}}
@@ -90,8 +99,12 @@ def _table_after(page: str, anchor: str) -> pd.DataFrame | None:
         return None
 
 
-def parse_page(page: str, today: date) -> Rates:
-    """Every silver rate on the page. The dated tables win over the chart series for the same cell."""
+def parse_page(page: str, now: datetime, stored: Rates | None = None) -> Rates:
+    """Every silver rate on the page. The dated tables win over the chart series for the same cell.
+
+    ``now`` is an aware time. ``stored`` holds the rates of earlier runs."""
+    now = now.astimezone(IST)
+    today = now.date()
     out: Rates = {}
     for anchor, col in (("tab-am", AM), ("tab-pm", PM)):
         table = _table_after(page, anchor)
@@ -101,20 +114,6 @@ def parse_page(page: str, today: date) -> Rates:
             day = pd.to_datetime(str(row.iloc[0]), format="%d/%m/%Y", errors="coerce")
             if pd.notna(day) and day.date() <= today:
                 _put(out, day.date(), col, row["Silver 999"])
-
-    # Today's cells carry no date. A cell that repeats the newest dated day's rate is taken as that day's, left
-    # standing, and is not dated today. If the rate really did not move, tomorrow's dated table fills it in.
-    cells = {}
-    for name, col in (("AM", AM), ("PM", PM)):
-        m = re.search(rf'id="lblSilver999_{name}"[^>]*>([^<]*)<', page)
-        value = as_rate(m.group(1)) if m else None
-        if value is not None:
-            cells[col] = value
-    last = out[max(out)] if out else {}
-    if today.isoformat() not in out:
-        for col, value in cells.items():
-            if value != last.get(col):
-                _put(out, today, col, value)
 
     m = re.search(r'id="HdnSilver"\s+value="([^"]*)"', page)
     if m:
@@ -128,7 +127,43 @@ def parse_page(page: str, today: date) -> Rates:
             day = pd.to_datetime(str(label), format="%d/%m/%Y", errors="coerce")
             if pd.notna(day) and day.date() <= today:
                 _put(out, day.date(), PM, value)
+
+    # Today's cells carry no date. Overnight they still hold the day before's rates, while the tables end a day
+    # earlier still (seen 2026-12-29 00:51 IST), so nothing read before PUBLISHES_FROM is dated today. After it,
+    # a cell that repeats the newest earlier day's rate is taken as that day's, left standing; so is one beside
+    # it whose rate for that day is not known. If the rate really did not move, tomorrow's table fills it in.
+    if now.time() < PUBLISHES_FROM:
+        return out
+    known = {d: {**(stored or {}).get(d, {}), **out.get(d, {})} for d in {*out, *(stored or {})}}
+    before = [d for d in known if d < today.isoformat()]
+    last = known[max(before)] if before else {}
+    cells = {}
+    for name, col in (("AM", AM), ("PM", PM)):
+        m = re.search(rf'id="lblSilver999_{name}"[^>]*>([^<]*)<', page)
+        value = as_rate(m.group(1)) if m else None
+        if value is not None:
+            cells[col] = value
+    published = today.isoformat() in out  # the page itself dates a rate today
+    standing = any(v == last.get(col) for col, v in cells.items())
+    for col, value in cells.items():
+        if published or not (value == last.get(col) or (standing and col not in last)):
+            _put(out, today, col, value)
     return out
+
+
+def drop_impossible(df: pd.DataFrame) -> pd.DataFrame:
+    """Remove stored days whose rates were read before IBJA could have published them.
+
+    Until 2026-12-29 a run between midnight and the morning rate stored the day before's rates under the new
+    day. ``fetched_at`` shows it: a time before PUBLISHES_FROM on the row's own date. The day's real rates are
+    then stored as usual, when they are out."""
+    bad = []
+    for row in df.to_dict("records"):
+        read = datetime.fromisoformat(str(row["fetched_at"])).astimezone(IST)
+        bad.append(read.date().isoformat() == str(row["date"]) and read.time() < PUBLISHES_FROM)
+    if any(bad):
+        logger.warning("silver: %d stored day(s) read before publication removed", sum(bad))
+    return df[[not b for b in bad]].reset_index(drop=True)
 
 
 def _sequence(rates: Rates) -> list[tuple[str, str, float]]:
@@ -231,12 +266,58 @@ def public_view(rates: Rates) -> dict[str, Any] | None:
         change = {"per_kg": moved, "since": since, "since_fix": name[col]}
     return {
         "schema": 1,
-        "source": "IBJA, ibjarates.com, silver 999, without GST",
+        "source": SOURCE,
         "date": day,
         "fix": name[col],
         "per_kg": round(value),
         "change": change,
     }
+
+
+def history_on(flags: Path = FLAGS) -> bool:
+    """The flag ``silver_history``, read from the file the page reads. Anything unclear means off."""
+    try:
+        found = re.findall(
+            r"^\s*silver_history:\s*(\w+),", flags.read_text(encoding="utf-8"), re.MULTILINE
+        )
+    except OSError:
+        return False
+    return found == ["true"]
+
+
+def history_view(rates: Rates, publish: bool) -> dict[str, Any]:
+    """The chart's file: one afternoon rate per day, oldest first; no rates at all when not published."""
+    rows = [[d, round(rates[d][PM])] for d in sorted(rates) if PM in rates[d]] if publish else []
+    return {"schema": 1, "source": SOURCE, "fix": "pm", "unit": "INR per kg", "rows": rows}
+
+
+def history_problems(rows: list[list[Any]]) -> list[str]:
+    """What would make the published series wrong. The page checks the same things again before drawing it.
+
+    A gap is not a problem here: the page draws no line across one longer than a week."""
+    out = []
+    if len(rows) < 2:
+        out.append(f"only {len(rows)} day(s)")
+    for d, v in rows:
+        if date.fromisoformat(d).weekday() >= 5:
+            out.append(f"{d} is a weekend")
+        if not MIN_PER_KG <= v <= MAX_PER_KG:
+            out.append(f"{d}: {v} is outside the limits")
+    for i, ((d0, v0), (d1, v1)) in enumerate(itertools.pairwise(rows)):
+        if d1 <= d0:
+            out.append(f"{d1} comes after {d0}")
+        after = rows[i + 2][1] if i + 2 < len(rows) else None
+        # as in hold_jumps: a step that the next day confirms is a real one
+        if abs(v1 / v0 - 1) > MAX_STEP and (after is None or abs(after / v1 - 1) > MAX_STEP):
+            out.append(f"{d1}: an unconfirmed step of over 15% from {d0}")
+    return out
+
+
+def _write_json(path: Path, data: dict[str, Any]) -> None:
+    """Write only when something changed, so that a run without news makes no commit."""
+    text = json.dumps(data, separators=(",", ":")) + "\n"
+    if not path.exists() or path.read_text(encoding="utf-8") != text:
+        _replace(path, lambda tmp: tmp.write_text(text, encoding="utf-8", newline="\n"))
 
 
 def _replace(path: Path, write: Any) -> None:
@@ -246,31 +327,56 @@ def _replace(path: Path, write: Any) -> None:
     os.replace(tmp, path)
 
 
-def update(page: str, now: datetime, store: Path, public: Path) -> int:
-    """Read one copy of the page into the store and the page's file. Returns the cells added."""
-    today = now.astimezone(ZoneInfo("Asia/Kolkata")).date()
-    df = load_store(store)
-    found = parse_page(page, today)
+def update(
+    page: str,
+    now: datetime,
+    store: Path,
+    public: Path,
+    history: Path | None = None,
+    publish: bool = False,
+) -> int:
+    """Read one copy of the page into the store and the page's files. Returns the cells added.
+
+    A series with a problem is not published: the last good file stays, and the run says why."""
+    kept = load_store(store)
+    df = drop_impossible(kept)
+    stored = _stored_rates(df)
+    found = parse_page(page, now, stored)
     if not found:
         raise ValueError("no silver rate found on the page: its layout may have changed")
-    stored = _stored_rates(df)
     check_agrees(found, stored)
     merged, filled = merge(df, hold_jumps(found, stored), now)
-    if filled:
+    if filled or len(df) < len(kept):
         _replace(store, lambda tmp: merged.to_parquet(tmp, index=False))
-    view = public_view(_stored_rates(merged))
+    rates = _stored_rates(merged)
+    view = public_view(rates)
     if view is not None:
-        text = json.dumps(view, separators=(",", ":")) + "\n"
-        if not public.exists() or public.read_text(encoding="utf-8") != text:
-            _replace(public, lambda tmp: tmp.write_text(text, encoding="utf-8", newline="\n"))
+        _write_json(public, view)
     logger.info("silver: %d new cell(s), %d day(s) stored", filled, len(merged))
+    if history is not None:
+        series = history_view(rates, publish)
+        problems = history_problems(series["rows"]) if publish else []
+        if problems:
+            raise ValueError(f"the history was not published: {'; '.join(problems[:5])}")
+        _write_json(history, series)
     return filled
 
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="IBJA silver 999")
     ap.add_argument("--page", type=Path, help="a saved copy of the page, instead of a request")
+    ap.add_argument(
+        "--clear-history",
+        action="store_true",
+        help="takedown: write the published history with no rates in it, and stop",
+    )
     args = ap.parse_args(argv)
+    if args.clear_history:
+        if history_on():
+            logger.warning("silver: first turn the flag silver_history off in flags.js")
+            return 1
+        _write_json(HISTORY, history_view({}, publish=False))
+        return 0
     if STORE_ENC.exists() and not STORE.exists():
         logger.warning("silver: the store was not decrypted in this run; nothing updated")
         return 1
@@ -282,7 +388,7 @@ def main(argv: list[str] | None = None) -> int:
         logger.warning("silver: the page could not be fetched; nothing updated")
         return 1
     try:
-        update(page, datetime.now(UTC), STORE, PUBLIC)
+        update(page, datetime.now(UTC), STORE, PUBLIC, HISTORY, publish=history_on())
     except ValueError as exc:
         logger.warning("silver: %s", exc)
         return 1

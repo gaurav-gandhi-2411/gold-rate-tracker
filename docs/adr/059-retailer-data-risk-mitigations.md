@@ -202,3 +202,20 @@ GG added IBJA's silver 999 rate to the page (brief B1) and chose **option A**: u
 - **Requests.** Silver reads the same page as gold in its own request, so each `check-price` run now asks IBJA's site twice instead of once. That keeps a silver problem away from the gold read.
 - **What to do when permission arrives.** File it, note its date and limits here, then build the chart from the encrypted store in its own PR.
 - **If IBJA refuses or asks us to stop.** Set `silver_rate` to off in `flags.js` with a version bump, and remove the silver step from `check-price.yml`.
+
+## Addendum, 2026-12-28: GG decides to publish the silver history now
+
+GG decided on 2026-12-28 to publish IBJA's silver history on the new silver page (`/silver/`) before IBJA gives permission. **This replaces "The silver chart waits for IBJA's written permission" in the 2026-12-27 addendum**, for silver only. GG accepts the risk that IBJA's API terms, quoted above, describe: they ask for written permission to publish rates and historic data, and speak of legal action against subscribers who publish without it. We are not a subscriber. The request for permission is still to be sent (`docs/FOR_GG.md`), and it says plainly that the history is published.
+
+- **What is published.** `data/silver_history.json`: IBJA's afternoon silver 999 rate, one per publishing day, from 2026-08-28 (the first day IBJA's own page offered). The page draws it for 7 days, 30 days or all of it, names IBJA as the source, and joins no points more than a week apart. The morning rates stay in the encrypted store (ADR 060).
+- **Checks before each publication** (`ml/silver.py`, `history_problems`): days in order and only once, no weekend, rates inside fixed limits, no step above 15% that the next day does not confirm. A series that fails is not published; the last good file stays. The page repeats these checks and shows no chart if one fails. `scripts/check_price_history_integrity.py` also compares the series with COMEX silver in rupees on every price run, report-only.
+- **The commercial rule above is unchanged.** Nothing commercial happens on this data without the legal review.
+
+**Takedown: one switch.**
+
+1. In `flags.js`, set `silver_history` to `false`. The page then shows no chart and asks for no history file; `ml/silver.py` reads the same line and publishes no rates.
+2. Run `python -m ml.silver --clear-history`. It empties `data/silver_history.json`, so the numbers go with the same change (a test fails if they do not).
+3. Run `python scripts/bump_sw_version.py <new version>` and `python scripts/build_hi_page.py`, then merge the pull request. Installed copies of the site update on their next visit.
+   The page's description and its preview picture (`og-silver.png`) still mention a price chart: change `silverPageDescription` in each language, and the picture, in the same pull request if the chart is gone for good.
+4. If IBJA objects to the latest rate too, also set `silver_rate` to `false`: the header's switch goes away and the silver page shows no rate. Then remove the silver step from `check-price.yml`.
+5. Earlier versions of the file stay in the repository's git history, which is public. Removing them needs a history rewrite, which only GG can order.

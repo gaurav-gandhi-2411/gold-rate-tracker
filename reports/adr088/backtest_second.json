@@ -1,0 +1,559 @@
+{
+ "ibja": {
+  "shard": "ibja",
+  "rule_b_sha256": "b0fa06c9d007c668f8ecd788b1c8fd66e2d77cf0cf7f5469f994f7a908fc071e",
+  "recomputed": {
+   "pairs": 72,
+   "beta": 0.822238534191239,
+   "premium": {
+    "fit": 0.005531429484183958,
+    "one": 0.008520882748015535,
+    "half": 0.012528217795076551
+   }
+  },
+  "all_dates": {
+   "dates": 34,
+   "entries": 344,
+   "first": "2026-11-02",
+   "last": "2026-12-24",
+   "hold": {
+    "second": {
+     "coverage": 0.7647058823529411,
+     "width_pct": 7.195963859283861,
+     "interval_score_pct": 10.140153754995115
+    }
+   },
+   "models": {
+    "fit": {
+     "coverage": 0.7687950937950938,
+     "wilson": [
+      0.604433383983088,
+      0.8785817733587364
+     ],
+     "width_pct": 3.9221494141942905,
+     "interval_score_pct": 6.563707983458218,
+     "width_ratio": {
+      "second": 0.5450485148190588
+     },
+     "p_band": {
+      "second": 9.565909175890397e-10
+     },
+     "gates": {
+      "coverage": true,
+      "wilson": true,
+      "width": true,
+      "interval_score": true
+     },
+     "range_passes": true
+    },
+    "one": {
+     "coverage": 0.7733812419798579,
+     "wilson": [
+      0.609383752400725,
+      0.8818725489879674
+     ],
+     "width_pct": 4.163337503222328,
+     "interval_score_pct": 6.8013741431830335,
+     "width_ratio": {
+      "second": 0.5785656493884422
+     },
+     "p_band": {
+      "second": 5.16992295640506e-08
+     },
+     "gates": {
+      "coverage": true,
+      "wilson": true,
+      "width": true,
+      "interval_score": true
+     },
+     "range_passes": true
+    },
+    "half": {
+     "coverage": 0.7809290382819796,
+     "wilson": [
+      0.6175730638310968,
+      0.8872463572075118
+     ],
+     "width_pct": 4.5900514805811605,
+     "interval_score_pct": 7.2962726824710655,
+     "width_ratio": {
+      "second": 0.6378647211602255
+     },
+     "p_band": {
+      "second": 2.921167197023067e-09
+     },
+     "gates": {
+      "coverage": true,
+      "wilson": true,
+      "width": true,
+      "interval_score": true
+     },
+     "range_passes": true
+    }
+   }
+  },
+  "look_dates": {
+   "dates": 14,
+   "entries": 135,
+   "first": "2026-12-07",
+   "last": "2026-12-24",
+   "hold": {
+    "second": {
+     "coverage": 0.9285714285714286,
+     "width_pct": 7.744219725233552,
+     "interval_score_pct": 7.792132546825514
+    },
+    "first": {
+     "coverage": 1.0,
+     "width_pct": 9.779902148909477,
+     "interval_score_pct": 9.779902148909477
+    }
+   },
+   "models": {
+    "fit": {
+     "coverage": 0.9313492063492064,
+     "wilson": [
+      0.6888294306231431,
+      0.9881153376587251
+     ],
+     "width_pct": 4.203581922727928,
+     "interval_score_pct": 4.464311401708916,
+     "width_ratio": {
+      "second": 0.5428025123087731,
+      "first": 0.42981840295781026
+     },
+     "p_band": {
+      "second": 3.3451019731955967e-13,
+      "first": 2.21624940621723e-11
+     },
+     "gates": {
+      "coverage": false,
+      "wilson": true,
+      "width": true,
+      "interval_score": true
+     },
+     "range_passes": false
+    },
+    "one": {
+     "coverage": 0.9011904761904762,
+     "wilson": [
+      0.6516043758854323,
+      0.9780103074015672
+     ],
+     "width_pct": 4.4275496526075395,
+     "interval_score_pct": 5.005171133016835,
+     "width_ratio": {
+      "second": 0.5717231444481016,
+      "first": 0.45271921796285464
+     },
+     "p_band": {
+      "second": 2.0738447170653984e-07,
+      "first": 7.257057177412207e-10
+     },
+     "gates": {
+      "coverage": false,
+      "wilson": true,
+      "width": true,
+      "interval_score": true
+     },
+     "range_passes": false
+    },
+    "half": {
+     "coverage": 0.9527777777777777,
+     "wilson": [
+      0.7167516375841577,
+      0.9938224016151168
+     ],
+     "width_pct": 4.8294385945515605,
+     "interval_score_pct": 4.919486516419024,
+     "width_ratio": {
+      "second": 0.623618487840092,
+      "first": 0.4938125679601073
+     },
+     "p_band": {
+      "second": 3.1011304635342185e-11,
+      "first": 6.89330592607007e-10
+     },
+     "gates": {
+      "coverage": false,
+      "wilson": true,
+      "width": true,
+      "interval_score": true
+     },
+     "range_passes": false
+    }
+   }
+  },
+  "adr088_same_dates": {
+   "dates": 14,
+   "entries": 135,
+   "first": "2026-12-07",
+   "last": "2026-12-24",
+   "models": {
+    "fit": {
+     "mae_pct": 0.9543771491002874,
+     "coverage": 0.9928571428571429,
+     "wilson": [
+      0.7736501026023497,
+      0.9998231284980001
+     ],
+     "width_pct": 5.4872600686923425,
+     "interval_score_pct": 5.492908813091517,
+     "mae_ratio": 0.5597724399089341,
+     "width_ratio": 0.5610751503586575,
+     "p_point": 0.00048018565970531224,
+     "p_band": 3.1413760481768804e-12,
+     "gates": {
+      "point": true,
+      "coverage": false,
+      "wilson": true,
+      "width": true,
+      "interval_score": true
+     },
+     "passes": false
+    },
+    "one": {
+     "mae_pct": 1.0449999944025945,
+     "coverage": 0.9571428571428572,
+     "wilson": [
+      0.7226204106243286,
+      0.9948040356136771
+     ],
+     "width_pct": 5.90685838418763,
+     "interval_score_pct": 6.138166726977369,
+     "mae_ratio": 0.6129256103030336,
+     "width_ratio": 0.6039792928650399,
+     "p_point": 0.00024793239446152526,
+     "p_band": 2.7265412150256907e-11,
+     "gates": {
+      "point": true,
+      "coverage": false,
+      "wilson": true,
+      "width": true,
+      "interval_score": true
+     },
+     "passes": false
+    },
+    "half": {
+     "mae_pct": 1.0795525756872588,
+     "coverage": 0.975,
+     "wilson": [
+      0.74739027966717,
+      0.9980585590020078
+     ],
+     "width_pct": 6.918521453721816,
+     "interval_score_pct": 6.947413464446715,
+     "mae_ratio": 0.6331917941163216,
+     "width_ratio": 0.7074223594858028,
+     "p_point": 0.0007521775809139486,
+     "p_band": 2.6078872394919017e-10,
+     "gates": {
+      "point": true,
+      "coverage": false,
+      "wilson": true,
+      "width": true,
+      "interval_score": true
+     },
+     "passes": false
+    },
+    "hold": {
+     "mae_pct": 1.7049377230067793,
+     "coverage": 1.0,
+     "wilson": [
+      0.7846829880728186,
+      1.0
+     ],
+     "width_pct": 9.779902148909477,
+     "interval_score_pct": 9.779902148909477
+    }
+   },
+   "winner": null
+  },
+  "looks_of_20": {
+   "looks": 0,
+   "first": 0,
+   "second": 0,
+   "none": 0,
+   "coverage_gate_passed": {
+    "first": 0,
+    "second": 0
+   }
+  }
+ },
+ "world": {
+  "shard": "world",
+  "rule_b_sha256": "b0fa06c9d007c668f8ecd788b1c8fd66e2d77cf0cf7f5469f994f7a908fc071e",
+  "recomputed": {
+   "q_world": 1.0105148334913088,
+   "q_hold": 1.197201037558876
+  },
+  "all_dates": {
+   "dates": 547,
+   "entries": 5250,
+   "first": "2024-10-07",
+   "last": "2026-12-28",
+   "hold": {
+    "second": {
+     "coverage": 0.7995734308348568,
+     "width_pct": 6.540155272395823,
+     "interval_score_pct": 9.56027600544738
+    }
+   },
+   "models": {
+    "fit": {
+     "coverage": 0.8369825668769103,
+     "wilson": [
+      0.803695682162467,
+      0.8655691812090356
+     ],
+     "width_pct": 3.5999313053870994,
+     "interval_score_pct": 5.479806354408121,
+     "width_ratio": {
+      "second": 0.5504351434256323
+     },
+     "p_band": {
+      "second": 0.0
+     },
+     "gates": {
+      "coverage": true,
+      "wilson": false,
+      "width": true,
+      "interval_score": true
+     },
+     "range_passes": false
+    },
+    "one": {
+     "coverage": 0.86037937116951,
+     "wilson": [
+      0.8288128888661959,
+      0.8869192418578524
+     ],
+     "width_pct": 3.8813428559539833,
+     "interval_score_pct": 5.586308447698226,
+     "width_ratio": {
+      "second": 0.59346341092788
+     },
+     "p_band": {
+      "second": 0.0
+     },
+     "gates": {
+      "coverage": true,
+      "wilson": false,
+      "width": true,
+      "interval_score": true
+     },
+     "range_passes": false
+    },
+    "half": {
+     "coverage": 0.7934055889266127,
+     "wilson": [
+      0.7574871528226109,
+      0.8252315711911787
+     ],
+     "width_pct": 4.3600365741510645,
+     "interval_score_pct": 6.993551667125366,
+     "width_ratio": {
+      "second": 0.6666564313164807
+     },
+     "p_band": {
+      "second": 0.0
+     },
+     "gates": {
+      "coverage": true,
+      "wilson": true,
+      "width": true,
+      "interval_score": true
+     },
+     "range_passes": true
+    }
+   }
+  },
+  "look_dates": {
+   "dates": 527,
+   "entries": 5056,
+   "first": "2024-11-04",
+   "last": "2026-12-28",
+   "hold": {
+    "second": {
+     "coverage": 0.7957621758380772,
+     "width_pct": 6.597485626620479,
+     "interval_score_pct": 9.666068057444036
+    },
+    "first": {
+     "coverage": 0.7858370229812355,
+     "width_pct": 6.664228445409452,
+     "interval_score_pct": 9.731562280509952
+    }
+   },
+   "models": {
+    "fit": {
+     "coverage": 0.8331151542768352,
+     "wilson": [
+      0.7988928888607147,
+      0.8625160372818188
+     ],
+     "width_pct": 3.628524736049604,
+     "interval_score_pct": 5.564991639630506,
+     "width_ratio": {
+      "second": 0.5499860009408302,
+      "first": 0.5444778440254484
+     },
+     "p_band": {
+      "second": 0.0,
+      "first": 0.0
+     },
+     "gates": {
+      "coverage": true,
+      "wilson": true,
+      "width": true,
+      "interval_score": true
+     },
+     "range_passes": true
+    },
+    "one": {
+     "coverage": 0.8564300325252999,
+     "wilson": [
+      0.8239094326822557,
+      0.8837917992514627
+     ],
+     "width_pct": 3.908892296391784,
+     "interval_score_pct": 5.6658446142209735,
+     "width_ratio": {
+      "second": 0.592482123889687,
+      "first": 0.5865483646624332
+     },
+     "p_band": {
+      "second": 0.0,
+      "first": 0.0
+     },
+     "gates": {
+      "coverage": true,
+      "wilson": false,
+      "width": true,
+      "interval_score": true
+     },
+     "range_passes": false
+    },
+    "half": {
+     "coverage": 0.7885169121412007,
+     "wilson": [
+      0.7516273110108175,
+      0.8212306289035102
+     ],
+     "width_pct": 4.385939078965822,
+     "interval_score_pct": 7.086350533920564,
+     "width_ratio": {
+      "second": 0.6647894860534151,
+      "first": 0.6581315623996963
+     },
+     "p_band": {
+      "second": 0.0,
+      "first": 0.0
+     },
+     "gates": {
+      "coverage": true,
+      "wilson": true,
+      "width": true,
+      "interval_score": true
+     },
+     "range_passes": true
+    }
+   }
+  },
+  "adr088_same_dates": {
+   "dates": 527,
+   "entries": 5056,
+   "first": "2024-11-04",
+   "last": "2026-12-28",
+   "models": {
+    "fit": {
+     "mae_pct": 1.1370009212466137,
+     "coverage": 0.7938435756551617,
+     "wilson": [
+      0.7572371048463937,
+      0.8261970659882591
+     ],
+     "width_pct": 3.43274751241778,
+     "interval_score_pct": 5.524356023057886,
+     "mae_ratio": 0.5455471614032005,
+     "width_ratio": 0.5151005162169033,
+     "p_point": 0.0,
+     "p_band": 0.0,
+     "gates": {
+      "point": true,
+      "coverage": true,
+      "wilson": true,
+      "width": true,
+      "interval_score": true
+     },
+     "passes": true
+    },
+    "one": {
+     "mae_pct": 1.1370009212466141,
+     "coverage": 0.7938435756551617,
+     "wilson": [
+      0.7572371048463937,
+      0.8261970659882591
+     ],
+     "width_pct": 3.4327475124177798,
+     "interval_score_pct": 5.524356023057887,
+     "mae_ratio": 0.5455471614032007,
+     "width_ratio": 0.5151005162169032,
+     "p_point": 0.0,
+     "p_band": 0.0,
+     "gates": {
+      "point": true,
+      "coverage": true,
+      "wilson": true,
+      "width": true,
+      "interval_score": true
+     },
+     "passes": true
+    },
+    "half": {
+     "mae_pct": 1.4756046329453236,
+     "coverage": 0.7921021320954349,
+     "wilson": [
+      0.7554021199727614,
+      0.8245743687360896
+     ],
+     "width_pct": 5.269957514448845,
+     "interval_score_pct": 7.370461412158652,
+     "mae_ratio": 0.7080134270903788,
+     "width_ratio": 0.7907828426978628,
+     "p_point": 0.0,
+     "p_band": 0.0,
+     "gates": {
+      "point": true,
+      "coverage": true,
+      "wilson": true,
+      "width": true,
+      "interval_score": true
+     },
+     "passes": true
+    },
+    "hold": {
+     "mae_pct": 2.084147809186902,
+     "coverage": 0.7858370229812355,
+     "wilson": [
+      0.7488083003202415,
+      0.8187286489735257
+     ],
+     "width_pct": 6.664228445409452,
+     "interval_score_pct": 9.731562280509952
+    }
+   },
+   "winner": "fit"
+  },
+  "looks_of_20": {
+   "looks": 26,
+   "first": 18,
+   "second": 4,
+   "none": 4,
+   "coverage_gate_passed": {
+    "first": 26,
+    "second": 16
+   }
+  }
+ }
+}

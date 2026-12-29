@@ -1,0 +1,98 @@
+{
+ "rule_sha256": "adcddad4728764c789d7a72347af0ab998769bff53594a0a2101a49a3b2a4460",
+ "points": {
+  "fix_time": {
+   "spec": {
+    "am": "mid",
+    "pm": "mid"
+   },
+   "dropped": false
+  },
+  "premium_pull": {
+   "spec": {
+    "half_life_fixes": 3,
+    "window": 240
+   },
+   "dropped": false
+  },
+  "state_beta": {
+   "spec": {
+    "states": [
+     "size",
+     "sign",
+     "since",
+     "gap",
+     "vol"
+    ],
+    "lambda": 0.3
+   },
+   "dropped": false
+  },
+  "rupee": {
+   "spec": {
+    "mode": "separate"
+   },
+   "dropped": true
+  },
+  "combination": {
+   "spec": {
+    "window": 120,
+    "shrink": 0.0
+   },
+   "dropped": true
+  },
+  "gap_days": {
+   "spec": {
+    "parts": "two",
+    "n0": 100
+   },
+   "dropped": true
+  },
+  "robust_beta": {
+   "spec": {
+    "loss": "lad",
+    "window": 120,
+    "group": "fix_slot"
+   },
+   "dropped": false
+  },
+  "gold_input": {
+   "spec": {
+    "mode": "paxg"
+   },
+   "dropped": false
+  },
+  "together": {
+   "spec": {
+    "parts": [
+     "fix_time",
+     "robust_beta"
+    ]
+   },
+   "dropped": false
+  }
+ },
+ "ranges": {
+  "adaptive_conformal": {
+   "spec": {
+    "scale": "E3c",
+    "window": 120,
+    "gamma": 0.005
+   },
+   "dropped": false
+  },
+  "quantile_regression": {
+   "spec": {
+    "window": 500,
+    "recentre": false
+   },
+   "dropped": false
+  }
+ },
+ "design_run": {
+  "run_id": "52570899172",
+  "sha": "3c3e67904c2e401c1caa62da29e3d676cd29e696",
+  "adr": "089",
+  "script": "scripts/analysis_research_089.py"
+ }
+}

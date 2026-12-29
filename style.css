@@ -124,6 +124,7 @@
    TOKENS
 ═══════════════════════════════════════════════════════════════ */
 :root {
+  color-scheme: dark;
   /* Dark-mode palette (default) */
   --ink:          #1A1612;   /* page background */
   --surface:      #241E16;   /* card background */
@@ -131,6 +132,7 @@
   --surface-alt:  #1C1710;   /* alternate surface for table row tinting */
   --line:         #3A3028;   /* border */
   --line-strong:  #4A3E32;
+  --field-line:   #857A68;   /* border of a box to type or choose in: 3:1 against the card (WCAG 1.4.11) */
 
   --cream:        #F5EDE0;   /* primary text */
   --cream-dim:    #C8BFAE;   /* secondary text */
@@ -143,6 +145,8 @@
   --gold-soft:    #FAEEDA;   /* sparkline fill, soft accent */
   --gold:         #E09B2E;   /* dark mode price, links, highlights */
   --gold-glow:    rgba(212, 147, 42, 0.18);
+  --page-glow:    rgba(212, 147, 42, 0.07);
+  --page-glow-2:  rgba(212, 147, 42, 0.04);
 
   /* Hero price material — a gold-metal gradient (warm > primary > rich),
      tuned per color-scheme below since --gold itself already means a
@@ -150,7 +154,7 @@
   --hero-gradient: linear-gradient(135deg, var(--gold-warm) 0%, var(--gold) 45%, var(--gold-rich) 100%);
 
   /* Semantic up/down */
-  --up:           #c66a4b;   /* terracotta — price rose (bad for buyer) */
+  --up:           #D37B5D;   /* terracotta — price rose (bad for buyer) */
   --down:         #6a9a72;   /* sage — price fell (good for buyer) */
 
   /* Verdict banner token colours (dark mode) */
@@ -196,8 +200,8 @@
   --status-carryover-bg:     rgba(201, 161, 90, 0.14);
   --status-carryover-border: rgba(201, 161, 90, 0.38);
 
-  --status-stale:        #E0637A;  /* not updating / offline -- rose-crimson, distinct from --up's orange-terracotta */
-  --status-stale-bg:     rgba(224, 99, 122, 0.16);
+  --status-stale:        #E87F93;  /* not updating / offline -- rose-crimson, distinct from --up's orange-terracotta */
+  --status-stale-bg:     rgba(224, 99, 122, 0.14);
   --status-stale-border: rgba(224, 99, 122, 0.42);
 
   /* Typography */
@@ -216,16 +220,11 @@
      their own: each face's unicode-range (U+0900-097F et al., now excluding
      U+20B9 -- see their own comments) means the browser only ever fetches one
      when a Devanagari character actually needs painting -- true everywhere on
-     an English page except one: #lang-toggle's own label reads "हिं" while
-     English is active (app.js's applyLanguage, "shows the OTHER language"),
-     so that one 2-glyph string (rendered via --sans, so only Noto Sans
-     Devanagari) is a real, accepted exception to "never on an English page".
-     Not preloaded for it (the preload above stays conditional on Hindi being
-     the resolved starting language) -- worst case those two glyphs paint in
-     the fallback stack's own Devanagari coverage (present on every mainstream
-     OS) until/unless the font arrives, never a blank/tofu render, and the
-     cost of always preloading a whole variable font for two button glyphs
-     would outweigh that. Also means numerals/Latin mixed into Hindi text
+     an English page except one: the
+     language list has the choice "हिं", drawn by the browser when the list is
+     opened. That 2-glyph string is a real, accepted exception, and not worth
+     preloading a whole font for: until the font arrives it paints in the
+     system's own Devanagari face, never as a blank. Also means numerals/Latin mixed into Hindi text
      (prices, "22K", the EN toggle label) keep rendering via DM Sans's
      tabular-nums, not either Devanagari face's digit shapes -- exactly the
      mixed-script behavior we want.
@@ -271,52 +270,57 @@
   --shadow-lg: 0 10px 28px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 
-/* Light mode overrides — colours only, layout unchanged */
-@media (prefers-color-scheme: light) {
-  :root {
-    --ink:          #FBF7EE;
-    --surface:      #FFFFFF;
-    --surface-2:    #F5EDE0;
-    --line:         #E2D5C0;
-    --line-strong:  #C8B89A;
+/* Light mode overrides — colours only, layout unchanged. data-theme is set before the first paint by the
+   script in <head>: the reader's choice, else the device (theme.js). */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --ink:          #FBF7EE;
+  --surface:      #FFFFFF;
+  --surface-2:    #F5EDE0;
+  --surface-alt:  #FAF4E8;
+  --line:         #E2D5C0;
+  --line-strong:  #C8B89A;
+  --field-line:   #8F816B;
 
-    --cream:        #1A1208;
-    --cream-dim:    #412C14;
-    --cream-mute:   #6B5540;
+  --cream:        #1A1208;
+  --cream-dim:    #412C14;
+  --cream-mute:   #6B5540;
 
-    --gold:         #633806;   /* --gold-deep becomes primary in light mode */
-    --gold-glow:    rgba(99, 56, 6, 0.12);
+  --gold:         #633806;   /* --gold-deep becomes primary in light mode */
+  --gold-glow:    rgba(99, 56, 6, 0.12);
 
-    --verdict-down-text:   #173404;
-    --verdict-up-text:     #501313;
-    --verdict-flat-text:   #412402;
+  --up:           #9A3F22;   /* the dark-mode pair is too pale on white */
+  --down:         #37653F;
 
-    --cmp-good-text:    #173404;
-    --cmp-caution-text: #412402;
+  --verdict-down-text:   #173404;
+  --verdict-up-text:     #501313;
+  --verdict-flat-text:   #412402;
 
-    /* Status family — darkened/richened for contrast on a light surface,
-       same pattern as the verdict/comparison text overrides above. */
-    --status-live:          #2E5A72;
-    --status-live-bg:       rgba(46, 90, 114, 0.10);
-    --status-live-border:   rgba(46, 90, 114, 0.30);
+  --cmp-good-text:    #173404;
+  --cmp-caution-text: #412402;
 
-    --status-carryover:        #7A5A1E;
-    --status-carryover-bg:     rgba(122, 90, 30, 0.10);
-    --status-carryover-border: rgba(122, 90, 30, 0.30);
+  /* Status family — darkened/richened for contrast on a light surface,
+     same pattern as the verdict/comparison text overrides above. */
+  --status-live:          #2E5A72;
+  --status-live-bg:       rgba(46, 90, 114, 0.10);
+  --status-live-border:   rgba(46, 90, 114, 0.30);
 
-    --status-stale:        #A32B44;
-    --status-stale-bg:     rgba(163, 43, 68, 0.10);
-    --status-stale-border: rgba(163, 43, 68, 0.28);
+  --status-carryover:        #7A5A1E;
+  --status-carryover-bg:     rgba(122, 90, 30, 0.10);
+  --status-carryover-border: rgba(122, 90, 30, 0.30);
 
-    /* Elevation — light mode: a conventional soft shadow off a light
-       surface; no top-highlight needed (nothing to catch light against). */
-    --shadow-sm: 0 1px 3px rgba(26, 18, 8, 0.07);
-    --shadow-md: 0 4px 14px rgba(26, 18, 8, 0.09);
-    --shadow-lg: 0 10px 28px rgba(26, 18, 8, 0.12);
+  --status-stale:        #A32B44;
+  --status-stale-bg:     rgba(163, 43, 68, 0.10);
+  --status-stale-border: rgba(163, 43, 68, 0.28);
 
-    /* Light mode needs darker stops than dark mode for contrast on white. */
-    --hero-gradient: linear-gradient(135deg, var(--gold-rich) 0%, var(--gold-deep) 55%, var(--gold-deep) 100%);
-  }
+  /* Elevation — light mode: a conventional soft shadow off a light
+     surface; no top-highlight needed (nothing to catch light against). */
+  --shadow-sm: 0 1px 3px rgba(26, 18, 8, 0.07);
+  --shadow-md: 0 4px 14px rgba(26, 18, 8, 0.09);
+  --shadow-lg: 0 10px 28px rgba(26, 18, 8, 0.12);
+
+  /* Light mode needs darker stops than dark mode for contrast on white. */
+  --hero-gradient: linear-gradient(135deg, var(--gold-rich) 0%, var(--gold-deep) 55%, var(--gold-deep) 100%);
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -415,8 +419,8 @@ body {
   padding-left:  env(safe-area-inset-left);
   padding-right: env(safe-area-inset-right);
   background-image:
-    radial-gradient(1100px 600px at 90% -10%, rgba(212,147,42,0.07), transparent 60%),
-    radial-gradient(900px 500px at -10% 110%, rgba(212,147,42,0.04), transparent 70%);
+    radial-gradient(1100px 600px at 90% -10%, var(--page-glow), transparent 60%),
+    radial-gradient(900px 500px at -10% 110%, var(--page-glow-2), transparent 70%);
 }
 
 a { color: var(--gold); text-decoration: none; }
@@ -578,7 +582,9 @@ main {
 .app-header-left {
   display: flex;
   align-items: center;
-  flex-shrink: 0;
+  gap: 12px;
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 .app-title {
@@ -598,6 +604,26 @@ main {
   gap: 6px;
 }
 
+/* Gold | Silver: links, not a toggle; each metal has its own page. On phones it takes the title's place. */
+.metal-switch {
+  display: inline-flex; flex: none;
+  border: 1px solid var(--field-line); border-radius: 999px;
+}
+.metal-switch[hidden] { display: none; }
+.metal-switch a {
+  position: relative; display: flex; align-items: center; min-height: 28px; padding: 0 12px;
+  color: var(--cream-dim); font-family: var(--sans); font-size: 13px; font-weight: 600; line-height: 1.2; white-space: nowrap;
+}
+/* 40px to the finger, 28px to the eye: a taller switch would push the phone header past 60px. Most of the
+   extra is below: on a phone the switch stands at the top edge of the screen. */
+.metal-switch a::before { content: ""; position: absolute; inset: -4px 0 -12px; }
+.metal-switch a:first-child { border-radius: 999px 0 0 999px; }
+.metal-switch a:last-child { border-radius: 0 999px 999px 0; }
+.metal-switch a:hover { color: var(--gold); text-decoration: none; }
+.metal-switch a[aria-current] { background: var(--gold); color: var(--ink); }
+.metal-switch a:focus-visible { outline-offset: -3px; }
+.metal-switch a[aria-current]:focus-visible { outline-color: var(--ink); }
+
 .freshness-pill {
   /* May wrap to two lines when its text is long; never nowrap -- a one-line pill pushed the
      header past a 390px screen and the phone zoomed the whole page out (2026-09-29). */
@@ -612,12 +638,20 @@ main {
   color: var(--cream-mute);
   font-variant-numeric: tabular-nums;
 }
-.freshness-pill { transition: color 0.3s ease-out; }
-/* Small phones (360px): a tighter header so the pill has room for one line. */
+.freshness-pill { margin-left: auto; transition: color 0.3s ease-out; } /* wide screens: beside the controls */
+/* Phones and small tablets: the pill sits under the title or the metal switch, where a long state has room beside four controls. */
+@media (max-width: 800px) {
+  .app-header-left { flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; }
+  .app-header .app-title { font-size: 17px; }
+  .app-header-left:has(.metal-switch:not([hidden])) .app-title { display: none; }
+  .app-header-left { gap: 2px; }
+  .app-header .freshness-pill { margin-left: 0; text-align: left; letter-spacing: 0.02em; }
+}
+/* Small phones (360px): a tighter header. */
 @media (max-width: 380px) {
+  .app-header { padding-left: 14px; padding-right: 8px; gap: 4px; }
   .app-title { font-size: 17px; }
   .app-header-right { gap: 2px; }
-  .freshness-pill { letter-spacing: 0.02em; }
 }
 .freshness-pill.freshness--ok    { color: var(--status-live); }
 .freshness-pill.freshness--warn  { color: var(--status-carryover); }
@@ -634,6 +668,7 @@ main {
 
 .refresh-btn,
 .share-btn,
+.theme-toggle,
 .pwa-help-btn {
   background: none;
   border: none;
@@ -654,8 +689,12 @@ main {
   touch-action: manipulation;
   flex-shrink: 0;
 }
+.theme-toggle svg { display: none; }
+:root:not([data-theme="light"]) .theme-sun,
+:root[data-theme="light"] .theme-moon { display: block; }
 .refresh-btn:active,
 .share-btn:active,
+.theme-toggle:active,
 .pwa-help-btn:active { color: var(--gold); }
 
 /* Language toggle — a compact pill (not a circular icon button like
@@ -666,13 +705,17 @@ main {
    the visually shorter pill shape. */
 .lang-toggle {
   background: var(--surface-2);
-  border: 1px solid var(--line);
+  border: 1px solid var(--field-line);
   color: var(--cream-mute);
   font-family: var(--sans);
   font-size: var(--ts-xs);
   font-weight: 600;
   letter-spacing: 0.02em;
-  padding: 0 10px;
+  padding: 0 4px;
+  appearance: none;
+  -webkit-appearance: none;
+  text-align: center;
+  text-align-last: center;
   min-height: 36px;
   min-width: 40px;
   border-radius: 999px;
@@ -682,6 +725,9 @@ main {
   flex-shrink: 0;
   transition: color 0.15s ease-out, border-color 0.15s ease-out, transform 100ms ease-out;
 }
+/* A list is as wide as its longest name; the header has room for the shown one only. */
+select.lang-toggle { width: 40px; height: 40px; }
+.lang-toggle option { background: var(--surface-2); color: var(--cream); font-size: var(--ts-base); }
 .lang-toggle:active { color: var(--gold); border-color: var(--line-strong); transform: scale(0.95); }
 @media (hover: hover) {
   .lang-toggle:hover { color: var(--gold); border-color: var(--line-strong); }
@@ -1183,7 +1229,7 @@ main { overflow-x: clip; }
   font-size: 12px;
   text-transform: uppercase;
   letter-spacing: 0.14em;
-  color: var(--cream-mute);
+  color: var(--cream-dim); /* on a tinted card --cream-mute is under 4.5:1 */
   margin-bottom: 6px;
 }
 .cmp-value {
@@ -1205,7 +1251,7 @@ main { overflow-x: clip; }
   min-height: 16.5px;
   margin-top: 4px;
   font-size: var(--ts-xs);
-  color: var(--cream-mute);
+  color: var(--cream-dim);
   letter-spacing: 0.02em;
 }
 
@@ -1252,7 +1298,7 @@ main { overflow-x: clip; }
   font-feature-settings: "tnum" 1, "lnum" 1;
   line-height: 1.1;
 }
-.karat-price .rupee { color: var(--gold); font-style: italic; margin-right: 0.04em; opacity: 0.7; }
+.karat-price .rupee { color: var(--gold); font-style: italic; margin-right: 0.04em; opacity: 0.85; }
 .karat-sub {
   font-size: var(--ts-xs);
   color: var(--cream-mute);
@@ -1299,7 +1345,7 @@ main { overflow-x: clip; }
   font-size: var(--ts-base);
   font-variant-numeric: tabular-nums;
   background: var(--surface-2);
-  border: 1px solid var(--line);
+  border: 1px solid var(--field-line);
   border-radius: var(--radius-sm);
   padding: 0 var(--space-4);
   min-height: 44px;
@@ -1427,12 +1473,16 @@ main { overflow-x: clip; }
 #oldgold-results .calc-result-card { margin-top: var(--space-3); }
 /* Labels wrap to two lines at some widths: line the fields up, not the labels. */
 #bill-section .calc-inputs,
-#oldgold-section .calc-inputs { align-items: flex-end; }
+#oldgold-section .calc-inputs,
+#silver-pay .calc-inputs { align-items: flex-end; }
 #bill-section select.calc-input,
-#oldgold-section select.calc-input { padding: 0 var(--space-2); }
+#oldgold-section select.calc-input,
+#silver-pay select.calc-input { padding: 0 var(--space-2); }
 /* The choices must be readable in full, in Hindi too (tests/test_bill_checker_headless.js measures them). */
-#bill-section .calc-input-group:has(#bill-karat) { min-width: 165px; }
-#bill-section .calc-input-group:has(#bill-making-unit) { min-width: 205px; }
+#bill-section .calc-input-group:has(#bill-karat),
+#silver-pay .calc-input-group:has(#silver-purity) { min-width: 165px; }
+#bill-section .calc-input-group:has(#bill-making-unit),
+#silver-pay .calc-input-group:has(#silver-making-unit) { min-width: 205px; }
 #bill-section .calc-input-group:has(#bill-other-gst) { min-width: 270px; }
 
 /* CLS fix, same absolute-overlay pattern as commentary-body/model-signal-wrap
@@ -1553,10 +1603,6 @@ main { overflow-x: clip; }
 .model-signal-section { margin-bottom: clamp(40px, 9vw, 56px); }
 .model-signal-section h2 { font-size: clamp(22px, 3.5vw, 32px); margin-bottom: var(--space-5); }
 .chart-section { margin-bottom: clamp(40px, 9vw, 56px); }
-.silver-rate { font-size: clamp(28px, 6vw, 40px); line-height: 1.2; margin: 0; }
-.silver-unit { font-size: var(--ts-sm); color: var(--cream-mute); }
-.silver-small, .silver-when, .silver-change { font-size: var(--ts-sm); margin: var(--space-2) 0 0; }
-#silver-section .calculator-card + .section-karat-note { margin-top: var(--space-3); }
 .chart-header {
   display: flex;
   align-items: baseline;
@@ -1699,7 +1745,7 @@ main { overflow-x: clip; }
 .history-table .rupee { color: var(--gold); font-style: italic; }
 .delta-up   { color: var(--up);        }
 .delta-down { color: var(--down);      }
-.delta-flat { color: var(--cream-mute); opacity: 0.45; }
+.delta-flat { color: var(--cream-mute); }
 .empty { text-align: center; color: var(--cream-mute); padding: 30px !important; }
 
 /* Show-all button -- visibility driven purely by the [hidden] attribute
@@ -2152,7 +2198,7 @@ main { overflow-x: clip; }
   z-index: 10;
   display: flex;
   align-items: stretch;
-  background: rgba(26, 22, 18, 0.94);
+  background: rgba(26, 22, 18, 0.94); /* --ink, nearly opaque; one per theme and metal below */
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   border-top: 1px solid var(--line);
@@ -2161,9 +2207,9 @@ main { overflow-x: clip; }
   box-shadow: 0 -1px 12px rgba(0, 0, 0, 0.30);
 }
 
-@media (prefers-color-scheme: light) {
-  .bottom-nav { background: rgba(251, 247, 238, 0.94); }
-}
+:root[data-theme="light"] .bottom-nav { background: rgba(251, 247, 238, 0.94); }
+:root[data-page="silver"] .bottom-nav { background: rgba(20, 23, 27, 0.94); }
+:root[data-page="silver"][data-theme="light"] .bottom-nav { background: rgba(243, 245, 248, 0.94); }
 
 .bottom-nav-item {
   flex: 1;
@@ -2188,7 +2234,11 @@ main { overflow-x: clip; }
   transition: color 0.18s;
 }
 
+.bottom-nav-item[hidden] { display: none; }
 .bottom-nav-item:hover { color: var(--cream); text-decoration: none; }
+.bottom-nav-item:focus-visible { outline: 2px solid var(--gold); outline-offset: -4px; border-radius: 8px; }
+/* A section the bar moved to takes the focus for the next Tab; it is not a control, so it shows no ring. */
+main [tabindex="-1"]:focus { outline: none; }
 
 .bottom-nav-item.active {
   color: var(--gold);
@@ -2209,17 +2259,37 @@ main { overflow-x: clip; }
   .bottom-nav-item { font-size: 11px; padding: 12px 8px 10px; }
 }
 
-/* Desktop ≥900px: hide bottom nav — desktop users have scroll/keyboard;
+/* Desktop ≥900px: the same links as a small pill, centred at the bottom (GG, 2026-12-29: always in view);
    a full-width fixed bar reads as broken-mobile at this width.
    `hover:hover` + `pointer:fine` (the same real-desktop signal already used
    for .comparison-card/.karat-card hover effects above) — width alone isn't
    enough: a landscape "Plus"-size phone (e.g. 926x428) is ≥900px wide too,
-   and a width-only query wrongly hid the nav for exactly those touch users,
-   who still need it. */
+   and a width-only query would give touch users the small targets. */
 @media (min-width: 900px) and (hover: hover) and (pointer: fine) {
-  .bottom-nav { display: none; }
-  /* Restore original main bottom padding (no nav to clear) */
-  main { padding-bottom: calc(var(--space-7) + env(safe-area-inset-bottom, 0px)); }
+  .bottom-nav {
+    left: 50%;
+    right: auto;
+    bottom: 16px;
+    transform: translateX(-50%);
+    padding: 4px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+  }
+  .bottom-nav-item {
+    flex: none;
+    flex-direction: row;
+    gap: 6px;
+    min-height: 36px;
+    padding: 0 16px;
+    border-top: 0;
+    border-radius: 999px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .bottom-nav-item.active { background: var(--surface-2); }
+  .bottom-nav-item:focus-visible { outline-offset: -2px; border-radius: 999px; }
+  .bottom-nav-icon, .bottom-nav-icon svg { width: 16px; height: 16px; }
+  @media print { .bottom-nav { display: none; } }
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -2326,9 +2396,9 @@ html.ptr-pulling {
   margin: 0 0 10px;
   line-height: 1.3;
 }
-.good-price-verdict--cheap     { color: #6a9a72; }
-.good-price-verdict--below-mid { color: #8aad91; }
-.good-price-verdict--high      { color: #c66a4b; }
+.good-price-verdict--cheap     { color: var(--down); }
+.good-price-verdict--below-mid { color: color-mix(in srgb, var(--down) 70%, var(--cream)); } /* fainter than --cheap */
+.good-price-verdict--high      { color: var(--up); }
 .good-price-supporting {
   list-style: none;
   padding: 0;
@@ -2350,7 +2420,7 @@ html.ptr-pulling {
 }
 .good-price-data-note {
   font-size: 12px;
-  color: #c66a4b;
+  color: var(--up);
   margin: 0 0 8px;
   font-style: italic;
 }
@@ -2864,3 +2934,84 @@ html[lang="hi"] .nr-live-record { font-size: 0.875rem; }
 @media (prefers-reduced-motion: reduce) {
   .nr-card .skel::after { animation: none; }
 }
+
+/* ─── TOOLS PAGE (/tools/) and the two buttons on the home page that lead to it ─── */
+.tool-links {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--space-3);
+  margin: calc(-1 * clamp(24px, 6vw, 36px)) 0 clamp(40px, 9vw, 56px); /* they belong to the calculator above */
+}
+.tool-link {
+  display: flex; align-items: center; justify-content: center; min-height: 48px; padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface);
+  color: var(--cream); font-size: 14px; line-height: 1.35; text-align: center; text-decoration: none;
+}
+.tool-link:hover { border-color: var(--gold); }
+.sub-page { max-width: 760px; }
+.sub-page h1 { font-family: var(--display); font-weight: 600; font-size: clamp(26px, 6.5vw, 34px); line-height: 1.25; margin: var(--space-2) 0 var(--space-7); }
+.sub-page .calculator-section h2 { font-size: 20px; }
+.back-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--cream-dim); font-size: 14px; }
+.sub-page .calculator-section { scroll-margin-top: 64px; } /* clear of the sticky header */
+.tool-link[hidden] { display: none; }
+
+/* ─── SILVER PAGE (/silver/) ───
+   The same tokens in cool greys, so every component follows; --gold is the page's accent, here silver.
+   Status colours (fresh, stale) keep their own hues. */
+:root[data-page="silver"] {
+  --ink:          #14171B;
+  --surface:      #1C2126;
+  --surface-2:    #242A31;
+  --surface-alt:  #171B20;
+  --line:         #323A43;
+  --line-strong:  #4A5562;
+  --field-line:   #7A8694;
+  --cream:        #EDF1F5;
+  --cream-dim:    #BCC5CF;
+  --cream-mute:   #95A0AC;
+  --gold-deep:    #3D4E60;
+  --gold-rich:    #6E7B89;
+  --gold-warm:    #8E9BA9;
+  --gold-soft:    #E3E9F0;
+  --gold:         #C3CEDA;
+  --gold-glow:    rgba(195, 206, 218, 0.16);
+  --page-glow:    rgba(160, 180, 205, 0.08);
+  --page-glow-2:  rgba(160, 180, 205, 0.05);
+}
+:root[data-page="silver"][data-theme="light"] {
+  --ink:          #F3F5F8;
+  --surface:      #FFFFFF;
+  --surface-2:    #E9EDF2;
+  --surface-alt:  #EFF2F6;
+  --line:         #D3DAE2;
+  --line-strong:  #AEB9C5;
+  --field-line:   #76828F;
+  --cream:        #12171D;
+  --cream-dim:    #333E49;
+  --cream-mute:   #55616D;
+  --gold:         #3D4E60;
+  --gold-glow:    rgba(61, 78, 96, 0.12);
+}
+.silver-card { margin: var(--space-5) 0 clamp(40px, 9vw, 56px); }
+.silver-rate { font-family: var(--display); font-size: clamp(34px, 9vw, 52px); line-height: 1.2; margin: 0; color: var(--gold); }
+.silver-unit { font-family: var(--sans); font-size: var(--ts-base); color: var(--cream-dim); }
+.silver-small { font-size: var(--ts-base); margin: var(--space-2) 0 0; }
+.silver-change, .silver-when { font-size: var(--ts-sm); margin: var(--space-2) 0 0; }
+.silver-when { color: var(--cream-dim); }
+.silver-compare { margin-bottom: clamp(40px, 9vw, 56px); }
+:root[data-page="silver"] .silver-compare .section-karat-note.chart-source-note { margin-top: var(--space-3); }
+.silver-week { margin: var(--space-3) 0 0; color: var(--cream-dim); }
+/* Three short columns: one table at every width, no card list. */
+.silver-history { display: table; }
+.silver-history th:first-child, .silver-history td:first-child { width: auto; }
+.silver-history th.num, .silver-history td.num { width: auto; white-space: nowrap; }
+@media (max-width: 640px) {
+  .silver-history th, .silver-history td { padding: var(--space-3) var(--space-4); }
+}
+.silver-facts { margin: var(--space-4) 0 0; padding-left: 20px; color: var(--cream-dim); }
+.silver-facts li { margin-bottom: var(--space-3); }
+:root[data-page="silver"] .sub-page h1 { margin-bottom: var(--space-2); }
+:root[data-page="silver"] .sub-page .section-karat-note { margin-top: 0; }
+#silver-cost .calc-result-card { margin-top: var(--space-3); }
+/* The range buttons: as wide as the longest label needs, on their own line when the heading leaves no room. */
+:root[data-page="silver"] .chart-header { flex-wrap: wrap; gap: var(--space-2) var(--space-4); }
+:root[data-page="silver"] .range-toggle { display: inline-grid; grid-template-columns: repeat(3, 1fr); flex: none; }
+:root[data-page="silver"] .range-toggle[hidden], :root[data-page="silver"] .chart-wrap[hidden] { display: none; }

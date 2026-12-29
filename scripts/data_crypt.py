@@ -148,6 +148,10 @@ REGISTRY: dict[str, dict[str, str]] = {
     "data/adr086_shadow.json": {
         "category": "raw Tanishq readings and IBJA fix levels (last reading, fix, estimate, target) per entry (ADR 086)"
     },
+    # ADR 088 forward test of the silver forecast: last rate and target rate per issue time.
+    "data/adr088_shadow.json": {
+        "category": "raw IBJA silver rates (last rate, target) per issue time (ADR 088)"
+    },
     # ADR 062 Kalman shadow, wired by the ADR 086 workflow: differences from the last reading, ages and counts.
     "data/adr062_kalman_shadow.json": {
         "category": "Kalman shadow entries: differences from the last reading in Rs/g, ages and counts (ADR 062); encrypted because with the public prices they recover levels"

@@ -351,9 +351,12 @@ def collect_violations() -> list[Violation]:
     violations: list[Violation] = []
     violations += scan_html(ROOT / "index.html")
     violations += scan_html(ROOT / "how-we-know.html")
+    violations += scan_html(ROOT / "tools" / "index.html")
+    violations += scan_html(ROOT / "silver" / "index.html")
     violations += scan_js_strings_catalogue(ROOT / "i18n.js")
     violations += scan_js_strings_catalogue(ROOT / "how-we-know-strings.js")
-    violations += scan_app_js(ROOT / "app.js")
+    for script in ("app.js", "common.js", "tools.js", "silver.js"):
+        violations += scan_app_js(ROOT / script)
     violations += scan_readme(ROOT / "README.md")
     return violations
 

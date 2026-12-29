@@ -1,6 +1,6 @@
 # GST on a jewellery bill: what the official texts say
 
-Read on 2026-12-26 for the bill checker (`computeBillCheck` in `app.js`). The page states only what is
+Read on 2026-12-26 for the bill checker (`computeBillCheck` in `tools.js`). The page states only what is
 confirmed here. This is a reading of the texts, not tax advice.
 
 ## What the page uses
@@ -50,6 +50,18 @@ confirmed here. This is a reading of the texts, not tax advice.
    ([2026 copy](https://www.bis.gov.in/wp-content/uploads/2026/07/Guidelines-for-Jewellers.pdf), 7.3): a bill for hallmarked
    articles must show a separate description of each article, net weight, purity in carat and fineness, and the
    hallmarking charge.
+
+## Silver (read again on 2026-12-29, for the silver page's cost sum)
+
+The silver page adds 3% GST on the silver and the making charge together. Both texts above cover it:
+
+- Text 1: Question 7 names "Gold, Diamond or Silver Jewellery to the end consumer", so its answer (3% of the total,
+  whether or not making is shown separately) is about silver jewellery too.
+- Text 2, Schedule IV (1.5% central, so 3% in all) also lists heading 7106 (silver, unwrought, semi-manufactured or
+  powder), 7114 (silversmiths' wares) and 7118 (coin), next to 7113 (jewellery).
+
+The rate for the metal is IBJA's for 999 silver. For 925 the page takes 925/999 of it; that is arithmetic, not a
+rate IBJA publishes.
 
 ## Not confirmed, so not stated on the page
 

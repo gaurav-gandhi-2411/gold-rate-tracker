@@ -262,8 +262,9 @@ jobs:
 
       - name: Silver rate (display only)
         # IBJA silver 999 for the page's silver section (brief B1). Its own request, store and page file: no
-        # other step reads them, and no forecast uses silver. The page file holds the latest
-        # rate only (GG, 2026-12-27). Added NON-BLOCKING, per .claude/CLAUDE.md.
+        # other step reads them, and no forecast uses silver. data/silver_rate.json holds the latest rate;
+        # data/silver_history.json the afternoon rates for the silver page's chart, or nothing while the flag
+        # silver_history is off (ADR 059; GG, 2026-12-28). Added NON-BLOCKING, per .claude/CLAUDE.md.
         # The parquet round trip of its store is here, not in the blocking step above, so a bad silver file
         # stops silver only.
         continue-on-error: true
@@ -384,6 +385,7 @@ jobs:
           git add data/adr082_shadow.json || true
           git add data/hourly_live_record.json || true
           git add data/silver_rate.json || true
+          git add data/silver_history.json || true
           # ADR 072: exists only after a promotion. Its own line, because one missing pathspec makes
           # git add stage NOTHING from the whole command (verified), so it cannot join the list above.
           if [ -f data/champion_state.json ]; then git add data/champion_state.json || true; fi

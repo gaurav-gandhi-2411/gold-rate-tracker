@@ -229,7 +229,8 @@ def run_audit() -> list[Finding]:
         findings.extend(scan_dict_get_defaults(py_file))
         findings.extend(scan_swallowed_exceptions(py_file))
 
-    findings.extend(scan_js_defaults(APP_JS))
+    for page_script in (APP_JS, ROOT / "common.js", ROOT / "tools.js", ROOT / "silver.js"):
+        findings.extend(scan_js_defaults(page_script))
 
     if WORKFLOWS_DIR.exists():
         for yml_file in sorted(WORKFLOWS_DIR.glob("*.yml")):

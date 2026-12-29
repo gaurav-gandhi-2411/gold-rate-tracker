@@ -1,4 +1,4 @@
-// tests/test_bill_checker_headless.js -- the bill checker (flag bill_checker, OFF) on the REAL page.
+// tests/test_bill_checker_headless.js -- the bill checker (flag bill_checker, OFF) on the REAL page /tools/.
 //
 //   - flag off: no trace of it in the page;
 //   - flag on (?ff= on 127.0.0.1 only): a correct bill adds up, a padded one shows the gap, a bad value
@@ -23,7 +23,7 @@ const MIME = {
 const server = http.createServer((req, res) => {
   const u = req.url.split("?")[0];
   try {
-    const file = path.join(ROOT, u === "/" ? "index.html" : u);
+    const file = path.join(ROOT, u.endsWith("/") ? `${u}index.html` : u);
     const data = fs.readFileSync(file);
     res.writeHead(200, { "Content-Type": MIME[path.extname(file)] || "application/octet-stream" });
     res.end(data);
@@ -53,8 +53,8 @@ async function open(browser, width, { off = false } = {}) {
   page.on("request", (r) => requests.push(r.url() + (r.postData() || "")));
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto(base, { waitUntil: "load" });
-  await page.waitForFunction(() => /\d/.test(document.getElementById("hero-price").textContent), null, { timeout: 20000 });
+  await page.goto(`${base}tools/`, { waitUntil: "load" });
+  await page.waitForFunction(() => allReadings.length && lastForecast, null, { timeout: 20000 });
   return { ctx, page, requests, errors };
 }
 
@@ -77,6 +77,8 @@ try {
     const { ctx, page } = await open(browser, 390, { off: true });
     assert("flag off: no section, no field, no text", await page.evaluate(() =>
       !document.querySelector("#bill-section, [id^=bill-]") && !document.body.textContent.includes("Check a jeweller's bill")));
+    await page.goto(base, { waitUntil: "load" });
+    assert("flag off: the home page has no button to it", await page.locator("#bill-link").isHidden() && await page.locator("#oldgold-link").isVisible());
     await ctx.close();
   }
   for (const width of [360, 390, 1280]) {
@@ -135,7 +137,7 @@ try {
     assert("a bad value is marked and gives no result", (await sum()) === null
       && (await page.getAttribute("#bill-grams", "aria-invalid")) === "true");
     await page.fill("#bill-grams", "10");
-    await page.click("#lang-toggle");
+    await page.selectOption("#lang-toggle", "hi");
     assert("a language switch keeps what was typed", (await page.inputValue("#bill-total")) === "135000" && (await sum()) === "higher");
     assert("no choice is cut off in Hindi", (await clipped(page)).length === 0, (await clipped(page)).join("; "));
     const hi = await page.locator("#bill-section").innerText();
