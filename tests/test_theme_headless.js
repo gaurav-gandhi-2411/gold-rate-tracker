@@ -120,7 +120,7 @@ const header = () => {
   for (const s of texts) {
     pill.className = "freshness-pill freshness--stale";
     pill.textContent = s;
-    const boxes = [...document.querySelectorAll(".app-header .app-title, .app-header .freshness-pill, .app-header select, .app-header button")]
+    const boxes = [...document.querySelectorAll(".app-header .app-title, .app-header .metal-switch, .app-header .freshness-pill, .app-header select, .app-header button")]
       .filter((e) => e.checkVisibility()).map((e) => e.getBoundingClientRect());
     const apart = boxes.every((a, i) => boxes.slice(i + 1).every((b) => a.right <= b.left + 1 || b.right <= a.left + 1 || a.bottom <= b.top + 1 || b.bottom <= a.top + 1));
     const inside = boxes.every((b) => b.left >= 0 && b.right <= innerWidth) && document.documentElement.scrollWidth <= innerWidth;
@@ -135,7 +135,7 @@ const header = () => {
   return { n: texts.length, bad };
 };
 
-for (const route of ["", "hi/", "how-we-know.html", "tools/", "hi/tools/"]) {
+for (const route of ["", "hi/", "how-we-know.html", "tools/", "hi/tools/", "silver/", "hi/silver/"]) {
   for (const mode of ["light", "dark"]) {
     const { ctx, page, errors } = await open(360, mode);
     await go(page, route);
@@ -149,8 +149,8 @@ for (const route of ["", "hi/", "how-we-know.html", "tools/", "hi/tools/"]) {
     await page.waitForTimeout(700);
     const got = await page.evaluate(contrast);
     check(`${at}: AA contrast for all ${got.n} texts`, got.n > 20 && !Object.keys(got.weak).length, got);
-    if (["", "hi/", "ta/"].includes(route) && mode === "light") {
-      for (const w of [360, 390, 481, 540, 640, 641, 900]) {
+    if (["", "hi/"].includes(route) && mode === "light") {
+      for (const w of [360, 390, 481, 640, 800, 801, 1000]) {
         await page.setViewportSize({ width: w, height: 900 });
         const h = await page.evaluate(header);
         check(`${at}: at ${w} px the header fits with all ${h.n} freshness texts`, h.n > 10 && !h.bad.length, h.bad.slice(0, 3));
@@ -266,7 +266,7 @@ for (const route of ["", "hi/", "how-we-know.html", "tools/", "hi/tools/"]) {
   await ctx.close();
 }
 
-for (const route of ["", "how-we-know.html", "tools/", "hi/tools/"]) {
+for (const route of ["", "how-we-know.html", "tools/", "hi/tools/", "silver/", "hi/silver/"]) {
   const { ctx, page, errors } = await open(390, "light", BLOCKED);
   await go(page, route);
   check(`/${route} with blocked storage: starts from the device setting`, (await theme(page)) === "light", await theme(page));

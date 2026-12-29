@@ -28,6 +28,8 @@ TAGGED_PAGES = (
     "hi/index.html",
     "tools/index.html",
     "hi/tools/index.html",
+    "silver/index.html",
+    "hi/silver/index.html",
 )
 
 # A local script or stylesheet reference: no scheme, no slash, ends in .js or .css.

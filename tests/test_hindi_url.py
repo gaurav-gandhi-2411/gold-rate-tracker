@@ -141,7 +141,8 @@ def test_a_sub_page_is_its_own_page_in_its_language(page: str, code: str) -> Non
     scripts = [name for name, _ in tags.refs(html_) if name.endswith(".js")]
     assert hp.SUB_PAGES[page]["script"] in scripts and "app.js" not in scripts
     assert scripts.index("common.js") < scripts.index(hp.SUB_PAGES[page]["script"])
-    assert "chart.js" not in html_ and 'id="section-home"' not in html_
+    assert ("chart.js" in html_) == bool(hp.SUB_PAGES[page].get("chart"))
+    assert 'id="section-home"' not in html_
     # served, cached and build-tagged
     assert f"{path}index.html" in tags.TAGGED_PAGES
     assert f'"./{path}"' in (ROOT / "service-worker.js").read_text(encoding="utf-8")
@@ -152,4 +153,4 @@ def test_links_to_the_sites_other_pages_stay_in_the_language(code: str) -> None:
     html_ = (ROOT / hp.url_path(code, "") / "index.html").read_text(encoding="utf-8")
     links = re.findall(r'href="([^"]*)" data-lang-href="([^"]*)"', html_)
     assert len(links) >= 2
-    assert all(href == hp.url_path(code, "") + target for href, target in links)
+    assert all(href == (hp.url_path(code, "") + target or "./") for href, target in links)

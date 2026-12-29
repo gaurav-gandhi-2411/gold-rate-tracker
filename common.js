@@ -1,6 +1,6 @@
 // common.js -- what every page of the site needs: error reporting, number and date formats, loading a data
 // file, the page's own strings, the language list and the share menu. Loaded after i18n.js and before the
-// page's own script (app.js: the home page; tools.js: /tools/).
+// page's own script (app.js: the home page; tools.js: /tools/; silver.js: /silver/).
 
 // The Sentry bundle is an `async` <script> (index.html), so it can finish loading either before
 // or after this file runs. The old code initialised only if it had already loaded, so whenever
@@ -108,6 +108,13 @@ function fmtDateShort(iso, withYear = false) {
   }).format(new Date(iso));
 }
 
+// "since yesterday", or "since 24 Dec" when the day compared with is not yesterday (a weekend, a holiday,
+// a day without a reading, or a price that is itself from an earlier day). IST days. Gold and silver.
+function sinceDayText(iso, nowMs = Date.now()) {
+  if (istDayKey(new Date(iso)) === istDayKey(new Date(nowMs - 86_400_000))) return t("sinceYesterday");
+  return t("sinceDate", { date: fmtDateShort(iso) });
+}
+
 // No fetch here ever waited on another fetch's result — only render ordering did — but
 // with no timeout a single stalled connection could still hang a section on its "Loading…"
 // placeholder indefinitely. LOAD_TIMEOUT_MS bounds every fetch so a stall degrades to an
@@ -133,6 +140,58 @@ async function load() {
   const data = await loadJSON(DATA_URL);
   data.sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
   return data;
+}
+
+// ─── CHARTS ───────────────────────────────────────────────────────────────────
+
+// True when the timestamps (ISO strings or ms) fall in more than one IST calendar year. Pure.
+function spansYears(times) {
+  const years = new Set(times.map((x) =>
+    new Date(x).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }).slice(0, 4)));
+  return years.size > 1;
+}
+
+// Trend-chart x-axis tick (GG P0 2026-11-05): the axis is time-proportional, so a tick is a ms
+// value, not a row. The year is shown whenever the plotted points span two calendar years.
+function chartTickLabel(ms, withYear) {
+  return fmtDateShort(new Date(ms).toISOString(), withYear);
+}
+// Points further apart than this are not joined by the line: a straight segment across a gap
+// reads as a price path nobody observed. IBJA's longest normal break is a 4-day holiday weekend.
+const CHART_MAX_JOIN_MS = 7 * 86_400_000;
+
+// Chart.js colors read from CSS custom properties (not hardcoded hex) so both
+// charts adapt to light/dark automatically instead of being permanently
+// dark-tuned -- gridColor/axisColor previously stayed the same hex in light
+// mode, where they were tuned for contrast against --ink, not --surface's
+// light-mode white. Tooltip backgrounds intentionally stay a fixed dark
+// literal below (not tokenized) -- a dark floating overlay reads fine
+// against either page theme, same convention Chart.js tooltips use by
+// default, so there's no legibility gap there to fix.
+function getChartColors() {
+  const s = getComputedStyle(document.documentElement);
+  const get = (name, fallback) => (s.getPropertyValue(name) || fallback).trim();
+  return {
+    gold: get("--gold", "#E09B2E"),
+    axis: get("--cream-mute", "#9A9282"),
+    grid: get("--line", "#3A3028"),
+  };
+}
+
+function hexToRgba(hex, alpha) {
+  const h    = hex.replace("#", "");
+  const full = h.length === 3 ? h.split("").map((c) => c + c).join("") : h;
+  const n    = parseInt(full, 16);
+  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
+}
+
+// Chart.js comes from a third-party CDN (index.html). If that request fails -- blocked, offline,
+// a CDN outage -- `Chart` is undefined and `new Chart(...)` throws. Before this guard that throw
+// escaped renderChart(), which init() calls BEFORE renderHero(), so one CDN failure left the
+// hero on its loading skeleton for the whole page (the render-smoke failure of 2026-09-21).
+// Missing chart = hide the chart, keep every other card.
+function chartLibAvailable() {
+  return typeof Chart !== "undefined";
 }
 
 // ─── LANGUAGE ─────────────────────────────────────────────────────────────────
@@ -220,6 +279,13 @@ function initLangToggle(apply) {
     langToggle.addEventListener("change", () => apply(langToggle.value));
   }
 }
+
+// The header's Gold | Silver links; gone while the flag silver_rate is off.
+function initMetalSwitch() {
+  const nav = document.getElementById("metal-switch");
+  if (nav) nav.hidden = !(typeof isFeatureOn === "function" && isFeatureOn("silver_rate"));
+}
+initMetalSwitch();
 
 function initHeaderShadow() {
   // Ambient header: add elevation (.scrolled → border + shadow) only when content
