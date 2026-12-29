@@ -85,4 +85,36 @@ Of 26 separate 20-date looks on this series, 22 would have passed.
 - **Judge it on the backtest.** Rejected: about four months, with half used to fit and calibrate.
 - **A separate test for morning and afternoon rates.** Rejected: it halves the data for each. Their errors are averaged within the date.
 
+## Addendum 1 (2026-12-29): a second, tighter range
+
+**Why.** In the backtest above the registered range held 96% to 99% of the rates. The rule allows at most 88%, so it could fail for being too wide although the forecast is good. GG asked on 2026-12-29 for a second candidate, registered before counting starts. **Nothing in the frozen rule changes**; its hash is the same. The second range is `ml/experiment_family_088b.RULE_B`, with its own hash.
+
+**No forward data existed at registration** (checked 2026-12-29 03:10 UTC): the `shadow-data` branch held no ADR 088 file, `shadow-088.yml` had never been on GitHub's list of workflows, and nothing of ADR 088 was on master. The first issue time that counts is 2026-12-31T00:00Z.
+
+**The second range.** Around the same three forecasts: forecast x exp(±half), half = sqrt((1.006 x sigma)² x open hours to the rate + premium²).
+
+- **1.006** is the world part: over 548 dates of world silver in rupees (2024-10-07 to 2026-12-28), a move of up to 1.006 x sigma x sqrt(hours) held 80% of the time.
+- **premium** is IBJA's own part, how far its afternoon rate lands from the forecast's line in 80% of cases: 0.55% for the fitted version, 0.85% for beta 1.0, 1.25% for beta 0.5.
+- Nothing in it is learned after the registration. ADR 088's range learns its width from the last 60 rates, so a wild month keeps it wide for long after.
+
+**How thin the IBJA part is.** The premium comes from **72 pairs of afternoon rates in four months**, with no morning rate among them. The long history says nothing about IBJA.
+
+**What it did on past days** (an exploration on 2026-12-29, IBJA part learned only from earlier days, fitted version):
+
+| Dates | Range | Held (Wilson 95%) | Width |
+|---|---|---|---|
+| 34, 2026-11-02 to 12-24 | second | 77% (61% to 88%) | 3.9% |
+| 14, 2026-12-07 to 12-24 | second | 94% (70% to 99%) | 4.2% |
+| the same 14 | ADR 088's | 99% (77% to 100%) | 5.5% |
+
+**So on ADR 088's 14 backtest dates the second range would have failed the coverage gate too.** It held too little in November (70%) and more than asked in December (84%). It was chosen because it is built from two measured parts, not because it fits those 14 dates.
+
+**What may go live.** One version with one range at most, at ADR 088's one look, on the same 20 dates:
+
+- The interval-score test of either range must reach p at most 0.05 / 6 (three versions x two ranges). For ADR 088's own range this is stricter than its registered 0.05 / 3: the addendum can hold it back, never let it through. ADR 088's result is computed and published as registered either way.
+- The second range must hold 72% to 88% with 80% inside the Wilson interval, be at most 1.10 times as wide as "no change", and beat its interval score. "No change" has two ranges here, ADR 088's and a narrower one built from world silver (1.196 x sigma x sqrt(hours since the last rate)); it must beat both.
+- The version still needs ADR 088's point gate. Of several, the lowest error is taken; of its two ranges, the lower interval score.
+
+SHA-256 of `RULE_B`: `b0fa06c9d007c668f8ecd788b1c8fd66e2d77cf0cf7f5469f994f7a908fc071e`.
+
 SHA-256 of `RULE` (sorted-key compact JSON): `c4ad90c9d9e5b29765caede084711dd37fc018292c078c30f2cda5777f4861fc`.

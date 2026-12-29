@@ -1,6 +1,7 @@
 """ml.shadow_088 -- ADR 088: the silver forecast's forward shadow. Nothing here reaches the page.
 
-Every definition is in ml/experiment_family_088.py (frozen; its hash is checked on every run). The record is encrypted
+Every definition is in ml/experiment_family_088.py (frozen; its hash is checked on every run). Each entry also carries
+``second``: the half-widths of addendum 1's range (ml/experiment_family_088b.py, frozen the same way). The record is encrypted
 (ADR 060) and kept on the ``shadow-data`` branch by its workflow; nobody reads it before the one look
 (tests/test_adr088_effect_guard.py). Logs carry counts only.
 """
@@ -22,6 +23,8 @@ import numpy as np
 import pandas as pd
 
 from ml.experiment_family_088 import RULE, RULE_SHA256, rule_hash
+from ml.experiment_family_088b import RULE_B, RULE_B_SHA256
+from ml.experiment_family_088b import rule_hash as rule_b_hash
 
 logger = logging.getLogger(__name__)
 
@@ -227,7 +230,15 @@ def _entry(
         if len(recent) >= P["conf_min"]:
             half = rank_quantile([p[name]["z"] for p in known]) * scale
         e[name] = {"centre": centre, "half": half, "z": abs(y - centre) / scale}
+    e["second"] = second_range(sigma, open_hours(s, target.at), open_hours(last.at, target.at))
     return e
+
+
+def second_range(sigma: float, h: float, since_last: float) -> dict[str, float]:
+    """Addendum 1's half-widths in ln price: ``h`` open hours to the rate, ``since_last`` from the last one to it."""
+    world = (RULE_B["q_world"] * sigma) ** 2 * h
+    out = {name: math.sqrt(world + RULE_B["premium"][name] ** 2) for name in BETAS}
+    return {**out, "hold": RULE_B["q_hold"] * sigma * math.sqrt(since_last)}
 
 
 # -- the record ------------------------------------------------------------------------------------
@@ -238,12 +249,15 @@ def load_record(path: Path) -> dict[str, Any]:
         return {
             "schema_version": 1,
             "rule_sha256": RULE_SHA256,
+            "rule_b_sha256": RULE_B_SHA256,
             "registered_from": RULE["registered_from"],
             "entries": [],
         }
     rec = json.loads(path.read_text(encoding="utf-8"))  # unreadable: raises, never overwritten
     if not isinstance(rec, dict) or rec.get("rule_sha256") != RULE_SHA256:
         raise ValueError(f"{path.name} is not an ADR 088 record for hash {RULE_SHA256}")
+    if rec.get("rule_b_sha256") != RULE_B_SHA256:
+        raise ValueError(f"{path.name} was not made with addendum 1, hash {RULE_B_SHA256}")
     return rec
 
 
@@ -332,6 +346,8 @@ def run(
     now = now or datetime.now(UTC)
     if rule_hash() != RULE_SHA256:
         raise RuntimeError("the ADR 088 rule no longer hashes to its registered value")
+    if rule_b_hash() != RULE_B_SHA256:
+        raise RuntimeError("ADR 088's addendum no longer hashes to its registered value")
     rates = data_dir / RATES
     if not rates.exists():
         print("::warning title=ADR 088 shadow::no silver record; nothing computed this run")

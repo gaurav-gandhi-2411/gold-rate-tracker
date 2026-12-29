@@ -11,8 +11,10 @@ import numpy as np
 import pandas as pd
 import pytest
 from ml import experiment_family_088 as ef
+from ml import experiment_family_088b as eb
 from ml import shadow_088 as sh
 from scripts import analysis_silver_088 as an
+from scripts import analysis_silver_088b as ab
 
 from tests.reference_088 import Reference
 
@@ -299,6 +301,7 @@ def test_every_number_agrees_with_a_second_calculation() -> None:
             assert (e[m]["half"] is None) == (r["half"][m] is None)
             if e[m]["half"] is not None:
                 assert e[m]["half"] == pytest.approx(r["half"][m], rel=1e-9)
+            assert e["second"][m] == pytest.approx(r["second"][m], rel=1e-9)
         seen["ranges"] += e["one"]["half"] is not None
     assert min(seen.values()) > 0 and seen["ranges"] > 400, seen
 
@@ -338,3 +341,108 @@ def test_each_gate_can_fail_the_look() -> None:
     assert pytest.approx(0.05 / 3) == an.P_MAX
     assert an._interval_score(-0.03, 0.01) == pytest.approx(0.02 + 0.02 * 2 / 0.2)
     assert an._interval_score(0.01, 0.01) == pytest.approx(0.02)
+
+
+# -- addendum 1: the second range --------------------------------------------------------------------
+
+
+def test_the_addendum_is_the_registered_one_and_leaves_the_rule_alone() -> None:
+    assert eb.rule_hash() == eb.RULE_B_SHA256
+    assert eb.RULE_B["adr088_rule_sha256"] == ef.RULE_SHA256 == ef.rule_hash()
+    adr = (ROOT / "docs/adr/088-silver-forecast.md").read_text(encoding="utf-8")
+    assert f"SHA-256 of `RULE_B`: `{eb.RULE_B_SHA256}`" in adr
+    assert eb.RULE_B["registered_on"] < eb.RULE_B["counts_from"][:10] == ef.REGISTERED_FROM[:10]
+    assert pytest.approx(0.05 / 6) == ab.P_MAX
+    assert (ab.LOW, ab.HIGH) == (0.72, 0.88)
+
+
+def test_the_second_range_is_the_formula_and_learns_nothing() -> None:
+    got = sh.second_range(0.005, 9.0, 25.0)
+    assert got["fit"] == pytest.approx(math.hypot(1.006 * 0.005 * 3, 0.00553))
+    assert got["one"] == pytest.approx(math.hypot(1.006 * 0.005 * 3, 0.00852))
+    assert got["half"] == pytest.approx(math.hypot(1.006 * 0.005 * 3, 0.01253))
+    assert got["hold"] == pytest.approx(1.196 * 0.005 * 5)
+    df = bars()
+    calm = usable(sh.build(sh.fixes_from(rates(df)), sh.World(df), NOW))
+    wild = usable(sh.build(sh.fixes_from(rates(df, noise=0.02)), sh.World(df), NOW))
+    assert [e["second"] for e in calm] == [e["second"] for e in wild]
+    assert calm[-1]["fit"]["half"] != wild[-1]["fit"]["half"]
+
+
+def test_a_record_made_without_the_addendum_is_refused(tmp_path) -> None:
+    path = tmp_path / sh.RECORD
+    path.write_text(json.dumps({"rule_sha256": ef.RULE_SHA256, "entries": []}), encoding="utf-8")
+    with pytest.raises(ValueError, match="addendum 1"):
+        sh.load_record(path)
+    path.unlink()
+    assert sh.load_record(path)["rule_b_sha256"] == eb.RULE_B_SHA256
+
+
+def both(n: int = 20, second: dict[str, float] | None = None, **half: float) -> tuple[dict, dict]:
+    """``scored``'s dates with a second range as well; returns what ``decide`` reads."""
+    second = {"fit": 0.009, "one": 0.012, "half": 0.05, "hold": 0.03, **(second or {})}
+    seen: list = []
+    real = an.score
+    try:
+        an.score = lambda entries, dates=None: seen.append(entries) or real(entries, dates)
+        one = scored(n, **half)
+    finally:
+        an.score = real
+    return one, ab.score_second([{**e, "second": second} for e in seen[0]])
+
+
+def test_one_version_with_one_range_at_most_is_promoted() -> None:
+    one, two = both()
+    assert one["winner"] == "fit" and two["models"]["fit"]["range_passes"]
+    for higher, taken in (
+        ("one", "second"),
+        ("two", "first"),
+    ):  # both pass: the lower score is taken
+        table = {"one": one, "two": two}[higher]["models"]["fit"]
+        was, table["interval_score_pct"] = table["interval_score_pct"], 9.0
+        assert ab.decide(one, two) == {"version": "fit", "range": taken}
+        table["interval_score_pct"] = was
+    # ADR 088's range is too wide and the second one is not: the case the addendum is for
+    one, two = both(fit=0.02, one=0.03)
+    assert one["winner"] is None and ab.decide(one, two) == {"version": "fit", "range": "second"}
+    # the second range holds everything as well: beta 1.0 is taken, with ADR 088's range
+    one, two = both(second={"fit": 0.02, "one": 0.02}, fit=0.02)
+    assert ab.decide(one, two) == {"version": "one", "range": "first"}
+    one, two = both(second={"fit": 0.02, "one": 0.02}, fit=0.02, one=0.03)
+    assert ab.decide(one, two) is None
+
+
+def test_the_addendum_can_hold_back_adr_088s_range_but_never_let_it_through() -> None:
+    one, two = both(second={"fit": 0.02, "one": 0.02, "half": 0.02})
+    assert ab.decide(one, two) == {"version": "fit", "range": "first"}
+    for m in ("fit", "one"):
+        one["models"][m]["p_band"] = 0.01  # passes at 0.05 / 3, not at 0.05 / 6
+    assert one["winner"] == "fit" and ab.decide(one, two) is None
+    one, two = both()
+    for m in sh.BETAS:
+        one["models"][m]["gates"]["point"] = one["models"][m]["passes"] = False
+    assert ab.decide(one, two) is None  # no range helps a version whose error is not lower
+    assert ab.decide(*both(n=19)) is None
+
+
+def test_each_gate_can_fail_the_second_range() -> None:
+    def failed(**kw) -> list[str]:
+        got = both(**kw)[1]["models"]["fit"]
+        assert got["range_passes"] == (not [g for g, ok in got["gates"].items() if not ok])
+        return [g for g, ok in got["gates"].items() if not ok]
+
+    assert failed() == []
+    assert failed(second={"fit": 0.02}) == ["coverage", "wilson"]
+    assert failed(second={"hold": 0.0080}) == ["width"]  # against the narrower no change of its own
+    assert failed(hold=0.0080) == ["width"]  # against ADR 088's no change
+    got = both()[1]["models"]["fit"]
+    assert set(got["p_band"]) == set(got["width_ratio"]) == {"first", "second"}
+
+
+def test_the_second_backtest_reads_nothing_from_its_registration_on() -> None:
+    df = bars(end=datetime(2027, 1, 8, tzinfo=UTC))
+    out = ab.run_shard("world", df)
+    assert out["all_dates"]["last"] < "2026-12-29"
+    assert out["looks_of_20"]["looks"] >= 1
+    # invented prices: world silver follows itself, so its own error is what q_world describes
+    assert 0.6 < out["recomputed"]["q_world"] < 1.6
