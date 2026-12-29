@@ -9,8 +9,10 @@ record is stored. The scoring is the registered one (``scripts/analysis_silver_0
   * the look is on the first 20 dates; later ones are left out, so a late run gives the same answer;
   * a taken look is saved as ONE ops-log line and only then printed, as one ``ADR088-RESULT`` line: averages over
     dates, never an entry or a rate. If it cannot be saved, the run fails and prints no result;
-  * a look that is announced, or committed as ``reports/adr088/look.json``, is not computed again. If the ops log
-    cannot be read, nothing is computed and the run fails.
+  * an announced look is not announced again. Its result line is printed on every run until it is committed as
+    ``reports/adr088/look.json``, so a run that dies after saving cannot lose it: the first 20 dates and their
+    logged entries never change, so it is the same result. Once committed, nothing is computed;
+  * if the ops log cannot be read, nothing is computed and the run fails.
 
 It puts nothing on the page.
 """
@@ -102,7 +104,7 @@ def process(
     if told is None:
         print("adr088-look: ops log unreadable; nothing computed")
         return 1
-    if told or (root / RESULT).exists():
+    if (root / RESULT).exists():
         print("adr088-look: look already taken")
         return 0
     rec = sh.load_record(path)
@@ -121,11 +123,11 @@ def process(
     except Exception as exc:  # its text could hold a rate, and this log is public
         print(f"adr088-look: FAILED ({type(exc).__name__}); nothing announced")
         return 1
-    if not dry_run and not _save(body, env, gh):
+    if not told and not dry_run and not _save(body, env, gh):
         print("adr088-look: the look could not be saved in the ops log; result not printed")
         return 1
     print(RESULT_TAG, json.dumps(res, sort_keys=True, separators=(",", ":"), default=float))
-    print(f"adr088-look: NEW LOOK {sentence(res)}")
+    print(f"adr088-look: {'look taken earlier,' if told else 'NEW LOOK'} {sentence(res)}")
     return 0
 
 

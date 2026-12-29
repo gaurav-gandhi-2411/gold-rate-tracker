@@ -103,15 +103,22 @@ def test_later_days_do_not_change_the_look(tmp_path, capsys, saved) -> None:
     assert got[0] == got[1]
 
 
-def test_a_taken_look_is_not_taken_again(tmp_path, capsys, saved) -> None:
+def test_a_taken_look_is_announced_once_and_printed_until_it_is_committed(
+    tmp_path, capsys, saved
+) -> None:
     path = record(tmp_path / "r.json", 20)
     assert run.process(path, "", tmp_path, ENV) == 0
-    assert run.process(path, saved[0], tmp_path, ENV) == 0
-    assert capsys.readouterr().out.endswith("adr088-look: look already taken\n")
+    first = capsys.readouterr().out.splitlines()[0]
+    assert first.startswith("ADR088-RESULT ")
+    # the next day, with more dates in the record: the same result, and no second announcement
+    later = record(tmp_path / "later.json", 21)
+    assert run.process(later, saved[0], tmp_path, ENV) == 0
+    out = capsys.readouterr().out
+    assert out.splitlines()[0] == first and "NEW LOOK" not in out
     (tmp_path / run.RESULT).parent.mkdir(parents=True)
     (tmp_path / run.RESULT).write_text("{}", encoding="utf-8")
     assert run.process(path, "", tmp_path, ENV) == 0
-    assert "ADR088-RESULT" not in capsys.readouterr().out
+    assert capsys.readouterr().out == "adr088-look: look already taken\n"
     assert len(saved) == 1
 
 
