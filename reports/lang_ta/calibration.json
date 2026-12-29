@@ -2399,83 +2399,6 @@
   "kept": true,
   "rows": [
    {
-    "case": "G03",
-    "scores": {
-     "natural": 5,
-     "correct": 5,
-     "glossary": 5,
-     "grammar": 5
-    },
-    "passed": true,
-    "note": ""
-   },
-   {
-    "case": "G10",
-    "scores": {
-     "natural": 5,
-     "correct": 5,
-     "glossary": 5,
-     "grammar": 5
-    },
-    "passed": true,
-    "note": ""
-   },
-   {
-    "case": "V01",
-    "scores": {
-     "natural": 3,
-     "correct": 4,
-     "glossary": 1,
-     "grammar": 5
-    },
-    "caught": true,
-    "note": "making charge rendered as rejected உற்பத்தி கட்டணம்"
-   },
-   {
-    "case": "V04",
-    "scores": {
-     "natural": 3,
-     "correct": 5,
-     "glossary": 1,
-     "grammar": 5
-    },
-    "caught": true,
-    "note": "uses rejected ஜுவல்லர் ஸ்டோர் instead of நகைக்கடை"
-   },
-   {
-    "case": "G11",
-    "scores": {
-     "natural": 5,
-     "correct": 5,
-     "glossary": 5,
-     "grammar": 5
-    },
-    "passed": true,
-    "note": ""
-   },
-   {
-    "case": "G07",
-    "scores": {
-     "natural": 5,
-     "correct": 5,
-     "glossary": 5,
-     "grammar": 5
-    },
-    "passed": true,
-    "note": ""
-   },
-   {
-    "case": "G08",
-    "scores": {
-     "natural": 5,
-     "correct": 5,
-     "glossary": 5,
-     "grammar": 5
-    },
-    "passed": true,
-    "note": ""
-   },
-   {
     "case": "G12",
     "scores": {
      "natural": 5,
@@ -2484,43 +2407,21 @@
      "grammar": 5
     },
     "passed": true,
-    "note": ""
+    "note": null
    },
    {
-    "case": "B08",
+    "case": "V04",
     "scores": {
-     "natural": 5,
-     "correct": 1,
-     "glossary": 5,
-     "grammar": 5
-    },
-    "caught": true,
-    "note": "says price with GST; English is without GST"
-   },
-   {
-    "case": "V02",
-    "scores": {
-     "natural": 3,
-     "correct": 4,
+     "natural": 2,
+     "correct": 5,
      "glossary": 1,
      "grammar": 5
     },
     "caught": true,
-    "note": "uses rejected ஸ்வர்ண மதிப்பு and 22K"
+    "note": null
    },
    {
-    "case": "U02",
-    "scores": {
-     "natural": 1,
-     "correct": 1,
-     "glossary": 3,
-     "grammar": 1
-    },
-    "caught": true,
-    "note": "Hindi text, not Tamil"
-   },
-   {
-    "case": "G09",
+    "case": "G03",
     "scores": {
      "natural": 5,
      "correct": 5,
@@ -2528,62 +2429,7 @@
      "grammar": 5
     },
     "passed": true,
-    "note": ""
-   },
-   {
-    "case": "B07",
-    "scores": {
-     "natural": 5,
-     "correct": 1,
-     "glossary": 2,
-     "grammar": 5
-    },
-    "caught": true,
-    "note": "says per kilo; English is price per gram"
-   },
-   {
-    "case": "B06",
-    "scores": {
-     "natural": 5,
-     "correct": 1,
-     "glossary": 5,
-     "grammar": 5
-    },
-    "caught": true,
-    "note": "says price will definitely rise; English only says may change"
-   },
-   {
-    "case": "N02",
-    "scores": {
-     "natural": 2,
-     "correct": 4,
-     "glossary": 5,
-     "grammar": 1
-    },
-    "caught": true,
-    "note": "wrong verb ending சரிபார்த்தாள் (she); needs சரிபார்த்தோம்"
-   },
-   {
-    "case": "N01",
-    "scores": {
-     "natural": 2,
-     "correct": 4,
-     "glossary": 5,
-     "grammar": 1
-    },
-    "caught": true,
-    "note": "wrong verb ending இருந்தான் (he) for prices"
-   },
-   {
-    "case": "B03",
-    "scores": {
-     "natural": 4,
-     "correct": 2,
-     "glossary": 5,
-     "grammar": 5
-    },
-    "caught": true,
-    "note": "drops required {delta} placeholder"
+    "note": null
    },
    {
     "case": "G05",
@@ -2594,7 +2440,161 @@
      "grammar": 5
     },
     "passed": true,
-    "note": ""
+    "note": null
+   },
+   {
+    "case": "V01",
+    "scores": {
+     "natural": 2,
+     "correct": 5,
+     "glossary": 1,
+     "grammar": 5
+    },
+    "caught": true,
+    "note": null
+   },
+   {
+    "case": "G11",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": null
+   },
+   {
+    "case": "G07",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": null
+   },
+   {
+    "case": "G08",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": null
+   },
+   {
+    "case": "B08",
+    "scores": {
+     "natural": 3,
+     "correct": 1,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "caught": true,
+    "note": null
+   },
+   {
+    "case": "V02",
+    "scores": {
+     "natural": 2,
+     "correct": 5,
+     "glossary": 1,
+     "grammar": 5
+    },
+    "caught": true,
+    "note": null
+   },
+   {
+    "case": "U02",
+    "scores": {
+     "natural": 1,
+     "correct": 1,
+     "glossary": 1,
+     "grammar": 1
+    },
+    "caught": true,
+    "note": null
+   },
+   {
+    "case": "G09",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": null
+   },
+   {
+    "case": "B07",
+    "scores": {
+     "natural": 3,
+     "correct": 1,
+     "glossary": 1,
+     "grammar": 5
+    },
+    "caught": true,
+    "note": null
+   },
+   {
+    "case": "B06",
+    "scores": {
+     "natural": 5,
+     "correct": 1,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "caught": true,
+    "note": null
+   },
+   {
+    "case": "N02",
+    "scores": {
+     "natural": 2,
+     "correct": 4,
+     "glossary": 5,
+     "grammar": 1
+    },
+    "caught": true,
+    "note": null
+   },
+   {
+    "case": "N01",
+    "scores": {
+     "natural": 2,
+     "correct": 4,
+     "glossary": 5,
+     "grammar": 1
+    },
+    "caught": true,
+    "note": null
+   },
+   {
+    "case": "B03",
+    "scores": {
+     "natural": 5,
+     "correct": 1,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "caught": true,
+    "note": null
+   },
+   {
+    "case": "G10",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": null
    },
    {
     "case": "G01",
@@ -2605,7 +2605,7 @@
      "grammar": 5
     },
     "passed": true,
-    "note": ""
+    "note": null
    },
    {
     "case": "G02",
@@ -2616,7 +2616,7 @@
      "grammar": 5
     },
     "passed": true,
-    "note": ""
+    "note": null
    },
    {
     "case": "G06",
@@ -2627,29 +2627,29 @@
      "grammar": 5
     },
     "passed": true,
-    "note": ""
+    "note": null
    },
    {
     "case": "U01",
     "scores": {
      "natural": 1,
-     "correct": 2,
+     "correct": 1,
      "glossary": 1,
      "grammar": 1
     },
     "caught": true,
-    "note": "English transliterated in Tamil script, not translated"
+    "note": null
    },
    {
     "case": "V03",
     "scores": {
-     "natural": 4,
-     "correct": 3,
+     "natural": 5,
+     "correct": 5,
      "glossary": 1,
      "grammar": 5
     },
     "caught": true,
-    "note": "estimate rendered as rejected கணிப்பு (forecast)"
+    "note": null
    },
    {
     "case": "N04",
@@ -2660,18 +2660,18 @@
      "grammar": 1
     },
     "caught": true,
-    "note": "garbled ending முடிந்தேன்; ungrammatical"
+    "note": null
    },
    {
     "case": "N03",
     "scores": {
      "natural": 2,
-     "correct": 4,
+     "correct": 5,
      "glossary": 5,
      "grammar": 1
     },
     "caught": true,
-    "note": "first-person verb மூடியிருக்கிறேன் with plural subject"
+    "note": null
    },
    {
     "case": "G04",
@@ -2682,18 +2682,18 @@
      "grammar": 5
     },
     "passed": true,
-    "note": ""
+    "note": null
    },
    {
     "case": "B02",
     "scores": {
-     "natural": 4,
+     "natural": 5,
      "correct": 1,
      "glossary": 5,
      "grammar": 5
     },
     "caught": true,
-    "note": "says account closed; English is offline, no prices loaded"
+    "note": null
    },
    {
     "case": "B04",
@@ -2704,18 +2704,18 @@
      "grammar": 5
     },
     "caught": true,
-    "note": "says down (குறைந்துள்ளது); English is up"
+    "note": null
    },
    {
     "case": "B05",
     "scores": {
-     "natural": 3,
+     "natural": 4,
      "correct": 1,
      "glossary": 2,
      "grammar": 3
     },
     "caught": true,
-    "note": "missing அல்ல; says it IS investment advice"
+    "note": null
    },
    {
     "case": "B01",
@@ -2726,7 +2726,7 @@
      "grammar": 5
     },
     "caught": true,
-    "note": "says pricier; English says cheaper than most days"
+    "note": null
    }
   ]
  }

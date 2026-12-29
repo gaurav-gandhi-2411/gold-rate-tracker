@@ -273,7 +273,7 @@
   "id": "calcPresetCustomHint",
   "kind": "sentence",
   "en": "Know your jeweller's exact rate? Enter it below.",
-  "text": "உங்கள் நகைக்கடையின் சரியான செய்கூலி தெரியுமா? கீழே உள்ளிடுங்கள்."
+  "text": "உங்கள் நகைக்கடை கேட்கும் சரியான கட்டணம் தெரியுமா? கீழே உள்ளிடுங்கள்."
  },
  {
   "id": "calcMakingModePct",
@@ -2313,7 +2313,7 @@
   "id": "relDaysAgo",
   "kind": "label",
   "en": "{n}d ago",
-  "text": "{n} நாள் முன்"
+  "text": "{n} நாளுக்கு முன்"
  },
  {
   "id": "nrTitle",

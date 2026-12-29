@@ -55,7 +55,7 @@ STRINGS.ta = {
   calcPresetIntricate: "நுணுக்கமான அல்லது பழங்கால வடிவமைப்புகள்",
   calcPresetIntricateRange: "தங்கத்தின் மதிப்பில் 15–25%, வழக்கமாக 20%",
   calcPresetCustom: "நீங்களே உள்ளிடுங்கள்",
-  calcPresetCustomHint: "உங்கள் நகைக்கடையின் சரியான செய்கூலி தெரியுமா? கீழே உள்ளிடுங்கள்.",
+  calcPresetCustomHint: "உங்கள் நகைக்கடை கேட்கும் சரியான கட்டணம் தெரியுமா? கீழே உள்ளிடுங்கள்.",
   calcMakingModePct: "தங்க மதிப்பில் %",
   calcMakingModePerGram: "கிராமுக்கு ₹",
   calcCustomValueLabel: "செய்கூலி",
@@ -453,7 +453,7 @@ STRINGS.ta = {
   relJustNow: "இப்போதுதான்",
   relMinAgo: ({ n }) => `${n} நிமி. முன்`,
   relHoursAgo: ({ n }) => `${n} மணி நேரம் முன்`,
-  relDaysAgo: ({ n }) => `${n} நாள் முன்`,
+  relDaysAgo: ({ n }) => `${n} நாளுக்கு முன்`,
   // The range card, off until its test ends (flags.js narrowing_range); it may be switched on at the ADR 082 look.
   nrTitle: "அடுத்த அதிகாரப்பூர்வ விலை எந்த வரம்பில் வரலாம்",
   nrUpdated: ({ at }) => `மதிப்பீடு வெளியிட்ட நேரம்: ${at}`,
