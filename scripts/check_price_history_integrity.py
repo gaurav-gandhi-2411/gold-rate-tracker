@@ -15,6 +15,10 @@ shapes of that failure before they are published:
         reference cannot be fetched the check says "could not verify", never "pass".
   (iii) GAPS: the published chart file (data/ibja_derived_prices.json) must not contain a gap
         longer than MAX_PUBLISHED_GAP_DAYS (scripts/build_ibja_derived_prices.PUBLIC_CHART_FROM).
+  (iv)  SILVER: the published silver history (data/silver_history.json) against COMEX SI=F x USD/INR. Its
+        level over world silver is taken from the series' own median, so this finds a wrong day, not a wrong
+        level. Report-only: never blocks (.claude/CLAUDE.md, new checks). ml/silver.py itself refuses to
+        publish a series with a wrong order, a weekend, a rate outside its limits or a lone spike.
 
 BLOCKING since the flip PR (2026-11-14; it started report-only per .claude/CLAUDE.md, 2026-10-30,
 and had 39 clean real runs of 40 check-price runs 2026-11-07..13). With --strict it exits 1 only
@@ -37,6 +41,7 @@ import itertools
 import json
 import math
 import os
+import statistics
 import sys
 from datetime import date, timedelta
 from pathlib import Path
@@ -57,6 +62,9 @@ REFERENCE_SAMPLE = 40
 MIN_BLOCKING_REFERENCE_FLAGS = 3  # --strict blocks on (ii) only from this many rows outside
 MAX_PUBLISHED_GAP_DAYS = 7
 TROY_OZ_G = 31.1035
+# On 80 days to 2026-12-28 the published silver rate was at most 5.1% from the nearer world close (its ratio to
+# the median of the series); 8% leaves room and still finds a unit or column error.
+SILVER_TOLERANCE = 0.08
 PURITY_22K = 0.916
 
 
@@ -189,7 +197,55 @@ def reference_flags(
     return flags, n
 
 
-def fetch_reference(start: date) -> tuple[dict[date, float], dict[date, float]]:
+def silver_flags(
+    rows: list[list], silver_usd: dict[date, float], usd_inr: dict[date, float]
+) -> tuple[list[dict], int]:
+    """(days off both world closes by more than SILVER_TOLERANCE, days compared). Pure.
+
+    IBJA's 17:00 IST rate falls between two COMEX closes, and on 80 days to 2026-12-28 silver moved up to 11%
+    against the earlier one alone (2026-11-27, after the US holiday). A right rate is near one of them."""
+    ratios = []
+    for d_iso, value in rows:
+        d = date.fromisoformat(d_iso)
+        earlier = [x for x in silver_usd if x < d and (d - x).days <= 7]
+        fx = [x for x in usd_inr if x <= d and (d - x).days <= 7]
+        if not earlier or not fx:
+            continue
+        rate = usd_inr[max(fx)]
+        same = silver_usd.get(d, silver_usd[max(earlier)])
+        ratios.append((d_iso, value / (silver_usd[max(earlier)] * rate), value / (same * rate)))
+    if not ratios:
+        return [], 0
+    mids = [statistics.median(r[k] for r in ratios) for k in (1, 2)]
+    flags = []
+    for d_iso, before, same_day in ratios:
+        off = min(abs(before / mids[0] - 1), abs(same_day / mids[1] - 1))
+        if off > SILVER_TOLERANCE:
+            flags.append({"date": d_iso, "off_pct": round(100 * off, 1)})
+    return flags, len(ratios)
+
+
+def silver_line(data_dir: Path) -> tuple[str, int]:
+    """One report line for (iv) and its number of findings. Any failure is "could not verify"."""
+    try:
+        rows = json.loads((data_dir / "silver_history.json").read_text(encoding="utf-8"))["rows"]
+        if not rows:
+            return "(iv) silver: no history is published -- OK", 0
+        flags, n = silver_flags(rows, *fetch_reference(date.fromisoformat(rows[0][0]), "SI=F"))
+        if n < len(rows) // 2:
+            raise ValueError(f"only {n}/{len(rows)} days had a reference")
+    except Exception as err:  # any unreadable input or failed fetch -> could not verify, never pass
+        return f"(iv) silver: COULD NOT VERIFY -- {type(err).__name__}: {err!s:.140}", 0
+    said = "OK" if not flags else f"{len(flags)} OFF: {flags[:10]}"
+    return (
+        f"(iv) silver: {n} days vs COMEX x USD/INR, tolerance {SILVER_TOLERANCE:.0%} -- {said}",
+        len(flags),
+    )
+
+
+def fetch_reference(
+    start: date, metal: str = "GC=F"
+) -> tuple[dict[date, float], dict[date, float]]:
     import yfinance as yf  # network; only with --reference
 
     def closes(ticker: str) -> dict[date, float]:
@@ -202,7 +258,7 @@ def fetch_reference(start: date) -> tuple[dict[date, float], dict[date, float]]:
         s = df["Close"].squeeze()
         return {ts.date(): float(v) for ts, v in s.items() if math.isfinite(float(v))}
 
-    return closes("GC=F"), closes("INR=X")
+    return closes(metal), closes("INR=X")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -299,6 +355,11 @@ def main(argv: list[str] | None = None) -> int:
                     )
                 if flags and n < len(sample) // 2:
                     lines.append(f"(ii) reference: {len(flags)} OUTSIDE: {flags}")
+
+    if args.reference:
+        line, found = silver_line(d)
+        lines.append(line)
+        findings += found
 
     verdict = "FINDINGS" if findings else ("COULD NOT VERIFY" if unverified else "OK")
     mode = "blocking on gaps and basis errors" if args.strict else "report-only"

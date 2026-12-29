@@ -116,11 +116,20 @@ def test_the_module_is_inert_nothing_imports_it() -> None:
         "tests/test_adr082_experiment_family.py",
         # ADR 085's writer likewise imports its own frozen module (effect guard: tests/test_adr085_effect_guard.py)
         "ml/shadow_085.py",
+        # ADR 088's writer, its addendum, their scorers and their test (effect guard: tests/test_adr088_effect_guard.py)
+        "ml/shadow_088.py",
+        "scripts/analysis_silver_088.py",
+        "ml/experiment_family_088b.py",
+        "scripts/analysis_silver_088b.py",
+        "tests/test_shadow_088.py",
         "tests/test_adr085_experiment_family.py",
         # ADR 086's writer likewise imports its own frozen module (effect guard: tests/test_adr086_effect_guard.py)
         "ml/shadow_086.py",
         "tests/test_adr086_experiment_family.py",
         # ADR 087 has no writer; only its own frozen-rule test imports its module
         "tests/test_adr087_experiment_family.py",
+        # ADR 089's offline research script and its test; nothing live imports either
+        "scripts/analysis_research_089.py",
+        "tests/test_research_089.py",
     }
     assert set(out) <= allowed, out

@@ -42,7 +42,7 @@ function assert(label, ok, detail = "") {
 // ---- building "deploys" ---------------------------------------------------------------------------
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), "grt-swupdate-"));
 const SHELL = [
-  "index.html", "app.js", "i18n.js", "flags.js", "analytics.js", "style.css",
+  "index.html", "common.js", "app.js", "theme.js", "i18n.js", "flags.js", "analytics.js", "style.css",
   "manifest.webmanifest", "how-we-know.html", "how-we-know.js", "how-we-know-strings.js",
 ];
 const TAG = /(\b(?:src|href)="[A-Za-z0-9_.-]+\.(?:js|css))(\?v=[^"&]*)?"/g;

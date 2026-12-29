@@ -224,7 +224,7 @@ async function run() {
       const { ctx, page } = await openPage(browser, base, { getBody: good });
       await page.waitForSelector("#narrowing-card[data-nr-state=data]", { timeout: 5000 });
       await page.evaluate(() => { document.querySelector("#narrowing-card .nr-range-line").__marker = "kept"; });
-      await page.click("#lang-toggle");
+      await page.selectOption("#lang-toggle", "hi");
       await page.waitForFunction(() => /अनुमानित/.test(document.querySelector("#narrowing-card .nr-lead")?.textContent ?? ""));
       const kept = await page.evaluate(() => document.querySelector("#narrowing-card .nr-range-line").__marker === "kept");
       assert("same .nr-range-line element after the language switch", kept);

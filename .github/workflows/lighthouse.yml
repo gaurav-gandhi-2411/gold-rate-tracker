@@ -28,6 +28,7 @@ on:
       - "index.html"
       - "style.css"
       - "app.js"
+      - "common.js"
       - "service-worker.js"
       - "manifest.webmanifest"
       - ".github/workflows/lighthouse.yml"

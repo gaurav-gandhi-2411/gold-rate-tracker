@@ -49,7 +49,7 @@ def test_the_start_month_is_computed_not_typed() -> None:
 def test_the_card_uses_the_live_pages_rules_and_constants() -> None:
     """The card shows the hero's figure and classifies the chart's series (app.js), so a shared link
     and the page cannot disagree; the copied constants must match app.js."""
-    app = (ROOT / "app.js").read_text(encoding="utf-8")
+    app = "".join((ROOT / f).read_text(encoding="utf-8") for f in ("common.js", "app.js"))
     for name in ("STALE_THRESHOLD_H", "TANISHQ_IBJA_MAX_DEVIATION"):
         in_app = re.search(rf"^const {name} = ([0-9.]+);", app, re.M)
         in_og = re.search(rf"const {name} = ([0-9.]+);", OG)
