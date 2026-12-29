@@ -169,4 +169,13 @@ def test_the_step_covers_every_encrypted_and_every_tracked_parquet():
         ).stdout.split()
     )
     assert encrypted and tracked
+    # silver is display only: its own non-blocking step checks it, before anything writes it
+    silver = "data/ibja_silver.parquet"
+    step = next(s for s in steps if s.get("name") == "Silver rate (display only)")
+    assert step["continue-on-error"] is True and silver not in listed
+    assert step["run"].splitlines() == [
+        f"python scripts/parquet_roundtrip_check.py {silver}",
+        "python -m ml.silver",
+    ]
+    listed.add(silver)
     assert encrypted | tracked <= listed, sorted((encrypted | tracked) - listed)

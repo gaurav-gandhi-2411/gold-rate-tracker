@@ -184,9 +184,9 @@ def make_model(name: str):  # type: ignore[no-untyped-def]
     from sklearn.preprocessing import StandardScaler
 
     if name == "logit_strong_l2":
-        return make_pipeline(StandardScaler(), LogisticRegression(C=0.01, max_iter=2000))
+        return make_pipeline(StandardScaler(), LogisticRegression(alpha=100.0, max_iter=2000))
     if name == "logit":
-        return make_pipeline(StandardScaler(), LogisticRegression(C=1.0, max_iter=2000))
+        return make_pipeline(StandardScaler(), LogisticRegression(alpha=1.0, max_iter=2000))
     if name == "gbm_stumps":
         return LGBMClassifier(
             n_estimators=50,

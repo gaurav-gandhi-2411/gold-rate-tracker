@@ -1,0 +1,9 @@
+{"id": "d003", "model": "llama3.1:8b", "scores": {"natural": 4, "correct": 5, "glossary": 5, "grammar": 5}, "note": "uses 'ज़्यादा' instead of 'बढ़'", "raw": null}
+{"id": "d004", "model": "llama3.1:8b", "scores": {"natural": 4, "correct": 5, "glossary": 5, "grammar": 5}, "note": "uses 'ज़्यादा' instead of 'ज़्यादा बढ़ गया' for better clarity", "raw": null}
+{"id": "d005", "model": "llama3.1:8b", "scores": {"natural": 4, "correct": 5, "glossary": 5, "grammar": 5}, "note": "uses 'बीते कल' instead of 'इस हफ़्ते'", "raw": null}
+{"id": "d006", "model": "llama3.1:8b", "scores": {"natural": 4, "correct": 5, "glossary": 5, "grammar": 5}, "note": "uses प्रति किलो instead of प्रति किलोग्राम", "raw": null}
+{"id": "d007", "model": "llama3.1:8b", "scores": {"natural": 4, "correct": 5, "glossary": 5, "grammar": 5}, "note": "Literal translation, but common phrase", "raw": null}
+{"id": "d008", "model": "llama3.1:8b", "scores": {"natural": 5, "correct": 5, "glossary": 5, "grammar": 5}, "note": "Literal translation, but correct and natural", "raw": null}
+{"id": "d000", "model": "llama3.1:8b", "scores": {"natural": 4, "correct": 5, "glossary": 5, "grammar": 5}, "note": "uses 'बीते कल' instead of 'इस हफ़्ते' for yesterday's price", "raw": null}
+{"id": "d001", "model": "llama3.1:8b", "scores": {"natural": 4, "correct": 5, "glossary": 5, "grammar": 5}, "note": "Literal translation, but correct and grammatical", "raw": null}
+{"id": "d002", "model": "llama3.1:8b", "scores": {"natural": 4, "correct": 5, "glossary": 5, "grammar": 5}, "note": "Literal translation, but common phrase", "raw": null}

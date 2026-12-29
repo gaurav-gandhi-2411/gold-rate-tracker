@@ -1,0 +1,15 @@
+gemma2:9b: calibration 0.969, kept True
+llama3.1:8b: calibration 0.906, kept True
+qwen3:30b-a3b: calibration 0.906, kept True
+OK sinceYesterday (0 of 3 flag it)
+OK sinceDate (1 of 3 flag it)
+      qwen3:30b-a3b: {'natural': 3, 'correct': 4, 'glossary': 3, 'grammar': 4} Date order reversed, missing 'since'
+OK sinceYesterday-same (0 of 3 flag it)
+OK silverUp-yesterday (0 of 3 flag it)
+OK silverUp-date (1 of 3 flag it)
+      qwen3:30b-a3b: {'natural': 3, 'correct': 4, 'glossary': 3, 'grammar': 4} Date order reversed, 'ज़्यादा' not standard.
+OK silverDown-yesterday (0 of 3 flag it)
+OK silverDown-date (1 of 3 flag it)
+      qwen3:30b-a3b: {'natural': 3, 'correct': 4, 'glossary': 4, 'grammar': 4} Date order reversed.
+OK silverSame-yesterday (0 of 3 flag it)
+OK silverSame-date (0 of 3 flag it)

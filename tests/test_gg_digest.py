@@ -110,7 +110,7 @@ def test_daily_note_is_exactly_the_five_gold_price_lines(tmp_path: Path) -> None
         "Gold rate per gram, Tanishq's listed rate as of 6 Nov, 01:41 IST: "
         "22K Rs.13,435, 24K Rs.14,656, 18K Rs.10,992.",
         "Change in the daily 22K benchmark rate (5 Nov, Rs.13,400): "
-        "vs yesterday (4 Nov) +Rs.233 (+1.8%); vs last week (29 Oct) +Rs.200 (+1.5%).",
+        "vs the day before (4 Nov) +Rs.233 (+1.8%); vs last week (29 Oct) +Rs.200 (+1.5%).",
         "Shop-price equivalent of the next official rate: likely 22K Rs.13,254 to Rs.13,616, central estimate Rs.13,435 (for 6 Nov).",
         "Model accuracy as of 30 Oct, live since 7 Oct, 16 days: off by Rs.81 on average vs Rs.99 for "
         "'no change'; range held 12 of 16 days. Too few days to judge.",
@@ -239,6 +239,17 @@ def test_vs_last_week_uses_the_row_on_or_before_seven_days_earlier(tmp_path: Pat
     ]
     _write(root, "ibja_derived_prices.json", short)
     assert "vs last week unknown (series too short)" in gd.change_line(root)
+
+
+def test_after_a_weekend_the_previous_rate_is_not_called_the_day_before(tmp_path: Path) -> None:
+    root = _repo(tmp_path)
+    rows = [
+        {"timestamp": "2026-11-09T11:30:00Z", "22k": 13400},  # Monday
+        {"timestamp": "2026-11-06T11:30:00Z", "22k": 13500},  # Friday
+    ]
+    _write(root, "ibja_derived_prices.json", rows)
+    line = gd.change_line(root)
+    assert "vs the previous rate (6 Nov) -Rs.100" in line and "day before" not in line
 
 
 def test_a_missing_file_degrades_to_unknown_and_the_rest_still_builds(tmp_path: Path) -> None:

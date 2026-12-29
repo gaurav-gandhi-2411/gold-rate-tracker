@@ -1,0 +1,9 @@
+{"id": "d003", "model": "gemma2:9b", "scores": {"natural": 4, "correct": 5, "glossary": 5, "grammar": 5}, "note": "Natural, accurate, uses glossary terms", "raw": null}
+{"id": "d004", "model": "gemma2:9b", "scores": {"natural": 4, "correct": 5, "glossary": 5, "grammar": 5}, "note": "Natural, accurate, uses glossary terms", "raw": null}
+{"id": "d005", "model": "gemma2:9b", "scores": {"natural": 5, "correct": 5, "glossary": 5, "grammar": 5}, "note": "Very natural, accurate, and uses glossary terms well.", "raw": null}
+{"id": "d006", "model": "gemma2:9b", "scores": {"natural": 4, "correct": 5, "glossary": 5, "grammar": 5}, "note": "Natural, accurate, uses glossary terms", "raw": null}
+{"id": "d007", "model": "gemma2:9b", "scores": {"natural": 5, "correct": 5, "glossary": 5, "grammar": 5}, "note": "Very natural, accurate, and grammatically correct.", "raw": null}
+{"id": "d008", "model": "gemma2:9b", "scores": {"natural": 5, "correct": 5, "glossary": 5, "grammar": 5}, "note": "Natural, accurate, uses glossary terms correctly", "raw": null}
+{"id": "d000", "model": "gemma2:9b", "scores": {"natural": 5, "correct": 5, "glossary": 5, "grammar": 5}, "note": "Very natural, accurate, and uses glossary terms correctly.", "raw": null}
+{"id": "d001", "model": "gemma2:9b", "scores": {"natural": 5, "correct": 5, "glossary": 5, "grammar": 5}, "note": "Very natural, accurate, and uses glossary terms correctly.", "raw": null}
+{"id": "d002", "model": "gemma2:9b", "scores": {"natural": 5, "correct": 5, "glossary": 5, "grammar": 5}, "note": "Very natural, accurate, and grammatically correct.", "raw": null}

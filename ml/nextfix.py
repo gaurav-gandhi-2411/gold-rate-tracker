@@ -433,7 +433,7 @@ def predict(train: pd.DataFrame, row: pd.Series, resid_sd: float | None = None) 
     if up.min() == up.max():  # one class only: no logistic fit possible
         p_logit = float(up[0])
     else:
-        clf = LogisticRegression(C=1.0).fit((x - mu) / sd, up)
+        clf = LogisticRegression(alpha=1.0).fit((x - mu) / sd, up)
         p_logit = float(clf.predict_proba((xt - mu) / sd)[0, 1])
     s = resid_sd if resid_sd and resid_sd > 0 else float(y.std()) or 0.01
     p_up = (p_logit + float(norm.cdf(ridge / s)) + float(norm.cdf(mlp / s))) / 3.0

@@ -165,8 +165,8 @@ const STRINGS = {
     shareCopyFailed: "Could not copy the link",
     heroAriaLabel: "Current 22K gold price and buying verdict",
     eyebrow: "22K gold · per gram",
-    todayLabel: "today",
-    sinceLastLabel: "since last",
+    sinceYesterday: "since yesterday",
+    sinceDate: ({ date }) => `since ${date}`,
     sparklineLabelLeft: "7 days",
     comparisonAriaLabel: "How today's price compares to recent averages",
     cmpHeading7d: "vs 7-day avg",
@@ -279,6 +279,22 @@ const STRINGS = {
     oldGoldGstNote: () => `GST is counted here on the full price of the new piece, not on the difference. That is our reading of the phone example in the <a href="https://cbic-gst.gov.in/pdf/01062021-CGST-Rules-2017-Part-A-Rules.pdf" target="_blank" rel="noopener">GST rules (rule 27)</a>.`,
     oldGoldScope: "The value changes with the purity, so use the one the shop measured. Stones and any other fee the shop charges are not included.",
 
+    // ── Silver rate (flag silver_rate). A published rate only: no forecast and no advice.
+    silverHeading: "Silver rate",
+    silverSource: "Silver 999, from IBJA, the jewellers' association whose gold rates we also use. Without GST.",
+    silverPerKg: "per kg",
+    silverSmall: ({ ten, one }) => `₹${ten} per 10 g · ₹${one} per gram`,
+    silverWhenAm: ({ date }) => `Morning rate of ${date}`,
+    silverWhenPm: ({ date }) => `Afternoon rate of ${date}`,
+    // {since} is sinceYesterday or sinceDate
+    silverUp: ({ delta, pct, since }) => `↑ ₹${delta} per kg (${pct}%) ${since}`,
+    silverDown: ({ delta, pct, since }) => `↓ ₹${delta} per kg (${pct}%) ${since}`,
+    silverSame: ({ since }) => `No change ${since}`,
+    silverLatest: "This is the latest rate we have. IBJA publishes none on weekends and holidays.",
+    silverOld: ({ days }) => `This rate is ${days} days old, so it may be out of date.`,
+    silverScope: "A shop's price can be different: GST and any making charge come on top. We make no forecast for silver.",
+    silverError: "We can't show the silver rate right now.",
+
     commentaryAriaLabel: "Market commentary",
     todaysReadEyebrow: "Today's read",
     modelSignalAriaLabel: "How today's price compares to recent history",
@@ -353,12 +369,12 @@ const STRINGS = {
     verdictReasonFlatBarely: "Barely moved this week.",
     verdictReasonFlatMoved: ({ dirWord, amount }) =>
       `Prices ${dirWord} ₹${amount} this week — within normal weekly movement.`,
-    // Flat week, but the shop rate moved a lot today: say both, so the headline never sits beside
+    // Flat week, but the shop rate moved a lot since the previous day: say both, so the headline never sits beside
     // a large day move and reads as "nothing happened" (2026-12-05: +Rs.445 next to "Steady").
     // Short on purpose: it must fit one line at 390 px (tests/test_heading_room_headless.js); both numbers are in the reason.
-    verdictHeadlineFlatDayMove: "Flat week, big move today",
-    verdictReasonFlatDayMove: ({ weekText, dayWord, amount }) =>
-      `The week is little changed (${weekText}), but today's shop rate ${dayWord} ₹${amount}.`,
+    verdictHeadlineFlatDayMove: "Flat week, big latest change",
+    verdictReasonFlatDayMove: ({ weekText, dayWord, amount, since }) =>
+      `The week is little changed (${weekText}), but the shop rate ${dayWord} ₹${amount} ${since}.`,
     weekTextBarely: "barely moved",
     weekTextMoved: ({ dirWord, amount }) => `${dirWord} ₹${amount}`,
     dayWordUp: "rose",
@@ -726,8 +742,9 @@ const STRINGS = {
     shareCopyFailed: "लिंक कॉपी नहीं हो सका",
     heroAriaLabel: "22 कैरेट सोने का आज का भाव और ख़रीदने का सुझाव",
     eyebrow: "22 कैरेट सोना · प्रति ग्राम",
-    todayLabel: "आज",
-    sinceLastLabel: "पिछली बार से",
+    // LLM consensus, not native review (reports/hindi_since/)
+    sinceYesterday: "बीते कल से",
+    sinceDate: ({ date }) => `${date} से`,
     sparklineLabelLeft: "7 दिन",
     comparisonAriaLabel: "आज का भाव हाल के औसत से कैसा है",
     cmpHeading7d: "7 दिन के औसत से",
@@ -838,6 +855,22 @@ const STRINGS = {
     oldGoldGstNote: () => `यहां GST नए गहने की पूरी कीमत पर जोड़ा गया है, पुराना सोना घटाने के बाद बची रकम पर नहीं। यह <a href="https://cbic-gst.gov.in/pdf/01062021-CGST-Rules-2017-Part-A-Rules.pdf" target="_blank" rel="noopener">GST के नियम 27</a> में दिए फ़ोन के उदाहरण से हमारी समझ है।`,
     oldGoldScope: "शुद्धता बदलने से कीमत बदलती है, इसलिए वही शुद्धता चुनें जो दुकान की जांच में निकली हो। नग और दुकान की कोई और फ़ीस इसमें शामिल नहीं है।",
 
+    // ── Silver rate (flag silver_rate). LLM consensus, not native review (reports/hindi_silver/).
+    silverHeading: "चांदी का भाव",
+    silverSource: "चांदी 999 का IBJA का भाव। IBJA ज्वैलर्स का वही संगठन है जिसके सोने के भाव भी हम इस्तेमाल करते हैं। GST शामिल नहीं है।",
+    silverPerKg: "प्रति किलो",
+    silverSmall: ({ ten, one }) => `₹${ten} प्रति 10 ग्राम · ₹${one} प्रति ग्राम`,
+    silverWhenAm: ({ date }) => `${date} का सुबह का भाव`,
+    silverWhenPm: ({ date }) => `${date} का दोपहर का भाव`,
+    // {since} is sinceYesterday or sinceDate; the three lines are checked in reports/hindi_since/
+    silverUp: ({ delta, pct, since }) => `↑ ${since} ₹${delta} प्रति किलो (${pct}%) ज़्यादा`,
+    silverDown: ({ delta, pct, since }) => `↓ ${since} ₹${delta} प्रति किलो (${pct}%) कम`,
+    silverSame: ({ since }) => `${since} कोई बदलाव नहीं`,
+    silverLatest: "हमारे पास यही सबसे नया भाव है। शनिवार, रविवार और छुट्टियों पर IBJA भाव जारी नहीं करता।",
+    silverOld: ({ days }) => `यह भाव ${days} दिन पुराना है, इसलिए हो सकता है कि अब सही न हो।`,
+    silverScope: "दुकान की कीमत अलग हो सकती है: GST और मेकिंग चार्ज अलग से जुड़ते हैं। हम चांदी का कोई अनुमान नहीं देते।",
+    silverError: "अभी चांदी का भाव नहीं दिखा पा रहे हैं।",
+
     commentaryAriaLabel: "बाज़ार का हाल",
     todaysReadEyebrow: "आज का हाल",
     modelSignalAriaLabel: "आज का भाव हाल के भाव से कैसा है",
@@ -883,9 +916,9 @@ const STRINGS = {
     verdictReasonFlatBarely: "इस हफ़्ते भाव में मुश्किल से कोई बदलाव हुआ।",
     verdictReasonFlatMoved: ({ dirWord, amount }) =>
       `इस हफ़्ते भाव ${dirWord}, ₹${amount} तक — यह हफ़्ते के आम उतार-चढ़ाव के दायरे में है।`,
-    verdictHeadlineFlatDayMove: "हफ़्ता लगभग स्थिर, पर आज बड़ा उतार-चढ़ाव",
-    verdictReasonFlatDayMove: ({ weekText, dayWord, amount }) =>
-      `हफ़्ते में भाव ज़्यादा नहीं बदला (${weekText}), पर आज दुकान का भाव ₹${amount} ${dayWord}।`,
+    verdictHeadlineFlatDayMove: "हफ़्ता लगभग स्थिर, पर ताज़ा बदलाव बड़ा",
+    verdictReasonFlatDayMove: ({ weekText, dayWord, amount, since }) =>
+      `हफ़्ते में भाव ज़्यादा नहीं बदला (${weekText}), पर दुकान का भाव ${since} ₹${amount} ${dayWord}।`,
     weekTextBarely: "मुश्किल से बदला",
     weekTextMoved: ({ dirWord, amount }) => `${dirWord}, ₹${amount} तक`,
     dayWordUp: "बढ़ा",

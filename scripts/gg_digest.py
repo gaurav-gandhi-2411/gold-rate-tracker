@@ -3,7 +3,7 @@
 Owner decision 2026-11-06: ntfy carries gold-price information ONLY. The earlier version of this
 module said "never a price" (it was a health digest for GG while away); the owner now explicitly
 wants the prices, so both notes are about gold: today's 22K, 24K and 18K rates as the live site's hero
-shows them, the change vs yesterday and vs last week, the next price range the site shows, and the
+shows them, the change vs the previous day and vs last week, the next price range the site shows, and the
 model's live accuracy in one line, and (owner, 2026-11-06) one plain line on whether any other model
 tested alongside the live one has beaten it at its first look (`challengers_note`: it states the
 frozen rule's outcome and never changes it). Monday adds the week's high and low. Facts that are about
@@ -208,10 +208,12 @@ def change_line(root: Path) -> str:
             raise ValueError("fewer than two days")
         day, today = series[-1]
         prev_day, prev = series[-2]
+        # no rate comes out at weekends and on holidays, so "the day before" only when it was
+        before = "the day before" if day - prev_day == timedelta(days=1) else "the previous rate"
         week = [(d, v) for d, v in series if d <= day - timedelta(days=7)]
         text = (
             f"Change in the daily 22K benchmark rate ({_day_label(day)}, {_inr(today)}): "
-            f"vs yesterday ({_day_label(prev_day)}) {_delta(today, prev)}"
+            f"vs {before} ({_day_label(prev_day)}) {_delta(today, prev)}"
         )
         if week:
             wd, wv = week[-1]

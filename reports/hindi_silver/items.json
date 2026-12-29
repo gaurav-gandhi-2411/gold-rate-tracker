@@ -1,0 +1,146 @@
+[
+ {
+  "id": "s000",
+  "key": "silverHeading",
+  "which": "new",
+  "kind": "label",
+  "screen": "silver rate section: the published rate per kg, its date and its change",
+  "en": "Silver rate",
+  "hi": "चांदी का भाव"
+ },
+ {
+  "id": "s001",
+  "key": "silverSource",
+  "which": "new",
+  "kind": "sentence",
+  "screen": "silver rate section: the published rate per kg, its date and its change",
+  "en": "Silver 999, from IBJA, the jewellers' association whose gold rates we also use. Without GST.",
+  "hi": "चांदी 999 का IBJA का भाव। IBJA ज्वैलर्स का वही संगठन है जिसके सोने के भाव भी हम इस्तेमाल करते हैं। GST शामिल नहीं है।"
+ },
+ {
+  "id": "s002",
+  "key": "silverPerKg",
+  "which": "new",
+  "kind": "label",
+  "screen": "silver rate section: the published rate per kg, its date and its change",
+  "en": "per kg",
+  "hi": "प्रति किलो"
+ },
+ {
+  "id": "s003",
+  "key": "silverSmall",
+  "which": "new",
+  "kind": "label",
+  "screen": "silver rate section: the published rate per kg, its date and its change",
+  "en": "₹{ten} per 10 g · ₹{one} per gram",
+  "hi": "₹{ten} प्रति 10 ग्राम · ₹{one} प्रति ग्राम"
+ },
+ {
+  "id": "s004",
+  "key": "silverWhenAm",
+  "which": "new",
+  "kind": "label",
+  "screen": "silver rate section: the published rate per kg, its date and its change",
+  "en": "Morning rate of {date}",
+  "hi": "{date} का सुबह का भाव"
+ },
+ {
+  "id": "s005",
+  "key": "silverWhenPm",
+  "which": "new",
+  "kind": "label",
+  "screen": "silver rate section: the published rate per kg, its date and its change",
+  "en": "Afternoon rate of {date}",
+  "hi": "{date} का दोपहर का भाव"
+ },
+ {
+  "id": "s006",
+  "key": "silverUpPm",
+  "which": "new",
+  "kind": "sentence",
+  "screen": "silver rate section: the published rate per kg, its date and its change",
+  "en": "↑ ₹{delta} per kg ({pct}%) since the afternoon rate of {date}",
+  "hi": "↑ {date} के दोपहर के भाव से ₹{delta} प्रति किलो ({pct}%) ज़्यादा"
+ },
+ {
+  "id": "s007",
+  "key": "silverUpAm",
+  "which": "new",
+  "kind": "sentence",
+  "screen": "silver rate section: the published rate per kg, its date and its change",
+  "en": "↑ ₹{delta} per kg ({pct}%) since the morning rate of {date}",
+  "hi": "↑ {date} के सुबह के भाव से ₹{delta} प्रति किलो ({pct}%) ज़्यादा"
+ },
+ {
+  "id": "s008",
+  "key": "silverDownPm",
+  "which": "new",
+  "kind": "sentence",
+  "screen": "silver rate section: the published rate per kg, its date and its change",
+  "en": "↓ ₹{delta} per kg ({pct}%) since the afternoon rate of {date}",
+  "hi": "↓ {date} के दोपहर के भाव से ₹{delta} प्रति किलो ({pct}%) कम"
+ },
+ {
+  "id": "s009",
+  "key": "silverDownAm",
+  "which": "new",
+  "kind": "sentence",
+  "screen": "silver rate section: the published rate per kg, its date and its change",
+  "en": "↓ ₹{delta} per kg ({pct}%) since the morning rate of {date}",
+  "hi": "↓ {date} के सुबह के भाव से ₹{delta} प्रति किलो ({pct}%) कम"
+ },
+ {
+  "id": "s010",
+  "key": "silverSamePm",
+  "which": "new",
+  "kind": "label",
+  "screen": "silver rate section: the published rate per kg, its date and its change",
+  "en": "No change since the afternoon rate of {date}",
+  "hi": "{date} के दोपहर के भाव से कोई बदलाव नहीं"
+ },
+ {
+  "id": "s011",
+  "key": "silverSameAm",
+  "which": "new",
+  "kind": "label",
+  "screen": "silver rate section: the published rate per kg, its date and its change",
+  "en": "No change since the morning rate of {date}",
+  "hi": "{date} के सुबह के भाव से कोई बदलाव नहीं"
+ },
+ {
+  "id": "s012",
+  "key": "silverLatest",
+  "which": "new",
+  "kind": "sentence",
+  "screen": "silver rate section: the published rate per kg, its date and its change",
+  "en": "This is the latest rate we have. IBJA publishes none on weekends and holidays.",
+  "hi": "हमारे पास यही सबसे नया भाव है। शनिवार, रविवार और छुट्टियों पर IBJA भाव जारी नहीं करता।"
+ },
+ {
+  "id": "s013",
+  "key": "silverOld",
+  "which": "new",
+  "kind": "sentence",
+  "screen": "silver rate section: the published rate per kg, its date and its change",
+  "en": "This rate is {days} days old, so it may be out of date.",
+  "hi": "यह भाव {days} दिन पुराना है, इसलिए हो सकता है कि अब सही न हो।"
+ },
+ {
+  "id": "s014",
+  "key": "silverScope",
+  "which": "new",
+  "kind": "sentence",
+  "screen": "silver rate section: the published rate per kg, its date and its change",
+  "en": "A shop's price can be different: GST and any making charge come on top. We make no forecast for silver.",
+  "hi": "दुकान की कीमत अलग हो सकती है: GST और मेकिंग चार्ज अलग से जुड़ते हैं। हम चांदी का कोई अनुमान नहीं देते।"
+ },
+ {
+  "id": "s015",
+  "key": "silverError",
+  "which": "new",
+  "kind": "label",
+  "screen": "silver rate section: the published rate per kg, its date and its change",
+  "en": "We can't show the silver rate right now.",
+  "hi": "अभी चांदी का भाव नहीं दिखा पा रहे हैं।"
+ }
+]

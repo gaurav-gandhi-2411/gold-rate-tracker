@@ -182,7 +182,7 @@ def p3_probabilities(train_p, train_f, target_f, target_dates, n: int):  # type:
             if len(ok) < 250 or len(set(y_all[ok])) < 2:
                 model = None
                 continue
-            model = make_pipeline(StandardScaler(), LogisticRegression(C=0.1, max_iter=2000))
+            model = make_pipeline(StandardScaler(), LogisticRegression(alpha=10.0, max_iter=2000))
             model.fit(Xtr_all[ok], y_all[ok].astype(int))
         if np.isnan(Xte[i]).any():
             continue

@@ -1,12 +1,5 @@
 # For GG: things only your account or decision can clear
 
-## TODO for GG, any time: merge #5213 (today's silver rate on the page, option A)
-
-1. Open https://github.com/gaurav-gandhi-2411/gold-rate-tracker/pull/5213 and look at the screenshots.
-2. Click **Squash and merge**, then **Confirm**. It is yours because it adds steps to `check-price.yml`. Merging puts the section live.
-
-The page then shows one silver rate, its date and its change. No chart and no history file. Each version of the public file holds one rate, but git keeps every version, so the repository's history slowly collects the daily rates (ADR 060). To turn silver off later, tell CC, or set `silver_rate` to `false` in `flags.js` with a new page version.
-
 ## DECISION for GG, any time: send IBJA the permission request below, or not
 
 CC has sent nothing and will not. Read it, change what you like, and send it from your own address.
@@ -14,7 +7,7 @@ CC has sent nothing and will not. Read it, change what you like, and send it fro
 - **To:** `info@ibja.in`
 - **Cc:** `nagaraj.iyer@ibja.in`
 - **Where the addresses are from (read 2026-12-27):** both are on IBJA's contact page, https://ibja.co/Contact.aspx. IBJA's Terms and Conditions there give `info@ibja.in` for questions about the terms. IBJA names `nagaraj.iyer@ibja.in` for its rates and API, there and on its API site, https://www.indiagoldratesapi.com/.
-- **Send it after #5213 is merged.** If you send it earlier, take out the silver point and the words "twice each time".
+- **You can send it now.** The silver rate it describes went live on 28 December 2026 (#5213).
 
 > **Subject:** Request for written permission to show IBJA gold and silver rates on a free website
 >
@@ -31,7 +24,7 @@ CC has sent nothing and will not. Read it, change what you like, and send it fro
 > 1. Gold: an estimated shop price per gram for 22K, 24K and 18K. It is worked out from your afternoon rate and adjusted to the level of shop prices. The page calls it an estimate and does not show your own rate figure. When Tanishq's listed price is available, the top of the page shows that price instead.
 > 2. Gold history: a chart and a table of the same estimates, daily from 1 June 2026, and one point a month for most earlier months back to January 2022.
 > 3. Gold, next rate: a range for your next rate, at the level of shop prices, and a chart comparing past estimates with the rate that followed.
-> 4. Silver: your latest silver 999 rate without GST, per kg, per 10 g and per gram, with its date and its change from the rate before it. There is no silver chart or history.
+> 4. Silver: your latest silver 999 rate without GST, per kg, per 10 g and per gram, with its date and its change since the previous day. There is no silver chart or history.
 >
 > Because the adjustment is a simple one, your gold rate could be worked out from the estimates.
 >

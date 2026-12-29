@@ -92,7 +92,10 @@ def fit_logistic(
             (
                 "clf",
                 LogisticRegression(
-                    C=C, max_iter=1000, random_state=random_state, class_weight=class_weight
+                    alpha=1 / C,  # scikit-learn 1.14 drops C; alpha is its inverse
+                    max_iter=1000,
+                    random_state=random_state,
+                    class_weight=class_weight,
                 ),
             ),
         ]

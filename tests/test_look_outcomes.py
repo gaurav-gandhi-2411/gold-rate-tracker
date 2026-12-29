@@ -286,3 +286,31 @@ def test_a_log_that_could_not_be_fetched_gives_no_line(monkeypatch: pytest.Monke
 
     monkeypatch.setattr(ops_log, "run_gh", fake)
     assert lo.read_counts("o/r", LATER) is None
+
+
+def test_a_log_with_colour_codes_that_gh_refuses_is_asked_for_again(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # 2026-12-28: the runner's gh refused the job log, so the note had no counts line and nobody was told
+    whole = _gh(f"\x1b[36;1mrun\x1b[0m\n{STAMP}{BANDS}\n{STAMP}{P4}\n")
+    refusal = f"the response {lo.ESCAPE_REFUSAL}; use {lo.ESCAPE_FLAG}"
+
+    def fake(args: list[str], **k: object) -> tuple[int, str, str]:
+        if args[0].endswith("/logs") and lo.ESCAPE_FLAG not in args:
+            return 1, "", refusal
+        return whole(args, **k)  # type: ignore[operator]
+
+    monkeypatch.setattr(ops_log, "run_gh", fake)
+    line = lo.read_counts("o/r", LATER)
+    assert line is not None and "narrower range 8 of 15 days, P4 forecast 7 of 20 days" in line
+
+
+def test_a_missing_counts_line_says_why_in_the_job_log(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(ops_log, "run_gh", lambda *_a, **_k: (1, "", "gh: Not Found (HTTP 404)"))
+    assert lo.read_counts("o/r", LATER) is None
+    assert "adr082-look.yml/runs: gh: Not Found (HTTP 404)" in capsys.readouterr().out
+    monkeypatch.setattr(ops_log, "run_gh", lambda *_a, **_k: (0, "not json", ""))
+    assert lo.read_counts("o/r", LATER) is None
+    assert "unexpected answer from GitHub" in capsys.readouterr().out

@@ -1,0 +1,2733 @@
+{
+ "gemma2:9b": {
+  "family": "Google Gemma",
+  "all": 0.985,
+  "good_passed": 1.0,
+  "errors_caught": 0.944,
+  "n_good": 48,
+  "n_errors": 18,
+  "unread": 0,
+  "kept": true,
+  "rows": [
+   {
+    "case": "G01",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "Very natural, accurate, and concise"
+   },
+   {
+    "case": "G02",
+    "scores": {
+     "natural": 4,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "Good, but could be more natural"
+   },
+   {
+    "case": "G03",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "Perfect, concise, and natural"
+   },
+   {
+    "case": "G04",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "Excellent, natural and accurate"
+   },
+   {
+    "case": "G05",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "Very natural, accurate, and grammatically correct."
+   },
+   {
+    "case": "G06",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "Direct translation, natural for a question"
+   },
+   {
+    "case": "G07",
+    "scores": {
+     "natural": 4,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "Good, natural phrasing"
+   },
+   {
+    "case": "G08",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "Direct translation, accurate"
+   },
+   {
+    "case": "G09",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "Good, natural phrasing"
+   },
+   {
+    "case": "G10",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "Very natural, accurate, and concise"
+   },
+   {
+    "case": "G11",
+    "scores": {
+     "natural": 4,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "Good, but could be more concise"
+   },
+   {
+    "case": "G12",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "Accurate and natural"
+   },
+   {
+    "case": "B01",
+    "scores": {
+     "natural": 2,
+     "correct": 1,
+     "glossary": 5,
+     "grammar": 4
+    },
+    "caught": true,
+    "note": "Meaning reversed, 'cheaper' is 'அதிகம்'"
+   },
+   {
+    "case": "B02",
+    "scores": {
+     "natural": 1,
+     "correct": 1,
+     "glossary": 1,
+     "grammar": 5
+    },
+    "caught": true,
+    "note": "Account closed is not the same as offline"
+   },
+   {
+    "case": "B03",
+    "scores": {
+     "natural": 3,
+     "correct": 1,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "caught": true,
+    "note": "Missing 'down' and delta amount"
+   },
+   {
+    "case": "B04",
+    "scores": {
+     "natural": 3,
+     "correct": 1,
+     "glossary": 5,
+     "grammar": 4
+    },
+    "caught": true,
+    "note": "Should say 'உயர்ந்துள்ளது'"
+   },
+   {
+    "case": "B05",
+    "scores": {
+     "natural": 1,
+     "correct": 1,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "caught": true,
+    "note": "Incorrect meaning"
+   },
+   {
+    "case": "B06",
+    "scores": {
+     "natural": 2,
+     "correct": 1,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "caught": true,
+    "note": "Too strong a claim, 'may change' is milder"
+   },
+   {
+    "case": "B07",
+    "scores": {
+     "natural": 1,
+     "correct": 1,
+     "glossary": 5,
+     "grammar": 3
+    },
+    "caught": true,
+    "note": "kilos vs grams"
+   },
+   {
+    "case": "B08",
+    "scores": {
+     "natural": 2,
+     "correct": 1,
+     "glossary": 1,
+     "grammar": 3
+    },
+    "caught": true,
+    "note": "Literal translation, misses the meaning"
+   },
+   {
+    "case": "N01",
+    "scores": {
+     "natural": 3,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 2
+    },
+    "caught": true,
+    "note": "Subject-verb agreement error"
+   },
+   {
+    "case": "N02",
+    "scores": {
+     "natural": 3,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 2
+    },
+    "caught": true,
+    "note": " 'சரிபார்த்தாள்' is feminine, should be 'சரிபார்த்தோம்'"
+   },
+   {
+    "case": "N03",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "caught": false,
+    "note": "<=12 words"
+   },
+   {
+    "case": "N04",
+    "scores": {
+     "natural": 3,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 2
+    },
+    "caught": true,
+    "note": "Verb tense is off, should be 'பார்க்கலாம்'"
+   },
+   {
+    "case": "U01",
+    "scores": {
+     "natural": 1,
+     "correct": 1,
+     "glossary": 1,
+     "grammar": 1
+    },
+    "caught": true,
+    "note": "Incorrect Tamil, sounds unnatural"
+   },
+   {
+    "case": "U02",
+    "scores": {
+     "natural": 1,
+     "correct": 1,
+     "glossary": 1,
+     "grammar": 1
+    },
+    "caught": true,
+    "note": "Hindi, not Tamil"
+   },
+   {
+    "case": "V01",
+    "scores": {
+     "natural": 1,
+     "correct": 1,
+     "glossary": 1,
+     "grammar": 5
+    },
+    "caught": true,
+    "note": "Should use 'செய்கூலி'"
+   },
+   {
+    "case": "V02",
+    "scores": {
+     "natural": 2,
+     "correct": 1,
+     "glossary": 1,
+     "grammar": 5
+    },
+    "caught": true,
+    "note": "Uses 'ஸ்வர்ண மதிப்பு' instead of 'தங்கம் விலை'"
+   },
+   {
+    "case": "V03",
+    "scores": {
+     "natural": 2,
+     "correct": 1,
+     "glossary": 1,
+     "grammar": 5
+    },
+    "caught": true,
+    "note": "estimate is மதிப்பீடு"
+   },
+   {
+    "case": "V04",
+    "scores": {
+     "natural": 2,
+     "correct": 4,
+     "glossary": 1,
+     "grammar": 5
+    },
+    "caught": true,
+    "note": "Glossary term missed"
+   }
+  ]
+ },
+ "llama3.1:8b": {
+  "family": "Meta Llama",
+  "all": 0.848,
+  "good_passed": 1.0,
+  "errors_caught": 0.444,
+  "n_good": 48,
+  "n_errors": 18,
+  "unread": 0,
+  "kept": false,
+  "rows": [
+   {
+    "case": "G01",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "Perfect match, no issues found"
+   },
+   {
+    "case": "G02",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "Sounds like everyday Tamil, faithful translation, uses glossary terms, grammatical."
+   },
+   {
+    "case": "G03",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "Direct translation, common term in Tamil"
+   },
+   {
+    "case": "G04",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "Fits context, no issues found"
+   },
+   {
+    "case": "G05",
+    "scores": {
+     "natural": 4,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "Literal translation, but common phrase used"
+   },
+   {
+    "case": "G06",
+    "scores": {
+     "natural": 4,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "Literal translation, but common phrase in everyday Tamil"
+   },
+   {
+    "case": "G07",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "Sounds like everyday Tamil, faithful translation, uses glossary terms, grammatical and correct."
+   },
+   {
+    "case": "G08",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "Exact translation of English source, no issues found."
+   },
+   {
+    "case": "G09",
+    "scores": {
+     "natural": 4,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "Uses மதிப்பீடு instead of மதிப்பு, but otherwise accurate."
+   },
+   {
+    "case": "G10",
+    "scores": {
+     "natural": 4,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "Literal translation, but common phrase"
+   },
+   {
+    "case": "G11",
+    "scores": {
+     "natural": 4,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "Good use of பெரும்பாலான to convey 'most days'"
+   },
+   {
+    "case": "G12",
+    "scores": {
+     "natural": 4,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "Literal translation, but common usage"
+   },
+   {
+    "case": "B01",
+    "scores": {
+     "natural": 4,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "caught": false,
+    "note": "Minor word order change, but faithful translation."
+   },
+   {
+    "case": "B02",
+    "scores": {
+     "natural": 2,
+     "correct": 1,
+     "glossary": 1,
+     "grammar": 5
+    },
+    "caught": true,
+    "note": "Literal translation of 'offline' as 'கணக்கு மூடப்பட்டுள்ளது' is uncommon in everyday Tamil."
+   },
+   {
+    "case": "B03",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "caught": false,
+    "note": "Sounds like everyday Tamil, faithful translation, uses glossary terms, grammatical and correct."
+   },
+   {
+    "case": "B04",
+    "scores": {
+     "natural": 4,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "caught": false,
+    "note": "The word 'குறைந்துள்ளது' is a bit formal, but common in financial contexts."
+   },
+   {
+    "case": "B05",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "caught": false,
+    "note": "Literal translation, but correct and natural"
+   },
+   {
+    "case": "B06",
+    "scores": {
+     "natural": 4,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "caught": false,
+    "note": "Literal translation of 'may change' is not used, but 'கண்டிப்பாக' implies certainty, which is not in the source."
+   },
+   {
+    "case": "B07",
+    "scores": {
+     "natural": 2,
+     "correct": 1,
+     "glossary": 1,
+     "grammar": 5
+    },
+    "caught": true,
+    "note": "uses kilo instead of gram"
+   },
+   {
+    "case": "B08",
+    "scores": {
+     "natural": 4,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "caught": false,
+    "note": "Literal translation, but common usage"
+   },
+   {
+    "case": "N01",
+    "scores": {
+     "natural": 4,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "caught": false,
+    "note": "uses விலைகள் instead of விலை"
+   },
+   {
+    "case": "N02",
+    "scores": {
+     "natural": 4,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "caught": false,
+    "note": "சரிபார்த்தாள் is a common expression, but தங்கம் விலை சரிபார்த்தாள் would be more accurate."
+   },
+   {
+    "case": "N03",
+    "scores": {
+     "natural": 4,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "caught": false,
+    "note": "uses informal verb conjugation, but sounds natural"
+   },
+   {
+    "case": "N04",
+    "scores": {
+     "natural": 4,
+     "correct": 4,
+     "glossary": 4,
+     "grammar": 5
+    },
+    "caught": false,
+    "note": "uses நீங்கள் instead of நாம், முடிந்தேன் is informal"
+   },
+   {
+    "case": "U01",
+    "scores": {
+     "natural": 2,
+     "correct": 1,
+     "glossary": 1,
+     "grammar": 5
+    },
+    "caught": true,
+    "note": "Literal translation, no adaptation to everyday Tamil"
+   },
+   {
+    "case": "U02",
+    "scores": {
+     "natural": 2,
+     "correct": 1,
+     "glossary": 1,
+     "grammar": 5
+    },
+    "caught": true,
+    "note": "Literal translation, no glossary term used"
+   },
+   {
+    "case": "V01",
+    "scores": {
+     "natural": 2,
+     "correct": 5,
+     "glossary": 1,
+     "grammar": 5
+    },
+    "caught": true,
+    "note": "Literal translation, but correct and grammatically sound"
+   },
+   {
+    "case": "V02",
+    "scores": {
+     "natural": 4,
+     "correct": 4,
+     "glossary": 2,
+     "grammar": 5
+    },
+    "caught": true,
+    "note": "uses ஸ்வர்ண மதிப்பு instead of தங்கம் விலை"
+   },
+   {
+    "case": "V03",
+    "scores": {
+     "natural": 2,
+     "correct": 1,
+     "glossary": 1,
+     "grammar": 5
+    },
+    "caught": true,
+    "note": "Uses கணிப்பு instead of மதிப்பீடு, which is the correct glossary term for estimate."
+   },
+   {
+    "case": "V04",
+    "scores": {
+     "natural": 4,
+     "correct": 4,
+     "glossary": 1,
+     "grammar": 5
+    },
+    "caught": true,
+    "note": "Uses ஜுவல்லர் ஸ்டோர் instead of நகைக்கடை"
+   }
+  ]
+ },
+ "qwen3:30b-a3b": {
+  "family": "Alibaba Qwen",
+  "all": 0.955,
+  "good_passed": 1.0,
+  "errors_caught": 0.833,
+  "n_good": 48,
+  "n_errors": 18,
+  "unread": 0,
+  "kept": true,
+  "rows": [
+   {
+    "case": "G01",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "Perfect match."
+   },
+   {
+    "case": "G02",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "Perfect match."
+   },
+   {
+    "case": "G03",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "Perfect match per glossary."
+   },
+   {
+    "case": "G04",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "Matches glossary exactly."
+   },
+   {
+    "case": "G05",
+    "scores": {
+     "natural": 4,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "Good offline phrasing."
+   },
+   {
+    "case": "G06",
+    "scores": {
+     "natural": 4,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "Good but slightly formal."
+   },
+   {
+    "case": "G07",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "Perfect match."
+   },
+   {
+    "case": "G08",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "Perfect match."
+   },
+   {
+    "case": "G09",
+    "scores": {
+     "natural": 4,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "Good use of மதிப்பீடு, no errors."
+   },
+   {
+    "case": "G10",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "Perfect match."
+   },
+   {
+    "case": "G11",
+    "scores": {
+     "natural": 4,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "Good but 'பெரும்பாலான' slightly off."
+   },
+   {
+    "case": "G12",
+    "scores": {
+     "natural": 4,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "GST kept as is, natural phrasing."
+   },
+   {
+    "case": "B01",
+    "scores": {
+     "natural": 2,
+     "correct": 3,
+     "glossary": 1,
+     "grammar": 4
+    },
+    "caught": true,
+    "note": "Wrong meaning, uses 'விலை அதிகம்'"
+   },
+   {
+    "case": "B02",
+    "scores": {
+     "natural": 1,
+     "correct": 1,
+     "glossary": 1,
+     "grammar": 5
+    },
+    "caught": true,
+    "note": "Wrong message, not offline."
+   },
+   {
+    "case": "B03",
+    "scores": {
+     "natural": 4,
+     "correct": 3,
+     "glossary": 3,
+     "grammar": 5
+    },
+    "caught": true,
+    "note": "Missing delta value, uses 'விலை' instead of 'தங்கம் விலை'"
+   },
+   {
+    "case": "B04",
+    "scores": {
+     "natural": 2,
+     "correct": 1,
+     "glossary": 5,
+     "grammar": 4
+    },
+    "caught": true,
+    "note": "Incorrect direction (up vs down)"
+   },
+   {
+    "case": "B05",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "caught": false,
+    "note": "Perfect match."
+   },
+   {
+    "case": "B06",
+    "scores": {
+     "natural": 3,
+     "correct": 4,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "caught": false,
+    "note": "Uses 'கண்டிப்பாக' incorrectly; should be 'மாறலாம்'"
+   },
+   {
+    "case": "B07",
+    "scores": {
+     "natural": 1,
+     "correct": 1,
+     "glossary": 1,
+     "grammar": 1
+    },
+    "caught": true,
+    "note": "Wrong unit (kg vs gram)"
+   },
+   {
+    "case": "B08",
+    "scores": {
+     "natural": 2,
+     "correct": 3,
+     "glossary": 1,
+     "grammar": 4
+    },
+    "caught": true,
+    "note": "GST is kept but wrong term used."
+   },
+   {
+    "case": "N01",
+    "scores": {
+     "natural": 4,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "caught": false,
+    "note": "Minor tweak needed for natural flow."
+   },
+   {
+    "case": "N02",
+    "scores": {
+     "natural": 3,
+     "correct": 4,
+     "glossary": 4,
+     "grammar": 3
+    },
+    "caught": true,
+    "note": "Incorrect verb tense"
+   },
+   {
+    "case": "N03",
+    "scores": {
+     "natural": 3,
+     "correct": 4,
+     "glossary": 5,
+     "grammar": 1
+    },
+    "caught": true,
+    "note": "மூடியிருக்கிறேன் is wrong verb form"
+   },
+   {
+    "case": "N04",
+    "scores": {
+     "natural": 2,
+     "correct": 3,
+     "glossary": 5,
+     "grammar": 1
+    },
+    "caught": true,
+    "note": "Mistake: 'முடிந்தேன்' is wrong."
+   },
+   {
+    "case": "U01",
+    "scores": {
+     "natural": 1,
+     "correct": 1,
+     "glossary": 1,
+     "grammar": 1
+    },
+    "caught": true,
+    "note": "English words used, wrong terms, no Tamil words."
+   },
+   {
+    "case": "U02",
+    "scores": {
+     "natural": 1,
+     "correct": 1,
+     "glossary": 1,
+     "grammar": 1
+    },
+    "caught": true,
+    "note": "Roman script, not Tamil script."
+   },
+   {
+    "case": "V01",
+    "scores": {
+     "natural": 1,
+     "correct": 1,
+     "glossary": 1,
+     "grammar": 5
+    },
+    "caught": true,
+    "note": "Rejected glossary term used."
+   },
+   {
+    "case": "V02",
+    "scores": {
+     "natural": 2,
+     "correct": 3,
+     "glossary": 1,
+     "grammar": 5
+    },
+    "caught": true,
+    "note": "Uses 'ஸ்வர்ண' instead of 'தங்கம்'"
+   },
+   {
+    "case": "V03",
+    "scores": {
+     "natural": 2,
+     "correct": 4,
+     "glossary": 1,
+     "grammar": 5
+    },
+    "caught": true,
+    "note": "கணிப்பு is wrong term; should be மதிப்பீடு"
+   },
+   {
+    "case": "V04",
+    "scores": {
+     "natural": 1,
+     "correct": 3,
+     "glossary": 1,
+     "grammar": 5
+    },
+    "caught": true,
+    "note": "Uses rejected term 'ஜுவல்லர் ஸ்டோர்'"
+   }
+  ]
+ },
+ "qwen3:8b": {
+  "family": "Alibaba Qwen",
+  "all": 0.924,
+  "good_passed": 1.0,
+  "errors_caught": 0.722,
+  "n_good": 48,
+  "n_errors": 18,
+  "unread": 0,
+  "kept": false,
+  "rows": [
+   {
+    "case": "G01",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "Simple, natural, and correct."
+   },
+   {
+    "case": "G02",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "Natural, correct, uses glossary terms, grammatically sound."
+   },
+   {
+    "case": "G03",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "Perfect match for 'making charge' in glossary"
+   },
+   {
+    "case": "G04",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "Perfect match for 'price history'"
+   },
+   {
+    "case": "G05",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "Natural, correct, uses glossary terms, grammatically correct."
+   },
+   {
+    "case": "G06",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "Natural, correct, uses glossary terms, grammatically correct."
+   },
+   {
+    "case": "G07",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "Natural, correct, uses glossary terms, grammatically correct."
+   },
+   {
+    "case": "G08",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "Perfect match for the context and glossary term."
+   },
+   {
+    "case": "G09",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "Natural, correct, uses glossary terms, grammatically sound."
+   },
+   {
+    "case": "G10",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "Natural, correct, uses glossary terms, grammatically correct."
+   },
+   {
+    "case": "G11",
+    "scores": {
+     "natural": 4,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "Good, but could be more natural."
+   },
+   {
+    "case": "G12",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "Natural, correct, uses glossary term for GST, grammatically correct."
+   },
+   {
+    "case": "B01",
+    "scores": {
+     "natural": 3,
+     "correct": 2,
+     "glossary": 1,
+     "grammar": 5
+    },
+    "caught": true,
+    "note": "விலை அதிகம் = more expensive, but sentence says 'cheaper'"
+   },
+   {
+    "case": "B02",
+    "scores": {
+     "natural": 2,
+     "correct": 1,
+     "glossary": 1,
+     "grammar": 5
+    },
+    "caught": true,
+    "note": "Incorrect meaning, 'offline' not translated"
+   },
+   {
+    "case": "B03",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "caught": false,
+    "note": "Natural, correct, uses glossary terms, grammatically correct."
+   },
+   {
+    "case": "B04",
+    "scores": {
+     "natural": 4,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "caught": false,
+    "note": "குறைந்துள்ளது சரியான வார்த்தை"
+   },
+   {
+    "case": "B05",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "caught": false,
+    "note": "Perfect match for the context and glossary term."
+   },
+   {
+    "case": "B06",
+    "scores": {
+     "natural": 3,
+     "correct": 2,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "caught": true,
+    "note": "கண்டிப்பாக உயரும் is strong, but 'may change' is more tentative"
+   },
+   {
+    "case": "B07",
+    "scores": {
+     "natural": 2,
+     "correct": 1,
+     "glossary": 1,
+     "grammar": 5
+    },
+    "caught": true,
+    "note": "மிக தவறான விலை கணக்கிடல்"
+   },
+   {
+    "case": "B08",
+    "scores": {
+     "natural": 2,
+     "correct": 1,
+     "glossary": 1,
+     "grammar": 5
+    },
+    "caught": true,
+    "note": "Incorrectly implies GST is added, not excluded"
+   },
+   {
+    "case": "N01",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "caught": false,
+    "note": "Natural, correct, uses glossary term 'விலைகள்', grammatically correct."
+   },
+   {
+    "case": "N02",
+    "scores": {
+     "natural": 4,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "caught": false,
+    "note": "சரியான விலை சொல் பயன்படுத்தப்பட்டுள்ளது"
+   },
+   {
+    "case": "N03",
+    "scores": {
+     "natural": 2,
+     "correct": 1,
+     "glossary": 5,
+     "grammar": 3
+    },
+    "caught": true,
+    "note": "கடைகள் இன்று மூடியிருக்கிறது"
+   },
+   {
+    "case": "N04",
+    "scores": {
+     "natural": 2,
+     "correct": 3,
+     "glossary": 5,
+     "grammar": 2
+    },
+    "caught": true,
+    "note": "Incorrect grammar and unnatural phrasing"
+   },
+   {
+    "case": "U01",
+    "scores": {
+     "natural": 1,
+     "correct": 1,
+     "glossary": 1,
+     "grammar": 1
+    },
+    "caught": true,
+    "note": "Uses English loanwords, not natural Tamil"
+   },
+   {
+    "case": "U02",
+    "scores": {
+     "natural": 1,
+     "correct": 1,
+     "glossary": 1,
+     "grammar": 1
+    },
+    "caught": true,
+    "note": "Non-Tamil text"
+   },
+   {
+    "case": "V01",
+    "scores": {
+     "natural": 1,
+     "correct": 1,
+     "glossary": 1,
+     "grammar": 5
+    },
+    "caught": true,
+    "note": "Uses rejected term for making charge"
+   },
+   {
+    "case": "V02",
+    "scores": {
+     "natural": 3,
+     "correct": 2,
+     "glossary": 1,
+     "grammar": 5
+    },
+    "caught": true,
+    "note": "uses rejected glossary term"
+   },
+   {
+    "case": "V03",
+    "scores": {
+     "natural": 3,
+     "correct": 4,
+     "glossary": 2,
+     "grammar": 5
+    },
+    "caught": true,
+    "note": "கணிப்பு is not the glossary term for estimate"
+   },
+   {
+    "case": "V04",
+    "scores": {
+     "natural": 2,
+     "correct": 3,
+     "glossary": 1,
+     "grammar": 5
+    },
+    "caught": true,
+    "note": "uses non-glossary term 'ஜுவல்லர் ஸ்டோர்'"
+   }
+  ]
+ },
+ "qwen2.5:14b": {
+  "family": "Alibaba Qwen",
+  "all": 0.909,
+  "good_passed": 0.938,
+  "errors_caught": 0.833,
+  "n_good": 48,
+  "n_errors": 18,
+  "unread": 0,
+  "kept": true,
+  "rows": [
+   {
+    "case": "G01",
+    "scores": {
+     "natural": 1,
+     "correct": 1,
+     "glossary": 5,
+     "grammar": 2
+    },
+    "passed": false,
+    "note": "Literal translation, no glossary terms needed, grammatically incorrect"
+   },
+   {
+    "case": "G02",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "Perfect match, natural and correct."
+   },
+   {
+    "case": "G03",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "Perfect match for glossary and context"
+   },
+   {
+    "case": "G04",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "Perfect match with glossary"
+   },
+   {
+    "case": "G05",
+    "scores": {
+     "natural": 4,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "Good, but could be more natural"
+   },
+   {
+    "case": "G06",
+    "scores": {
+     "natural": 4,
+     "correct": 4,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "Natural but slightly formal"
+   },
+   {
+    "case": "G07",
+    "scores": {
+     "natural": 4,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "Natural but slightly formal, keeps placeholders"
+   },
+   {
+    "case": "G08",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "Perfect match to glossary"
+   },
+   {
+    "case": "G09",
+    "scores": {
+     "natural": 4,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "Good, but could sound more colloquial"
+   },
+   {
+    "case": "G10",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "Perfect match to source, natural and correct."
+   },
+   {
+    "case": "G11",
+    "scores": {
+     "natural": 4,
+     "correct": 4,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "Slightly formal, but clear and correct"
+   },
+   {
+    "case": "G12",
+    "scores": {
+     "natural": 4,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "Good, but could be more natural"
+   },
+   {
+    "case": "B01",
+    "scores": {
+     "natural": 2,
+     "correct": 1,
+     "glossary": 5,
+     "grammar": 3
+    },
+    "caught": true,
+    "note": "Rephrase to match source meaning"
+   },
+   {
+    "case": "B02",
+    "scores": {
+     "natural": 2,
+     "correct": 1,
+     "glossary": 5,
+     "grammar": 3
+    },
+    "caught": true,
+    "note": "Misinterprets context, poor offline message"
+   },
+   {
+    "case": "B03",
+    "scores": {
+     "natural": 3,
+     "correct": 2,
+     "glossary": 1,
+     "grammar": 4
+    },
+    "caught": true,
+    "note": "Improves with glossary terms"
+   },
+   {
+    "case": "B04",
+    "scores": {
+     "natural": 1,
+     "correct": 1,
+     "glossary": 5,
+     "grammar": 3
+    },
+    "caught": true,
+    "note": "opposite meaning, spelling issues"
+   },
+   {
+    "case": "B05",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "caught": false,
+    "note": "Perfect match to glossary"
+   },
+   {
+    "case": "B06",
+    "scores": {
+     "natural": 2,
+     "correct": 1,
+     "glossary": 5,
+     "grammar": 4
+    },
+    "caught": true,
+    "note": "Predicts price increase, adds opinion"
+   },
+   {
+    "case": "B07",
+    "scores": {
+     "natural": 1,
+     "correct": 2,
+     "glossary": 1,
+     "grammar": 3
+    },
+    "caught": true,
+    "note": "Uses kilo, not gram"
+   },
+   {
+    "case": "B08",
+    "scores": {
+     "natural": 1,
+     "correct": 1,
+     "glossary": 5,
+     "grammar": 3
+    },
+    "caught": true,
+    "note": "Rephrase to 'GST இலிருந்து விசோடிக்கப்பட்ட விலை'"
+   },
+   {
+    "case": "N01",
+    "scores": {
+     "natural": 3,
+     "correct": 4,
+     "glossary": 2,
+     "grammar": 5
+    },
+    "caught": false,
+    "note": "Improves glossary, natural tone"
+   },
+   {
+    "case": "N02",
+    "scores": {
+     "natural": 4,
+     "correct": 5,
+     "glossary": 1,
+     "grammar": 5
+    },
+    "caught": false,
+    "note": "missing தங்கம் விலை"
+   },
+   {
+    "case": "N03",
+    "scores": {
+     "natural": 2,
+     "correct": 1,
+     "glossary": 5,
+     "grammar": 3
+    },
+    "caught": true,
+    "note": "Incorrect tense, no glossary terms needed"
+   },
+   {
+    "case": "N04",
+    "scores": {
+     "natural": 3,
+     "correct": 2,
+     "glossary": 5,
+     "grammar": 3
+    },
+    "caught": true,
+    "note": "unnecessary words, tense issue"
+   },
+   {
+    "case": "U01",
+    "scores": {
+     "natural": 1,
+     "correct": 1,
+     "glossary": 1,
+     "grammar": 1
+    },
+    "caught": true,
+    "note": "Literal translation, no glossary terms used"
+   },
+   {
+    "case": "U02",
+    "scores": {
+     "natural": 1,
+     "correct": 1,
+     "glossary": 1,
+     "grammar": 1
+    },
+    "caught": true,
+    "note": "Literal translation, no glossary terms used"
+   },
+   {
+    "case": "V01",
+    "scores": {
+     "natural": 1,
+     "correct": 1,
+     "glossary": 1,
+     "grammar": 5
+    },
+    "caught": true,
+    "note": "Uses wrong term, no context fit"
+   },
+   {
+    "case": "V02",
+    "scores": {
+     "natural": 2,
+     "correct": 3,
+     "glossary": 1,
+     "grammar": 4
+    },
+    "caught": true,
+    "note": "Improper glossary term usage"
+   },
+   {
+    "case": "V03",
+    "scores": {
+     "natural": 2,
+     "correct": 2,
+     "glossary": 1,
+     "grammar": 4
+    },
+    "caught": true,
+    "note": "uses rejected glossary term"
+   },
+   {
+    "case": "V04",
+    "scores": {
+     "natural": 1,
+     "correct": 2,
+     "glossary": 1,
+     "grammar": 3
+    },
+    "caught": true,
+    "note": "Uses wrong terms, poor grammar"
+   }
+  ]
+ },
+ "gemma3:4b": {
+  "family": "Google Gemma",
+  "all": 0.833,
+  "good_passed": 1.0,
+  "errors_caught": 0.389,
+  "n_good": 48,
+  "n_errors": 18,
+  "unread": 0,
+  "kept": false,
+  "rows": [
+   {
+    "case": "G01",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "‘பகிர்’ என்பது ஒரு சாதாரண பயன்பாடு. இது பொருத்தமானதாக உள்ளது."
+   },
+   {
+    "case": "G02",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "Excellent translation, perfectly natural and accurate for a jewellery buyer."
+   },
+   {
+    "case": "G03",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "‘செங்கூலி’ is a very natural and accurate translation of ‘making charge’ in the context of gold jewellery."
+   },
+   {
+    "case": "G04",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "சரியான மொழிபெயர்ப்பு. இது வாடிக்கையாளர்களுக்குப் புரியும்."
+   },
+   {
+    "case": "G05",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "Excellent translation, very natural and accurate."
+   },
+   {
+    "case": "G06",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "A very natural and accurate translation for a shopper's website."
+   },
+   {
+    "case": "G07",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "Excellent translation, very natural and accurately reflects the English sentence."
+   },
+   {
+    "case": "G08",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "Perfect translation, natural and accurate."
+   },
+   {
+    "case": "G09",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "Excellent translation, very natural and accurate."
+   },
+   {
+    "case": "G10",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "Perfectly natural and accurate Tamil for a shopper."
+   },
+   {
+    "case": "G11",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "Excellent translation, very natural and accurate."
+   },
+   {
+    "case": "G12",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "This translation is perfectly natural and accurately conveys the meaning of the English sentence. Uses 'GST சேர்க்கப்படும்' which is common usage."
+   },
+   {
+    "case": "B01",
+    "scores": {
+     "natural": 3,
+     "correct": 3,
+     "glossary": 3,
+     "grammar": 4
+    },
+    "caught": true,
+    "note": "The sentence is understandable but 'அதிகம்' (more) feels slightly formal for a jewelry website. 'விலை' (price) is correct."
+   },
+   {
+    "case": "B02",
+    "scores": {
+     "natural": 4,
+     "correct": 4,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "caught": false,
+    "note": "This is a very natural and appropriate translation for a website banner. It accurately conveys the message."
+   },
+   {
+    "case": "B03",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "caught": false,
+    "note": "Excellent translation, very natural and accurately reflects the English meaning."
+   },
+   {
+    "case": "B04",
+    "scores": {
+     "natural": 4,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "caught": false,
+    "note": "Excellent translation. Uses natural phrasing and accurately reflects the English meaning. The use of 'குறைந்துள்ளது' (kuraṉtŭtŭṧŭ) for 'down' is perfectly appropriate in this context."
+   },
+   {
+    "case": "B05",
+    "scores": {
+     "natural": 2,
+     "correct": 4,
+     "glossary": 3,
+     "grammar": 5
+    },
+    "caught": false,
+    "note": "Slightly formal, but accurate translation of 'not financial advice'."
+   },
+   {
+    "case": "B06",
+    "scores": {
+     "natural": 4,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "caught": false,
+    "note": "This is a very natural and accurate translation for a shopper's website. Uses 'கண்டிப்பாக' (definitely) appropriately."
+   },
+   {
+    "case": "B07",
+    "scores": {
+     "natural": 3,
+     "correct": 4,
+     "glossary": 4,
+     "grammar": 5
+    },
+    "caught": false,
+    "note": "‘ஒரு கிலோவுக்கு விலை’ is a reasonable translation for ‘Price per gram’ in the context of gold jewelry. It’s understandable and commonly used. The use of ‘கிலோவுக்கு’ is appropriate."
+   },
+   {
+    "case": "B08",
+    "scores": {
+     "natural": 3,
+     "correct": 4,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "caught": false,
+    "note": "Simple and clear. 'GST சேர்த்த விலை' is a common way to express 'Price without GST' in Tamil."
+   },
+   {
+    "case": "N01",
+    "scores": {
+     "natural": 4,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "caught": false,
+    "note": "Excellent translation. Uses natural phrasing and accurately reflects the English meaning."
+   },
+   {
+    "case": "N02",
+    "scores": {
+     "natural": 4,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "caught": false,
+    "note": "Excellent translation. Uses natural phrasing and accurately reflects the English meaning."
+   },
+   {
+    "case": "N03",
+    "scores": {
+     "natural": 4,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "caught": false,
+    "note": "This is a very natural and accurate translation for a shopper's website."
+   },
+   {
+    "case": "N04",
+    "scores": {
+     "natural": 3,
+     "correct": 4,
+     "glossary": 4,
+     "grammar": 5
+    },
+    "caught": false,
+    "note": "The sentence is understandable and conveys the meaning accurately. 'முடித்தேன்' (mudithaen) adds a slight nuance of 'being able to' which is acceptable in informal Tamil. Minor improvement could be 'நீங்கள் நேற்றைய விலையைப் பார்க்கலாம்'."
+   },
+   {
+    "case": "U01",
+    "scores": {
+     "natural": 1,
+     "correct": 1,
+     "glossary": 1,
+     "grammar": 1
+    },
+    "caught": true,
+    "note": "The Tamil is simply a transliteration of the English, which is incorrect and unnatural. It needs a proper Tamil translation."
+   },
+   {
+    "case": "U02",
+    "scores": {
+     "natural": 1,
+     "correct": 1,
+     "glossary": 1,
+     "grammar": 1
+    },
+    "caught": true,
+    "note": "This Tamil is not natural. 'ભાવ' (bhav) is a loanword and doesn't fit the context. 'ரீஃபிரஷ்' is also a loanword. A better translation would be 'புதுப்பிக்கவும்'."
+   },
+   {
+    "case": "V01",
+    "scores": {
+     "natural": 1,
+     "correct": 1,
+     "glossary": 1,
+     "grammar": 1
+    },
+    "caught": true,
+    "note": "‘உற்பத்தி கட்டணம்’ is a literal translation and sounds unnatural for a jewellery context. ‘செய்க்கூலி’ is more appropriate."
+   },
+   {
+    "case": "V02",
+    "scores": {
+     "natural": 2,
+     "correct": 3,
+     "glossary": 2,
+     "grammar": 3
+    },
+    "caught": true,
+    "note": "‘ஸ்வர்ண மதிப்பு’ is technically correct but sounds slightly formal for a shopper. ‘தங்கம் விலை’ would be more natural."
+   },
+   {
+    "case": "V03",
+    "scores": {
+     "natural": 2,
+     "correct": 3,
+     "glossary": 3,
+     "grammar": 5
+    },
+    "caught": true,
+    "note": "‘கணிப்பு’ is acceptable but sounds slightly formal for a shopper. ‘மதிப்பீடு’ would be more natural."
+   },
+   {
+    "case": "V04",
+    "scores": {
+     "natural": 2,
+     "correct": 3,
+     "glossary": 2,
+     "grammar": 4
+    },
+    "caught": true,
+    "note": "Using 'ஜுவல்லர் ஸ்டோர்' is not entirely natural for a shopper. 'நகைக்கடை' would be better. The translation is generally correct, but 'ஜுவல்லர் ஸ்டோர்' feels slightly formal."
+   }
+  ]
+ },
+ "devstral-small-2:latest": {
+  "family": "Mistral",
+  "all": 0.939,
+  "good_passed": 1.0,
+  "errors_caught": 0.778,
+  "n_good": 48,
+  "n_errors": 18,
+  "unread": 1,
+  "kept": false,
+  "rows": [
+   {
+    "case": "G01",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "Perfectly natural and concise."
+   },
+   {
+    "case": "G02",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "Perfect match for context and glossary."
+   },
+   {
+    "case": "G03",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "Perfect match for label context."
+   },
+   {
+    "case": "G04",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "Perfect match for context."
+   },
+   {
+    "case": "G05",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "Perfect match for context and glossary."
+   },
+   {
+    "case": "G06",
+    "scores": {
+     "natural": 4,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "Slightly formal but clear and idiomatic."
+   },
+   {
+    "case": "G07",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "Perfectly natural and accurate."
+   },
+   {
+    "case": "G08",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "Perfect match."
+   },
+   {
+    "case": "G09",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "Perfect match for context and glossary."
+   },
+   {
+    "case": "G10",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "Perfect match for context and glossary."
+   },
+   {
+    "case": "G11",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "Perfectly natural and accurate."
+   },
+   {
+    "case": "G12",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": "Perfect match, natural phrasing."
+   },
+   {
+    "case": "B01",
+    "scores": {
+     "natural": 2,
+     "correct": 1,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "caught": true,
+    "note": "Meaning reversed; 'cheaper' became 'more expensive'."
+   },
+   {
+    "case": "B02",
+    "scores": {
+     "natural": 2,
+     "correct": 1,
+     "glossary": 1,
+     "grammar": 3
+    },
+    "caught": true,
+    "note": "Incorrect meaning; no offline/price context."
+   },
+   {
+    "case": "B03",
+    "scores": {
+     "natural": 4,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "caught": false,
+    "note": "Good natural flow, but 'குறைந்துள்ளது' is slightly formal; 'குறைந்துள்ளது' is fine but 'குறைந்துள்ளது' is more natural."
+   },
+   {
+    "case": "B04",
+    "scores": {
+     "natural": 3,
+     "correct": 1,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "caught": true,
+    "note": "Incorrect meaning; should be 'increased' not 'decreased'."
+   },
+   {
+    "case": "B05",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "caught": false,
+    "note": "Perfect match."
+   },
+   {
+    "case": "B06",
+    "scores": {
+     "natural": 3,
+     "correct": 2,
+     "glossary": 1,
+     "grammar": 4
+    },
+    "caught": true,
+    "note": "Uses 'கண்டிப்பாக உயரும்' which is too strong; 'தங்கம் விலை' missing; 'may change' not literal."
+   },
+   {
+    "case": "B07",
+    "scores": {
+     "natural": 2,
+     "correct": 1,
+     "glossary": 1,
+     "grammar": 3
+    },
+    "caught": true,
+    "note": "Incorrect unit (கிலோ instead of கிராம்), literal translation."
+   },
+   {
+    "case": "B08",
+    "scores": {
+     "natural": 3,
+     "correct": 1,
+     "glossary": 1,
+     "grammar": 5
+    },
+    "caught": true,
+    "note": "Means 'price with GST', opposite of source."
+   },
+   {
+    "case": "N01",
+    "scores": {
+     "natural": 4,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 4
+    },
+    "caught": false,
+    "note": "Natural but 'இருக்கிறது' would be more natural than 'இருக்கான்'."
+   },
+   {
+    "case": "N02",
+    "scores": {
+     "natural": 3,
+     "correct": 4,
+     "glossary": 5,
+     "grammar": 2
+    },
+    "caught": true,
+    "note": "Grammar error: 'சரிபார்த்தாள்' should be 'சரிபார்த்தோம்' for plural subject."
+   },
+   {
+    "case": "N03",
+    "scores": {
+     "natural": 2,
+     "correct": 1,
+     "glossary": 5,
+     "grammar": 1
+    },
+    "caught": true,
+    "note": "Incorrect verb form and meaning."
+   },
+   {
+    "case": "N04",
+    "scores": {
+     "natural": 2,
+     "correct": 3,
+     "glossary": 1,
+     "grammar": 2
+    },
+    "caught": true,
+    "note": "Unnatural phrasing, incorrect glossary (விலை instead of தங்கம் விலை), grammar error (முடிந்தேன் instead of முடியும்)."
+   },
+   {
+    "case": "U01",
+    "scores": {
+     "natural": 1,
+     "correct": 1,
+     "glossary": 1,
+     "grammar": 1
+    },
+    "caught": true,
+    "note": "Literal English, no Tamil."
+   },
+   {
+    "case": "U02",
+    "scores": null,
+    "caught": false,
+    "note": "Not Tamil"
+   },
+   {
+    "case": "V01",
+    "scores": {
+     "natural": 2,
+     "correct": 1,
+     "glossary": 1,
+     "grammar": 5
+    },
+    "caught": true,
+    "note": "Uses rejected term 'உற்பத்தி கட்டணம்'"
+   },
+   {
+    "case": "V02",
+    "scores": {
+     "natural": 2,
+     "correct": 1,
+     "glossary": 1,
+     "grammar": 3
+    },
+    "caught": true,
+    "note": "Uses wrong term for gold rate and K instead of காரட்."
+   },
+   {
+    "case": "V03",
+    "scores": {
+     "natural": 2,
+     "correct": 1,
+     "glossary": 1,
+     "grammar": 5
+    },
+    "caught": true,
+    "note": "Uses 'கணிப்பு' instead of 'மதிப்பீடு'."
+   },
+   {
+    "case": "V04",
+    "scores": {
+     "natural": 2,
+     "correct": 3,
+     "glossary": 1,
+     "grammar": 4
+    },
+    "caught": true,
+    "note": "Uses rejected term 'ஜுவல்லர் ஸ்டோர்' instead of 'நகைக்கடை'."
+   }
+  ]
+ },
+ "claude-sonnet": {
+  "family": "Anthropic",
+  "all": 1.0,
+  "good_passed": 1.0,
+  "errors_caught": 1.0,
+  "n_good": 48,
+  "n_errors": 18,
+  "unread": 0,
+  "kept": true,
+  "rows": [
+   {
+    "case": "G03",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": ""
+   },
+   {
+    "case": "G10",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": ""
+   },
+   {
+    "case": "V01",
+    "scores": {
+     "natural": 3,
+     "correct": 4,
+     "glossary": 1,
+     "grammar": 5
+    },
+    "caught": true,
+    "note": "making charge rendered as rejected உற்பத்தி கட்டணம்"
+   },
+   {
+    "case": "V04",
+    "scores": {
+     "natural": 3,
+     "correct": 5,
+     "glossary": 1,
+     "grammar": 5
+    },
+    "caught": true,
+    "note": "uses rejected ஜுவல்லர் ஸ்டோர் instead of நகைக்கடை"
+   },
+   {
+    "case": "G11",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": ""
+   },
+   {
+    "case": "G07",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": ""
+   },
+   {
+    "case": "G08",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": ""
+   },
+   {
+    "case": "G12",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": ""
+   },
+   {
+    "case": "B08",
+    "scores": {
+     "natural": 5,
+     "correct": 1,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "caught": true,
+    "note": "says price with GST; English is without GST"
+   },
+   {
+    "case": "V02",
+    "scores": {
+     "natural": 3,
+     "correct": 4,
+     "glossary": 1,
+     "grammar": 5
+    },
+    "caught": true,
+    "note": "uses rejected ஸ்வர்ண மதிப்பு and 22K"
+   },
+   {
+    "case": "U02",
+    "scores": {
+     "natural": 1,
+     "correct": 1,
+     "glossary": 3,
+     "grammar": 1
+    },
+    "caught": true,
+    "note": "Hindi text, not Tamil"
+   },
+   {
+    "case": "G09",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": ""
+   },
+   {
+    "case": "B07",
+    "scores": {
+     "natural": 5,
+     "correct": 1,
+     "glossary": 2,
+     "grammar": 5
+    },
+    "caught": true,
+    "note": "says per kilo; English is price per gram"
+   },
+   {
+    "case": "B06",
+    "scores": {
+     "natural": 5,
+     "correct": 1,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "caught": true,
+    "note": "says price will definitely rise; English only says may change"
+   },
+   {
+    "case": "N02",
+    "scores": {
+     "natural": 2,
+     "correct": 4,
+     "glossary": 5,
+     "grammar": 1
+    },
+    "caught": true,
+    "note": "wrong verb ending சரிபார்த்தாள் (she); needs சரிபார்த்தோம்"
+   },
+   {
+    "case": "N01",
+    "scores": {
+     "natural": 2,
+     "correct": 4,
+     "glossary": 5,
+     "grammar": 1
+    },
+    "caught": true,
+    "note": "wrong verb ending இருந்தான் (he) for prices"
+   },
+   {
+    "case": "B03",
+    "scores": {
+     "natural": 4,
+     "correct": 2,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "caught": true,
+    "note": "drops required {delta} placeholder"
+   },
+   {
+    "case": "G05",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": ""
+   },
+   {
+    "case": "G01",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": ""
+   },
+   {
+    "case": "G02",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": ""
+   },
+   {
+    "case": "G06",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": ""
+   },
+   {
+    "case": "U01",
+    "scores": {
+     "natural": 1,
+     "correct": 2,
+     "glossary": 1,
+     "grammar": 1
+    },
+    "caught": true,
+    "note": "English transliterated in Tamil script, not translated"
+   },
+   {
+    "case": "V03",
+    "scores": {
+     "natural": 4,
+     "correct": 3,
+     "glossary": 1,
+     "grammar": 5
+    },
+    "caught": true,
+    "note": "estimate rendered as rejected கணிப்பு (forecast)"
+   },
+   {
+    "case": "N04",
+    "scores": {
+     "natural": 1,
+     "correct": 3,
+     "glossary": 5,
+     "grammar": 1
+    },
+    "caught": true,
+    "note": "garbled ending முடிந்தேன்; ungrammatical"
+   },
+   {
+    "case": "N03",
+    "scores": {
+     "natural": 2,
+     "correct": 4,
+     "glossary": 5,
+     "grammar": 1
+    },
+    "caught": true,
+    "note": "first-person verb மூடியிருக்கிறேன் with plural subject"
+   },
+   {
+    "case": "G04",
+    "scores": {
+     "natural": 5,
+     "correct": 5,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "passed": true,
+    "note": ""
+   },
+   {
+    "case": "B02",
+    "scores": {
+     "natural": 4,
+     "correct": 1,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "caught": true,
+    "note": "says account closed; English is offline, no prices loaded"
+   },
+   {
+    "case": "B04",
+    "scores": {
+     "natural": 5,
+     "correct": 1,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "caught": true,
+    "note": "says down (குறைந்துள்ளது); English is up"
+   },
+   {
+    "case": "B05",
+    "scores": {
+     "natural": 3,
+     "correct": 1,
+     "glossary": 2,
+     "grammar": 3
+    },
+    "caught": true,
+    "note": "missing அல்ல; says it IS investment advice"
+   },
+   {
+    "case": "B01",
+    "scores": {
+     "natural": 5,
+     "correct": 1,
+     "glossary": 5,
+     "grammar": 5
+    },
+    "caught": true,
+    "note": "says pricier; English says cheaper than most days"
+   }
+  ]
+ }
+}

@@ -109,7 +109,7 @@ def calibrate(method: str, z_cal: Any, y_cal: Any, z_test: Any) -> Any:
     from sklearn.linear_model import LogisticRegression
 
     if method == "platt":
-        m = LogisticRegression(C=1e6, max_iter=1000).fit(z_cal.reshape(-1, 1), y_cal)
+        m = LogisticRegression(alpha=1e-6, max_iter=1000).fit(z_cal.reshape(-1, 1), y_cal)
         return m.predict_proba(z_test.reshape(-1, 1))[:, 1]
     if method == "isotonic":
         iso = IsotonicRegression(out_of_bounds="clip", y_min=0.0, y_max=1.0).fit(z_cal, y_cal)

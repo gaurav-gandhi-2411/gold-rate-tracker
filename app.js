@@ -168,7 +168,7 @@ function fmtCheckedWhen(iso, nowMs = Date.now()) {
 //   "empty"             nothing to show (the renderer keeps its existing "—" path).
 // A Tanishq takedown (IBJA-derived prices.json rows, ADR 059) never yields a Tanishq kind
 // or line: the rows are not Tanishq observations.
-// showChange (GG 4b/4c): "today's change" is Tanishq-vs-previous-Tanishq only, and only
+// showChange (GG 4b/4c): the day's change is Tanishq-vs-previous-Tanishq only, and only
 // when the hero figure IS that latest Tanishq row. Never next to an estimate: mixing a
 // Tanishq reading with the IBJA-based series produced false "+Rs.24" moves (E1 preview).
 function heroDisplayState(readings, forecast, nowMs = Date.now()) {
@@ -527,11 +527,12 @@ function computeVerdict(prices, forecast) {
   };
 }
 
-// A flat week next to a large move today must not read as "steady": the hero shows the day's move
+// A flat week next to a large move since the previous day must not read as "steady": the hero shows the day's move
 // (Tanishq rows), the verdict describes the week (our estimate series), and 2026-12-05 showed
 // "+Rs.445 today" above "Steady this week". When the verdict is flat and the shop rate moved by
-// at least the verdict's own trend threshold (Rs.100) today, say both. Pure; other verdicts pass
-// through unchanged. dayDelta is computeTodayChange().delta, or null when no change is shown.
+// at least the verdict's own trend threshold (Rs.100), say both, naming the day it is counted from
+// as the line above does: after a weekend that is not "today". Other verdicts pass through
+// unchanged. change is computeDayChange()'s, or null when no change is shown.
 // The measured live record of the shown range: how many days it was issued live and on how many the
 // real rate stayed inside (forecast.json next_fix.demotion.live_monitor, written by ml.live_monitor).
 // Pure. null (claim dropped) below the monitor's own first look of 10 live days or on any odd shape.
@@ -549,7 +550,8 @@ function liveRangeRecord(nf) {
 }
 
 const DAY_MOVE_NOTE_MIN = 100; // the same Rs.100 computeVerdict uses for "a trend"
-function adjustFlatForDayMove(verdict, dayDelta) {
+function adjustFlatForDayMove(verdict, change, nowMs = Date.now()) {
+  const dayDelta = change?.delta;
   if (!verdict || verdict.type !== "flat" || typeof verdict.weekText !== "string") return verdict;
   if (typeof dayDelta !== "number" || !Number.isFinite(dayDelta)) return verdict;
   if (Math.abs(dayDelta) < DAY_MOVE_NOTE_MIN) return verdict;
@@ -560,58 +562,33 @@ function adjustFlatForDayMove(verdict, dayDelta) {
       weekText: verdict.weekText,
       dayWord: t(dayDelta > 0 ? "dayWordUp" : "dayWordDown"),
       amount: fmtINR(Math.abs(Math.round(dayDelta))),
+      since: sinceDayText(change.since, nowMs),
     }),
   };
 }
 
-// ─── TODAY'S CHANGE ────────────────────────────────────────────────────────────
+// ─── CHANGE SINCE THE PREVIOUS DAY ─────────────────────────────────────────────
 
-// Returns { delta, basis } or null. `basis` is "today" when the change is measured
-// against an earlier reading from the SAME IST day, or "since last" when it falls
-// back to the previous reading (which — given scrape gaps — may be from yesterday).
-// The UI labels the change accordingly so we never call a yesterday-to-now move "today".
-function computeTodayChange(readings) {
-  if (readings.length < 2) return null;
-  const latest   = readings[readings.length - 1];
-  const istDay   = (iso) =>
-    new Date(iso).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" });
-  const todayKey = istDay(latest.timestamp);
+// "since yesterday", or "since 24 Dec" when the day compared with is not yesterday (a weekend, a holiday,
+// a day without a reading, or a price that is itself from an earlier day). IST days. Gold and silver.
+function sinceDayText(iso, nowMs = Date.now()) {
+  if (istDayKey(new Date(iso)) === istDayKey(new Date(nowMs - 86_400_000))) return t("sinceYesterday");
+  return t("sinceDate", { date: fmtDateShort(iso) });
+}
 
-  // Walk backward to find the index of the earliest reading of today (IST).
-  let earliestTodayIdx = -1;
-  for (let i = readings.length - 1; i >= 0; i--) {
-    if (istDay(readings[i].timestamp) === todayKey) {
-      earliestTodayIdx = i;
-    } else {
-      break;
+// { delta, since } or null: the latest price against the last price of the previous IST day that has one
+// (GG, 2026-12-28). `since` is that reading's timestamp; the label names its day (sinceDayText).
+// Never against an earlier reading of the same day: that called a move made at the day's first update zero.
+function computeDayChange(readings) {
+  if (!readings.length) return null;
+  const latest = readings[readings.length - 1];
+  const day = istDayKey(new Date(latest.timestamp));
+  for (let i = readings.length - 2; i >= 0; i--) {
+    if (istDayKey(new Date(readings[i].timestamp)) !== day) {
+      return { delta: latest["22k"] - readings[i]["22k"], since: readings[i].timestamp };
     }
   }
-
-  const earliestToday = earliestTodayIdx >= 0 ? readings[earliestTodayIdx] : null;
-  const sinceLast = {
-    delta: latest["22k"] - readings[readings.length - 2]["22k"],
-    basis: "since last",
-  };
-
-  // If today has only one reading or we couldn't find an earlier one, use readings[-2].
-  if (!earliestToday || earliestToday === latest) {
-    return sinceLast;
-  }
-
-  // Sanity guard: if today's first reading differs from the reading immediately before
-  // it (yesterday's close) by more than 3%, treat it as a potential scraper anomaly —
-  // a bad opening reading would make "today's change" wildly misleading. Fall back to
-  // comparing latest against readings[-2] (the reading right before latest), which is
-  // recent and not subject to the same day-boundary artifact.
-  if (earliestTodayIdx > 0) {
-    const prevClose = readings[earliestTodayIdx - 1];
-    const pctChange = Math.abs(earliestToday["22k"] - prevClose["22k"]) / prevClose["22k"];
-    if (pctChange > 0.03) {
-      return sinceLast;
-    }
-  }
-
-  return { delta: latest["22k"] - earliestToday["22k"], basis: "today" };
+  return null;
 }
 
 // ─── COMPARISON CARD VALUES ───────────────────────────────────────────────────
@@ -1409,9 +1386,9 @@ function renderHero(readings, forecast) {
   if (r24) r24.innerHTML = rupee(latest["24k"]);
   if (r18) r18.innerHTML = rupee(latest["18k"]);
 
-  // Today's change: Tanishq rows only (never an IBJA-derived row), and only when the hero
+  // The change since the previous day: Tanishq rows only (never an IBJA-derived row), and only when the hero
   // shows Tanishq's own latest reading (hs.showChange, see heroDisplayState).
-  const change = hs.showChange ? computeTodayChange(readings.filter(r => !isDerivedReading(r))) : null;
+  const change = hs.showChange ? computeDayChange(readings.filter(r => !isDerivedReading(r))) : null;
   let changeLine = null;
   if (change === null) {
     if (changeEl) changeEl.hidden = true;
@@ -1421,16 +1398,22 @@ function renderHero(readings, forecast) {
     const arrow  = dir === "up" ? "↑" : dir === "down" ? "↓" : "→";
     const sign   = dir === "up" ? "+" : dir === "down" ? "−" : "";
     const amountText = todayDelta === 0 ? t("noChangeLabel") : `${sign}₹${fmtINR(Math.abs(todayDelta))}`;
-    // Honest label: "today" only when measured within the same IST day; otherwise
-    // "since last" (the prior reading may be from yesterday when scrapes have gapped).
-    const labelText = t(change.basis === "today" ? "todayLabel" : "sinceLastLabel");
+    // "since yesterday" only when that day was yesterday; otherwise its date.
+    const labelText = sinceDayText(change.since);
     changeEl.dataset.direction = dir;
     changeEl.querySelector(".hero-change-arrow").textContent  = arrow;
-    changeEl.querySelector(".hero-change-amount").textContent = amountText;
+    const amountEl = changeEl.querySelector(".hero-change-amount");
+    amountEl.textContent = amountText;
     const labelEl = changeEl.querySelector(".hero-change-label");
-    if (labelEl) labelEl.textContent = labelText;
+    // Hindi says "since yesterday" before the amount, English after it.
+    const labelFirst = currentLang === "hi";
+    if (labelEl) {
+      labelEl.textContent = labelText;
+      if (labelFirst) amountEl.before(labelEl);
+      else amountEl.after(labelEl);
+    }
     changeEl.hidden = false;
-    changeLine = `${amountText} ${labelText}`;
+    changeLine = labelFirst ? `${labelText} ${amountText}` : `${amountText} ${labelText}`;
   }
 
   // The share message mirrors exactly what is on screen now (applyLanguage re-runs renderHero).
@@ -1447,7 +1430,7 @@ function renderHero(readings, forecast) {
   const hist = historyRows(readings);
   const verdict = adjustFlatForDayMove(
     computeVerdict(hist.rows, hist.estimate ? null : forecast),
-    change === null ? null : change.delta,
+    change,
   );
   document.getElementById("verdict-icon").textContent    = verdict.icon;
   document.getElementById("verdict-headline").textContent = verdict.headline;
@@ -1961,6 +1944,84 @@ function renderOldGold() {
     el.addEventListener("input", renderOldGoldResults);
   });
   renderOldGoldResults();
+}
+
+// ─── SILVER RATE (flag silver_rate) ───────────────────────────────────────────
+// IBJA's latest silver 999 rate, its date, and its change since the previous publishing day's same rate
+// (morning with morning, afternoon with afternoon). A published rate only: no history, no forecast, no advice. The file is written by ml/silver.py.
+const SILVER_URL = "data/silver_rate.json";
+const SILVER_OLD_DAYS = 5; // IBJA's longest normal break (weekend plus holidays) in the four months to 2026-12-24
+let silverData = null;  // null: loading, false: not available
+
+// The file if every field is what the section shows, else null. Pure.
+function silverValidate(d) {
+  const day = (s) => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && Number.isFinite(Date.parse(s));
+  const rate = (n) => Number.isFinite(n) && n > 0;
+  if (!d || d.schema !== 1 || !day(d.date) || !["am", "pm"].includes(d.fix) || !rate(d.per_kg)) return null;
+  const c = d.change;
+  if (c !== null && !(c && Number.isFinite(c.per_kg) && day(c.since) && ["am", "pm"].includes(c.since_fix))) return null;
+  return d;
+}
+
+// Whole IST calendar days from the rate's date to now. Pure.
+function silverAgeDays(date, nowMs = Date.now()) {
+  const today = new Date(nowMs).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+  return Math.round((Date.parse(today) - Date.parse(date)) / 86_400_000);
+}
+
+function silverBody(d, nowMs = Date.now()) {
+  if (d === null) return `<div class="calc-skeleton" aria-hidden="true"><div class="skeleton-line"></div></div>`;
+  if (!d) return `<p class="calc-empty">${t("silverError")}</p>`;
+  const small = (n) => n.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const date = (s) => fmtDateShort(s, true);
+  const age = silverAgeDays(d.date, nowMs);
+  // Only a change since an earlier day's same rate is shown: a file written before 2026-12-28 can hold a
+  // change since the same day's morning.
+  const c = d.change && d.change.since < d.date && d.change.since_fix === d.fix ? d.change : null;
+  const since = c && sinceDayText(c.since, nowMs);
+  const change = !c ? "" : c.per_kg === 0
+    ? t("silverSame", { since })
+    : t(c.per_kg > 0 ? "silverUp" : "silverDown", {
+        delta: fmtINR(Math.abs(c.per_kg)),
+        pct: Math.abs(100 * c.per_kg / (d.per_kg - c.per_kg)).toFixed(1),
+        since,
+      });
+  const note = age > SILVER_OLD_DAYS ? t("silverOld", { days: age }) : age > 0 ? t("silverLatest") : "";
+  // XSS-safe: only validated numbers and dates, formatted here, and t() catalogue strings are interpolated.
+  return `
+    <p class="silver-rate" data-silver-per-kg="${d.per_kg}">₹${fmtINR(d.per_kg)} <span class="silver-unit">${t("silverPerKg")}</span></p>
+    <p class="silver-small">${t("silverSmall", { ten: small(d.per_kg / 100), one: small(d.per_kg / 1000) })}</p>
+    <p class="silver-when">${t(d.fix === "am" ? "silverWhenAm" : "silverWhenPm", { date: date(d.date) })}</p>
+    ${change ? `<p class="silver-change">${change}</p>` : ""}
+    ${note ? `<p class="calc-disclaimer${age > SILVER_OLD_DAYS ? " calc-error" : ""}" data-silver-note>${note}</p>` : ""}`;
+}
+
+// Builds the section after the trend chart. No-op while the flag is off. Rebuilt on a language switch.
+function renderSilver() {
+  if (typeof isFeatureOn !== "function" || !isFeatureOn("silver_rate")) return;
+  const after = document.getElementById("section-trend");
+  if (!after) return;
+  let section = document.getElementById("silver-section");
+  if (!section) {
+    section = document.createElement("section");
+    section.id = "silver-section";
+    section.className = "chart-section";
+    section.setAttribute("aria-labelledby", "silver-heading");
+    after.after(section);
+  }
+  section.innerHTML = `
+    <h2 id="silver-heading">${t("silverHeading")}</h2>
+    <p class="section-karat-note">${t("silverSource")}</p>
+    <div class="calculator-card" id="silver-body" aria-live="polite">${silverBody(silverData)}</div>
+    <p class="section-karat-note">${t("silverScope")}</p>`;
+}
+
+// Fetched on its own, so a silver problem never touches the gold page. A failed re-fetch keeps the last rate.
+async function loadSilver() {
+  if (typeof isFeatureOn !== "function" || !isFeatureOn("silver_rate")) return;
+  const d = silverValidate(await loadJSON(SILVER_URL).catch(() => null));
+  if (d || !silverData) silverData = d || false;
+  renderSilver();
 }
 
 function renderSparkline(readings, estimate = false) {
@@ -2615,7 +2676,7 @@ function fmtMonthYear(ms) {
 // GG 3d (2026-09-26): every multi-day history reader -- the hero verdict and sparkline, the
 // comparison cards, the history table and the good-price signals -- takes its rows from the same
 // series the trend chart plots (chartSeries above). Two reasons: they keep working once #2075
-// shortens prices.json to the rows "today's change" needs, and a Tanishq reading is never
+// shortens prices.json to the rows the day's change needs, and a Tanishq reading is never
 // compared against the IBJA-based estimate inside one number. Today's price, today's change and
 // the freshness label stay on prices.json. Pure apart from reading derivedSeries.
 function historyRows(readings) {
@@ -3840,6 +3901,7 @@ async function refreshData() {
     renderCalculator(allReadings, fc);
     renderBillResults(); // no-op unless bill_checker is on
     renderOldGoldResults(); // no-op unless old_gold is on
+    loadSilver();
     renderNarrowingCard();
     updateOfflineBanner();
     // Ψ3C.2: stagger visible data cards to confirm refresh visually
@@ -4229,6 +4291,7 @@ function applyLanguage(lang) {
   renderCalculator(allReadings, lastForecast);
   renderBillChecker();
   renderOldGold();
+  renderSilver();
   renderForecastVsActual(lastBacktest);
   renderAccuracySummary(lastForecast, lastDrift);
   renderNarrowingCard();
@@ -4266,6 +4329,8 @@ function applyLanguage(lang) {
   bindCalculatorInputs();
   renderBillChecker(); // flag bill_checker: no-op while off
   renderOldGold(); // flag old_gold: no-op while off
+  renderSilver(); // flag silver_rate: no-op while off
+  loadSilver();
   initBottomNav();
   initPullToRefresh();
   initScrollReveals();
