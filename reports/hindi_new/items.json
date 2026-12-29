@@ -1,130 +1,18 @@
 [
  {
   "id": "p000",
-  "string": "silverShopHeading",
-  "kind": "label",
-  "screen": "silver rate page: one shop's listed price above the official reference rate",
-  "en": "Shop price",
-  "hi": "दुकान का भाव"
+  "string": "silverMakingInvalid",
+  "kind": "sentence",
+  "screen": "silver rate page: message under the cost calculator when the typed making charge is too high",
+  "en": "Enter a making charge from 0 to 100%.",
+  "hi": "मेकिंग चार्ज 0 से 100% के बीच डालें।"
  },
  {
   "id": "p001",
-  "string": "silverShopPerG",
-  "kind": "label",
-  "screen": "silver rate page: one shop's listed price above the official reference rate",
-  "en": "per gram",
-  "hi": "प्रति ग्राम"
- },
- {
-  "id": "p002",
-  "string": "silverShopSmall",
-  "kind": "label",
-  "screen": "silver rate page: one shop's listed price above the official reference rate",
-  "en": "₹{ten} per 10 g · ₹{kg} per kg",
-  "hi": "₹{ten} प्रति 10 ग्राम · ₹{kg} प्रति किलो"
- },
- {
-  "id": "p003",
-  "string": "silverShopSource",
+  "string": "silverMakingInvalid",
   "kind": "sentence",
-  "screen": "silver rate page: one shop's listed price above the official reference rate",
-  "en": "Malabar Gold & Diamonds' listed rate for 999 silver on {date}. Other shops can list a different rate.",
-  "hi": "{date} को Malabar Gold & Diamonds की साइट पर दिया 999 चांदी का भाव। दूसरी दुकानों का भाव अलग हो सकता है।"
- },
- {
-  "id": "p004",
-  "string": "silverShopGst",
-  "kind": "sentence",
-  "screen": "silver rate page: one shop's listed price above the official reference rate",
-  "en": "The listing does not say whether GST is included.",
-  "hi": "साइट पर यह नहीं लिखा है कि इस भाव में GST शामिल है या नहीं।"
- },
- {
-  "id": "p005",
-  "string": "silverShopToday",
-  "kind": "label",
-  "screen": "silver rate page: one shop's listed price above the official reference rate",
-  "en": "Today's rate.",
-  "hi": "आज का भाव।"
- },
- {
-  "id": "p006",
-  "string": "silverShopLatest",
-  "kind": "label",
-  "screen": "silver rate page: one shop's listed price above the official reference rate",
-  "en": "The latest rate we have read.",
-  "hi": "यह सबसे नया भाव है जो हमने पढ़ा है।"
- },
- {
-  "id": "p007",
-  "string": "silverRefHeading",
-  "kind": "label",
-  "screen": "silver rate page: one shop's listed price above the official reference rate",
-  "en": "Official reference rate",
-  "hi": "आधिकारिक भाव"
- },
- {
-  "id": "p008",
-  "string": "silverMovUsdUp",
-  "kind": "sentence",
-  "screen": "silver rate page, section 'what's moving the price?'",
-  "en": "From {d1} to {d2}, the world price of silver in dollars rose by {pct}%.",
-  "hi": "{d1} से {d2} के बीच दुनिया के बाज़ार में चांदी का भाव (डॉलर में) {pct}% बढ़ा।"
- },
- {
-  "id": "p009",
-  "string": "silverMovUsdDown",
-  "kind": "sentence",
-  "screen": "silver rate page, section 'what's moving the price?'",
-  "en": "From {d1} to {d2}, the world price of silver in dollars fell by {pct}%.",
-  "hi": "{d1} से {d2} के बीच दुनिया के बाज़ार में चांदी का भाव (डॉलर में) {pct}% घटा।"
- },
- {
-  "id": "p010",
-  "string": "silverMovUsdSame",
-  "kind": "sentence",
-  "screen": "silver rate page, section 'what's moving the price?'",
-  "en": "From {d1} to {d2}, the world price of silver in dollars did not change.",
-  "hi": "{d1} से {d2} के बीच दुनिया के बाज़ार में चांदी का भाव (डॉलर में) नहीं बदला।"
- },
- {
-  "id": "p011",
-  "string": "silverMovInrWeak",
-  "kind": "sentence",
-  "screen": "silver rate page, section 'what's moving the price?'",
-  "en": "The rupee weakened by {pct}% against the dollar, which adds to the price in India.",
-  "hi": "डॉलर के मुकाबले रुपया {pct}% कमज़ोर हुआ। इससे भारत में भाव बढ़ता है।"
- },
- {
-  "id": "p012",
-  "string": "silverMovInrStrong",
-  "kind": "sentence",
-  "screen": "silver rate page, section 'what's moving the price?'",
-  "en": "The rupee strengthened by {pct}% against the dollar, which takes something off the price in India.",
-  "hi": "डॉलर के मुकाबले रुपया {pct}% मज़बूत हुआ। इससे भारत में भाव घटता है।"
- },
- {
-  "id": "p013",
-  "string": "silverMovInrSame",
-  "kind": "label",
-  "screen": "silver rate page, section 'what's moving the price?'",
-  "en": "The rupee did not change against the dollar.",
-  "hi": "डॉलर के मुकाबले रुपया नहीं बदला।"
- },
- {
-  "id": "p014",
-  "string": "silverMovIbja",
-  "kind": "sentence",
-  "screen": "silver rate page, section 'what's moving the price?'",
-  "en": "IBJA's silver rate changed by {change} in the same time.",
-  "hi": "इसी दौरान IBJA के चांदी के भाव में {change} का बदलाव हुआ।"
- },
- {
-  "id": "p015",
-  "string": "silverMovNote",
-  "kind": "sentence",
-  "screen": "silver rate page, section 'what's moving the price?'",
-  "en": "World price: silver futures in New York (COMEX), at the time of IBJA's afternoon rate.",
-  "hi": "दुनिया के बाज़ार का भाव: न्यूयॉर्क के COMEX बाज़ार में चांदी का वायदा भाव, IBJA के दोपहर के भाव के समय पर।"
+  "screen": "silver rate page: message under the cost calculator when the typed making charge is too high",
+  "en": "Enter a making charge from 0 to ₹10,000.",
+  "hi": "मेकिंग चार्ज 0 से ₹10,000 के बीच डालें।"
  }
 ]
