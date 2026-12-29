@@ -1,11 +1,11 @@
 {
-  "predicted_at": "2026-12-29T20:57:47.945722+00:00",
+  "predicted_at": "2026-12-29T23:02:14.183187+00:00",
   "target_window": "5d",
   "headline": {
-    "method": "hourly_pass_through_pm_to_am",
-    "predicted_22k": 11621,
-    "lower": 11436,
-    "upper": 11805,
+    "method": "nextfix_p3_v1",
+    "predicted_22k": 11692,
+    "lower": 11512,
+    "upper": 11873,
     "conformal_pi_half": 268.9,
     "naive_mae_recent_30": 161.2,
     "vol_context": {
@@ -26,7 +26,7 @@
     }
   },
   "driver_context": {
-    "computed_at": "2026-12-29T20:57:48.581254+00:00",
+    "computed_at": "2026-12-29T23:02:19.928073+00:00",
     "macro_staleness_days": 0.0,
     "macro_fresh": true,
     "premium_threshold_pct": 15.0,
@@ -37,39 +37,39 @@
         "t0_date": "2026-12-22",
         "t1_date": "2026-12-29",
         "delta_pct_ibja": 0.697,
-        "delta_pct_gold_usd": 0.047,
+        "delta_pct_gold_usd": 0.058,
         "delta_pct_usdinr": 0.84,
-        "delta_pct_premium": -0.19,
+        "delta_pct_premium": -0.201,
         "total_move_rs_per_g": -10.0,
-        "gold_usd_contrib_rs_per_g": -0.7,
+        "gold_usd_contrib_rs_per_g": -0.8,
         "usdinr_contrib_rs_per_g": -12.1,
-        "premium_contrib_rs_per_g": 2.7,
-        "premium_share_pct": 27.3,
+        "premium_contrib_rs_per_g": 2.9,
+        "premium_share_pct": 28.9,
         "attribution_valid": false,
-        "attribution_valid_reason": "premium share 27.3% exceeds 15% threshold"
+        "attribution_valid_reason": "premium share 28.9% exceeds 15% threshold"
       },
       "30d": {
         "n_obs": 21,
         "t0_date": "2026-11-30",
         "t1_date": "2026-12-29",
         "delta_pct_ibja": -0.501,
-        "delta_pct_gold_usd": -2.253,
+        "delta_pct_gold_usd": -2.242,
         "delta_pct_usdinr": 1.38,
-        "delta_pct_premium": 0.372,
+        "delta_pct_premium": 0.361,
         "total_move_rs_per_g": -65.0,
-        "gold_usd_contrib_rs_per_g": -292.3,
+        "gold_usd_contrib_rs_per_g": -290.8,
         "usdinr_contrib_rs_per_g": 179.0,
-        "premium_contrib_rs_per_g": 48.3,
-        "premium_share_pct": 74.3,
+        "premium_contrib_rs_per_g": 46.8,
+        "premium_share_pct": 72.0,
         "attribution_valid": false,
-        "attribution_valid_reason": "premium share 74.3% exceeds 15% threshold"
+        "attribution_valid_reason": "premium share 72.0% exceeds 15% threshold"
       }
     },
     "driver_state": {
       "usd_inr_now": 93.573,
-      "gold_usd_now": 3606.9,
+      "gold_usd_now": 3607.3,
       "usd_inr_30d_pct_change": 1.39,
-      "gold_usd_30d_pct_change": -2.23
+      "gold_usd_30d_pct_change": -2.22
     },
     "alignment": "intraday_at_fix"
   },
@@ -88,12 +88,12 @@
   "band_half_width": null,
   "band_unavailable_reason": null,
   "model_fallback": false,
-  "predicted_22k": 11621,
-  "lower": 11436,
-  "upper": 11805,
+  "predicted_22k": 11692,
+  "lower": 11512,
+  "upper": 11873,
   "target_time": "2026-12-30T00:00:00+00:00",
   "model_status": "nextfix_headline",
-  "model_version": "hourly_pass_through_pm_to_am",
+  "model_version": "nextfix_p3_v1",
   "warmup": false,
   "next_fix": {
     "active": true,
@@ -150,7 +150,7 @@
     },
     "leak_guard": {
       "checked": true,
-      "n_inputs": 3,
+      "n_inputs": 1613,
       "violations": []
     },
     "champion": {
@@ -190,39 +190,37 @@
         "range_mean_width": 342.7
       }
     },
-    "mode": "after_afternoon_rate",
-    "model_version": "hourly_pass_through_pm_to_am",
+    "mode": "after_us_close",
+    "model_version": "nextfix_p3_v1",
     "base_kind": "pm",
     "base_date": "2026-12-29",
     "base_ibja": 11404.7,
-    "predicted_ibja": 11322.02,
-    "target_kind": "am",
+    "predicted_ibja": 11392.4,
+    "target_kind": "pm",
     "range_record": {
-      "coverage": null,
-      "n": null
+      "coverage": 0.787,
+      "n": 188
     },
-    "predicted_22k": 11621,
-    "lower": 11436,
-    "upper": 11805,
-    "hourly_live": {
-      "window": "after_afternoon_rate",
-      "demoted": false,
-      "since": null,
-      "reasons": [],
-      "checked": true,
-      "n_live": 7,
-      "coverage_n_live": 7,
-      "coverage_live": 1.0,
-      "error_breach": false,
-      "coverage_alert": false,
-      "live": true,
-      "beta": 0.5,
-      "g_now_bar_end": "2026-12-29T20:00:00Z"
+    "predicted_22k": 11692,
+    "lower": 11512,
+    "upper": 11873,
+    "shadow_ensemble": {
+      "model_version": "nextfix_ridge_mlp_v1",
+      "predicted_ibja": 11376.47,
+      "p_up": 0.4001,
+      "track_record": {
+        "n": 208,
+        "mae_model": 109.1,
+        "mae_flat": 115.7,
+        "mae_change_pct": -5.7,
+        "last_d0": "2026-12-28"
+      }
     },
+    "p_up": 0.4692,
     "direction": {
-      "show": false,
+      "show": true,
       "side": "unclear",
-      "probability": null
+      "probability": 0.5308
     }
   }
 }
