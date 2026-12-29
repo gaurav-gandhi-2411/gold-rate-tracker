@@ -2194,7 +2194,7 @@ main { overflow-x: clip; }
   z-index: 10;
   display: flex;
   align-items: stretch;
-  background: rgba(26, 22, 18, 0.94);
+  background: rgba(26, 22, 18, 0.94); /* --ink, nearly opaque; one per theme and metal below */
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   border-top: 1px solid var(--line);
@@ -2204,6 +2204,8 @@ main { overflow-x: clip; }
 }
 
 :root[data-theme="light"] .bottom-nav { background: rgba(251, 247, 238, 0.94); }
+:root[data-page="silver"] .bottom-nav { background: rgba(20, 23, 27, 0.94); }
+:root[data-page="silver"][data-theme="light"] .bottom-nav { background: rgba(243, 245, 248, 0.94); }
 
 .bottom-nav-item {
   flex: 1;
@@ -2228,7 +2230,11 @@ main { overflow-x: clip; }
   transition: color 0.18s;
 }
 
+.bottom-nav-item[hidden] { display: none; }
 .bottom-nav-item:hover { color: var(--cream); text-decoration: none; }
+.bottom-nav-item:focus-visible { outline: 2px solid var(--gold); outline-offset: -4px; border-radius: 8px; }
+/* A section the bar moved to takes the focus for the next Tab; it is not a control, so it shows no ring. */
+main [tabindex="-1"]:focus { outline: none; }
 
 .bottom-nav-item.active {
   color: var(--gold);
@@ -2249,17 +2255,37 @@ main { overflow-x: clip; }
   .bottom-nav-item { font-size: 11px; padding: 12px 8px 10px; }
 }
 
-/* Desktop ≥900px: hide bottom nav — desktop users have scroll/keyboard;
+/* Desktop ≥900px: the same links as a small pill, centred at the bottom (GG, 2026-12-29: always in view);
    a full-width fixed bar reads as broken-mobile at this width.
    `hover:hover` + `pointer:fine` (the same real-desktop signal already used
    for .comparison-card/.karat-card hover effects above) — width alone isn't
    enough: a landscape "Plus"-size phone (e.g. 926x428) is ≥900px wide too,
-   and a width-only query wrongly hid the nav for exactly those touch users,
-   who still need it. */
+   and a width-only query would give touch users the small targets. */
 @media (min-width: 900px) and (hover: hover) and (pointer: fine) {
-  .bottom-nav { display: none; }
-  /* Restore original main bottom padding (no nav to clear) */
-  main { padding-bottom: calc(var(--space-7) + env(safe-area-inset-bottom, 0px)); }
+  .bottom-nav {
+    left: 50%;
+    right: auto;
+    bottom: 16px;
+    transform: translateX(-50%);
+    padding: 4px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+  }
+  .bottom-nav-item {
+    flex: none;
+    flex-direction: row;
+    gap: 6px;
+    min-height: 36px;
+    padding: 0 16px;
+    border-top: 0;
+    border-radius: 999px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .bottom-nav-item.active { background: var(--surface-2); }
+  .bottom-nav-item:focus-visible { outline-offset: -2px; border-radius: 999px; }
+  .bottom-nav-icon, .bottom-nav-icon svg { width: 16px; height: 16px; }
+  @media print { .bottom-nav { display: none; } }
 }
 
 /* ═══════════════════════════════════════════════════════════════

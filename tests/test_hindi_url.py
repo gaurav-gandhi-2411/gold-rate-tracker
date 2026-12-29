@@ -142,7 +142,10 @@ def test_a_sub_page_is_its_own_page_in_its_language(page: str, code: str) -> Non
     assert hp.SUB_PAGES[page]["script"] in scripts and "app.js" not in scripts
     assert scripts.index("common.js") < scripts.index(hp.SUB_PAGES[page]["script"])
     assert ("chart.js" in html_) == bool(hp.SUB_PAGES[page].get("chart"))
-    assert 'id="section-home"' not in html_
+    assert "commentary-section" not in html_ and 'id="comparison-section"' not in html_
+    bar = re.findall(r'class="bottom-nav-item[^"]*" href="[^"#]*#([^"]+)"', html_)
+    assert bool(bar) == bool(hp.SUB_PAGES[page].get("nav"))
+    assert all(html_.count(f'id="{section}"') == 1 for section in bar)
     # served, cached and build-tagged
     assert f"{path}index.html" in tags.TAGGED_PAGES
     assert f'"./{path}"' in (ROOT / "service-worker.js").read_text(encoding="utf-8")
@@ -154,3 +157,12 @@ def test_links_to_the_sites_other_pages_stay_in_the_language(code: str) -> None:
     links = re.findall(r'href="([^"]*)" data-lang-href="([^"]*)"', html_)
     assert len(links) >= 2
     assert all(href == (hp.url_path(code, "") + target or "./") for href, target in links)
+
+
+def test_a_link_within_a_page_names_the_page_itself() -> None:
+    """With <base href="../">, a bare "#section-info" opens the English gold page if tapped before the scripts run."""
+    for name, page in hp.outputs().items():
+        if name.endswith(".html"):
+            links = re.findall(r'<a [^>]*href="([^"]*)#', page)
+            assert "" not in links, name
+    assert 'href="hi/#section-info"' in hp.expected("hi")
