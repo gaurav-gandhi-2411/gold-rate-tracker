@@ -22,7 +22,7 @@
     <script>
       (function () {
         var lang = "en";
-        // hi/index.html (the Hindi URL) is generated with data-forced-lang="hi", ta/index.html with "ta": its language is
+        // hi/index.html (the Hindi URL) is generated with data-forced-lang="hi": its language is
         // the URL's, whatever is stored (docs/design/SEARCH_DISCOVERY.md 3.1).
         // Read outside the try: blocked storage must not cost /hi/ its language.
         var forced = document.documentElement.getAttribute("data-forced-lang");
@@ -31,10 +31,7 @@
         } else {
           try {
             var stored = localStorage.getItem("lang");
-            if (stored === "ta") {
-              // This page has no Tamil strings; a reader who chose Tamil (or starts the installed app) goes to theirs.
-              location.replace("ta/" + location.search + location.hash);
-            } else if (stored === "hi" || stored === "en") {
+            if (stored === "hi" || stored === "en") {
               lang = stored;
             } else {
               var langs = navigator.languages || [navigator.language || ""];
@@ -78,10 +75,9 @@
     <!-- One URL for search engines (docs/design/SEARCH_DISCOVERY.md section 2): folds index.html,
          ?ff=... and other variants into the home URL. -->
     <link rel="canonical" href="https://gaurav-gandhi-2411.github.io/gold-rate-tracker/hi/" />
-    <!-- The same page in Hindi at /hi/ and Tamil at /ta/ (scripts/build_hi_page.py); every page carries this set. -->
+    <!-- The same page in Hindi at /hi/ (scripts/build_hi_page.py); both pages carry this set. -->
     <link rel="alternate" hreflang="en" href="https://gaurav-gandhi-2411.github.io/gold-rate-tracker/" />
     <link rel="alternate" hreflang="hi" href="https://gaurav-gandhi-2411.github.io/gold-rate-tracker/hi/" />
-    <link rel="alternate" hreflang="ta" href="https://gaurav-gandhi-2411.github.io/gold-rate-tracker/ta/" />
     <link rel="alternate" hreflang="x-default" href="https://gaurav-gandhi-2411.github.io/gold-rate-tracker/" />
     <!-- Google Search Console ownership (URL-prefix property, HTML-tag method; GG 2026-12-20).
          A public token by design: it proves ownership, it grants no access. Removing it un-verifies. -->
@@ -143,7 +139,7 @@
     <link rel="preload" href="fonts/fraunces-variable-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="fonts/dmsans-variable-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="fonts/rupee-sign.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="style.css?v=v130-20261229-tamil" />
+    <link rel="stylesheet" href="style.css?v=v130-20261229-lang-list" />
   </head>
   <body>
     <div class="grain" aria-hidden="true"></div>
@@ -164,11 +160,10 @@
         <span class="app-title" data-i18n="appTitle">Gold Tracker</span>
       </div>
       <div class="app-header-right">
-        <!-- English and Hindi switch in place; any other language opens its own page (app.js). -->
+        <!-- The languages the page has; choosing one switches in place (app.js). -->
         <select class="lang-toggle" id="lang-toggle" aria-label="Switch language" data-i18n-attr="aria-label:langToggleAriaLabel" autocomplete="off">
           <option value="en" lang="en">EN</option>
           <option value="hi" lang="hi">हिं</option>
-          <option value="ta" lang="ta">தமிழ்</option>
         </select>
         <span class="freshness-pill" id="freshness-pill">—</span>
         <button class="refresh-btn" id="refresh-btn" aria-label="Refresh data" data-i18n-attr="aria-label:refreshLabel,title:refreshLabel" title="Refresh data">↻</button>
@@ -651,14 +646,14 @@
             onload="if (window.__onChartReady) window.__onChartReady()"></script>
     <!-- flags.js must execute before app.js (both deferred; document order preserves this) --
          renderFlaggedFeatures() reads FEATURE_FLAGS/isFeatureOn() from it. -->
-    <script src="flags.js?v=v130-20261229-tamil" defer></script>
+    <script src="flags.js?v=v130-20261229-lang-list" defer></script>
     <!-- i18n.js must execute before app.js (both deferred; document order preserves this) --
          app.js calls t()/getLang()/setLang() at its own top level (currentLang = getLang()). -->
-    <script src="i18n.js?v=v130-20261229-tamil" defer></script>
-    <script src="app.js?v=v130-20261229-tamil" defer></script>
+    <script src="i18n.js?v=v130-20261229-lang-list" defer></script>
+    <script src="app.js?v=v130-20261229-lang-list" defer></script>
     <!-- analytics.js: inert (no request, no DOM, no storage) unless FEATURE_FLAGS.analytics is on
          AND its endpoint is set. After app.js so it can never delay first render. -->
-    <script src="analytics.js?v=v130-20261229-tamil" defer></script>
+    <script src="analytics.js?v=v130-20261229-lang-list" defer></script>
     <script>
       if ("serviceWorker" in navigator) {
         window.addEventListener("load", () => {

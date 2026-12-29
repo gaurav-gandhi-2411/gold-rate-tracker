@@ -1,22 +1,20 @@
-"""Build hi/index.html and ta/index.html, the Hindi and Tamil URLs of the main page, from index.html
+"""Build hi/index.html, the Hindi URL of the main page, from index.html
 (docs/design/SEARCH_DISCOVERY.md 3.1).
 
-    python scripts/build_hi_page.py          # write both
-    python scripts/build_hi_page.py --check  # exit 1 if either is not what this would write
+    python scripts/build_hi_page.py          # write it
+    python scripts/build_hi_page.py --check  # exit 1 if it is not what this would write
 
-Each is the same app, so it is generated rather than hand-kept: every change to index.html
+It is the same app, so it is generated rather than hand-kept: every change to index.html
 (a build-tag bump, a new tag) reaches it by re-running this script, and tests/test_hindi_url.py fails
 if anybody forgets. What differs:
 
-- <html lang="hi" data-forced-lang="hi">: the head script and i18n.js show Hindi whatever is stored
-  (Tamil: "ta").
-- The Tamil page also loads i18n-ta.js.
+- <html lang="hi" data-forced-lang="hi">: the head script and i18n.js show Hindi whatever is stored.
 - <base href="../">: every relative URL (scripts, styles, data fetches, links) resolves to the site
   root, so the one copy of each file serves both pages.
-- The title, description and social tags are the language's own pageTitle / pageDescription
-  (docs/HINDI_GLOSSARY.md, docs/TAMIL_GLOSSARY.md; no new string is introduced here).
+- The title, description and social tags are the audited Hindi pageTitle / pageDescription
+  (docs/HINDI_GLOSSARY.md; no new string is introduced here).
 - canonical and og:url point at the page itself. The hreflang links are already in index.html and are copied
-  unchanged, so every page carries the same reciprocal set.
+  unchanged, so both pages carry the same reciprocal set.
 """
 
 from __future__ import annotations
@@ -31,13 +29,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "index.html"
 HOME = "https://gaurav-gandhi-2411.github.io/gold-rate-tracker/"
-# Each page's language and the file its strings are in. A language with its own file is loaded by its own page only.
-STRINGS_FILE = {"hi": "i18n.js", "ta": "i18n-ta.js"}
+# Each page's language and the file its strings are in.
+STRINGS_FILE = {"hi": "i18n.js"}
 
 
 def page_strings(code: str, text: str) -> dict[str, str]:
     """pageTitle and pageDescription of one language (plain string literals)."""
-    block = text[text.index("\n  hi: {" if code == "hi" else f"\nSTRINGS.{code} = {{") :]
+    block = text[text.index(f"\n  {code}: {{") :]
     out = {}
     for key in ("pageTitle", "pageDescription"):
         m = re.search(rf'\n +{key}: ("(?:[^"\\]|\\.)*"),', block)
@@ -87,14 +85,6 @@ def build(code: str, index_html: str, strings: str) -> str:
         f'<link rel="canonical" href="{url}" />',
         out,
     )
-    if (
-        STRINGS_FILE[code] != "i18n.js"
-    ):  # its strings come right after i18n.js, with the same build tag
-        m = re.search(r'\n    <script src="i18n\.js(\?v=[^"]*)?" defer></script>', out)
-        if m is None:
-            raise ValueError("index.html: no i18n.js script tag")
-        tag = m.group(0).replace("i18n.js", STRINGS_FILE[code])
-        out = out[: m.end()] + tag + out[m.end() :]
     return out
 
 

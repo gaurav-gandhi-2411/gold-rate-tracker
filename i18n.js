@@ -1,5 +1,4 @@
-// i18n.js — Language catalogue + translate helper (en/hi; every other language is i18n-<code>.js,
-// loaded only by its own page, e.g. /ta/, which adds itself to SUPPORTED_LANGS and LOCALES). Plain script, no module system,
+// i18n.js — Language catalogue + translate helper (en/hi). Plain script, no module system,
 // loaded before app.js so STRINGS/t()/getLang()/setLang() are ordinary globals — same
 // convention app.js itself uses.
 //
