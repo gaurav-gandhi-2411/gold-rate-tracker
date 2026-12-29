@@ -109,6 +109,20 @@ Of 26 separate 20-date looks on this series, 22 would have passed.
 
 **So on ADR 088's 14 backtest dates the second range would have failed the coverage gate too.** It held too little in November (70%) and more than asked in December (84%). It was chosen because it is built from two measured parts, not because it fits those 14 dates.
 
+**Its registered backtest.** Added after registration; it changed no number. CI run 52438588435 at commit `3b258e11`, `reports/adr088/backtest_second.json`. The premium was fitted on these same dates, so the IBJA rows are too kind.
+
+| Rates | Dates | Version | Second range held (Wilson 95%) | Width | ADR 088's range held | Width |
+|---|---|---|---|---|---|---|
+| IBJA, all | 34 | fitted | 77% (60% to 88%) | 3.9% | not defined on 20 of them |  |
+| IBJA, 12-07 to 12-24 | 14 | fitted | 93% (69% to 99%) | 4.2% | 99% (77% to 100%) | 5.5% |
+| the same | 14 | beta 1.0 | 90% (65% to 98%) | 4.4% | 96% (72% to 99%) | 5.9% |
+| the same | 14 | beta 0.5 | 95% (72% to 99%) | 4.8% | 98% (75% to 100%) | 6.9% |
+| World silver | 527 | fitted | 83% (80% to 86%) | 3.6% | 79% (76% to 83%) | 3.4% |
+
+- **On the 14 dates where both exist, neither range would have passed**: both held more than 88%. There is not yet one full 20-date look of IBJA's own rates to try.
+- On world silver the second range is a little too wide, as it must be: it allows for IBJA's scatter, and that series has none.
+- Of 26 separate 20-date looks on world silver, 22 would have promoted something: 18 ADR 088's range and 4 the second. ADR 088's rule alone also gave 22, so on that series the second range changes little.
+
 **What may go live.** One version with one range at most, at ADR 088's one look, on the same 20 dates:
 
 - The interval-score test of either range must reach p at most 0.05 / 6 (three versions x two ranges). For ADR 088's own range this is stricter than its registered 0.05 / 3: the addendum can hold it back, never let it through. ADR 088's result is computed and published as registered either way.
