@@ -145,7 +145,7 @@ const RETAILER_READING_MAX_AGE_H = 36;
 // "10:40 AM today" / "10:40 AM yesterday" / "10:40 AM, 21 Sept", IST, in the active language.
 function fmtCheckedWhen(iso, nowMs = Date.now()) {
   const d = new Date(iso);
-  const time = new Intl.DateTimeFormat(currentLang === "hi" ? "hi-IN" : "en-US", {
+  const time = new Intl.DateTimeFormat(currentLang === "en" ? "en-US" : LOCALES[currentLang], {
     timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit", hour12: true, numberingSystem: "latn",
   }).format(d);
   const day = istDayKey(d);
@@ -268,7 +268,7 @@ function dedupReadings(readings) {
 // withYear (GG P0 2026-11-05): any list of dates that spans two calendar years must say which
 // year each date is in -- "19 Jan, 13 Sept, 17 Jul" on a multi-year chart read as one year.
 function fmtDateShort(iso, withYear = false) {
-  const locale = currentLang === "hi" ? "hi-IN" : "en-IN";
+  const locale = LOCALES[currentLang];
   return new Intl.DateTimeFormat(locale, {
     timeZone: "Asia/Kolkata", day: "numeric", month: "short", numberingSystem: "latn",
     ...(withYear ? { year: "numeric" } : {}),
@@ -1067,7 +1067,7 @@ function istDayKey(d) {
 // not a lookup table. Only used for display (banner/pill text); istDayKey above stays
 // en-IN unconditionally since it's purely an internal grouping key, never shown.
 function weekdayLong(d) {
-  const locale = currentLang === "hi" ? "hi-IN" : "en-IN";
+  const locale = LOCALES[currentLang];
   return d.toLocaleDateString(locale, { weekday: "long", timeZone: "Asia/Kolkata", numberingSystem: "latn" });
 }
 
@@ -1406,7 +1406,7 @@ function renderHero(readings, forecast) {
     amountEl.textContent = amountText;
     const labelEl = changeEl.querySelector(".hero-change-label");
     // Hindi says "since yesterday" before the amount, English after it.
-    const labelFirst = currentLang === "hi";
+    const labelFirst = currentLang !== "en"; // "since yesterday" comes first in Hindi
     if (labelEl) {
       labelEl.textContent = labelText;
       if (labelFirst) amountEl.before(labelEl);
@@ -2667,7 +2667,7 @@ function longHistoryDots(doc, firstDailyMs, karat = currentKarat) {
 
 // "Mar 2023" / "मार्च 2023" for a dot's month, in the page language (UTC: the dot is placed mid-month).
 function fmtMonthYear(ms) {
-  const locale = currentLang === "hi" ? "hi-IN" : "en-IN";
+  const locale = LOCALES[currentLang];
   return new Intl.DateTimeFormat(locale, {
     timeZone: "UTC", month: "short", year: "numeric", numberingSystem: "latn",
   }).format(new Date(ms));
@@ -3719,7 +3719,7 @@ function narrowingLayout(slots) {
 // when that local day differs from the visitor's today (condition 2: no hard-coded UTC clock times).
 // `timeZone` is for tests only; the page passes nothing (visitor's zone).
 function narrowingTimeLabel(ms, nowMs = Date.now(), timeZone) {
-  const locale = currentLang === "hi" ? "hi-IN" : "en-IN";
+  const locale = LOCALES[currentLang];
   const base = { timeZone };
   const parts = new Intl.DateTimeFormat(locale, {
     ...base, hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZoneName: "short",
@@ -4297,7 +4297,7 @@ function applyLanguage(lang) {
   renderNarrowingCard();
   updateOfflineBanner();
   const toggle = document.getElementById("lang-toggle");
-  if (toggle) toggle.textContent = lang === "hi" ? "EN" : "हिं"; // shows the OTHER language — tapping switches to it
+  if (toggle) toggle.value = lang;
 }
 
 // ─── INIT ─────────────────────────────────────────────────────────────────────
@@ -4315,12 +4315,10 @@ function applyLanguage(lang) {
   if (SUPPORTED_LANGS.includes(forcedLang)) setLang(forcedLang);
   const langToggle = document.getElementById("lang-toggle");
   if (langToggle) {
-    langToggle.textContent = currentLang === "hi" ? "EN" : "हिं";
+    langToggle.value = currentLang;
     // Switches in place on both pages (no navigation between / and hi/): the page keeps its state
     // and the live region announces the change (tests/test_narrowing_range_headless.js).
-    langToggle.addEventListener("click", () => {
-      applyLanguage(currentLang === "hi" ? "en" : "hi");
-    });
+    langToggle.addEventListener("change", () => applyLanguage(langToggle.value));
   }
 
   renderNarrowingCard(); // flag narrowing_range (OFF): loading state until forecast.json resolves; no-op while off

@@ -7,40 +7,48 @@ import re
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+import pytest
 from scripts import build_hi_page as hp
 from scripts import shell_build_tags as tags
 
 ROOT = Path(__file__).resolve().parent.parent
 HOME = "https://gaurav-gandhi-2411.github.io/gold-rate-tracker/"
-HI = (ROOT / "hi" / "index.html").read_text(encoding="utf-8")
+CODES = ("hi",)
+ALTERNATES = [("en", HOME), ("hi", HOME + "hi/"), ("x-default", HOME)]
 EN = (ROOT / "index.html").read_text(encoding="utf-8")
-I18N = (ROOT / "i18n.js").read_text(encoding="utf-8")
-
-
-def _head(page: str) -> str:
-    return page.split("</head>", 1)[0]
+PAGE = {c: (ROOT / c / "index.html").read_text(encoding="utf-8") for c in CODES}
+STRINGS = {c: (ROOT / hp.STRINGS_FILE[c]).read_text(encoding="utf-8") for c in CODES}
 
 
 def _hreflang(page: str) -> list[tuple[str, str]]:
     return re.findall(r'<link rel="alternate" hreflang="([^"]+)" href="([^"]+)" />', page)
 
 
-def test_the_hindi_page_is_exactly_what_the_generator_writes() -> None:
+def test_every_language_page_is_covered_here() -> None:
+    assert tuple(hp.STRINGS_FILE) == CODES
+
+
+@pytest.mark.parametrize("code", CODES)
+def test_the_page_is_exactly_what_the_generator_writes(code: str) -> None:
     # Any change to index.html (a build-tag bump, a new tag) must be carried over by re-running
-    # python scripts/build_hi_page.py; a hand edit to hi/index.html fails here too.
-    assert hp.expected() == HI
+    # python scripts/build_hi_page.py; a hand edit to a generated page fails here too.
+    assert hp.expected(code) == PAGE[code]
 
 
-def test_the_page_is_hindi_whatever_is_stored() -> None:
-    assert '<html lang="hi" data-forced-lang="hi">' in HI
+@pytest.mark.parametrize("code", CODES)
+def test_the_page_is_in_its_language_whatever_is_stored(code: str) -> None:
+    assert f'<html lang="{code}" data-forced-lang="{code}">' in PAGE[code]
     assert EN.startswith('<!doctype html>\n<html lang="en">\n')  # never forced on /
     # the head script reads the forced language before the stored one
-    script = re.search(r"<script>\s*\(function \(\) \{(.*?)\}\)\(\);", EN, re.S).group(1)
+    m = re.search(r"<script>\s*\(function \(\) \{(.*?)\}\)\(\);", EN, re.S)
+    assert m is not None
+    script = m.group(1)
     assert script.index('getAttribute("data-forced-lang")') < script.index("localStorage.getItem")
 
 
-def test_base_comes_before_every_relative_url_in_the_head() -> None:
-    head = _head(HI)
+@pytest.mark.parametrize("code", CODES)
+def test_base_comes_before_every_relative_url_in_the_head(code: str) -> None:
+    head = PAGE[code].split("</head>", 1)[0]
     base = head.index('<base href="../" />')
     first_relative = min(
         m.start() for m in re.finditer(r'(?:src|href)="(?!https?:|#|\.\./)[^"]+"', head)
@@ -50,47 +58,56 @@ def test_base_comes_before_every_relative_url_in_the_head() -> None:
     assert base < head.index("devanagari-preload-sans")
 
 
-def test_title_and_descriptions_are_the_audited_hindi_strings() -> None:
-    hi = hp.hindi_strings(I18N)
-    assert f"<title>{hi['pageTitle']}</title>" in HI
+@pytest.mark.parametrize(
+    ("code", "searched"), [("hi", "सोने का भाव")]
+)  # the phrase people search for (glossary term)
+def test_title_and_descriptions_are_the_languages_own_strings(code: str, searched: str) -> None:
+    said = hp.page_strings(code, STRINGS[code])
+    assert f"<title>{said['pageTitle']}</title>" in PAGE[code]
     for attr in ('name="description"', 'property="og:description"', 'name="twitter:description"'):
-        assert f'<meta {attr} content="{hi["pageDescription"]}" />' in HI
+        assert f'<meta {attr} content="{said["pageDescription"]}" />' in PAGE[code]
     for attr in ('property="og:title"', 'name="twitter:title"'):
-        assert f'<meta {attr} content="{hi["pageTitle"]}" />' in HI
-    assert "सोने का भाव" in hi["pageTitle"]  # the phrase people search for (glossary term)
+        assert f'<meta {attr} content="{said["pageTitle"]}" />' in PAGE[code]
+    assert searched in said["pageTitle"]
 
 
 def test_each_page_is_its_own_canonical() -> None:
-    assert re.findall(r'<link rel="canonical" href="([^"]+)"', EN) == [HOME]
-    assert re.findall(r'<link rel="canonical" href="([^"]+)"', HI) == [HOME + "hi/"]
-    assert f'<meta property="og:url" content="{HOME}hi/" />' in HI
+    canonical = r'<link rel="canonical" href="([^"]+)"'
+    assert re.findall(canonical, EN) == [HOME]
+    for code in CODES:
+        assert re.findall(canonical, PAGE[code]) == [f"{HOME}{code}/"]
+        assert f'<meta property="og:url" content="{HOME}{code}/" />' in PAGE[code]
 
 
-def test_both_pages_carry_the_same_reciprocal_hreflang_set() -> None:
-    want = [("en", HOME), ("hi", HOME + "hi/"), ("x-default", HOME)]
-    assert _hreflang(EN) == want
-    assert _hreflang(HI) == want
+def test_every_page_carries_the_same_reciprocal_hreflang_set() -> None:
+    assert all(_hreflang(page) == ALTERNATES for page in (EN, *PAGE.values()))
 
 
-def test_the_sitemap_names_both_urls_with_the_same_alternates() -> None:
+def test_the_sitemap_names_every_url_with_the_same_alternates() -> None:
     ns = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9", "x": "http://www.w3.org/1999/xhtml"}
     urls = ET.parse(ROOT / "sitemap.xml").getroot().findall("s:url", ns)
-    assert [u.find("s:loc", ns).text for u in urls] == [HOME, HOME + "hi/"]
+    assert [u.findtext("s:loc", None, ns) for u in urls] == [HOME, HOME + "hi/"]
     for u in urls:
         alts = [(a.get("hreflang"), a.get("href")) for a in u.findall("x:link", ns)]
-        assert alts == [("en", HOME), ("hi", HOME + "hi/"), ("x-default", HOME)]
+        assert alts == ALTERNATES
 
 
-def test_the_page_is_served_cached_and_build_tagged() -> None:
+@pytest.mark.parametrize("code", CODES)
+def test_the_page_is_served_cached_and_build_tagged(code: str) -> None:
     sw = (ROOT / "service-worker.js").read_text(encoding="utf-8")
-    assert '"./hi/index.html"' in sw  # sw_shell_files.py allows files only
-    assert "hi/index.html" in tags.TAGGED_PAGES
+    for name in (f"{code}/", hp.STRINGS_FILE[code]):
+        assert f'"./{name}"' in sw
+    assert f"{code}/index.html" in tags.TAGGED_PAGES
     config = (ROOT / "_config.yml").read_text(encoding="utf-8")
-    assert not re.search(r"^\s*-\s*hi/?\s*$", config, re.M)  # the Pages build publishes hi/
+    assert not re.search(rf"^\s*-\s*(?:{code}/?|i18n-{code}\.js)\s*$", config, re.M)  # published
+
+
+def test_the_language_list_offers_every_page() -> None:
+    m = re.search(r'<select class="lang-toggle" id="lang-toggle".*?</select>', EN, re.S)
+    assert m is not None
+    assert re.findall(r'<option value="(\w+)"', m.group(0)) == ["en", *CODES]
 
 
 def test_the_generator_refuses_an_index_it_does_not_recognise() -> None:
-    import pytest
-
     with pytest.raises(ValueError, match="exactly one match"):
-        hp.build(EN.replace('<link rel="canonical"', '<link rel="x"'), I18N)
+        hp.build("hi", EN.replace('<link rel="canonical"', '<link rel="x"'), STRINGS["hi"])

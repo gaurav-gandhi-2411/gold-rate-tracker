@@ -345,8 +345,7 @@ function applySharedShellStrings() {
   const toggle = document.getElementById("hwk-lang-toggle");
   if (toggle) {
     toggle.setAttribute("aria-label", t("langToggleAriaLabel"));
-    toggle.title = t("langToggleAriaLabel");
-    toggle.textContent = currentLang === "hi" ? "EN" : "हिं";
+    toggle.value = currentLang;
   }
   const backLink = document.getElementById("hwk-back-link");
   if (backLink) backLink.textContent = tHwk("hwkBackLink");
@@ -367,8 +366,8 @@ function applySharedShellStrings() {
 function bindLangToggle() {
   const toggle = document.getElementById("hwk-lang-toggle");
   if (!toggle) return;
-  toggle.addEventListener("click", () => {
-    setLang(currentLang === "hi" ? "en" : "hi");
+  toggle.addEventListener("change", () => {
+    setLang(toggle.value);
     applySharedShellStrings();
     renderPage(); // re-render technical content in the new language
   });

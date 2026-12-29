@@ -216,16 +216,11 @@
      their own: each face's unicode-range (U+0900-097F et al., now excluding
      U+20B9 -- see their own comments) means the browser only ever fetches one
      when a Devanagari character actually needs painting -- true everywhere on
-     an English page except one: #lang-toggle's own label reads "हिं" while
-     English is active (app.js's applyLanguage, "shows the OTHER language"),
-     so that one 2-glyph string (rendered via --sans, so only Noto Sans
-     Devanagari) is a real, accepted exception to "never on an English page".
-     Not preloaded for it (the preload above stays conditional on Hindi being
-     the resolved starting language) -- worst case those two glyphs paint in
-     the fallback stack's own Devanagari coverage (present on every mainstream
-     OS) until/unless the font arrives, never a blank/tofu render, and the
-     cost of always preloading a whole variable font for two button glyphs
-     would outweigh that. Also means numerals/Latin mixed into Hindi text
+     an English page except one: the
+     language list has the choice "हिं", drawn by the browser when the list is
+     opened. That 2-glyph string is a real, accepted exception, and not worth
+     preloading a whole font for: until the font arrives it paints in the
+     system's own Devanagari face, never as a blank. Also means numerals/Latin mixed into Hindi text
      (prices, "22K", the EN toggle label) keep rendering via DM Sans's
      tabular-nums, not either Devanagari face's digit shapes -- exactly the
      mixed-script behavior we want.
@@ -672,7 +667,11 @@ main {
   font-size: var(--ts-xs);
   font-weight: 600;
   letter-spacing: 0.02em;
-  padding: 0 10px;
+  padding: 0 4px;
+  appearance: none;
+  -webkit-appearance: none;
+  text-align: center;
+  text-align-last: center;
   min-height: 36px;
   min-width: 40px;
   border-radius: 999px;
@@ -682,6 +681,9 @@ main {
   flex-shrink: 0;
   transition: color 0.15s ease-out, border-color 0.15s ease-out, transform 100ms ease-out;
 }
+/* A list is as wide as its longest name; the header has room for the shown one only. */
+select.lang-toggle { width: 40px; }
+.lang-toggle option { background: var(--surface-2); color: var(--cream); font-size: var(--ts-base); }
 .lang-toggle:active { color: var(--gold); border-color: var(--line-strong); transform: scale(0.95); }
 @media (hover: hover) {
   .lang-toggle:hover { color: var(--gold); border-color: var(--line-strong); }

@@ -138,7 +138,7 @@ try {
   await slow.page.click("#refresh-btn");
   await slow.page.waitForTimeout(700);
   check("a failed refresh keeps the last rate", (await slow.page.locator("[data-silver-per-kg='100126']").count()) === 1);
-  await slow.page.click("#lang-toggle");
+  await slow.page.selectOption("#lang-toggle", "hi");
   check("the language switch redraws it in Hindi", /चांदी/.test(await text(slow.page)));
   await slow.ctx.close();
 
