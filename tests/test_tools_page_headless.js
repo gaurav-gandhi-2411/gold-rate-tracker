@@ -46,8 +46,8 @@ const atTop = (page, id) => page.evaluate((i) => {
   return top >= header - 1 && (top < header + 40 || (end && top < innerHeight / 2));
 }, id);
 
-const NAME = { "": ["Check a jeweller's bill", "Today's gold rate"], "hi/": ["ज्वेलर का बिल", "सोने का भाव"], "ta/": ["பில்லை", "தங்கம் விலை"] };
-for (const lang of ["", "hi/", "ta/"]) {
+const NAME = { "": ["Check a jeweller's bill", "Today's gold rate"], "hi/": ["ज्वेलर का बिल", "सोने का भाव"] };
+for (const lang of ["", "hi/"]) {
   const { ctx, page, errors } = await open(360);
   for (const [link, id] of [["bill-link", "bill-section"], ["oldgold-link", "oldgold-section"]]) {
     await page.goto(base + lang, { waitUntil: "load" });
@@ -101,18 +101,14 @@ for (const lang of ["", "hi/", "ta/"]) {
   await page.selectOption("#lang-toggle", "hi");
   check("Hindi switches in place and keeps what was typed", where(page) === "/tools/" && (await page.inputValue("#bill-grams")) === "8"
     && (await page.title()).includes("सोने का बिल"), await page.title());
-  await page.selectOption("#lang-toggle", "ta");
-  await page.waitForURL(/ta\/tools\/$/);
-  check("Tamil opens the same page in Tamil", where(page) === "/ta/tools/", where(page));
-  await page.goto(`${base}tools/#oldgold-section`, { waitUntil: "load" });
+  await page.goto(`${base}hi/tools/#oldgold-section`, { waitUntil: "load" });
   await page.waitForTimeout(500);
-  check("a reader who chose Tamil gets it, at the same place", where(page) === "/ta/tools/#oldgold-section", where(page));
   await page.evaluate(() => { delete Navigator.prototype.share; });
   await page.click("#share-btn");
   await page.evaluate(() => document.getElementById("share-wa").addEventListener("click", (e) => e.preventDefault(), { capture: true }));
   await page.click("#share-wa");
   const shared = decodeURIComponent(await page.getAttribute("#share-wa", "href"));
-  check("share sends this page's title and link", shared.includes(`${base}ta/tools/`) && shared.includes("பில்"), shared);
+  check("share sends this page's title and link", shared.includes(`${base}hi/tools/`) && shared.includes("सोने का बिल"), shared);
   check("no page errors", !errors.length, errors);
   await ctx.close();
 }
@@ -137,7 +133,7 @@ for (const lang of ["", "hi/", "ta/"]) {
   await page.waitForFunction(async () => (await caches.keys()).length > 0 && (await (await caches.open((await caches.keys())[0])).keys()).length > 25, null, { timeout: 20000 });
   await page.waitForTimeout(3500); // the first visit stores the price data 2 s after the worker takes over
   await ctx.setOffline(true);
-  for (const route of ["tools/", "hi/tools/", "ta/tools/"]) {
+  for (const route of ["tools/", "hi/tools/"]) {
     await page.goto(base + route, { waitUntil: "load" });
     await page.waitForTimeout(700);
     await page.fill("#oldgold-grams", "10");

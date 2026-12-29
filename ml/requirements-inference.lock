@@ -149,5 +149,5 @@ urllib3==2.7.0
     # via requests
 websockets==16.0
     # via yfinance
-yfinance==1.8.0
+yfinance==1.9.0
     # via -r ml/requirements.txt
