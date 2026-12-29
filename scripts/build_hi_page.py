@@ -68,6 +68,8 @@ SUB_PAGES = {
       <div class="calculator-card silver-card" id="silver-body" aria-live="polite"></div>
       </section>
 
+      <section class="comparison-section silver-compare" id="silver-compare" aria-label="How today's price compares to recent averages" data-i18n-attr="aria-label:comparisonAriaLabel" hidden></section>
+
       <section class="chart-section" id="section-trend" aria-labelledby="silver-chart-heading" hidden>
         <div class="chart-header">
           <h2 id="silver-chart-heading" data-i18n="priceTrendHeading">Price trend</h2>
@@ -83,17 +85,35 @@ SUB_PAGES = {
         </div>
       </section>
 
-      <section class="calculator-section" aria-labelledby="silver-calc-heading">
-        <h2 id="silver-calc-heading" data-i18n="silverCalcHeading">What would this much silver cost?</h2>
+      <section class="calculator-section" id="silver-pay" aria-labelledby="silver-calc-heading">
+        <h2 id="silver-calc-heading" data-i18n="calcHeading">How much would you pay?</h2>
         <div class="calculator-card">
           <div class="calc-inputs">
             <div class="calc-input-group">
               <label for="silver-grams" data-i18n="calcGramsLabel">Grams</label>
               <input type="number" id="silver-grams" class="calc-input" inputmode="decimal" min="0" step="any" autocomplete="off">
             </div>
+            <div class="calc-input-group">
+              <label for="silver-purity" data-i18n="billKaratLabel">Purity</label>
+              <select id="silver-purity" class="calc-input">
+                <option value="999" data-i18n="silverPurity999">999 (99.9% pure)</option>
+                <option value="925" data-i18n="silverPurity925">925 (92.5% pure)</option>
+              </select>
+            </div>
+            <div class="calc-input-group">
+              <label for="silver-making" data-i18n="calcCustomValueLabel">Making charge</label>
+              <input type="number" id="silver-making" class="calc-input" inputmode="decimal" min="0" step="any" autocomplete="off">
+            </div>
+            <div class="calc-input-group">
+              <label for="silver-making-unit" data-i18n="billMakingUnitLabel">How making is charged</label>
+              <select id="silver-making-unit" class="calc-input">
+                <option value="pct" data-i18n="silverMakingPct">% of silver value</option>
+                <option value="perGram" data-i18n="calcMakingModePerGram">₹ per gram</option>
+              </select>
+            </div>
           </div>
           <div id="silver-cost" aria-live="polite"></div>
-          <p class="calc-disclaimer" data-i18n="silverCalcNote">At IBJA's rate, with 3% GST. A shop can add its own margin and, on jewellery, a making charge.</p>
+          <p class="calc-disclaimer" data-i18n="silverCalcNote">At IBJA's rate. GST is 3% on the silver and the making charge together. A shop can add its own margin. Leave the making charge empty if there is none.</p>
         </div>
       </section>
 
@@ -120,6 +140,8 @@ SUB_PAGES = {
         <ul class="silver-facts">
           <li data-i18n="silverFact999">999 silver is 99.9% pure. This is a rate for the metal, not the price of a coin or an ornament in a shop.</li>
           <li data-i18n="silverFact925">Many silver ornaments are 925, which is 92.5% pure, so each gram holds less silver.</li>
+          <li data-i18n="silverFactDays">IBJA publishes a morning and an afternoon rate, Monday to Friday, except on holidays. The chart, the table and the comparisons use the afternoon rate. We never fill in a day that has no rate.</li>
+          <li data-i18n="silverFactCheck">We read IBJA's page several times a day. A rate that moves more than 15% in one step is shown only after the rate of a later day confirms it.</li>
           <li data-i18n="silverScope">A shop's price can be different: GST and any making charge come on top. We are testing a silver forecast. We will show it only if it does better than "no change" on new days.</li>
         </ul>
       </section>

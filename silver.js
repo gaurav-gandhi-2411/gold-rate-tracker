@@ -89,16 +89,80 @@ function renderSilver() {
   renderSilverCost();
 }
 
-// ─── WHAT X GRAMS COST ────────────────────────────────────────────────────────
+// ─── AGAINST THE LAST 7 AND 30 DAYS (the chart's rates; same flag) ────────────
+
+// The newest afternoon rate against the averages of the 7 and 30 days up to it (that rate included, as on the
+// gold page) and the lowest rate of those 30 days. A figure is null with fewer than two rates in its window. Pure.
+function silverCompare(rows) {
+  const [day, now] = rows[rows.length - 1];
+  const against = (days) => {
+    const v = silverRows(rows, days).map((r) => r[1]);
+    return v.length > 1 ? now - Math.round(v.reduce((a, b) => a + b, 0) / v.length) : null;
+  };
+  const low = silverRows(rows, 30).reduce((a, b) => (b[1] <= a[1] ? b : a));
+  return { day, now, vs7: against(7), vs30: against(30), low };
+}
+
+// The newest rate and the one a week before it: the last rate that is at least 7 and at most 11 days older, so a
+// week of holidays gives no line rather than a longer "week". Pure.
+function silverWeek(rows) {
+  const last = rows[rows.length - 1];
+  const age = (r) => (Date.parse(last[0]) - Date.parse(r[0])) / 86_400_000;
+  const first = rows.filter((r) => age(r) >= 7 && age(r) <= 11).pop();
+  return first ? { first, last, change: last[1] - first[1] } : null;
+}
+
+// "Over the last week silver rose by ...": what happened, never what to do. Pure.
+function silverWeekText(rows) {
+  const w = silverWeek(rows);
+  if (!w) return "";
+  const withYear = spansYears([w.first[0], w.last[0]].map((d) => Date.parse(d)));
+  const pct = Math.abs(100 * w.change / w.first[1]);
+  return t(w.change > 0 ? "silverWeekUp" : w.change < 0 ? "silverWeekDown" : "silverWeekSame", {
+    delta: fmtINR(Math.abs(w.change)), pct: pct < 0.05 ? "<0.1" : pct.toFixed(1),
+    from: fmtINR(w.first[1]), to: fmtINR(w.last[1]),
+    d1: fmtDateShort(w.first[0], withYear), d2: fmtDateShort(w.last[0], withYear),
+  });
+}
+
+function renderSilverCompare() {
+  const section = document.getElementById("silver-compare");
+  if (!section) return;
+  section.hidden = !silverOn("silver_history") || !silverHistory;
+  if (section.hidden) return;
+  const c = silverCompare(silverHistory);
+  const above = c.now - c.low[1];
+  const sign = (d) => (d === null ? "—" : `${d < 0 ? "−" : d > 0 ? "+" : ""}₹${fmtINR(Math.abs(d))}`);
+  const avg = (d) => (d === null ? t("cmpNotEnoughData") : t(d < 0 ? "silverCmpBelow" : d > 0 ? "silverCmpAbove" : "silverCmpAt"));
+  const card = (id, label, value, sub) => `<div class="comparison-card" id="${id}"><div class="cmp-label">${label}</div>
+      <div class="cmp-value">${value}</div><div class="cmp-sub">${sub}</div></div>`;
+  const week = silverWeekText(silverHistory);
+  // XSS-safe: only validated numbers and dates, formatted here, and t() catalogue strings are interpolated.
+  section.innerHTML = `
+    <div class="comparison-cards">
+      ${card("silver-cmp-7", t("cmpHeading7d"), sign(c.vs7), avg(c.vs7))}
+      ${card("silver-cmp-30", t("cmpHeading30d"), sign(c.vs30), avg(c.vs30))}
+      ${card("silver-cmp-low", t("cmpHeadingFloor"), sign(above), above ? t("silverCmpLow", { date: fmtDateShort(c.low[0]) }) : t("silverCmpAtLow"))}
+    </div>
+    <p class="section-karat-note chart-source-note">${t("silverCmpNote", { date: fmtDateShort(c.day) })}</p>
+    ${week ? `<p class="silver-week" id="silver-week">${week}</p>` : ""}`;
+}
+
+// ─── HOW MUCH WOULD YOU PAY ───────────────────────────────────────────────────
 
 const SILVER_GRAMS = [0.01, 1_000_000]; // less costs a rupee at most; more is a typing slip
 
-// Pure: { metal, gst, total } in rupees at the given rate, or null for a weight outside SILVER_GRAMS.
-function silverCost(grams, perKg) {
+const SILVER_MAKING_MAX = { pct: 100, perGram: 10_000 }; // more is a typing slip
+
+// Pure: { metal, making, gst, total } in rupees at IBJA's rate for 999 silver, or null for a value out of range.
+// GST is on the metal and the making charge together (docs/GST_ON_JEWELLERY.md).
+function silverCost(grams, perKg, { purity = 999, making = 0, unit = "pct" } = {}) {
   if (!(grams >= SILVER_GRAMS[0] && grams <= SILVER_GRAMS[1]) || !Number.isFinite(perKg) || perKg <= 0) return null;
-  const metal = grams * perKg / 1000;
-  const gst = metal * CALC_GST_PCT / 100;
-  return { metal, gst, total: metal + gst };
+  if (!(making >= 0 && making <= SILVER_MAKING_MAX[unit]) || ![999, 925].includes(purity)) return null;
+  const metal = grams * perKg / 1000 * purity / 999;
+  const charge = unit === "pct" ? metal * making / 100 : grams * making;
+  const gst = (metal + charge) * CALC_GST_PCT / 100;
+  return { metal, making: charge, gst, total: metal + charge + gst };
 }
 
 function renderSilverCost() {
@@ -108,7 +172,17 @@ function renderSilverCost() {
   const grams = input.value.trim() === "" ? NaN : Number(input.value);
   const wrong = input.validity.badInput || grams < SILVER_GRAMS[0] || grams > SILVER_GRAMS[1];
   input.setAttribute("aria-invalid", String(wrong));
-  const r = silverData ? silverCost(grams, silverData.per_kg) : null;
+  const field = document.getElementById("silver-making");
+  const unit = document.getElementById("silver-making-unit").value;
+  const purity = Number(document.getElementById("silver-purity").value);
+  const making = field.value.trim() === "" ? 0 : Number(field.value);
+  const wrongMaking = field.validity.badInput || !(making >= 0 && making <= SILVER_MAKING_MAX[unit]);
+  field.setAttribute("aria-invalid", String(wrongMaking));
+  if (wrongMaking && silverData) {
+    out.innerHTML = `<p class="calc-empty">${t("silverMakingInvalid", { max: unit === "pct" ? "100%" : `₹${fmtINR(SILVER_MAKING_MAX.perGram)}` })}</p>`;
+    return;
+  }
+  const r = silverData ? silverCost(grams, silverData.per_kg, { purity, making, unit }) : null;
   if (!r) {
     out.innerHTML = `<p class="calc-empty">${t(silverData === false ? "silverError" : "calcEmptyState")}</p>`;
     return;
@@ -119,7 +193,8 @@ function renderSilverCost() {
   // XSS-safe: only formatted numbers and t() catalogue strings are interpolated.
   out.innerHTML = `
     <div class="calc-result-card">
-      ${row(t("silverCalcMetal", { grams: grams.toLocaleString("en-IN") }), rs(r.metal))}
+      ${row(t("silverCalcMetal", { grams: grams.toLocaleString("en-IN"), purity }), rs(r.metal))}
+      ${r.making ? row(unit === "pct" ? t("calcRowMakingWithPct", { pct: making }) : t("calcRowMaking"), rs(r.making)) : ""}
       ${row(t("calcRowGst", { pct: CALC_GST_PCT }), rs(r.gst))}
       ${row(t("calcRowTotal"), rs(r.total), " calc-result-row--total")}
     </div>`;
@@ -274,6 +349,7 @@ function renderSilverHistory() {
 
 function renderSilverPage() {
   renderSilver();
+  renderSilverCompare();
   renderSilverChart();
   renderSilverHistory();
   updateSectionNav(); // the chart and the table may have come or gone
@@ -319,7 +395,9 @@ if (PAGE === "silver") (function initSilver() {
     silverAllRows = !silverAllRows;
     renderSilverHistory();
   });
-  document.getElementById("silver-grams")?.addEventListener("input", renderSilverCost);
+  for (const id of ["silver-grams", "silver-purity", "silver-making", "silver-making-unit"]) {
+    document.getElementById(id)?.addEventListener("input", renderSilverCost);
+  }
   window.addEventListener("load", renderSilverChart); // by now the chart library has come or failed
   document.addEventListener("themechange", renderSilverChart); // a canvas keeps the colours it was drawn with
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") loadSilver(); });

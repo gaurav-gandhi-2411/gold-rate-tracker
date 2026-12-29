@@ -1473,12 +1473,16 @@ main { overflow-x: clip; }
 #oldgold-results .calc-result-card { margin-top: var(--space-3); }
 /* Labels wrap to two lines at some widths: line the fields up, not the labels. */
 #bill-section .calc-inputs,
-#oldgold-section .calc-inputs { align-items: flex-end; }
+#oldgold-section .calc-inputs,
+#silver-pay .calc-inputs { align-items: flex-end; }
 #bill-section select.calc-input,
-#oldgold-section select.calc-input { padding: 0 var(--space-2); }
+#oldgold-section select.calc-input,
+#silver-pay select.calc-input { padding: 0 var(--space-2); }
 /* The choices must be readable in full, in Hindi too (tests/test_bill_checker_headless.js measures them). */
-#bill-section .calc-input-group:has(#bill-karat) { min-width: 165px; }
-#bill-section .calc-input-group:has(#bill-making-unit) { min-width: 205px; }
+#bill-section .calc-input-group:has(#bill-karat),
+#silver-pay .calc-input-group:has(#silver-purity) { min-width: 165px; }
+#bill-section .calc-input-group:has(#bill-making-unit),
+#silver-pay .calc-input-group:has(#silver-making-unit) { min-width: 205px; }
 #bill-section .calc-input-group:has(#bill-other-gst) { min-width: 270px; }
 
 /* CLS fix, same absolute-overlay pattern as commentary-body/model-signal-wrap
@@ -2992,6 +2996,9 @@ html[lang="hi"] .nr-live-record { font-size: 0.875rem; }
 .silver-small { font-size: var(--ts-base); margin: var(--space-2) 0 0; }
 .silver-change, .silver-when { font-size: var(--ts-sm); margin: var(--space-2) 0 0; }
 .silver-when { color: var(--cream-dim); }
+.silver-compare { margin-bottom: clamp(40px, 9vw, 56px); }
+:root[data-page="silver"] .silver-compare .section-karat-note.chart-source-note { margin-top: var(--space-3); }
+.silver-week { margin: var(--space-3) 0 0; color: var(--cream-dim); }
 /* Three short columns: one table at every width, no card list. */
 .silver-history { display: table; }
 .silver-history th:first-child, .silver-history td:first-child { width: auto; }
