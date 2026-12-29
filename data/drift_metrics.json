@@ -1070,5 +1070,13 @@
     "residual": 22.0,
     "model_version": "hourly_pass_through_pm_to_am",
     "baseline_mae": 240.05
+  },
+  {
+    "ts": "2026-12-29T02:10:55.783646+00:00",
+    "target_time": "2026-12-29T00:00:00+00:00",
+    "actual_ts": "2026-12-29T02:01:32.167Z",
+    "residual": 10.0,
+    "model_version": "nextfix_p3_v1",
+    "baseline_mae": 240.05
   }
 ]
