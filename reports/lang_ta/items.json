@@ -51,7 +51,7 @@
   "id": "pwaHelpPanelText",
   "kind": "sentence",
   "en": "iOS limits how often home-screen apps update in the background. Tap <strong>↻</strong> to get the latest prices. If prices remain stuck, open the App Switcher (swipe up and hold), then swipe this app away and reopen from Home Screen — that forces a full reload.",
-  "text": "முகப்புத் திரையில் உள்ள ஆப்களை iOS பின்னணியில் அடிக்கடி புதுப்பிப்பதில்லை. புதிய விலையைப் பார்க்க <strong>↻</strong> ஐ அழுத்துங்கள். விலை மாறாமலே இருந்தால், App Switcher-ஐத் திறந்து (கீழிருந்து மேலே இழுத்துப் பிடியுங்கள்) இந்த ஆப்பை மூடிவிட்டு, முகப்புத் திரையில் இருந்து மீண்டும் திறங்கள்."
+  "text": "முகப்புத் திரையில் உள்ள ஆப்களை iOS பின்னணியில் அடிக்கடி புதுப்பிப்பதில்லை. புதிய விலையைப் பார்க்க <strong>↻</strong> ஐ அழுத்துங்கள். விலை மாறாமலே இருந்தால், App Switcher-ஐத் திறந்து (கீழிருந்து மேலே இழுத்துப் பிடியுங்கள்) இந்த ஆப்பை மூடிவிட்டு, முகப்புத் திரையில் இருந்து மீண்டும் திறக்கவும்."
  },
  {
   "id": "dismissLabel",
@@ -273,7 +273,7 @@
   "id": "calcPresetCustomHint",
   "kind": "sentence",
   "en": "Know your jeweller's exact rate? Enter it below.",
-  "text": "உங்கள் நகைக்கடையின் செய்கூலி தெரியுமா? கீழே உள்ளிடுங்கள்."
+  "text": "உங்கள் நகைக்கடையின் சரியான செய்கூலி தெரியுமா? கீழே உள்ளிடுங்கள்."
  },
  {
   "id": "calcMakingModePct",
@@ -771,7 +771,7 @@
   "id": "oldGoldScope",
   "kind": "sentence",
   "en": "The value changes with the purity, so use the one the shop measured. Stones and any other fee the shop charges are not included.",
-  "text": "தூய்மை மாறினால் மதிப்பும் மாறும்; எனவே கடை அளந்து சொன்ன தூய்மையை உள்ளிடுங்கள். கற்களும் கடை வாங்கும் வேறு கட்டணங்களும் இதில் சேரவில்லை."
+  "text": "தூய்மை மாறினால் மதிப்பும் மாறும்; எனவே கடை அளந்து சொன்ன தூய்மையை உள்ளிடுங்கள். கற்களும் கடை வசூலிக்கும் வேறு கட்டணங்களும் இதில் சேரவில்லை."
  },
  {
   "id": "silverHeading",
@@ -861,13 +861,13 @@
   "id": "silverScope",
   "kind": "sentence",
   "en": "A shop's price can be different: GST and any making charge come on top. We are testing a silver forecast. We will show it only if it does better than \"no change\" on new days.",
-  "text": "கடை விலை வேறாக இருக்கலாம்: GST-யும், செய்கூலி இருந்தால் அதுவும், இதற்கு மேல் சேரும். வெள்ளி விலைக்கு நாங்கள் கணிப்பு எதுவும் தருவதில்லை."
+  "text": "கடை விலை வேறாக இருக்கலாம்: GST-யும், செய்கூலி இருந்தால் அதுவும், இதற்கு மேல் சேரும். வெள்ளி விலைக்கான கணிப்பைச் சோதித்து வருகிறோம். புதிய நாட்களில் அது \"மாற்றம் இல்லை\" என்பதை விடச் சரியாக இருந்தால் மட்டுமே காட்டுவோம்."
  },
  {
   "id": "silverScopeLive",
   "kind": "sentence",
   "en": "A shop's price can be different: GST and any making charge come on top.",
-  "text": "கடையில் விலை வேறாக இருக்கலாம்: GST-யும் செய்கூலியும் தனியாகச் சேரும்."
+  "text": "கடை விலை வேறாக இருக்கலாம்: GST-யும், செய்கூலி இருந்தால் அதுவும், இதற்கு மேல் சேரும்."
  },
  {
   "id": "silverNextHeading",
@@ -903,7 +903,7 @@
   "id": "silverPageTitle",
   "kind": "sentence",
   "en": "Silver rate today in India, per kg and per gram",
-  "text": "இன்றைய வெள்ளி விலை: ஒரு கிலோ, ஒரு கிராம்"
+  "text": "இந்தியாவில் இன்றைய வெள்ளி விலை: கிலோவுக்கும் கிராமுக்கும்"
  },
  {
   "id": "silverPageDescription",
@@ -1575,7 +1575,7 @@
   "id": "directionWhy",
   "kind": "sentence",
   "en": "India's official rate follows world gold and the rupee with a delay. We do not predict gold prices themselves.",
-  "text": "இந்தியாவின் அதிகாரப்பூர்வ விலை, உலகச் சந்தையின் தங்கம் விலையையும் ரூபாய் மதிப்பையும் சற்று தாமதமாகப் பின்தொடர்கிறது. உலகச் சந்தையில் தங்கம் விலையை நாங்கள் கணிப்பதில்லை."
+  "text": "இந்தியாவின் அதிகாரப்பூர்வ விலை, உலகச் சந்தையின் தங்கம் விலையையும் ரூபாய் மதிப்பையும் சற்று தாமதமாகப் பின்தொடர்கிறது. தங்கம் விலையையே நாங்கள் கணிப்பதில்லை."
  },
  {
   "id": "volNoteElevated",
@@ -2265,7 +2265,7 @@
   "id": "accSummaryLinkText",
   "kind": "label",
   "en": "See the numbers behind this →",
-  "text": "எண்களின் முழு விவரம் (ஆங்கிலத்தில்) →"
+  "text": "இதற்குப் பின்னால் உள்ள எண்களைப் பாருங்கள் →"
  },
  {
   "id": "errPriceUnavailable",
