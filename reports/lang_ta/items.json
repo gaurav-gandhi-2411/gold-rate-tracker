@@ -45,7 +45,7 @@
   "id": "pwaHelpBtnTitle",
   "kind": "button",
   "en": "About auto-refresh",
-  "text": "தானாகப் புதுப்பிப்பது பற்றி"
+  "text": "விலை தானாகப் புதுப்பிக்கப்படுவது பற்றி"
  },
  {
   "id": "pwaHelpPanelText",
@@ -117,7 +117,7 @@
   "id": "heroAriaLabel",
   "kind": "screen-reader label",
   "en": "Current 22K gold price and buying verdict",
-  "text": "இன்றைய 22 காரட் தங்கம் விலையும் அது எப்படி இருக்கிறது என்பதும்"
+  "text": "இன்றைய 22 காரட் தங்கம் விலையும், வழக்கமான விலையுடன் அதன் ஒப்பீடும்"
  },
  {
   "id": "eyebrow",
@@ -165,7 +165,7 @@
   "id": "cmpHeadingFloor",
   "kind": "heading",
   "en": "30-day floor",
-  "text": "30 நாள் குறைந்த விலை"
+  "text": "30 நாள் மிகக் குறைந்த விலை"
  },
  {
   "id": "karatAriaLabel",
@@ -267,7 +267,7 @@
   "id": "calcPresetCustom",
   "kind": "label",
   "en": "Custom",
-  "text": "வேறு செய்கூலி"
+  "text": "நீங்களே உள்ளிடுங்கள்"
  },
  {
   "id": "calcPresetCustomHint",
@@ -279,7 +279,7 @@
   "id": "calcMakingModePct",
   "kind": "label",
   "en": "% of gold value",
-  "text": "தங்கத்தின் மதிப்பில் %"
+  "text": "தங்க மதிப்பில் %"
  },
  {
   "id": "calcMakingModePerGram",
@@ -309,7 +309,7 @@
   "id": "calcRowGoldValue",
   "kind": "label",
   "en": "Gold value",
-  "text": "தங்கத்தின் மதிப்பு"
+  "text": "தங்க மதிப்பு"
  },
  {
   "id": "calcRowMaking",
@@ -435,7 +435,7 @@
   "id": "billMakingUnitLabel",
   "kind": "label",
   "en": "How making is charged",
-  "text": "செய்கூலி எப்படிக் கணக்கிடப்பட்டுள்ளது"
+  "text": "செய்கூலி கணக்கிடும் முறை"
  },
  {
   "id": "billMakingUnitTotal",
@@ -465,13 +465,13 @@
   "id": "billOtherGstWith",
   "kind": "label",
   "en": "3%, with the rest of the bill",
-  "text": "3%, பில்லின் மற்ற தொகையுடன் சேர்த்து"
+  "text": "3%, பில்லுடன் சேர்த்து"
  },
  {
   "id": "billOtherGstOwn",
   "kind": "label",
   "en": "Already in the amount I typed",
-  "text": "நான் உள்ளிட்ட தொகையில் ஏற்கனவே சேர்ந்துள்ளது"
+  "text": "தொகையில் சேர்ந்துள்ளது"
  },
  {
   "id": "billStonesRow",
@@ -519,7 +519,7 @@
   "id": "billAddsUp",
   "kind": "label",
   "en": "The bill adds up (within ₹{tol}).",
-  "text": "பில் கணக்கு சரியாக உள்ளது (₹{tol} வித்தியாசத்துக்குள்)."
+  "text": "பில் கணக்கு சரி (வித்தியாசம் ₹{tol}-க்குள்)."
  },
  {
   "id": "billHigher",
@@ -531,7 +531,7 @@
   "id": "billMakingAt5",
   "kind": "sentence",
   "en": "The extra matches 5% GST on the making charge instead of 3%. The tax department's answer is 3% on the whole jewellery value, even when making is shown separately.",
-  "text": "செய்கூலிக்கு 3% GST-க்குப் பதிலாக 5% போட்டால் வரும் தொகையுடன் இந்த வித்தியாசம் ஒத்துப்போகிறது. செய்கூலியைத் தனியாகக் காட்டினாலும் நகையின் முழு மதிப்புக்கும் 3% என்பதே வரித்துறையின் பதில்."
+  "text": "செய்கூலிக்கு 3%-க்குப் பதிலாக 5% GST போட்டால் வரும் கூடுதல் தொகையும் இதுவும் ஒன்றே. செய்கூலியைத் தனியாகக் காட்டினாலும், நகையின் முழு மதிப்புக்கும் 3% GST என்பதே வரித்துறையின் பதில்."
  },
  {
   "id": "billLower",
@@ -561,13 +561,13 @@
   "id": "billRateHigher",
   "kind": "sentence",
   "en": "Gold rate: ₹{diff} per gram ({pct}%) above {source} for {karat}K, ₹{rate} per gram.",
-  "text": "தங்கம் விலை: {karat} காரட்டுக்கு ஒப்பிட்ட விலையான ₹{rate} ஐ விட கிராமுக்கு ₹{diff} ({pct}%) அதிகம் ({source})."
+  "text": "தங்கம் விலை கிராமுக்கு ₹{diff} ({pct}%) அதிகம். ஒப்பிட்டது: {source}, {karat} காரட், கிராமுக்கு ₹{rate}."
  },
  {
   "id": "billRateLower",
   "kind": "sentence",
   "en": "Gold rate: ₹{diff} per gram ({pct}%) below {source} for {karat}K, ₹{rate} per gram.",
-  "text": "தங்கம் விலை: {karat} காரட்டுக்கு ஒப்பிட்ட விலையான ₹{rate} ஐ விட கிராமுக்கு ₹{diff} ({pct}%) குறைவு ({source})."
+  "text": "தங்கம் விலை கிராமுக்கு ₹{diff} ({pct}%) குறைவு. ஒப்பிட்டது: {source}, {karat} காரட், கிராமுக்கு ₹{rate}."
  },
  {
   "id": "billRateUnknown",
@@ -578,8 +578,38 @@
  {
   "id": "billMakingNote",
   "kind": "sentence",
-  "en": "Making charge: {pct}% of the gold value. The usual ranges by type of jewellery are in the calculator above.",
-  "text": "செய்கூலி: தங்கத்தின் மதிப்பில் {pct}%. நகை வகை வாரியாக வழக்கமான அளவுகள் மேலே உள்ள கணக்கிடும் கருவியில் உள்ளன."
+  "en": "Making charge: {pct}% of the gold value. The usual ranges by type of jewellery are under \"How much would you pay?\" on the gold rate page.",
+  "text": "செய்கூலி: தங்கத்தின் மதிப்பில் {pct}%. நகை வகை வாரியாக வழக்கமான அளவுகள் தங்கம் விலை பக்கத்தில் \"நீங்கள் எவ்வளவு கொடுக்க வேண்டியிருக்கும்?\" பகுதியில் உள்ளன."
+ },
+ {
+  "id": "toolsPageTitle",
+  "kind": "sentence",
+  "en": "Check a gold bill or an old-gold exchange",
+  "text": "நகை பில், பழைய தங்கத்தின் மதிப்பு: சரிபாருங்கள்"
+ },
+ {
+  "id": "toolsPageDescription",
+  "kind": "sentence",
+  "en": "Two free calculators for buying gold jewellery: redo a jeweller's bill with 3% GST, and see what old gold comes to in an exchange. Nothing you type leaves your device.",
+  "text": "தங்க நகை வாங்குவோருக்கு இரண்டு இலவச கணக்கிடும் கருவிகள்: நகைக்கடை பில்லை 3% GST உடன் மீண்டும் கூட்டிப் பாருங்கள், பழைய தங்கத்தை மாற்றினால் என்ன மதிப்பு கிடைக்கும் என்று பாருங்கள். நீங்கள் உள்ளிடுவது உங்கள் சாதனத்தை விட்டு வெளியே போகாது."
+ },
+ {
+  "id": "toolsHeading",
+  "kind": "heading",
+  "en": "Check a bill, or an old-gold exchange",
+  "text": "பில்லை அல்லது பழைய தங்கத்தின் மதிப்பைச் சரிபாருங்கள்"
+ },
+ {
+  "id": "toolsBack",
+  "kind": "label",
+  "en": "Today's gold rate",
+  "text": "இன்றைய தங்கம் விலை"
+ },
+ {
+  "id": "toolLinksAriaLabel",
+  "kind": "screen-reader label",
+  "en": "More for a purchase",
+  "text": "நகை வாங்குவதற்கு மேலும் கருவிகள்"
  },
  {
   "id": "billDisclaimer",
@@ -633,7 +663,7 @@
   "id": "oldGoldCutLabel",
   "kind": "label",
   "en": "Shop's deduction (%)",
-  "text": "கடையின் பிடித்தம் (%)"
+  "text": "கடை பிடித்தம் செய்யும் அளவு (%)"
  },
  {
   "id": "oldGoldCutHint",
@@ -663,25 +693,25 @@
   "id": "oldGoldInvalid",
   "kind": "sentence",
   "en": "Check the marked number: weight and rate must be above 0, the deduction 0 to 100, and the price 0 or more.",
-  "text": "குறிக்கப்பட்ட எண்ணைச் சரிபாருங்கள்: எடையும் விலையும் 0-க்கு மேல், பிடித்தம் 0 முதல் 100 வரை, புதிய நகையின் விலை 0 அல்லது அதற்கு மேல் இருக்க வேண்டும்."
+  "text": "குறித்துள்ள எண்ணைச் சரிபாருங்கள். எடையும் விலையும் 0-க்கு மேல் இருக்க வேண்டும்; பிடித்தம் 0 முதல் 100 வரை; புதிய நகையின் விலை 0 அல்லது அதற்கு மேல்."
  },
  {
   "id": "oldGoldFull",
   "kind": "label",
   "en": "Value before any deduction",
-  "text": "பிடித்தத்துக்கு முன் மதிப்பு"
+  "text": "பிடித்தம் செய்வதற்கு முன் உள்ள மதிப்பு"
  },
  {
   "id": "oldGoldNeedCut",
   "kind": "sentence",
   "en": "Type the shop's deduction to see the value after it.",
-  "text": "பிடித்தத்துக்குப் பிந்தைய மதிப்பைப் பார்க்க, கடையின் பிடித்தத்தை உள்ளிடுங்கள்."
+  "text": "கடையின் பிடித்தத்தை உள்ளிட்டால், அதைக் கழித்த பிறகு உள்ள மதிப்பு தெரியும்."
  },
  {
   "id": "oldGoldCutRow",
   "kind": "label",
   "en": "Deduction ({pct}%)",
-  "text": "பிடித்தம் ({pct}%)"
+  "text": "கடையின் பிடித்தம் ({pct}%)"
  },
  {
   "id": "oldGoldWorth",
@@ -830,8 +860,38 @@
  {
   "id": "silverScope",
   "kind": "sentence",
-  "en": "A shop's price can be different: GST and any making charge come on top. We make no forecast for silver.",
-  "text": "கடையில் விலை வேறாக இருக்கலாம்: GST-யும் செய்கூலியும் தனியாகச் சேரும். வெள்ளி விலைக்கு நாங்கள் எந்தக் கணிப்பும் தருவதில்லை."
+  "en": "A shop's price can be different: GST and any making charge come on top. We are testing a silver forecast. We will show it only if it does better than \"no change\" on new days.",
+  "text": "கடை விலை வேறாக இருக்கலாம்: GST-யும், செய்கூலி இருந்தால் அதுவும், இதற்கு மேல் சேரும். வெள்ளி விலைக்கு நாங்கள் கணிப்பு எதுவும் தருவதில்லை."
+ },
+ {
+  "id": "silverScopeLive",
+  "kind": "sentence",
+  "en": "A shop's price can be different: GST and any making charge come on top.",
+  "text": "கடையில் விலை வேறாக இருக்கலாம்: GST-யும் செய்கூலியும் தனியாகச் சேரும்."
+ },
+ {
+  "id": "silverNextHeading",
+  "kind": "heading",
+  "en": "The next rate: our estimate",
+  "text": "அடுத்த விலை: எங்கள் மதிப்பீடு"
+ },
+ {
+  "id": "silverNextRange",
+  "kind": "sentence",
+  "en": "Likely between ₹{low} and ₹{high} per kg",
+  "text": "கிலோவுக்கு ₹{low} முதல் ₹{high} வரை இருக்கலாம்"
+ },
+ {
+  "id": "silverNextRecord",
+  "kind": "sentence",
+  "en": "We tested this on {days} days before showing it. It missed by {miss}% on average, against {hold}% for \"no change\". The rate was inside the range {held}% of the time (we aim for 80%).",
+  "text": "காட்டுவதற்கு முன் இதை {days} நாட்கள் சோதித்தோம். மதிப்பீடு சராசரியாக {miss}% தவறாக இருந்தது; \"விலை மாறாது\" என்று எடுத்துக்கொண்டிருந்தால் {hold}% தவறாக இருந்திருக்கும். {held}% முறை விலை இந்த வரம்புக்குள் இருந்தது (எங்கள் இலக்கு 80%)."
+ },
+ {
+  "id": "silverNextNote",
+  "kind": "sentence",
+  "en": "The estimate follows the world price of silver since the last rate. It can be wrong.",
+  "text": "கடைசியாகப் பதிவான விலைக்குப் பிறகு உலகச் சந்தையில் வெள்ளி விலை எப்படி மாறியது என்பதை வைத்துச் செய்த மதிப்பீடு இது. இது தவறாகவும் இருக்கலாம்."
  },
  {
   "id": "silverError",
@@ -840,10 +900,106 @@
   "text": "வெள்ளி விலையை இப்போது காட்ட முடியவில்லை."
  },
  {
+  "id": "silverPageTitle",
+  "kind": "sentence",
+  "en": "Silver rate today in India, per kg and per gram",
+  "text": "இன்றைய வெள்ளி விலை: ஒரு கிலோ, ஒரு கிராம்"
+ },
+ {
+  "id": "silverPageDescription",
+  "kind": "sentence",
+  "en": "Today's silver rate from IBJA for 1 kg, 10 g and 1 gram of 999 silver, its change since the previous day, a price chart and a cost calculator.",
+  "text": "IBJA வெளியிட்ட இன்றைய வெள்ளி 999 விலை: 1 கிலோ, 10 கிராம், 1 கிராமுக்கு. முந்தைய நாளிலிருந்து மாற்றம், விலை வரைபடம், செலவுக் கணக்கு."
+ },
+ {
+  "id": "metalSwitchLabel",
+  "kind": "label",
+  "en": "Gold or silver",
+  "text": "தங்கம் அல்லது வெள்ளி"
+ },
+ {
+  "id": "metalGold",
+  "kind": "label",
+  "en": "Gold",
+  "text": "தங்கம்"
+ },
+ {
+  "id": "metalSilver",
+  "kind": "label",
+  "en": "Silver",
+  "text": "வெள்ளி"
+ },
+ {
+  "id": "silverToday",
+  "kind": "label",
+  "en": "Today's rate",
+  "text": "இன்றைய விலை"
+ },
+ {
+  "id": "silverChartLabel",
+  "kind": "label",
+  "en": "Silver price chart",
+  "text": "வெள்ளி விலை வரைபடம்"
+ },
+ {
+  "id": "silverChartNote",
+  "kind": "sentence",
+  "en": "IBJA's afternoon rate, ₹ per kg, without GST.",
+  "text": "IBJA பிற்பகல் விலை, கிலோவுக்கு ₹, GST சேர்க்காமல்."
+ },
+ {
+  "id": "silverChartFrom",
+  "kind": "label",
+  "en": "Our rates start on {date}.",
+  "text": "{date} முதல் விலைகள் எங்களிடம் உள்ளன."
+ },
+ {
+  "id": "silverChartError",
+  "kind": "label",
+  "en": "We can't show the chart right now.",
+  "text": "வரைபடத்தை இப்போது காட்ட முடியவில்லை."
+ },
+ {
+  "id": "silverCalcHeading",
+  "kind": "heading",
+  "en": "What would this much silver cost?",
+  "text": "இவ்வளவு வெள்ளிக்கு எவ்வளவு செலவாகும்?"
+ },
+ {
+  "id": "silverCalcMetal",
+  "kind": "label",
+  "en": "Silver, {grams} g",
+  "text": "வெள்ளி, {grams} கிராம்"
+ },
+ {
+  "id": "silverCalcNote",
+  "kind": "sentence",
+  "en": "At IBJA's rate, with 3% GST. A shop can add its own margin and, on jewellery, a making charge.",
+  "text": "IBJA விலையில், 3% GST சேர்த்து. கடை தன் லாபத்தையும், நகைக்குச் செய்கூலியையும் தனியாகச் சேர்க்கலாம்."
+ },
+ {
+  "id": "silverFactsHeading",
+  "kind": "heading",
+  "en": "About this rate",
+  "text": "இந்த விலையைப் பற்றி"
+ },
+ {
+  "id": "silverFact999",
+  "kind": "sentence",
+  "en": "999 silver is 99.9% pure. This is a rate for the metal, not the price of a coin or an ornament in a shop.",
+  "text": "999 வெள்ளி என்பது 99.9% சுத்தமான வெள்ளி. இது உலோகத்தின் விலை; கடையில் வாங்கும் நாணயம் அல்லது நகையின் விலை அல்ல."
+ },
+ {
+  "id": "silverFact925",
+  "kind": "sentence",
+  "en": "Many silver ornaments are 925, which is 92.5% pure, so each gram holds less silver.",
+  "text": "பல வெள்ளி நகைகள் 925 வகை, அதாவது 92.5% சுத்தம். அதனால் அவற்றில் ஒரு கிராமில் உள்ள வெள்ளி 999 வெள்ளியை விடக் குறைவு."
+ },
+ {
   "id": "commentaryAriaLabel",
   "kind": "screen-reader label",
   "en": "Market commentary",
-  "text": "இன்றைய விலை பற்றிய குறிப்பு"
+  "text": "சந்தை பற்றிய குறிப்பு"
  },
  {
   "id": "todaysReadEyebrow",
@@ -861,7 +1017,7 @@
   "id": "goodPriceHeading",
   "kind": "heading",
   "en": "How today's price compares",
-  "text": "இன்றைய விலை அதிகமா, குறைவா"
+  "text": "மற்ற நாட்களுடன் இன்றைய விலை ஒப்பீடு"
  },
  {
   "id": "driverAriaLabel",
@@ -891,13 +1047,13 @@
   "id": "rangeToggleAriaLabel",
   "kind": "screen-reader label",
   "en": "Chart time range",
-  "text": "வரைபடத்தின் காலம்"
+  "text": "வரைபடத்தில் காட்டும் நாட்கள்"
  },
  {
   "id": "rangeAll",
   "kind": "label",
   "en": "All",
-  "text": "எல்லாம்"
+  "text": "முழுவதும்"
  },
  {
   "id": "sectionKaratNote",
@@ -927,7 +1083,7 @@
   "id": "thWhen",
   "kind": "label",
   "en": "When",
-  "text": "எப்போது"
+  "text": "நேரம்"
  },
  {
   "id": "thDelta",
@@ -939,13 +1095,13 @@
   "id": "loadingText",
   "kind": "label",
   "en": "Loading…",
-  "text": "ஏற்றப்படுகிறது…"
+  "text": "விலை வருகிறது…"
  },
  {
   "id": "historyCardsAriaLabel",
   "kind": "screen-reader label",
   "en": "Price readings",
-  "text": "பதிவான விலைகள்"
+  "text": "விலைப் பதிவுகள்"
  },
  {
   "id": "trackRecordAriaLabel",
@@ -993,7 +1149,7 @@
   "id": "methodologySummary",
   "kind": "label",
   "en": "How this works",
-  "text": "இது எப்படி வேலை செய்கிறது"
+  "text": "இதை எப்படிக் கணக்கிடுகிறோம்"
  },
  {
   "id": "footerBody",
@@ -1011,7 +1167,7 @@
   "id": "bottomNavAriaLabel",
   "kind": "screen-reader label",
   "en": "Page sections",
-  "text": "பக்கத்தின் பகுதிகள்"
+  "text": "பக்கத்தின் பிரிவுகள்"
  },
  {
   "id": "navHome",
@@ -1044,6 +1200,18 @@
   "text": "மொழியை மாற்று"
  },
  {
+  "id": "themeToLight",
+  "kind": "label",
+  "en": "Switch to light mode",
+  "text": "லைட் மோடுக்கு மாற்று"
+ },
+ {
+  "id": "themeToDark",
+  "kind": "label",
+  "en": "Switch to dark mode",
+  "text": "டார்க் மோடுக்கு மாற்று"
+ },
+ {
   "id": "verdictHeadlineUnknown",
   "kind": "label",
   "en": "Not enough data yet",
@@ -1071,7 +1239,7 @@
   "id": "verdictHeadlineFlat",
   "kind": "label",
   "en": "Steady this week",
-  "text": "இந்த வாரம் பெரிய மாற்றம் இல்லை"
+  "text": "இந்த வாரம் விலையில் பெரிய மாற்றம் இல்லை"
  },
  {
   "id": "verdictReasonDown#1",
@@ -1119,7 +1287,7 @@
   "id": "verdictHeadlineFlatDayMove",
   "kind": "label",
   "en": "Flat week, big latest change",
-  "text": "வாரத்தில் சிறிய மாற்றம், சமீபத்தில் பெரிய மாற்றம்"
+  "text": "வாரம் முழுவதும் சிறிய மாற்றம், கடைசியாகப் பெரிய மாற்றம்"
  },
  {
   "id": "verdictReasonFlatDayMove#1",
@@ -1191,7 +1359,7 @@
   "id": "cmpAtLow",
   "kind": "label",
   "en": "at low",
-  "text": "குறைந்த விலையில்"
+  "text": "மிகக் குறைந்த விலையில்"
  },
  {
   "id": "cmpLowestPrice",
@@ -1203,7 +1371,7 @@
   "id": "cmpAboveLowest",
   "kind": "label",
   "en": "above this month's lowest",
-  "text": "இந்த மாதத்தின் குறைந்த விலையை விட அதிகம்"
+  "text": "இந்த மாதத்தின் மிகக் குறைந்த விலையை விட அதிகம்"
  },
  {
   "id": "cmpBasisEstimate",
@@ -1293,7 +1461,7 @@
   "id": "verdictLeadCheap",
   "kind": "sentence",
   "en": "You're paying less than usual this month",
-  "text": "இந்த மாதம் வழக்கத்தை விட விலை குறைவு"
+  "text": "இந்த மாதத்தின் வழக்கமான விலையை விட இப்போது குறைவு"
  },
  {
   "id": "verdictLeadBelowMid",
@@ -1305,7 +1473,7 @@
   "id": "verdictLeadMid",
   "kind": "sentence",
   "en": "You're paying about the usual amount this month",
-  "text": "இந்த மாதத்தின் வழக்கமான விலையில் உள்ளது"
+  "text": "இந்த மாதத்தின் வழக்கமான விலைக்கு அருகில் உள்ளது"
  },
  {
   "id": "verdictLeadHigh",
@@ -1341,19 +1509,19 @@
   "id": "proofLineCheaper",
   "kind": "sentence",
   "en": "Cheaper than on {days} of the {total} official-rate days in the past month.",
-  "text": "கடந்த ஒரு மாதத்தில் அதிகாரப்பூர்வ விலை வெளியான {total} நாட்களில், {days} நாட்களை விட விலை குறைவு."
+  "text": "கடந்த ஒரு மாதத்தில் அதிகாரப்பூர்வ விலை வந்த {total} நாட்களில் {days} நாட்களை விட இப்போது விலை குறைவு."
  },
  {
   "id": "proofLinePricier",
   "kind": "sentence",
   "en": "Pricier than on {days} of the {total} official-rate days in the past month.",
-  "text": "கடந்த ஒரு மாதத்தில் அதிகாரப்பூர்வ விலை வெளியான {total} நாட்களில், {days} நாட்களை விட விலை அதிகம்."
+  "text": "கடந்த ஒரு மாதத்தில் அதிகாரப்பூர்வ விலை வந்த {total} நாட்களில் {days} நாட்களை விட இப்போது விலை அதிகம்."
  },
  {
   "id": "dataSuffNote",
   "kind": "sentence",
   "en": "Only {n} distinct days in the window — treat as indicative.",
-  "text": "{n} நாட்களின் விலைகள் மட்டுமே உள்ளன; தோராயமாக எடுத்துக்கொள்ளுங்கள்."
+  "text": "{n} வெவ்வேறு நாட்களின் விலைகள் மட்டுமே உள்ளன. இதை ஒரு குறிப்பாக மட்டும் பாருங்கள்."
  },
  {
   "id": "supportLine2Below",
@@ -1461,7 +1629,7 @@
   "id": "reliabilityUnknown",
   "kind": "sentence",
   "en": "Still building a track record for this — check back later.",
-  "text": "இது எவ்வளவு சரியாக இருக்கிறது என்பதை இன்னும் கணக்கிட்டு வருகிறோம். பிறகு பாருங்கள்."
+  "text": "இது எவ்வளவு சரியாக இருக்கிறது என்று சொல்ல இன்னும் போதுமான நாட்கள் ஆகவில்லை. பிறகு வந்து பாருங்கள்."
  },
  {
   "id": "reliabilityDriftOnTrack",
@@ -1473,7 +1641,7 @@
   "id": "reliabilityDriftWatch",
   "kind": "sentence",
   "en": "Recent accuracy has drifted a bit from the historical average — we're keeping an eye on it.",
-  "text": "சமீபத்திய மதிப்பீடுகள் வழக்கத்தை விட சற்று அதிகமாக மாறுபடுகின்றன; கவனித்து வருகிறோம்."
+  "text": "சமீபத்திய மதிப்பீடுகளில் தவறு வழக்கத்தை விடச் சற்று அதிகம்; கவனித்து வருகிறோம்."
  },
  {
   "id": "reliabilityDriftRetrain",
@@ -1485,13 +1653,13 @@
   "id": "band90dCheaper",
   "kind": "sentence",
   "en": "Over the past 90 days: cheaper than {pct}% of the {n} days.",
-  "text": "கடந்த 90 நாட்களில்: விலை உள்ள {n} நாட்களில் {pct}% நாட்களை விட குறைவு."
+  "text": "கடந்த 90 நாட்களில் விலை பதிவான {n} நாட்களில், {pct}% நாட்களை விட இப்போது விலை குறைவு."
  },
  {
   "id": "band90dMoreExpensive",
   "kind": "sentence",
   "en": "Over the past 90 days: more expensive than {pct}% of the {n} days.",
-  "text": "கடந்த 90 நாட்களில்: விலை உள்ள {n} நாட்களில் {pct}% நாட்களை விட அதிகம்."
+  "text": "கடந்த 90 நாட்களில் விலை பதிவான {n} நாட்களில், {pct}% நாட்களை விட இப்போது விலை அதிகம்."
  },
  {
   "id": "band90dSuffAppend",
@@ -1683,13 +1851,13 @@
   "id": "freshnessAwaiting",
   "kind": "label",
   "en": "Awaiting first reading",
-  "text": "விலை வரவில்லை"
+  "text": "முதல் விலை வரவில்லை"
  },
  {
   "id": "freshnessNotUpdating",
   "kind": "label",
   "en": "Not updating · {rel}",
-  "text": "பழையது · {rel}"
+  "text": "புதுப்பிப்பு இல்லை · {rel}"
  },
  {
   "id": "freshnessNotUpdatingAria",
@@ -1881,7 +2049,7 @@
   "id": "longHistoryLabel",
   "kind": "label",
   "en": "Monthly sample",
-  "text": "மாதத்துக்கு ஒரு விலை"
+  "text": "மாத மாதிரி விலை"
  },
  {
   "id": "longHistoryTooltip#1",
@@ -1959,13 +2127,13 @@
   "id": "driverHeadline#1",
   "kind": "sentence",
   "en": "Gold is up about ₹{total} this week — global gold prices added about ₹{gold}, and a stronger rupee took off about ₹{inr}.",
-  "text": "இந்த வாரம் தங்கம் விலை சுமார் ₹{total} உயர்ந்துள்ளது: உலகச் சந்தையின் தங்கம் விலையால் சுமார் ₹{gold} கூடியது; ரூபாய் மதிப்பு உயர்ந்ததால் சுமார் ₹{inr} குறைந்தது."
+  "text": "இந்த வாரம் தங்கம் விலை சுமார் ₹{total} உயர்ந்துள்ளது: உலகச் சந்தையின் தங்கம் விலையால் சுமார் ₹{gold} கூடியது; ரூபாய் மதிப்பு உயர்ந்ததால் விலை சுமார் ₹{inr} குறைந்தது."
  },
  {
   "id": "driverHeadline#2",
   "kind": "sentence",
   "en": "Gold is down about ₹{total} this week — global gold prices took off about ₹{gold}, and a weaker rupee added about ₹{inr}.",
-  "text": "இந்த வாரம் தங்கம் விலை சுமார் ₹{total} குறைந்துள்ளது: உலகச் சந்தையின் தங்கம் விலையால் சுமார் ₹{gold} குறைந்தது; ரூபாய் மதிப்பு குறைந்ததால் சுமார் ₹{inr} கூடியது."
+  "text": "இந்த வாரம் தங்கம் விலை சுமார் ₹{total} குறைந்துள்ளது: உலகச் சந்தையின் தங்கம் விலையால் சுமார் ₹{gold} குறைந்தது; ரூபாய் மதிப்பு குறைந்ததால் விலை சுமார் ₹{inr} உயர்ந்தது."
  },
  {
   "id": "driverHeadline#3",
@@ -2001,13 +2169,13 @@
   "id": "driverPartRupeeAdded",
   "kind": "label",
   "en": "a weaker rupee added about ₹{inr}",
-  "text": "ரூபாய் மதிப்பு குறைந்ததால் சுமார் ₹{inr} கூடியது"
+  "text": "ரூபாய் மதிப்பு குறைந்ததால் விலை சுமார் ₹{inr} உயர்ந்தது"
  },
  {
   "id": "driverPartRupeeTookOff",
   "kind": "label",
   "en": "a stronger rupee took off about ₹{inr}",
-  "text": "ரூபாய் மதிப்பு உயர்ந்ததால் சுமார் ₹{inr} குறைந்தது"
+  "text": "ரூபாய் மதிப்பு உயர்ந்ததால் விலை சுமார் ₹{inr} குறைந்தது"
  },
  {
   "id": "driverPartRupeeFlat",
@@ -2079,7 +2247,7 @@
   "id": "accSummaryDirectionOff",
   "kind": "sentence",
   "en": "We don't guess whether prices will rise or fall next.",
-  "text": "அடுத்து விலை உயருமா குறையுமா என்று நாங்கள் கணிப்பதில்லை."
+  "text": "விலை இனி உயருமா, குறையுமா என்று நாங்கள் ஊகிப்பதில்லை."
  },
  {
   "id": "accSummaryDirectionHold",
@@ -2091,13 +2259,13 @@
   "id": "accSummaryDirectionPaused",
   "kind": "sentence",
   "en": "We are not saying right now whether prices are more likely to rise or fall.",
-  "text": "விலை உயர வாய்ப்பு அதிகமா குறைய வாய்ப்பு அதிகமா என்று இப்போது நாங்கள் சொல்வதில்லை."
+  "text": "விலை உயர வாய்ப்பு அதிகமா, குறைய வாய்ப்பு அதிகமா என்று இப்போது நாங்கள் சொல்லவில்லை."
  },
  {
   "id": "accSummaryLinkText",
   "kind": "label",
   "en": "See the numbers behind this →",
-  "text": "இதற்கான எண்களைப் பாருங்கள் (ஆங்கிலத்தில்) →"
+  "text": "எண்களின் முழு விவரம் (ஆங்கிலத்தில்) →"
  },
  {
   "id": "errPriceUnavailable",
@@ -2175,7 +2343,7 @@
   "id": "nrRowHours",
   "kind": "label",
   "en": "{h} h before the official rate",
-  "text": "அதிகாரப்பூர்வ விலைக்கு {h} மணி நேரம் முன்"
+  "text": "அதிகாரப்பூர்வ விலை வருவதற்கு {h} மணி நேரம் முன்"
  },
  {
   "id": "nrLatest",

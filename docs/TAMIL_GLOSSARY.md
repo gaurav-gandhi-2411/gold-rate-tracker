@@ -34,7 +34,7 @@ Rules that apply everywhere:
 | hallmarking | ஹால்மார்க்கிங் | | |
 | GST, HUID | GST, HUID | ஜிஎஸ்டி | As on the bill. |
 | bill | பில் | ரசீது, விலைப்பட்டியல் | |
-| gold value (in the sum) | தங்கத்தின் மதிப்பு | | A value, not a rate. |
+| gold value (in the sum) | தங்க மதிப்பு, தங்கத்தின் மதிப்பு | | A value, not a rate. The short form fits the lists. |
 | 22K / 24K / 18K | 22 காரட் / 24 காரட் / 18 காரட் | 22K, 22 KT, கேரட் | |
 | purity | தூய்மை | | |
 | per gram / per kg | கிராமுக்கு / கிலோவுக்கு | | |
