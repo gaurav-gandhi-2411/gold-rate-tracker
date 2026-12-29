@@ -1,4 +1,4 @@
-// silver.js -- /silver/ (and /hi/silver/, /ta/silver/): IBJA's latest silver 999 rate, its price chart and a cost
+// silver.js -- /silver/ (and /hi/silver/): IBJA's latest silver 999 rate, its price chart and a cost
 // sum. Never advice. A forecast of the next rate is shown only once it has passed its test (flag silver_forecast,
 // ADR 088). The files are written by ml/silver.py and ml/silver_live.py. Loaded after common.js; the page's own
 // colours are the silver tokens in style.css.

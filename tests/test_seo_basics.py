@@ -39,13 +39,10 @@ def test_sitemap_lists_only_indexable_pages() -> None:
         for p in (
             "",
             "hi/",
-            "ta/",
             "tools/",
             "hi/tools/",
-            "ta/tools/",
             "silver/",
             "hi/silver/",
-            "ta/silver/",
         )
     ]
     # how-we-know.html is noindex: listing it would contradict itself

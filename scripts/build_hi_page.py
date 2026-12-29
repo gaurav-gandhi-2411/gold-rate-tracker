@@ -1,5 +1,5 @@
-"""Build every page but the main one from index.html, and the sitemap: hi/ and ta/ (the main page's Hindi and
-Tamil URLs, docs/design/SEARCH_DISCOVERY.md 3.1), and tools/ and silver/ in each language (SUB_PAGES).
+"""Build every page but the main one from index.html, and the sitemap: hi/ (the main page's Hindi
+URL, docs/design/SEARCH_DISCOVERY.md 3.1), and tools/ and silver/ in each language (SUB_PAGES).
 
     python scripts/build_hi_page.py          # write them all
     python scripts/build_hi_page.py --check  # exit 1 if any is not what this would write
@@ -9,15 +9,13 @@ SUB_PAGES. A language page is the same app, so it is generated rather than hand-
 (a build-tag bump, a new tag) reaches it by re-running this script, and tests/test_hindi_url.py fails
 if anybody forgets. What differs:
 
-- <html lang="hi" data-forced-lang="hi">: the head script and i18n.js show Hindi whatever is stored
-  (Tamil: "ta").
-- The Tamil page also loads i18n-ta.js.
+- <html lang="hi" data-forced-lang="hi">: the head script and i18n.js show Hindi whatever is stored.
 - <base href="../"> (deeper for a sub page): every relative URL (scripts, styles, data fetches, links) resolves to the site
   root, so the one copy of each file serves both pages.
-- The title, description and social tags are the language's own pageTitle / pageDescription
-  (docs/HINDI_GLOSSARY.md, docs/TAMIL_GLOSSARY.md; no new string is introduced here).
+- The title, description and social tags are the audited Hindi pageTitle / pageDescription
+  (docs/HINDI_GLOSSARY.md; no new string is introduced here).
 - canonical and og:url point at the page itself. The hreflang links are already in index.html and are copied
-  unchanged, so every page carries the same reciprocal set.
+  unchanged, so both pages carry the same reciprocal set.
 """
 
 from __future__ import annotations
@@ -32,11 +30,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "index.html"
 HOME = "https://gaurav-gandhi-2411.github.io/gold-rate-tracker/"
-# Each page's language and the file its strings are in. A language with its own file is loaded by its own page only.
-STRINGS_FILE = {"hi": "i18n.js", "ta": "i18n-ta.js"}
+# Each page's language and the file its strings are in.
+STRINGS_FILE = {"hi": "i18n.js"}
 
 
-# A page of its own at /<name>/ (and /hi/<name>/, /ta/<name>/): its script, and what replaces the main page's body.
+# A page of its own at /<name>/ (and /hi/<name>/): its script, and what replaces the main page's body.
 # Text: t("<name>PageTitle"), t("<name>PageDescription") and the data-i18n keys used here.
 SUB_PAGES = {
     "tools": {
@@ -127,9 +125,7 @@ def url_path(code: str, page: str) -> str:
 
 def page_strings(code: str, text: str, page: str = "") -> dict[str, str]:
     """pageTitle and pageDescription of one page in one language (plain string literals)."""
-    block = text[
-        text.index(f"\n  {code}: {{" if code in ("en", "hi") else f"\nSTRINGS.{code} = {{") :
-    ]
+    block = text[text.index(f"\n  {code}: {{") :]
     out = {}
     for key in ("pageTitle", "pageDescription"):
         name = page + key[0].upper() + key[1:] if page else key
@@ -187,8 +183,6 @@ def sub_page(page: str, index_html: str) -> str:
         if n != 2:
             raise ValueError(f"index.html: expected two share images, found {n}")
     out = _sub_once(r'<script src="app\.js', f'<script src="{spec["script"]}', out)
-    # a reader who chose Tamil goes to the same page in Tamil
-    out = _sub_once(r'location\.replace\("ta/"', f'location.replace("{url_path("ta", page)}"', out)
     return _sub_once(
         r"    <!-- The same page in Hindi(?s:.*?)-->\n(?:    <link rel=\"alternate\"[^\n]*\n)+",
         "".join(
@@ -237,14 +231,6 @@ def build(code: str, index_html: str, strings: str, page: str = "") -> str:
         lambda m: f'href="{url_path(code, "") + m.group(1) or "./"}" data-lang-href="{m.group(1)}"',
         out,
     )
-    if (
-        STRINGS_FILE.get(code, "i18n.js") != "i18n.js"
-    ):  # its strings come right after i18n.js, with the same build tag
-        m = re.search(r'\n    <script src="i18n\.js(\?v=[^"]*)?" defer></script>', out)
-        if m is None:
-            raise ValueError("index.html: no i18n.js script tag")
-        tag = m.group(0).replace("i18n.js", STRINGS_FILE[code])
-        out = out[: m.end()] + tag + out[m.end() :]
     return out
 
 

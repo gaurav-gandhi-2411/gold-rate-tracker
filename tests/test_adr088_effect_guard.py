@@ -19,12 +19,14 @@ NAMES = re.compile(r"adr088_shadow|shadow_088|experiment_family_088")
 ALLOWED = {
     "ml/shadow_088.py",
     "ml/experiment_family_088.py",
+    "ml/experiment_family_088b.py",  # addendum 1, frozen the same way
     "scripts/analysis_silver_088.py",  # the backtest, on data before the registration; reads no record
     "scripts/adr088_look_run.py",  # the one look: counts only before 20 dates
     "ml/silver_live.py",  # the live path, off until the look passes; never opens the record (below)
     "scripts/apply_adr088_look.py",  # carries out a committed look
     "tests/test_adr088_look_run.py",
     "tests/test_silver_live.py",
+    "scripts/analysis_silver_088b.py",  # the same for addendum 1
     "tests/test_shadow_088.py",
     "tests/test_adr088_effect_guard.py",
     "tests/test_silver.py",  # its list of the files that may read the silver store
@@ -79,7 +81,10 @@ def test_no_module_imports_the_writer_except_its_own_tests() -> None:
                 names = [a.name for a in node.names]
             elif isinstance(node, ast.ImportFrom):
                 names = [(node.module or "")] + [f"{node.module}.{a.name}" for a in node.names]
-            if any(n.endswith(("shadow_088", "experiment_family_088")) for n in names):
+            if any(
+                n.endswith(("shadow_088", "experiment_family_088", "experiment_family_088b"))
+                for n in names
+            ):
                 importers.append(p)
     assert set(importers) <= {
         "scripts/analysis_silver_088.py",
@@ -88,6 +93,8 @@ def test_no_module_imports_the_writer_except_its_own_tests() -> None:
         "ml/silver_live.py",
         "scripts/apply_adr088_look.py",
         "tests/test_silver_live.py",
+        "ml/experiment_family_088b.py",
+        "scripts/analysis_silver_088b.py",
     }, importers
 
 
@@ -122,9 +129,10 @@ def test_the_writer_never_touches_the_live_forecast_or_the_page() -> None:
 
 
 def test_the_backtest_never_opens_the_record() -> None:
-    src = (ROOT / "scripts" / "analysis_silver_088.py").read_text(encoding="utf-8")
-    for name in ("adr088_shadow", "sh.RECORD", "load_record", "DATA_ENC_KEY", "ibja_silver"):
-        assert name not in src, name
+    for script in ("analysis_silver_088.py", "analysis_silver_088b.py"):
+        src = (ROOT / "scripts" / script).read_text(encoding="utf-8")
+        for name in ("adr088_shadow", "sh.RECORD", "load_record", "DATA_ENC_KEY", "ibja_silver"):
+            assert name not in src, (script, name)
 
 
 def test_the_workflow_writes_only_the_data_branch_and_never_master_or_a_pull_request() -> None:

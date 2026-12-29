@@ -329,8 +329,7 @@
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   DEVANAGARI TEXT SAFETY -- and Tamil, whose vowel signs are positioned the same way.
-   Tamil has no web font here: every phone and computer in use ships one, and it costs no download.
+   DEVANAGARI TEXT SAFETY (html[lang="hi"])
 ═══════════════════════════════════════════════════════════════ */
 /* Bug (reported 2026-08-10): "आज का सार" (todaysReadEyebrow) rendered as
    "सा र" -- a visible gap splitting सार apart. Root cause confirmed by
@@ -359,30 +358,30 @@
    sets its own letter-spacing, add that class to this list -- otherwise
    it inherits this exact bug the next time someone reaches for
    letter-spacing on an uppercase/tracked label. */
-html:not([lang="en"]) h2,
-html:not([lang="en"]) h3,
-html:not([lang="en"]) .app-title,
-html:not([lang="en"]) .freshness-pill,
-html:not([lang="en"]) .hero-location,
-html:not([lang="en"]) .lang-toggle,
-html:not([lang="en"]) .eyebrow,
-html:not([lang="en"]) .hero-change-label,
-html:not([lang="en"]) .verdict-headline,
-html:not([lang="en"]) .sparkline-label-left,
-html:not([lang="en"]) .sparkline-label-right,
-html:not([lang="en"]) .cmp-label,
-html:not([lang="en"]) .cmp-sub,
-html:not([lang="en"]) .karat-sub,
-html:not([lang="en"]) .commentary-eyebrow,
-html:not([lang="en"]) .commentary-meta,
-html:not([lang="en"]) .section-karat-note,
-html:not([lang="en"]) .history-table th,
-html:not([lang="en"]) .methodology-summary,
-html:not([lang="en"]) .meth-stat-label,
-html:not([lang="en"]) .stale-banner,
-html:not([lang="en"]) .offline-banner,
-html:not([lang="en"]) .bottom-nav-item,
-html:not([lang="en"]) .hcard-time {
+html[lang="hi"] h2,
+html[lang="hi"] h3,
+html[lang="hi"] .app-title,
+html[lang="hi"] .freshness-pill,
+html[lang="hi"] .hero-location,
+html[lang="hi"] .lang-toggle,
+html[lang="hi"] .eyebrow,
+html[lang="hi"] .hero-change-label,
+html[lang="hi"] .verdict-headline,
+html[lang="hi"] .sparkline-label-left,
+html[lang="hi"] .sparkline-label-right,
+html[lang="hi"] .cmp-label,
+html[lang="hi"] .cmp-sub,
+html[lang="hi"] .karat-sub,
+html[lang="hi"] .commentary-eyebrow,
+html[lang="hi"] .commentary-meta,
+html[lang="hi"] .section-karat-note,
+html[lang="hi"] .history-table th,
+html[lang="hi"] .methodology-summary,
+html[lang="hi"] .meth-stat-label,
+html[lang="hi"] .stale-banner,
+html[lang="hi"] .offline-banner,
+html[lang="hi"] .bottom-nav-item,
+html[lang="hi"] .hcard-time {
   letter-spacing: normal;
 }
 
@@ -651,7 +650,6 @@ main {
   .app-header .app-title { font-size: 17px; }
   .app-header-left:has(.metal-switch:not([hidden])) .app-title { display: none; }
   .app-header-left { gap: 2px; }
-  html[lang="ta"] .metal-switch a { padding: 0 7px; font-size: 11.5px; } /* its two names are the longest */
   .app-header .freshness-pill { margin-left: 0; text-align: left; letter-spacing: 0.02em; }
 }
 /* Small phones (360px): a tighter header. */
@@ -734,7 +732,6 @@ main {
 }
 /* A list is as wide as its longest name; the header has room for the shown one only. */
 select.lang-toggle { width: 40px; height: 40px; }
-html[lang="ta"] select.lang-toggle { width: 50px; }
 .lang-toggle option { background: var(--surface-2); color: var(--cream); font-size: var(--ts-base); }
 .lang-toggle:active { color: var(--gold); border-color: var(--line-strong); transform: scale(0.95); }
 @media (hover: hover) {
@@ -1618,7 +1615,7 @@ main { overflow-x: clip; }
   letter-spacing: -0.01em;
 }
 .range-toggle {
-  display: inline-grid; grid-template-columns: repeat(3, 1fr); flex: none; /* as wide as its longest label needs (Tamil) */
+  display: inline-grid; grid-template-columns: repeat(3, 1fr); flex: none; /* as wide as its longest label needs */
   position: relative;       /* anchor for the sliding pill ::after */
   background: var(--surface);
   border: 1px solid var(--line);
@@ -2890,8 +2887,8 @@ html.ptr-pulling {
 }
 .nr-note,
 .nr-live-record { margin: var(--space-3) 0 0; color: var(--cream-dim); font-size: var(--ts-sm); line-height: var(--lh-body); }
-html:not([lang="en"]) .nr-note,
-html:not([lang="en"]) .nr-live-record { font-size: 0.875rem; }
+html[lang="hi"] .nr-note,
+html[lang="hi"] .nr-live-record { font-size: 0.875rem; }
 .nr-state { margin: var(--space-2) 0 0; color: var(--cream-dim); line-height: var(--lh-body); }
 .nr-retry {
   margin-top: var(--space-3);

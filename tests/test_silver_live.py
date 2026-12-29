@@ -21,11 +21,18 @@ ROOT = Path(__file__).resolve().parent.parent
 NOW = datetime(2026, 12, 17, 8, 10, tzinfo=UTC)  # Thursday, after the morning rate
 
 
-def look(**fit) -> dict:
-    """A look in which only the fitted version passes."""
+FIT = ("fit", "first")
+
+
+def look(second: dict | None = None, **fit) -> dict:
+    """A look in which only the fitted version passes, with ADR 088's own range unless ``second`` mends the other."""
     row = {
         "mae_pct": 1.0, "coverage": 0.8, "wilson": [0.58, 0.92], "width_pct": 4.0, "interval_score_pct": 5.0,
         "p_point": 0.001, "p_band": 0.001,
+    }  # fmt: skip
+    wide = {
+        "coverage": 0.95, "wilson": [0.76, 0.99], "width_pct": 3.0, "interval_score_pct": 4.0,
+        "p_band": {"first": 0.001, "second": 0.001},
     }  # fmt: skip
     return {
         "rule_sha256": sh.RULE_SHA256, "dates": 20, "winner": "fit",
@@ -33,7 +40,16 @@ def look(**fit) -> dict:
             "fit": {**row, **fit}, "one": {**row, "p_point": 0.2}, "half": {**row, "coverage": 0.95},
             "hold": {"mae_pct": 1.8, "coverage": 0.85, "width_pct": 7.0, "interval_score_pct": 9.0},
         },
+        "second": {
+            "rule_b_sha256": sh.RULE_B_SHA256, "dates": 20,
+            "hold": {k: {"width_pct": w, "interval_score_pct": 9.0} for k, w in (("first", 7.0), ("second", 6.0))},
+            "models": {"fit": {**wide, **(second or {})}, "one": wide, "half": wide},
+        },
+        "promoted": {"version": "fit", "range": "second" if second else "first"},
     }  # fmt: skip
+
+
+SECOND = {"coverage": 0.75}  # inside its limits: both ranges pass, and this one scores better
 
 
 @pytest.fixture(scope="module")
@@ -75,7 +91,7 @@ def test_it_is_off_unless_a_committed_look_passed() -> None:
         r"^  silver_forecast: (true|false),", (ROOT / "flags.js").read_text("utf-8"), re.M
     )
     result = ROOT / sl.LOOK
-    won = ap.winner(json.loads(result.read_text("utf-8"))) if result.exists() else None
+    won = ap.outcome(json.loads(result.read_text("utf-8"))) if result.exists() else None
     assert won == sl.PROMOTED
     assert flag and (flag[1] == "true") == (won is not None)
 
@@ -86,8 +102,9 @@ def test_off_reads_and_writes_nothing(tmp_path, monkeypatch) -> None:
     assert list(tmp_path.iterdir()) == []
 
 
+@pytest.mark.parametrize("band", ["first", "second"])
 @pytest.mark.parametrize("model", ["fit", "one", "half"])
-def test_the_forecast_shown_is_the_one_the_shadow_would_log(world, model) -> None:
+def test_the_forecast_shown_is_the_one_the_shadow_would_log(world, model, band) -> None:
     """At every issue time of four days, against the entry the shadow computes days later."""
     df, table = world
     fixes = sh.fixes_from(table)
@@ -100,18 +117,21 @@ def test_the_forecast_shown_is_the_one_the_shadow_would_log(world, model) -> Non
             now = sh._at((NOW - timedelta(days=back)).date(), hm) + timedelta(minutes=20)
             if now.weekday() >= 5:
                 continue
-            f = sl.forecast([x for x in fixes if x.at <= now], df[df.index <= now], now, model)
+            f = sl.forecast(
+                [x for x in fixes if x.at <= now], df[df.index <= now], now, (model, band)
+            )
             e = logged[f["issued_at"]]
             assert (f["target_at"], f["last"]) == (e["target_at"], e["last"])
             assert f["centre"] == pytest.approx(e[model]["centre"], abs=1e-12)
-            assert f["half"] == pytest.approx(e[model]["half"], abs=1e-12)
+            half = e[model]["half"] if band == "first" else e["second"][model]
+            assert f["half"] == pytest.approx(half, abs=1e-12)
             assert f["hold_half"] == pytest.approx(e["hold"]["half"], abs=1e-12)
             same += 1
     assert same == 30
 
 
 def test_what_the_page_gets(root, world) -> None:
-    assert sl.run(NOW, root, lambda: world[0], "fit") == "forecast issued for 2026-12-17 pm"
+    assert sl.run(NOW, root, lambda: world[0], FIT) == "forecast issued for 2026-12-17 pm"
     d = page(root)
     f = d["forecast"]
     assert f["issued_at"] == "2026-12-17T07:30:00Z"
@@ -128,16 +148,32 @@ def test_what_the_page_gets(root, world) -> None:
         assert f[k] == round(am * math.exp(e["centre"] + off))
 
 
+def test_the_second_range_is_shown_with_its_own_measured_share(root, world) -> None:
+    (root / sl.LOOK).write_text(json.dumps(look(SECOND)))
+    first = sl.forecast(sh.fixes_from(world[1]), world[0], NOW, FIT)
+    sl.run(NOW, root, lambda: world[0], ("fit", "second"))
+    e = live(root)["days"]["2026-12-17"]
+    assert e["half"] != pytest.approx(first["half"]) and e["centre"] == pytest.approx(
+        first["centre"]
+    )
+    assert e["hold_half"] == pytest.approx(first["hold_half"])  # demotion is ADR 088's, unchanged
+    assert page(root)["record"]["held_pct"] == 75
+    assert live(root)["range"] == "second"
+    with pytest.raises(ValueError, match="did not win"):
+        sl.run(NOW, root, lambda: world[0], FIT)
+    assert not (root / "data" / sl.FORECAST).exists()
+
+
 def test_the_days_outcome_is_noted_once_and_the_shown_forecast_is_then_fixed(root, world) -> None:
     df, table = world
-    sl.run(NOW, root, lambda: df, "fit")
+    sl.run(NOW, root, lambda: df, FIT)
     later = NOW.replace(hour=11, minute=5)
-    sl.run(later, root, lambda: df, "fit")
+    sl.run(later, root, lambda: df, FIT)
     shown = live(root)["days"]["2026-12-17"]
     assert shown["issued_at"] == "2026-12-17T10:30:00Z"  # the last one before the rate counts
     after = NOW.replace(hour=13, minute=5)
     put_rates(root, table, after)
-    assert sl.run(after, root, lambda: df, "fit") == "forecast issued for 2026-12-18 am"
+    assert sl.run(after, root, lambda: df, FIT) == "forecast issued for 2026-12-18 am"
     got = live(root)["days"]["2026-12-17"]
     day = table.set_index("date").loc["2026-12-17"]
     move = math.log(float(day["silver999_pm"]) / float(day["silver999_am"]))
@@ -153,23 +189,23 @@ def test_the_days_outcome_is_noted_once_and_the_shown_forecast_is_then_fixed(roo
 
 def test_a_rate_that_is_due_is_waited_for(root, world) -> None:
     put_rates(root, world[1], NOW.replace(hour=6, minute=0))  # the morning rate is not in yet
-    assert sl.run(NOW, root, lambda: world[0], "fit") == "no new forecast"
+    assert sl.run(NOW, root, lambda: world[0], FIT) == "no new forecast"
     assert not (root / "data" / sl.FORECAST).exists()
     # on a holiday it never comes: the next evening's forecast is made from the last rate there is
     late = NOW.replace(hour=19, minute=10)
-    assert sl.run(late, root, lambda: world[0], "fit") == "forecast issued for 2026-12-18 am"
+    assert sl.run(late, root, lambda: world[0], FIT) == "forecast issued for 2026-12-18 am"
     base = page(root)["forecast"]["base"]
     assert (base["date"], base["fix"]) == ("2026-12-16", "pm")
 
 
 def test_without_bars_what_is_shown_stays(root, world) -> None:
-    sl.run(NOW, root, lambda: world[0], "fit")
+    sl.run(NOW, root, lambda: world[0], FIT)
     before = page(root)
 
     def broken():
         raise OSError("secret address")
 
-    assert sl.run(NOW + timedelta(hours=2), root, broken, "fit") == "no new forecast"
+    assert sl.run(NOW + timedelta(hours=2), root, broken, FIT) == "no new forecast"
     assert page(root) == before
 
 
@@ -177,7 +213,7 @@ def test_a_run_long_after_the_issue_time_uses_nothing_published_since(world) -> 
     df, table = world
     fixes = sh.fixes_from(table)
     now = datetime(2026, 12, 16, 12, 20, tzinfo=UTC)  # the afternoon rate came at 11:30
-    f = sl.forecast([x for x in fixes if x.at <= now], df[df.index <= now], now, "fit")
+    f = sl.forecast([x for x in fixes if x.at <= now], df[df.index <= now], now, FIT)
     assert (f["issued_at"], f["base"]["fix"]) == ("2026-12-16T10:30:00Z", "am")
 
 
@@ -192,27 +228,31 @@ def test_the_known_holidays_are_not_forecast(world) -> None:
     assert after[0] == (datetime(2026, 12, 28, 6, 30, tzinfo=UTC), "AM")
     last = sh.Fix(sh._at(s.date(), sh.PUBLISH["PM"]), "PM", s.date(), fixes[-1].rate)
     early = [f for f in fixes if f.day < s.date()]
-    f = sl.forecast([*early, last], df, s + timedelta(minutes=20), "one")
+    f = sl.forecast([*early, last], df, s + timedelta(minutes=20), ("one", "first"))
     assert f["target"] == {"date": "2026-12-28", "fix": "am"}
 
 
-@pytest.mark.parametrize("model", ["one", "half"])
+@pytest.mark.parametrize("model", [("one", "first"), ("half", "first"), ("fit", "second")])
 def test_only_the_looks_winner_runs(root, world, model) -> None:
     with pytest.raises(ValueError, match="did not win"):
         sl.run(NOW, root, lambda: world[0], model)
     assert not list((root / "data").glob("silver_forecast*"))
 
 
-@pytest.mark.parametrize("bad", ["loser", "no look", "other live record", "damaged live record"])
+@pytest.mark.parametrize(
+    "bad", ["loser", "no look", "other live record", "other range", "damaged live record"]
+)
 def test_anything_wrong_takes_the_forecast_off_the_page(root, world, bad) -> None:
-    sl.run(NOW, root, lambda: world[0], "fit")
-    model = "fit"
+    sl.run(NOW, root, lambda: world[0], FIT)
+    model = FIT
     if bad == "loser":
-        model = "one"
+        model = ("one", "first")
     elif bad == "no look":
         (root / sl.LOOK).unlink()
     elif bad == "other live record":
         (root / "data" / sl.LIVE).write_text(json.dumps({**live(root), "model": "half"}))
+    elif bad == "other range":
+        (root / "data" / sl.LIVE).write_text(json.dumps({**live(root), "range": "second"}))
     else:
         (root / "data" / sl.LIVE).write_text("{")
     with pytest.raises((ValueError, OSError)):
@@ -252,11 +292,11 @@ def test_the_registered_demotion_rules() -> None:
 
 
 def test_a_demotion_is_final_and_reaches_the_summary_once(root, world, monkeypatch) -> None:
-    sl.run(NOW, root, lambda: world[0], "fit")
+    sl.run(NOW, root, lambda: world[0], FIT)
     d = live(root)
     d["days"] = days(20, 0.016, 0.015)
     (root / "data" / sl.LIVE).write_text(json.dumps(d))
-    assert sl.run(NOW, root, lambda: pytest.fail("fetched"), "fit") == "demoted (error)"
+    assert sl.run(NOW, root, lambda: pytest.fail("fetched"), FIT) == "demoted (error)"
     assert page(root)["forecast"] is None
     line = gg_digest.silver_forecast_lines(root, NOW + timedelta(hours=10))
     assert len(line) == 1 and "taken off the page" in line[0]
@@ -264,7 +304,7 @@ def test_a_demotion_is_final_and_reaches_the_summary_once(root, world, monkeypat
     d["days"] = {}
     (root / "data" / sl.LIVE).write_text(json.dumps(d))
     later = NOW + timedelta(days=3)
-    assert sl.run(later, root, lambda: pytest.fail("fetched"), "fit") == "demoted (error)"
+    assert sl.run(later, root, lambda: pytest.fail("fetched"), FIT) == "demoted (error)"
     assert live(root)["demoted"]["on"] == "2026-12-17T08:10:00Z"
     assert gg_digest.silver_forecast_lines(root, later) == []
 
@@ -303,16 +343,18 @@ def copy_repo(tmp_path: Path) -> Path:
         (tmp_path / rel).parent.mkdir(exist_ok=True)
         shutil.copy(ROOT / rel, tmp_path / rel)
     text = (tmp_path / "ml/silver_live.py").read_bytes()
-    (tmp_path / "ml/silver_live.py").write_bytes(re.sub(rb'(?m)^PROMOTED: str \| None = "\w+"', b"PROMOTED: str | None = None", text))  # fmt: skip
+    (tmp_path / "ml/silver_live.py").write_bytes(re.sub(rb'(?m)^PROMOTED: tuple\[str, str\] \| None = \(.*?\)', b"PROMOTED: tuple[str, str] | None = None", text))  # fmt: skip
     flags = (tmp_path / "flags.js").read_bytes()
     (tmp_path / "flags.js").write_bytes(flags.replace(b"silver_forecast: true", b"silver_forecast: false"))  # fmt: skip
     return tmp_path
 
 
-def test_a_passed_look_switches_on_the_winner_and_the_flag(tmp_path) -> None:
+@pytest.mark.parametrize("band", ["first", "second"])
+def test_a_passed_look_switches_on_the_winner_and_the_flag(tmp_path, band) -> None:
     r = copy_repo(tmp_path)
-    assert ap.apply(look(), r) == "fit"
-    assert '\nPROMOTED: str | None = "fit"  #' in (r / "ml/silver_live.py").read_text("utf-8")
+    assert ap.apply(look(SECOND if band == "second" else None), r) == ("fit", band)
+    on = f'\nPROMOTED: tuple[str, str] | None = ("fit", "{band}")\n'
+    assert on in (r / "ml/silver_live.py").read_text("utf-8")
     assert "\n  silver_forecast: true," in (r / "flags.js").read_text("utf-8")
     assert json.loads((r / sl.LOOK).read_text())["winner"] == "fit"
     with pytest.raises(ValueError, match="on already"):
@@ -322,7 +364,7 @@ def test_a_passed_look_switches_on_the_winner_and_the_flag(tmp_path) -> None:
 def test_a_failed_look_changes_only_the_result_file(tmp_path) -> None:
     r = copy_repo(tmp_path)
     before = {p: p.read_bytes() for p in (r / "ml/silver_live.py", r / "flags.js")}
-    assert ap.apply({**look(p_band=0.03), "winner": None}, r) is None
+    assert ap.apply({**look(p_band=0.03), "winner": None, "promoted": None}, r) is None
     assert {p: p.read_bytes() for p in before} == before
     assert (r / sl.LOOK).exists()
 
@@ -334,6 +376,13 @@ def test_a_failed_look_changes_only_the_result_file(tmp_path) -> None:
         look(p_point=0.0168) | {"winner": "fit"}, look(p_band=0.0168) | {"winner": "fit"},
         look(coverage=0.7) | {"winner": "fit"}, look(width_pct=7.8) | {"winner": "fit"},
         look(p_point=float("nan")) | {"winner": "fit"},
+        {"promoted": None}, {"promoted": {"version": "fit", "range": "second"}},
+        {"second": {**look()["second"], "rule_b_sha256": "0"}}, {"second": {**look()["second"], "dates": 19}},
+        {"second": {**look()["second"], "hold": {"second": {"width_pct": 6.0, "interval_score_pct": 9.0}}}},
+        look(p_band=0.0084),  # enough for ADR 088, not for the addendum
+        look({**SECOND, "p_band": {"first": 0.001, "second": 0.0084}}),
+        look({**SECOND, "width_pct": 6.7}), look({**SECOND, "interval_score_pct": 9.1}), look({"coverage": 0.7}),
+        look({**SECOND, "p_band": {"first": float("nan"), "second": 0.001}}),
     ],
 )  # fmt: skip
 def test_a_result_that_does_not_follow_the_rule_is_refused(tmp_path, bad) -> None:
@@ -346,16 +395,33 @@ def test_a_result_that_does_not_follow_the_rule_is_refused(tmp_path, bad) -> Non
 def test_of_several_passing_versions_the_smallest_error_wins() -> None:
     res = look()
     res["models"]["one"] = {**res["models"]["fit"], "mae_pct": 0.9}
-    assert ap.winner({**res, "winner": "one"}) == "one"
+    res |= {"winner": "one", "promoted": {"version": "one", "range": "first"}}
+    assert ap.outcome(res) == ("one", "first")
+
+
+def test_the_second_range_can_pass_where_the_first_is_too_wide() -> None:
+    res = {**look(SECOND, coverage=0.95), "winner": None}
+    assert ap.outcome(res) == ("fit", "second")
+    res["models"]["fit"]["p_point"] = 0.02  # but never without ADR 088's point gate
+    assert ap.outcome({**res, "promoted": None}) is None
 
 
 def test_a_real_look_goes_through_unchanged() -> None:
-    """The scorer's own output has every field the apply step needs."""
+    """The scorers' own output has every field the apply step needs, and both work out the same outcome."""
     from scripts.analysis_silver_088 import score
+    from scripts.analysis_silver_088b import decide, score_second
 
     df = bars()
-    res = score(sh.build(sh.fixes_from(rates(df)), sh.World(df), NOW), dates=20)
-    assert ap.winner({"rule_sha256": sh.RULE_SHA256, **res}) == res["winner"]
+    entries = sh.build(sh.fixes_from(rates(df)), sh.World(df), NOW)
+    one, two = score(entries, dates=20), score_second(entries, dates=20)
+    said = decide(one, two)
+    res = {
+        "rule_sha256": sh.RULE_SHA256,
+        **one,
+        "second": {"rule_b_sha256": sh.RULE_B_SHA256, **two},
+    }
+    got = ap.outcome({**res, "promoted": said})
+    assert got == (said and (said["version"], said["range"]))
 
 
 def test_the_price_run_makes_the_forecast_after_the_rate_and_commits_it() -> None:

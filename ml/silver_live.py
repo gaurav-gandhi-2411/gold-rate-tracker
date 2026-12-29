@@ -1,7 +1,7 @@
 """ml.silver_live -- the silver page's forecast (ADR 088). OFF until the one look passes.
 
-``PROMOTED`` names the version that passed. It is None here: ``main`` then reads nothing, fetches nothing and
-writes nothing. ``scripts/apply_adr088_look.py`` sets it from a committed look, together with the page's flag.
+``PROMOTED`` names the version that passed and which of the two registered ranges it is shown with (ADR 088's
+own, or that of its addendum 1). It is None here: ``main`` then reads nothing, fetches nothing and writes nothing. ``scripts/apply_adr088_look.py`` sets it from a committed look, together with the page's flag.
 
 Switched on, every price run (check-price.yml, right after the silver rate):
 
@@ -32,7 +32,8 @@ from ml import shadow_088 as sh
 
 logger = logging.getLogger(__name__)
 
-PROMOTED: str | None = None  # "fit", "one" or "half", set only by scripts/apply_adr088_look.py
+# ("fit", "one" or "half", "first" or "second"), set only by scripts/apply_adr088_look.py
+PROMOTED: tuple[str, str] | None = None
 
 ROOT = Path(__file__).resolve().parent.parent
 LOOK = Path("reports") / "adr088" / "look.json"
@@ -68,9 +69,10 @@ def _publications(around: datetime) -> list[tuple[datetime, str]]:
 
 
 def forecast(
-    fixes: list[sh.Fix], bars: pd.DataFrame, now: datetime, model: str
+    fixes: list[sh.Fix], bars: pd.DataFrame, now: datetime, promoted: tuple[str, str]
 ) -> dict[str, Any] | None:
     """The promoted forecast of the next rate, in ln price against the last one; None when there is none."""
+    model, band = promoted
     s = issue_time(now)
     known = [f for f in fixes if f.at <= s]
     if not known:
@@ -90,7 +92,10 @@ def forecast(
     # Its own rate is not known yet: the last one stands in, and only the unused error ``z`` depends on it.
     target = sh.Fix(at, kind, at.date(), last.rate)
     e = sh._entry(s, last, target, sh.beta_pairs(known, world), world, done)
-    if e["skip"] is not None or e[model]["half"] is None or e["hold"]["half"] is None:
+    if e["skip"] is not None:
+        return None
+    half = {"first": e[model]["half"], "second": e["second"][model]}[band]
+    if half is None or e["hold"]["half"] is None:
         return None
     return {
         "issued_at": e["slot_utc"],
@@ -100,7 +105,7 @@ def forecast(
         "until": sh._iso(at + WAIT),
         "last": last.rate,
         "centre": e[model]["centre"],
-        "half": e[model]["half"],
+        "half": half,
         "hold_half": e["hold"]["half"],
     }
 
@@ -137,27 +142,34 @@ def demotion(days: dict[str, dict[str, Any]]) -> str | None:
     return None
 
 
-def _load_live(path: Path, model: str) -> dict[str, Any]:
+def _load_live(path: Path, promoted: tuple[str, str]) -> dict[str, Any]:
     if not path.exists():
         return {
-            "schema": 1, "rule_sha256": sh.RULE_SHA256, "model": model, "demoted": None, "days": {},
+            "schema": 1, "rule_sha256": sh.RULE_SHA256, "model": promoted[0], "range": promoted[1],
+            "demoted": None, "days": {},
         }  # fmt: skip
     live = json.loads(path.read_text(encoding="utf-8"))  # unreadable: raises, never started afresh
-    if live["rule_sha256"] != sh.RULE_SHA256 or live["model"] != model:
+    if live["rule_sha256"] != sh.RULE_SHA256 or (live["model"], live["range"]) != promoted:
         raise ValueError(f"{path.name} belongs to another forecast")
     return live
 
 
-def _record(look: dict[str, Any], model: str) -> dict[str, Any]:
+def _record(look: dict[str, Any], promoted: tuple[str, str]) -> dict[str, Any]:
     """What the page says the test measured."""
-    if look["winner"] != model or look["rule_sha256"] != sh.RULE_SHA256:
+    model, band = promoted
+    if (
+        look["promoted"] != {"version": model, "range": band}
+        or look["rule_sha256"] != sh.RULE_SHA256
+        or look["second"]["rule_b_sha256"] != sh.RULE_B_SHA256
+    ):
         raise ValueError("the promoted version did not win the committed look")
     m = look["models"]
+    held = m[model] if band == "first" else look["second"]["models"][model]
     return {
         "days": look["dates"],
         "miss_pct": round(m[model]["mae_pct"], 2),
         "no_change_miss_pct": round(m["hold"]["mae_pct"], 2),
-        "held_pct": round(100 * m[model]["coverage"]),
+        "held_pct": round(100 * held["coverage"]),
     }
 
 
@@ -177,13 +189,13 @@ def run(
     now: datetime,
     root: Path = ROOT,
     fetch: Callable[[], pd.DataFrame | None] = sh.fetch_bars,
-    model: str | None = None,
+    promoted: tuple[str, str] | None = None,
 ) -> str:
     """One price run; returns what it did. Any error leaves the page without a forecast and is raised."""
     from ml.demotion import atomic_write_text
 
-    model = model or PROMOTED
-    if model is None:
+    promoted = promoted or PROMOTED
+    if promoted is None:
         return "off"
     page, live_path = root / "data" / FORECAST, root / "data" / LIVE
 
@@ -191,10 +203,10 @@ def run(
         atomic_write_text(path, json.dumps(d, indent=1, sort_keys=True) + "\n")
 
     try:
-        if sh.rule_hash() != sh.RULE_SHA256:
-            raise RuntimeError("the ADR 088 rule no longer hashes to its registered value")
-        record = _record(json.loads((root / LOOK).read_text(encoding="utf-8")), model)
-        live = _load_live(live_path, model)
+        if sh.rule_hash() != sh.RULE_SHA256 or sh.rule_b_hash() != sh.RULE_B_SHA256:
+            raise RuntimeError("an ADR 088 rule no longer hashes to its registered value")
+        record = _record(json.loads((root / LOOK).read_text(encoding="utf-8")), promoted)
+        live = _load_live(live_path, promoted)
         fixes = sh.fixes_from(pd.read_parquet(root / "data" / sh.RATES))
         note_outcomes(live, fixes)
         if live["demoted"] is None and (why := demotion(live["days"])):
@@ -208,7 +220,7 @@ def run(
         except Exception as exc:  # Yahoo fails now and then; what is shown stays
             logger.warning("silver forecast: no bars (%s)", type(exc).__name__)
             bars = None
-        f = None if bars is None or bars.empty else forecast(fixes, bars, now, model)
+        f = None if bars is None or bars.empty else forecast(fixes, bars, now, promoted)
         if f is None:  # what is shown stays: the page hides it once a newer rate is out
             write(live_path, live)
             return "no new forecast"

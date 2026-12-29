@@ -95,10 +95,10 @@ const drawn = (page) => page.evaluate(() => {
   };
 });
 
-const OTHER = { en: /[\u0900-\u097F\u0B80-\u0BFF]/, hi: /[\u0B80-\u0BFF]|\b(rate|silver|chart|gram|per)\b/i, ta: /[\u0900-\u097F]|\b(rate|silver|chart|gram|per)\b/i };
+const OTHER = { en: /[\u0900-\u097F\u0B80-\u0BFF]/, hi: /[\u0B80-\u0BFF]|\b(rate|silver|chart|gram|per)\b/i };
 
 try {
-  for (const [lang, route] of [["en", "/silver/"], ["hi", "/hi/silver/"], ["ta", "/ta/silver/"]]) {
+  for (const [lang, route] of [["en", "/silver/"], ["hi", "/hi/silver/"]]) {
     for (const width of [360, 390, 1280]) {
       console.log(`\n${lang} ${width} px`);
       const { ctx, page, seen } = await open(route, width);
@@ -324,10 +324,8 @@ try {
   };
   await o.page.click('[data-metal="silver"]');
   await lands("Silver on the Hindi gold page opens the Hindi silver page", "/hi/silver/");
-  await o.page.selectOption("#lang-toggle", "ta");
-  await lands("Tamil from the language list stays on silver", "/ta/silver/");
   await o.page.click('[data-metal="gold"]');
-  await lands("Gold goes back in Tamil", "/ta/");
+  await lands("Gold goes back in Hindi", "/hi/");
   await o.ctx.close();
   o = await open("/#silver-section");
   await lands("an old link to the silver section opens the silver page", "/silver/");
@@ -349,7 +347,7 @@ try {
     await page.waitForFunction(async () => (await caches.keys()).length > 0 && (await (await caches.open((await caches.keys())[0])).keys()).length > 25, null, { timeout: 20000 });
     await page.waitForTimeout(3500); // the first visit stores the data files 2 s after the worker takes over
     await ctx.setOffline(true);
-    for (const route of ["/silver/", "/hi/silver/", "/ta/silver/"]) {
+    for (const route of ["/silver/", "/hi/silver/"]) {
       await page.goto(base + route, { waitUntil: "load" });
       await page.waitForTimeout(700);
       const got = await page.evaluate(() => [document.documentElement.dataset.page, document.querySelector("[data-silver-per-kg]")?.dataset.silverPerKg, silverHistory && silverHistory.length > 20]);
