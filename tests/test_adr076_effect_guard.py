@@ -124,6 +124,13 @@ BETA05_REGISTRY: dict[str, tuple[str, str, tuple[str, ...]]] = {
         "ADR 081's frozen rule text; its 'P4_beta_0.5' is not the ADR 077 challenger",
         (),
     ),
+    # ADR 089's design run reports a fixed one-half share of the world move beside P4, on data up to
+    # 2026-06-26 and from its own bars; it opens neither the hourly log nor the hourly backtest.
+    "scripts/analysis_research_089.py::design": (
+        NO_EFFECT,
+        "ADR 089 design baseline; its 'beta_0.5' is not the ADR 077 challenger",
+        (),
+    ),
     f"{_CARD}::_intraday_rows": (
         FROZEN,
         "weekly scorecard reads beta_0.5 for entries up to the ADR 076 cut-off only",
