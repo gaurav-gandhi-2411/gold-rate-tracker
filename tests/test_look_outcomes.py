@@ -244,7 +244,15 @@ def test_main_writes_the_counts_line_even_when_the_ops_log_is_unreadable(
 
 
 @pytest.mark.parametrize(
-    "answer", [(1, "", "x"), (0, "not json", ""), (0, "{}", ""), (0, '{"workflow_runs": []}', "")]
+    "answer",
+    [
+        (1, "", "x"),
+        (0, "not json", ""),
+        (0, "{}", ""),
+        (0, '{"workflow_runs": []}', ""),
+        (0, '{"workflow_runs": [{"id": null, "created_at": "2026-12-27T18:01:02Z"}]}', ""),
+        (0, '{"workflow_runs": [{"id": Infinity, "created_at": "2026-12-27T18:01:02Z"}]}', ""),
+    ],
 )
 def test_no_answer_from_github_gives_no_counts_line(
     answer, monkeypatch: pytest.MonkeyPatch

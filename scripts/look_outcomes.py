@@ -162,7 +162,7 @@ def read_counts(repo: str, now: datetime, workflow: str = COUNT_WORKFLOWS[0]) ->
             return None
         rc, log, _ = gh(f"actions/jobs/{int(job['id'])}/logs")
         return counts_line(log, taken, now) if rc == 0 else None
-    except (ValueError, KeyError, IndexError, TypeError) as exc:
+    except (ValueError, KeyError, IndexError, TypeError, OverflowError) as exc:
         print(f"look-outcomes: unexpected answer from GitHub ({type(exc).__name__})")
         return None
 
