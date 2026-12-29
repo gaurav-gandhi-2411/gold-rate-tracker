@@ -1,18 +1,19 @@
-"""Build hi/index.html, the Hindi URL of the main page, from index.html (docs/design/SEARCH_DISCOVERY.md 3.1).
+"""Build hi/index.html, the Hindi URL of the main page, from index.html
+(docs/design/SEARCH_DISCOVERY.md 3.1).
 
-    python scripts/build_hi_page.py          # write hi/index.html
-    python scripts/build_hi_page.py --check  # exit 1 if hi/index.html is not what this would write
+    python scripts/build_hi_page.py          # write it
+    python scripts/build_hi_page.py --check  # exit 1 if it is not what this would write
 
-The Hindi page is the same app, so it is generated rather than hand-kept: every change to index.html
+It is the same app, so it is generated rather than hand-kept: every change to index.html
 (a build-tag bump, a new tag) reaches it by re-running this script, and tests/test_hindi_url.py fails
 if anybody forgets. What differs:
 
 - <html lang="hi" data-forced-lang="hi">: the head script and i18n.js show Hindi whatever is stored.
 - <base href="../">: every relative URL (scripts, styles, data fetches, links) resolves to the site
   root, so the one copy of each file serves both pages.
-- The title, description and social tags are i18n.js's audited Hindi pageTitle / pageDescription
-  (docs/HINDI_GLOSSARY.md; no new Hindi string is introduced here).
-- canonical and og:url point at /hi/. The hreflang links are already in index.html and are copied
+- The title, description and social tags are the audited Hindi pageTitle / pageDescription
+  (docs/HINDI_GLOSSARY.md; no new string is introduced here).
+- canonical and og:url point at the page itself. The hreflang links are already in index.html and are copied
   unchanged, so both pages carry the same reciprocal set.
 """
 
@@ -27,20 +28,19 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "index.html"
-OUT = ROOT / "hi" / "index.html"
 HOME = "https://gaurav-gandhi-2411.github.io/gold-rate-tracker/"
-HI_URL = HOME + "hi/"
+# Each page's language and the file its strings are in.
+STRINGS_FILE = {"hi": "i18n.js"}
 
 
-def hindi_strings(i18n_text: str) -> dict[str, str]:
-    """pageTitle and pageDescription from the `hi:` block of i18n.js (plain string literals)."""
-    start = i18n_text.index("\n  hi: {")
-    block = i18n_text[start:]
+def page_strings(code: str, text: str) -> dict[str, str]:
+    """pageTitle and pageDescription of one language (plain string literals)."""
+    block = text[text.index(f"\n  {code}: {{") :]
     out = {}
     for key in ("pageTitle", "pageDescription"):
-        m = re.search(rf'\n    {key}: ("(?:[^"\\]|\\.)*"),', block)
+        m = re.search(rf'\n +{key}: ("(?:[^"\\]|\\.)*"),', block)
         if m is None:
-            raise ValueError(f"i18n.js hi.{key} is not a plain string literal")
+            raise ValueError(f"{STRINGS_FILE[code]}: {code} {key} is not a plain string literal")
         out[key] = json.loads(m.group(1))
     return out
 
@@ -52,10 +52,13 @@ def _sub_once(pattern: str, repl: str, text: str) -> str:
     return new
 
 
-def build(index_html: str, i18n_text: str) -> str:
-    hi = hindi_strings(i18n_text)
-    title, desc = html.escape(hi["pageTitle"]), html.escape(hi["pageDescription"])
-    out = _sub_once(r'<html lang="en">', '<html lang="hi" data-forced-lang="hi">', index_html)
+def build(code: str, index_html: str, strings: str) -> str:
+    said = page_strings(code, strings)
+    title, desc = html.escape(said["pageTitle"]), html.escape(said["pageDescription"])
+    url = f"{HOME}{code}/"
+    out = _sub_once(
+        r'<html lang="en">', f'<html lang="{code}" data-forced-lang="{code}">', index_html
+    )
     out = _sub_once(
         r'<meta charset="utf-8" />',
         '<meta charset="utf-8" />\n'
@@ -74,37 +77,45 @@ def build(index_html: str, i18n_text: str) -> str:
         )
     out = _sub_once(
         rf'<meta property="og:url" content="{re.escape(HOME)}" />',
-        f'<meta property="og:url" content="{HI_URL}" />',
+        f'<meta property="og:url" content="{url}" />',
         out,
     )
     out = _sub_once(
         rf'<link rel="canonical" href="{re.escape(HOME)}" />',
-        f'<link rel="canonical" href="{HI_URL}" />',
+        f'<link rel="canonical" href="{url}" />',
         out,
     )
     return out
 
 
-def expected() -> str:
-    return build(SRC.read_text(encoding="utf-8"), (ROOT / "i18n.js").read_text(encoding="utf-8"))
+def expected(code: str) -> str:
+    return build(
+        code,
+        SRC.read_text(encoding="utf-8"),
+        (ROOT / STRINGS_FILE[code]).read_text(encoding="utf-8"),
+    )
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap = argparse.ArgumentParser(description=(__doc__ or "").split("\n")[0])
     ap.add_argument("--check", action="store_true")
     args = ap.parse_args(argv)
-    want = expected()
-    if args.check:
-        have = OUT.read_text(encoding="utf-8") if OUT.exists() else ""
-        if have != want:
-            print("hi/index.html is stale: run python scripts/build_hi_page.py")
-            return 1
-        print("hi/index.html matches index.html")
-        return 0
-    OUT.parent.mkdir(exist_ok=True)
-    OUT.write_text(want, encoding="utf-8", newline="")
-    print(f"wrote {OUT.relative_to(ROOT)}")
-    return 0
+    stale = 0
+    for code in STRINGS_FILE:
+        out, want = ROOT / code / "index.html", expected(code)
+        if args.check:
+            ok = out.exists() and out.read_text(encoding="utf-8") == want
+            stale += not ok
+            print(
+                f"{code}/index.html matches index.html"
+                if ok
+                else f"{code}/index.html is stale: run python scripts/build_hi_page.py"
+            )
+            continue
+        out.parent.mkdir(exist_ok=True)
+        out.write_text(want, encoding="utf-8", newline="")
+        print(f"wrote {code}/index.html")
+    return 1 if stale else 0
 
 
 if __name__ == "__main__":

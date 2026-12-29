@@ -15,6 +15,8 @@
 
 const LANG_STORAGE_KEY = "lang";
 const SUPPORTED_LANGS = ["en", "hi"];
+// How dates and times are written in each language.
+const LOCALES = { en: "en-IN", hi: "hi-IN" };
 
 // Converts a measured percentage into an honest "N times out of 10" phrase for
 // plain-language surfaces (main page). Always FLOORS, never rounds up, so the

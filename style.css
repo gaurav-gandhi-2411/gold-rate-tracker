@@ -672,7 +672,11 @@ main {
   font-size: var(--ts-xs);
   font-weight: 600;
   letter-spacing: 0.02em;
-  padding: 0 10px;
+  padding: 0 4px;
+  appearance: none;
+  -webkit-appearance: none;
+  text-align: center;
+  text-align-last: center;
   min-height: 36px;
   min-width: 40px;
   border-radius: 999px;
@@ -682,6 +686,9 @@ main {
   flex-shrink: 0;
   transition: color 0.15s ease-out, border-color 0.15s ease-out, transform 100ms ease-out;
 }
+/* A list is as wide as its longest name; the header has room for the shown one only. */
+select.lang-toggle { width: 40px; }
+.lang-toggle option { background: var(--surface-2); color: var(--cream); font-size: var(--ts-base); }
 .lang-toggle:active { color: var(--gold); border-color: var(--line-strong); transform: scale(0.95); }
 @media (hover: hover) {
   .lang-toggle:hover { color: var(--gold); border-color: var(--line-strong); }
