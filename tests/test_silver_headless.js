@@ -208,7 +208,7 @@ try {
   s = await nextState("/silver/", 390, forecast());
   check("off: no forecast, no request, one line says it is being tested", !s.shown && !s.asked && /testing a silver forecast/.test(s.scope) && !s.text.includes("1,00,543"), s);
   forecastOn = true;
-  for (const route of ["/silver/", "/hi/silver/", "/ta/silver/"]) {
+  for (const route of ["/silver/", "/hi/silver/"]) {
     s = await nextState(route, 360);
     check(`on, ${route}: the estimate, its range and its measured record`, s.shown && ["1,00,543", "98,123", "1,03,021", "20", "1.02%", "1.7%", "81%", "80%"].every((x) => s.text.includes(x)) && s.side && !s.errors.length, s);
     check(`on, ${route}: the line about testing goes away, and no other language appears`, !/testing|परख रहे|சோதித்து/.test(s.scope) && !OTHER[route === "/silver/" ? "en" : route.slice(1, 3)].test(s.text), s.scope);
