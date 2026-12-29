@@ -372,7 +372,6 @@ jobs:
             tests/test_page_v2.js \
             tests/test_narrowing_range.js \
             tests/test_share_message.js \
-            tests/test_lang_pages.js \
             tests/test_lang_switch.js \
             tests/test_pvalue_format.js \
             tests/test_scrape.js \

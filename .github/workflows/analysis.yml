@@ -41,6 +41,7 @@ on:
           - r4c_scale
           - band_monitor
           - silver_088
+          - silver_088b
 
 permissions:
   contents: read

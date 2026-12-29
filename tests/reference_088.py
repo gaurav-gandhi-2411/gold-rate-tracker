@@ -136,4 +136,9 @@ class Reference:
             rank = min(math.ceil(0.8 * (len(learn) + 1) - 1e-9), len(learn))
             half = {m: sorted(p["z"][m] for p in learn)[rank - 1] * scale[m] for m in centre}
         z = {m: abs(y - centre[m]) / scale[m] for m in centre}
-        return {"target_at": target[0], "beta": beta, "centre": centre, "half": half, "z": z}
+        # addendum 1 (2026-12-29), written from its text
+        left, whole = open_hours(s, target[0]), open_hours(last[0], target[0])
+        premium = {"fit": 0.00553, "one": 0.00852, "half": 0.01253}
+        second = {m: ((1.006 * sigma) ** 2 * left + p * p) ** 0.5 for m, p in premium.items()}
+        second["hold"] = 1.196 * sigma * whole**0.5
+        return {"target_at": target[0], "beta": beta, "centre": centre, "half": half, "z": z, "second": second}  # fmt: skip

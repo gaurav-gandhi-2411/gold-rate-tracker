@@ -43,7 +43,7 @@ jobs:
       - name: Install the writer's dependencies
         # Exactly the versions in ml/requirements-inference.lock (tests/test_workflow_pins_match_lock.py), without the
         # heavy model stack: the writer needs only numpy, pandas, pyarrow, yfinance and cryptography; scipy is for the look's test.
-        run: pip install -q numpy==2.4.6 pandas==3.1.1 pyarrow==26.0.1 yfinance==1.8.0 cryptography==51.0.1 scipy==1.17.1
+        run: pip install -q numpy==2.4.6 pandas==3.1.1 pyarrow==26.0.1 yfinance==1.9.0 cryptography==51.0.1 scipy==1.17.1
 
       - name: Decrypt raw data files (ADR 060)
         uses: ./.github/actions/decrypt-data

@@ -1,4 +1,4 @@
-// silver.js -- /silver/ (and /hi/silver/, /ta/silver/): IBJA's latest silver 999 rate, its price chart and a cost
+// silver.js -- /silver/ (and /hi/silver/): IBJA's latest silver 999 rate, its price chart and a cost
 // sum. A published rate only: no forecast and no advice. The files are written by ml/silver.py. Loaded after
 // common.js; the page's own colours are the silver tokens in style.css.
 

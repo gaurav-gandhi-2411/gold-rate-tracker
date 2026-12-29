@@ -3,7 +3,8 @@
     python scripts/adr088_look_run.py --record data/adr088_shadow.json [--dry-run]
 
 The record is encrypted (ADR 060), so only its own workflow can read it: ``shadow-088.yml`` runs this after the
-record is stored. The scoring is the registered one (``scripts/analysis_silver_088.score``), unchanged:
+record is stored. The scoring is the registered one, unchanged: ``scripts/analysis_silver_088.score``, and for the
+second range of addendum 1 ``scripts/analysis_silver_088b``, whose ``decide`` names what goes on the page:
 
   * before 20 target dates it prints that count and nothing else, without reading a rate or a forecast's error;
   * the look is on the first 20 dates; later ones are left out, so a late run gives the same answer;
@@ -55,23 +56,32 @@ def announced(ops_text: str | None) -> bool | None:
 def sentence(res: dict[str, Any]) -> str:
     """The outcome with its measured numbers. No semicolon: the daily summary keeps what precedes one."""
     tried = {m: r for m, r in res["models"].items() if m != "hold"}
-    won = res["winner"]
-    m = won or min(tried, key=lambda k: tried[k]["mae_pct"])
+    won = res["promoted"]
+    m = won["version"] if won else min(tried, key=lambda k: tried[k]["mae_pct"])
     r = tried[m]
+    held = res["second"]["models"][m] if won and won["range"] == "second" else r
     head = "PASSED" if won else "did not pass and nothing changes"
     return (
         f"the silver forecast {head}, over {res['dates']} days: {'' if won else 'its best version had '}"
         f"{r['mae_pct']:.2f}% miss against {res['models']['hold']['mae_pct']:.2f}% for no change, "
-        f"range held {100 * r['coverage']:.0f}% (aim 80%)"
+        f"range held {100 * held['coverage']:.0f}% (aim 80%)"
     )
 
 
 def detail(res: dict[str, Any]) -> str:
+    def failed(r: dict[str, Any]) -> str:
+        return "+".join(g for g, ok in r["gates"].items() if not ok) or "none"
+
+    won = res["promoted"]
     return ", ".join(
-        f"{m}: p={r['p_point']:.4f}/{r['p_band']:.4f} width={r['width_ratio']:.2f}x "
-        f"failed={'+'.join(g for g, ok in r['gates'].items() if not ok) or 'none'}"
-        for m, r in res["models"].items()
-        if m != "hold"
+        [f"promoted={won['version'] + '/' + won['range'] if won else 'none'}"]
+        + [
+            f"{m}: p={r['p_point']:.4f}/{r['p_band']:.4f} width={r['width_ratio']:.2f}x failed={failed(r)} "
+            f"second range: held={100 * b['coverage']:.0f}% p={max(b['p_band'].values()):.4f} failed={failed(b)}"
+            for m, r in res["models"].items()
+            if m != "hold"
+            for b in [res["second"]["models"][m]]
+        ]
     )
 
 
@@ -99,6 +109,7 @@ def process(
 ) -> int:
     from ml import shadow_088 as sh
     from scripts.analysis_silver_088 import score
+    from scripts.analysis_silver_088b import decide, score_second
 
     told = announced(ops_text)
     if told is None:
@@ -115,9 +126,13 @@ def process(
         )
         return 0
     try:
+        one = score(rec["entries"], dates=counts["needed"])
+        two = score_second(rec["entries"], dates=counts["needed"])
         res = {
             "rule_sha256": rec["rule_sha256"],
-            **score(rec["entries"], dates=counts["needed"]),
+            **one,
+            "second": {"rule_b_sha256": rec["rule_b_sha256"], **two},
+            "promoted": decide(one, two),
         }
         body = f"silver: {sentence(res)}; {detail(res)}"
     except Exception as exc:  # its text could hold a rate, and this log is public
