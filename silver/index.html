@@ -151,7 +151,7 @@
     <link rel="preload" href="fonts/fraunces-variable-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="fonts/dmsans-variable-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="fonts/rupee-sign.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="style.css?v=v134-20261230-section-bar" />
+    <link rel="stylesheet" href="style.css?v=v135-20261230-silver-history" />
   </head>
   <body>
     <div class="grain" aria-hidden="true"></div>
@@ -202,12 +202,14 @@
     </div>
 
     <main class="sub-page">
-      <h1 data-i18n="silverHeading">Silver rate</h1>
+      <section id="section-home" aria-labelledby="silver-heading">
+      <h1 id="silver-heading" data-i18n="silverHeading">Silver rate</h1>
       <p class="section-karat-note" data-i18n="silverSource">Silver 999, from IBJA, the jewellers' association whose gold rates we also use. Without GST.</p>
       <!-- Everything with a number in it is filled in by silver.js. -->
       <div class="calculator-card silver-card" id="silver-body" aria-live="polite"></div>
+      </section>
 
-      <section class="chart-section" id="silver-chart-section" aria-labelledby="silver-chart-heading" hidden>
+      <section class="chart-section" id="section-trend" aria-labelledby="silver-chart-heading" hidden>
         <div class="chart-header">
           <h2 id="silver-chart-heading" data-i18n="priceTrendHeading">Price trend</h2>
           <div class="range-toggle" role="tablist" aria-label="Chart time range" data-i18n-attr="aria-label:rangeToggleAriaLabel">
@@ -236,7 +238,25 @@
         </div>
       </section>
 
-      <section class="calculator-section" aria-labelledby="silver-facts-heading">
+      <section class="history-section" id="section-history" aria-labelledby="silver-history-heading" hidden>
+        <h2 id="silver-history-heading" data-i18n="historyHeading">History</h2>
+        <p class="section-karat-note chart-source-note" data-i18n="silverChartNote">IBJA's afternoon rate, ₹ per kg, without GST.</p>
+        <div class="history-wrap">
+          <table class="history history-table silver-history">
+            <thead>
+              <tr>
+                <th scope="col" data-i18n="thWhen">When</th>
+                <th scope="col" class="num" data-i18n="silverPerKg">per kg</th>
+                <th scope="col" class="num" data-i18n="thDelta">Change</th>
+              </tr>
+            </thead>
+            <tbody id="silver-history-body"></tbody>
+          </table>
+        </div>
+        <button type="button" class="history-show-all" id="silver-history-more" hidden></button>
+      </section>
+
+      <section class="calculator-section" id="section-info" aria-labelledby="silver-facts-heading">
         <h2 id="silver-facts-heading" data-i18n="silverFactsHeading">About this rate</h2>
         <ul class="silver-facts">
           <li data-i18n="silverFact999">999 silver is 99.9% pure. This is a rate for the metal, not the price of a coin or an ornament in a shop.</li>
@@ -249,6 +269,33 @@
         <p class="muted" data-i18n="footerMuted">Not financial advice. Rates are indicative.</p>
       </footer>
     </main>
+
+    <nav class="bottom-nav" aria-label="Page sections" data-i18n-attr="aria-label:bottomNavAriaLabel">
+      <a class="bottom-nav-item active" href="silver/#section-home" data-section="section-home" aria-current="location">
+        <span class="bottom-nav-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 12L12 4l9 8"/><path d="M5 10v9a1 1 0 001 1h4v-5h4v5h4a1 1 0 001-1v-9"/></svg>
+        </span>
+        <span class="bottom-nav-label" data-i18n="navHome">Today</span>
+      </a>
+      <a class="bottom-nav-item" href="silver/#section-trend" data-section="section-trend">
+        <span class="bottom-nav-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+        </span>
+        <span class="bottom-nav-label" data-i18n="navTrend">Trend</span>
+      </a>
+      <a class="bottom-nav-item" href="silver/#section-history" data-section="section-history">
+        <span class="bottom-nav-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
+        </span>
+        <span class="bottom-nav-label" data-i18n="navHistory">History</span>
+      </a>
+      <a class="bottom-nav-item" href="silver/#section-info" data-section="section-info">
+        <span class="bottom-nav-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8" stroke-width="2.4"/></svg>
+        </span>
+        <span class="bottom-nav-label" data-i18n="navInfo">Info</span>
+      </a>
+    </nav>
 
     <!-- Sentry error tracking. The DSN is in app.js (SENTRY_DSN); initSentry() there runs both
          at app.js load and from this tag's onload, so init happens whichever finishes first.
@@ -281,16 +328,16 @@
             onload="if (window.__onChartReady) window.__onChartReady()"></script>
     <!-- flags.js must execute before app.js (both deferred; document order preserves this) --
          renderFlaggedFeatures() reads FEATURE_FLAGS/isFeatureOn() from it. -->
-    <script src="flags.js?v=v134-20261230-section-bar" defer></script>
+    <script src="flags.js?v=v135-20261230-silver-history" defer></script>
     <!-- i18n.js must execute before app.js (both deferred; document order preserves this) --
          app.js calls t()/getLang()/setLang() at its own top level (currentLang = getLang()). -->
-    <script src="i18n.js?v=v134-20261230-section-bar" defer></script>
-    <script src="theme.js?v=v134-20261230-section-bar" defer></script>
-    <script src="common.js?v=v134-20261230-section-bar" defer></script>
-    <script src="silver.js?v=v134-20261230-section-bar" defer></script>
+    <script src="i18n.js?v=v135-20261230-silver-history" defer></script>
+    <script src="theme.js?v=v135-20261230-silver-history" defer></script>
+    <script src="common.js?v=v135-20261230-silver-history" defer></script>
+    <script src="silver.js?v=v135-20261230-silver-history" defer></script>
     <!-- analytics.js: inert (no request, no DOM, no storage) unless FEATURE_FLAGS.analytics is on
          AND its endpoint is set. After app.js so it can never delay first render. -->
-    <script src="analytics.js?v=v134-20261230-section-bar" defer></script>
+    <script src="analytics.js?v=v135-20261230-silver-history" defer></script>
     <script>
       if ("serviceWorker" in navigator) {
         window.addEventListener("load", () => {

@@ -58,14 +58,17 @@ SUB_PAGES = {
         # --ink of the silver tokens (style.css), dark and light: the browser's own bar, before the CSS is there
         "ink": ("#14171B", "#F3F5F8"),
         "image": "og-silver.png",
+        "nav": True,  # index.html's own section bar: the body has the same four sections
         "body": """\
     <main class="sub-page">
-      <h1 data-i18n="silverHeading">Silver rate</h1>
+      <section id="section-home" aria-labelledby="silver-heading">
+      <h1 id="silver-heading" data-i18n="silverHeading">Silver rate</h1>
       <p class="section-karat-note" data-i18n="silverSource">Silver 999, from IBJA, the jewellers' association whose gold rates we also use. Without GST.</p>
       <!-- Everything with a number in it is filled in by silver.js. -->
       <div class="calculator-card silver-card" id="silver-body" aria-live="polite"></div>
+      </section>
 
-      <section class="chart-section" id="silver-chart-section" aria-labelledby="silver-chart-heading" hidden>
+      <section class="chart-section" id="section-trend" aria-labelledby="silver-chart-heading" hidden>
         <div class="chart-header">
           <h2 id="silver-chart-heading" data-i18n="priceTrendHeading">Price trend</h2>
           <div class="range-toggle" role="tablist" aria-label="Chart time range" data-i18n-attr="aria-label:rangeToggleAriaLabel">
@@ -94,7 +97,25 @@ SUB_PAGES = {
         </div>
       </section>
 
-      <section class="calculator-section" aria-labelledby="silver-facts-heading">
+      <section class="history-section" id="section-history" aria-labelledby="silver-history-heading" hidden>
+        <h2 id="silver-history-heading" data-i18n="historyHeading">History</h2>
+        <p class="section-karat-note chart-source-note" data-i18n="silverChartNote">IBJA's afternoon rate, ₹ per kg, without GST.</p>
+        <div class="history-wrap">
+          <table class="history history-table silver-history">
+            <thead>
+              <tr>
+                <th scope="col" data-i18n="thWhen">When</th>
+                <th scope="col" class="num" data-i18n="silverPerKg">per kg</th>
+                <th scope="col" class="num" data-i18n="thDelta">Change</th>
+              </tr>
+            </thead>
+            <tbody id="silver-history-body"></tbody>
+          </table>
+        </div>
+        <button type="button" class="history-show-all" id="silver-history-more" hidden></button>
+      </section>
+
+      <section class="calculator-section" id="section-info" aria-labelledby="silver-facts-heading">
         <h2 id="silver-facts-heading" data-i18n="silverFactsHeading">About this rate</h2>
         <ul class="silver-facts">
           <li data-i18n="silverFact999">999 silver is 99.9% pure. This is a rate for the metal, not the price of a coin or an ornament in a shop.</li>
@@ -159,7 +180,11 @@ def sub_page(page: str, index_html: str) -> str:
     ):
         out = _sub_once(rf'\n *<{tag} class="{id_}"[^>]*>[^<]*</{tag}>', "", out)
     out = _between("    <!-- PULL-TO-REFRESH", "    <!-- Share toast", "    <!-- Share toast", out)
-    out = _between("    <!-- First-glance orientation strip", "\n    </nav>\n", spec["body"], out)
+    nav = re.search(r'\n    <nav class="bottom-nav"(?s:.*?)\n    </nav>\n', out)
+    if nav is None:
+        raise ValueError("index.html: the section bar was not found")
+    body = spec["body"] + (nav.group(0) if spec.get("nav") else "")
+    out = _between("    <!-- First-glance orientation strip", "\n    </nav>\n", body, out)
     if not spec.get("chart"):
         out = _between("    <!-- `async` like Sentry above", "</script>\n", "", out)  # Chart.js
     out = _sub_once(r' data-metal="gold" aria-current="page"', ' data-metal="gold"', out)

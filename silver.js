@@ -151,7 +151,7 @@ function silverTicks(xs, max = 4) {
 }
 
 function renderSilverChart() {
-  const section = document.getElementById("silver-chart-section");
+  const section = document.getElementById("section-trend");
   if (!section) return;
   section.hidden = !silverOn("silver_history");
   if (section.hidden) return;
@@ -245,7 +245,39 @@ function initSilverRange() {
   }
 }
 
+// ─── HISTORY TABLE (the chart's rates, newest first; same flag) ───────────────
+
+const SILVER_ROWS = 15; // before "Show more"
+let silverAllRows = false;
+
+function renderSilverHistory() {
+  const section = document.getElementById("section-history");
+  if (!section) return;
+  section.hidden = !silverOn("silver_history") || !silverHistory;
+  if (section.hidden) return;
+  const rows = [...silverHistory].reverse();
+  const withYear = spansYears(rows.map((r) => Date.parse(r[0])));
+  // XSS-safe: only validated numbers and dates, formatted here, and t() catalogue strings are interpolated.
+  const change = (d) => (d > 0 ? `<span class="delta-up">↑ ₹${fmtINR(d)}</span>`
+    : d < 0 ? `<span class="delta-down">↓ ₹${fmtINR(-d)}</span>` : `<span class="delta-flat">·</span>`);
+  document.getElementById("silver-history-body").innerHTML = rows
+    .slice(0, silverAllRows ? rows.length : SILVER_ROWS)
+    .map(([day, rate], i) => `<tr><td>${fmtDateShort(day, withYear)}</td><td class="num">₹${fmtINR(rate)}</td>` +
+      `<td class="num">${rows[i + 1] ? change(rate - rows[i + 1][1]) : `<span class="delta-flat">—</span>`}</td></tr>`)
+    .join("");
+  const more = document.getElementById("silver-history-more");
+  more.hidden = rows.length <= SILVER_ROWS;
+  more.textContent = silverAllRows ? t("historyShowLess") : t("historyShowMore", { n: rows.length - SILVER_ROWS });
+}
+
 // ─── PAGE ─────────────────────────────────────────────────────────────────────
+
+function renderSilverPage() {
+  renderSilver();
+  renderSilverChart();
+  renderSilverHistory();
+  updateSectionNav(); // the chart and the table may have come or gone
+}
 
 // A failed re-fetch keeps what the page already shows.
 async function loadSilver() {
@@ -256,16 +288,14 @@ async function loadSilver() {
   ]);
   if (d || !silverData) silverData = d || false;
   if (rows || !silverHistory) silverHistory = rows || false;
-  renderSilver();
-  renderSilverChart();
+  renderSilverPage();
 }
 
 function applySilverLanguage(lang) {
   setLang(lang);
   applyStaticStrings();
   applyDevanagariFont();
-  renderSilver();
-  renderSilverChart();
+  renderSilverPage();
   const toggle = document.getElementById("lang-toggle");
   if (toggle) toggle.value = lang;
 }
@@ -284,11 +314,15 @@ if (PAGE === "silver") (function initSilver() {
   initHeaderShadow();
   initShare({ title: () => t("silverPageTitle"), text: (url) => silverShareText(silverData, url) });
   initSilverRange();
+  initSectionNav();
+  document.getElementById("silver-history-more")?.addEventListener("click", () => {
+    silverAllRows = !silverAllRows;
+    renderSilverHistory();
+  });
   document.getElementById("silver-grams")?.addEventListener("input", renderSilverCost);
   window.addEventListener("load", renderSilverChart); // by now the chart library has come or failed
   document.addEventListener("themechange", renderSilverChart); // a canvas keeps the colours it was drawn with
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") loadSilver(); });
-  renderSilver();
-  renderSilverChart();
+  renderSilverPage();
   loadSilver();
 })();
