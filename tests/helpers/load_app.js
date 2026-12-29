@@ -49,9 +49,8 @@ const HIDDEN_IDS = new Set(
 );
 
 // `globals` are placed on the sandbox BEFORE app.js runs (e.g. a fake `Sentry`, to test load-time init).
-// `forcedLang` sets <html data-forced-lang> as hi/index.html does (null on the root page). `strings` names
-// a language's own file, loaded where its page loads it (ta/index.html: "i18n-ta.js").
-export function loadApp({ nowMs, lang = "en", globals = {}, forcedLang = null, strings = [] } = {}) {
+// `forcedLang` sets <html data-forced-lang> as hi/index.html does (null on the root page).
+export function loadApp({ nowMs, lang = "en", globals = {}, forcedLang = null } = {}) {
   const elements = new Map();
   const document = {
     getElementById(id) {
@@ -102,7 +101,7 @@ export function loadApp({ nowMs, lang = "en", globals = {}, forcedLang = null, s
   const onRejection = (e) => initErrors.push(e);
   process.on("unhandledRejection", onRejection);
 
-  for (const file of ["i18n.js", ...strings, "common.js", "app.js", "tools.js"]) {
+  for (const file of ["i18n.js", "common.js", "app.js", "tools.js"]) {
     vm.runInContext(fs.readFileSync(path.join(ROOT, file), "utf8"), ctx, { filename: file });
   }
   ctx.run = (expr) => vm.runInContext(expr, ctx);

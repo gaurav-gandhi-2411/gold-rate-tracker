@@ -135,7 +135,7 @@ const header = () => {
   return { n: texts.length, bad };
 };
 
-for (const route of ["", "hi/", "ta/", "how-we-know.html", "tools/", "hi/tools/", "ta/tools/"]) {
+for (const route of ["", "hi/", "how-we-know.html", "tools/", "hi/tools/"]) {
   for (const mode of ["light", "dark"]) {
     const { ctx, page, errors } = await open(360, mode);
     await go(page, route);
@@ -222,7 +222,7 @@ for (const route of ["", "hi/", "ta/", "how-we-know.html", "tools/", "hi/tools/"
   await page.waitForTimeout(300);
   await other.close();
   // At "commit" nothing of the page's own scripts (all deferred) has run: only the script in <head> can have set it.
-  for (const route of ["", "hi/", "ta/", "how-we-know.html"]) {
+  for (const route of ["", "hi/", "how-we-know.html"]) {
     await page.goto(`${base}/${route}`, { waitUntil: "commit" });
     await page.waitForFunction(() => document.body, null, { polling: 5 });
     check(`remembered on /${route}`, (await theme(page)) === "dark", await theme(page));
@@ -259,10 +259,10 @@ for (const route of ["", "hi/", "ta/", "how-we-know.html", "tools/", "hi/tools/"
 
 {
   const { ctx, page } = await open(390, "dark");
-  await go(page, "ta/");
-  check("the button's name in Tamil, dark", (await name(page)) === "லைட் மோடுக்கு மாற்று", await name(page));
+  await go(page, "hi/");
+  check("the button's name in Hindi, dark", (await name(page)) === "लाइट मोड चालू करें", await name(page));
   await page.click("#theme-toggle");
-  check("the button's name in Tamil, light", (await name(page)) === "டார்க் மோடுக்கு மாற்று", await name(page));
+  check("the button's name in Hindi, light", (await name(page)) === "डार्क मोड चालू करें", await name(page));
   await ctx.close();
 }
 

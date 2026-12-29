@@ -7,7 +7,7 @@ rate is 2.1% above today's IBJA rate", never "Tanishq is overcharging". A single
 careless string is a reputational and legal risk this check exists to stop at CI.
 
 Scope (rule 85b -- the shapes actually covered):
-  * Files: index.html, how-we-know.html, og.html, manifest.webmanifest, i18n.js (EN+HI), i18n-ta.js,
+  * Files: index.html, how-we-know.html, og.html, manifest.webmanifest, i18n.js (EN+HI),
     app.js, how-we-know.js, how-we-know-strings.js, flags.js, ml/public_copy.py,
     ml/notifications.py, README.md. Deliberately raw text, INCLUDING code comments
     (except HTML comments): a judgmental remark about a retailer in a comment is one
@@ -19,7 +19,7 @@ Scope (rule 85b -- the shapes actually covered):
     exploit*, greed*, overpriced, over-priced, expensive, pricey, costly, inflated,
     extortionate, exorbitant, shady, dishonest, unfair, predatory, beware, avoid,
     "too much", "too high", "don't buy". (HI): लूट, धोखा, ठग, महंगा/महँगा, ज़्यादा वसूल,
-    जालसाज़, बेईमान, सावधान. (TA): கொள்ளை, மோசடி, ஏமாற்ற*, நியாயமற்ற, எச்சரிக்கை.
+    जालसाज़, बेईमान, सावधान.
   * "Near" = within WINDOW characters of a retailer name, in either direction.
 Not covered: meaning expressed without any listed word, or text assembled at runtime
 from pieces that are individually clean. Human review of new retailer strings is still
@@ -43,7 +43,6 @@ DEFAULT_FILES = (
     "og.html",
     "manifest.webmanifest",
     "i18n.js",
-    "i18n-ta.js",
     "app.js",
     "common.js",
     "tools.js",
@@ -66,8 +65,7 @@ JUDGMENT_RE = re.compile(
     r"|\bgreed\w*|\bover-?priced\b|\bexpensive\b|\bpricey\b|\bcostly\b|\binflated\b"
     r"|\bextortionate\b|\bexorbitant\b|\bshady\b|\bdishonest\b|\bunfair\b|\bpredatory\b"
     r"|\bbeware\b|\bavoid\b|\btoo much\b|\btoo high\b|\bdon'?t buy\b"
-    r"|लूट|धोखा|ठग|मह[ंँ]गा|ज़्यादा वसूल|जालसाज़|बेईमान|सावधान"
-    r"|கொள்ளை|மோசடி|ஏமாற்ற|நியாயமற்ற|எச்சரிக்கை",
+    r"|लूट|धोखा|ठग|मह[ंँ]गा|ज़्यादा वसूल|जालसाज़|बेईमान|सावधान",
     re.I,
 )
 

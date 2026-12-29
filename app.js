@@ -1264,7 +1264,7 @@ function renderHero(readings, forecast) {
     amountEl.textContent = amountText;
     const labelEl = changeEl.querySelector(".hero-change-label");
     // Hindi says "since yesterday" before the amount, English after it.
-    const labelFirst = currentLang !== "en"; // "since yesterday" comes first in Hindi and Tamil
+    const labelFirst = currentLang !== "en"; // "since yesterday" comes first in Hindi
     if (labelEl) {
       labelEl.textContent = labelText;
       if (labelFirst) amountEl.before(labelEl);

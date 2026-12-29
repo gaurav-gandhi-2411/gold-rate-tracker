@@ -26,10 +26,8 @@ TAGGED_PAGES = (
     "index.html",
     "how-we-know.html",
     "hi/index.html",
-    "ta/index.html",
     "tools/index.html",
     "hi/tools/index.html",
-    "ta/tools/index.html",
 )
 
 # A local script or stylesheet reference: no scheme, no slash, ends in .js or .css.
