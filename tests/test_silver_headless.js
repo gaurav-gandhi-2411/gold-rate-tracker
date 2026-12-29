@@ -2,7 +2,7 @@
 //
 // Covers: the rate, its change, date, units and freshness note; the chart (rows, range, gap, colours, the takedown
 // flag, a bad file, no chart library); the cost sum; the share message; loading, missing and malformed data; the
-// switch and the language list; 360/390/1280 px in three languages; and that the gold page carries no silver
+// switch and the language list; 360/390/1280 px in both languages; and that the gold page carries no silver
 // data and keeps its own colours.
 //
 // Run: node tests/test_silver_headless.js   (from repo root; needs scraper/node_modules)
@@ -301,6 +301,16 @@ try {
   check("flag silver_rate off: no switch, no request, no rate and no chart", !dead.switch && !dead.chart && !dead.data.length && /can't show the silver rate/.test(dead.text), dead);
   await o.ctx.close();
 
+  console.log("\nThe gold page keeps its own chart header");
+  reset();
+  o = await open("/");
+  const goldHead = await o.page.evaluate(() => {
+    const css = (s) => getComputedStyle(document.querySelector(s));
+    return [css(".range-toggle").display, css(".chart-header").flexWrap, css(".range-toggle button").flexGrow];
+  });
+  check("the silver page's range buttons do not change the gold page's", goldHead.join() === "flex,nowrap,1", goldHead);
+  await o.ctx.close();
+
   console.log("\nOffline");
   reset();
   {
@@ -317,6 +327,9 @@ try {
       await page.waitForTimeout(700);
       const got = await page.evaluate(() => [document.documentElement.dataset.page, document.querySelector("[data-silver-per-kg]")?.dataset.silverPerKg, silverHistory && silverHistory.length > 20]);
       check(`offline ${route} opens with the last rate and its history, after a visit to the gold page only`, got.join() === "silver,100126,true", got);
+      const seen = await page.evaluate(() => [".chart-wrap", ".range-toggle"].map((s) => document.querySelector(`#silver-chart-section ${s}`).getClientRects().length));
+      const said = (await page.locator("#silver-chart-note").textContent()).trim();
+      check(`offline ${route} without the chart library: says so, no empty chart and no dead buttons`, seen.join() === "0,0" && (/can't show the chart/.test(said) || said === "अभी चार्ट नहीं दिखा पा रहे हैं।"), { seen, said });
     }
     await ctx.close();
   }

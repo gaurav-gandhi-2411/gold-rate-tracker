@@ -1600,7 +1600,7 @@ main { overflow-x: clip; }
 .model-signal-section h2 { font-size: clamp(22px, 3.5vw, 32px); margin-bottom: var(--space-5); }
 .chart-section { margin-bottom: clamp(40px, 9vw, 56px); }
 .chart-header {
-  display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4);
+  display: flex;
   align-items: baseline;
   justify-content: space-between;
   margin-bottom: var(--space-6);
@@ -1610,7 +1610,7 @@ main { overflow-x: clip; }
   letter-spacing: -0.01em;
 }
 .range-toggle {
-  display: inline-grid; grid-template-columns: repeat(3, 1fr); flex: none; /* as wide as its longest label needs */
+  display: inline-flex;
   position: relative;       /* anchor for the sliding pill ::after */
   background: var(--surface);
   border: 1px solid var(--line);
@@ -1618,6 +1618,7 @@ main { overflow-x: clip; }
   padding: 4px;
 }
 .range-toggle button {
+  flex: 1;                  /* equal-width so pill math is exact */
   position: relative; z-index: 1; /* text layers above sliding pill */
   background: transparent; border: 0; cursor: pointer;
   color: var(--cream-mute);
@@ -2970,3 +2971,7 @@ html[lang="hi"] .nr-live-record { font-size: 0.875rem; }
 :root[data-page="silver"] .sub-page h1 { margin-bottom: var(--space-2); }
 :root[data-page="silver"] .sub-page .section-karat-note { margin-top: 0; }
 #silver-cost .calc-result-card { margin-top: var(--space-3); }
+/* The range buttons: as wide as the longest label needs, on their own line when the heading leaves no room. */
+:root[data-page="silver"] .chart-header { flex-wrap: wrap; gap: var(--space-2) var(--space-4); }
+:root[data-page="silver"] .range-toggle { display: inline-grid; grid-template-columns: repeat(3, 1fr); flex: none; }
+:root[data-page="silver"] .range-toggle[hidden], :root[data-page="silver"] .chart-wrap[hidden] { display: none; }

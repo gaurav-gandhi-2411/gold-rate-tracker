@@ -157,7 +157,8 @@ function renderSilverChart() {
   if (section.hidden) return;
   const wrap = section.querySelector(".chart-wrap");
   const note = document.getElementById("silver-chart-note");
-  const failed = silverHistory === false;
+  // Offline the chart library is not there: once the page has finished loading, say so.
+  const failed = silverHistory === false || (!chartLibAvailable() && document.readyState === "complete");
   wrap.hidden = failed || !chartLibAvailable();
   section.querySelector(".range-toggle").hidden = failed;
   note.textContent = failed ? t("silverChartError")
@@ -284,6 +285,7 @@ if (PAGE === "silver") (function initSilver() {
   initShare({ title: () => t("silverPageTitle"), text: (url) => silverShareText(silverData, url) });
   initSilverRange();
   document.getElementById("silver-grams")?.addEventListener("input", renderSilverCost);
+  window.addEventListener("load", renderSilverChart); // by now the chart library has come or failed
   document.addEventListener("themechange", renderSilverChart); // a canvas keeps the colours it was drawn with
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") loadSilver(); });
   renderSilver();
