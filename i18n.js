@@ -353,6 +353,8 @@ const STRINGS = {
     navHistory: "History",
     navInfo: "Info",
     langToggleAriaLabel: "Switch language",
+    themeToLight: "Switch to light mode",
+    themeToDark: "Switch to dark mode",
 
     // ── Verdict (computeVerdict) ────────────────────────────────────────────────
     verdictHeadlineUnknown: "Not enough data yet",
@@ -900,6 +902,8 @@ const STRINGS = {
     navHistory: "पुराने भाव",
     navInfo: "जानकारी",
     langToggleAriaLabel: "भाषा बदलें",
+    themeToLight: "लाइट मोड चालू करें",
+    themeToDark: "डार्क मोड चालू करें",
 
     // ── Verdict (computeVerdict) ────────────────────────────────────────────────
     verdictHeadlineUnknown: "अभी काफ़ी डेटा नहीं है",
