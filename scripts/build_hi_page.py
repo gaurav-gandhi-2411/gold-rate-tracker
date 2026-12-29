@@ -1,5 +1,5 @@
 """Build every page but the main one from index.html, and the sitemap: hi/ (the main page's Hindi
-URL, docs/design/SEARCH_DISCOVERY.md 3.1), and tools/ in each language (SUB_PAGES).
+URL, docs/design/SEARCH_DISCOVERY.md 3.1), and tools/ and silver/ in each language (SUB_PAGES).
 
     python scripts/build_hi_page.py          # write them all
     python scripts/build_hi_page.py --check  # exit 1 if any is not what this would write
@@ -45,6 +45,64 @@ SUB_PAGES = {
       <h1 data-i18n="toolsHeading">Check a bill, or an old-gold exchange</h1>
       <!-- Both calculators are built by tools.js. -->
       <div id="tools"></div>
+      <footer class="site-footer">
+        <p class="muted" data-i18n="footerMuted">Not financial advice. Rates are indicative.</p>
+      </footer>
+    </main>
+""",
+    },
+    "silver": {
+        "script": "silver.js",
+        "chart": True,
+        "metal": "silver",
+        # --ink of the silver tokens (style.css), dark and light: the browser's own bar, before the CSS is there
+        "ink": ("#14171B", "#F3F5F8"),
+        "image": "og-silver.png",
+        "body": """\
+    <main class="sub-page">
+      <h1 data-i18n="silverHeading">Silver rate</h1>
+      <p class="section-karat-note" data-i18n="silverSource">Silver 999, from IBJA, the jewellers' association whose gold rates we also use. Without GST.</p>
+      <!-- Everything with a number in it is filled in by silver.js. -->
+      <div class="calculator-card silver-card" id="silver-body" aria-live="polite"></div>
+
+      <section class="chart-section" id="silver-chart-section" aria-labelledby="silver-chart-heading" hidden>
+        <div class="chart-header">
+          <h2 id="silver-chart-heading" data-i18n="priceTrendHeading">Price trend</h2>
+          <div class="range-toggle" role="tablist" aria-label="Chart time range" data-i18n-attr="aria-label:rangeToggleAriaLabel">
+            <button data-range="7" role="tab" aria-selected="false">7d</button>
+            <button data-range="30" class="active" role="tab" aria-selected="true">30d</button>
+            <button data-range="all" role="tab" aria-selected="false" data-i18n="rangeAll">All</button>
+          </div>
+        </div>
+        <p class="section-karat-note chart-source-note" id="silver-chart-note"></p>
+        <div class="chart-wrap">
+          <canvas id="silver-chart" role="img" aria-label="Silver price chart" data-i18n-attr="aria-label:silverChartLabel"></canvas>
+        </div>
+      </section>
+
+      <section class="calculator-section" aria-labelledby="silver-calc-heading">
+        <h2 id="silver-calc-heading" data-i18n="silverCalcHeading">What would this much silver cost?</h2>
+        <div class="calculator-card">
+          <div class="calc-inputs">
+            <div class="calc-input-group">
+              <label for="silver-grams" data-i18n="calcGramsLabel">Grams</label>
+              <input type="number" id="silver-grams" class="calc-input" inputmode="decimal" min="0" step="any" autocomplete="off">
+            </div>
+          </div>
+          <div id="silver-cost" aria-live="polite"></div>
+          <p class="calc-disclaimer" data-i18n="silverCalcNote">At IBJA's rate, with 3% GST. A shop can add its own margin and, on jewellery, a making charge.</p>
+        </div>
+      </section>
+
+      <section class="calculator-section" aria-labelledby="silver-facts-heading">
+        <h2 id="silver-facts-heading" data-i18n="silverFactsHeading">About this rate</h2>
+        <ul class="silver-facts">
+          <li data-i18n="silverFact999">999 silver is 99.9% pure. This is a rate for the metal, not the price of a coin or an ornament in a shop.</li>
+          <li data-i18n="silverFact925">Many silver ornaments are 925, which is 92.5% pure, so each gram holds less silver.</li>
+          <li data-i18n="silverScope">A shop's price can be different: GST and any making charge come on top. We are testing a silver forecast. We will show it only if it does better than "no change" on new days.</li>
+        </ul>
+      </section>
+
       <footer class="site-footer">
         <p class="muted" data-i18n="footerMuted">Not financial advice. Rates are indicative.</p>
       </footer>
@@ -102,7 +160,22 @@ def sub_page(page: str, index_html: str) -> str:
         out = _sub_once(rf'\n *<{tag} class="{id_}"[^>]*>[^<]*</{tag}>', "", out)
     out = _between("    <!-- PULL-TO-REFRESH", "    <!-- Share toast", "    <!-- Share toast", out)
     out = _between("    <!-- First-glance orientation strip", "\n    </nav>\n", spec["body"], out)
-    out = _between("    <!-- `async` like Sentry above", "</script>\n", "", out)  # Chart.js
+    if not spec.get("chart"):
+        out = _between("    <!-- `async` like Sentry above", "</script>\n", "", out)  # Chart.js
+    out = _sub_once(r' data-metal="gold" aria-current="page"', ' data-metal="gold"', out)
+    if "metal" in spec:
+        tag = f' data-metal="{spec["metal"]}"'
+        out = _sub_once(tag, f'{tag} aria-current="page"', out)
+    if "ink" in spec:
+        dark, light = spec["ink"]
+        out = _sub_once(
+            'name="theme-color" content="#1A1612"', f'name="theme-color" content="{dark}"', out
+        )
+        out = _sub_once("#FBF7EE", light, out)
+    if "image" in spec:
+        out, n = re.subn(r"gold-rate-tracker/og\.png", f"gold-rate-tracker/{spec['image']}", out)
+        if n != 2:
+            raise ValueError(f"index.html: expected two share images, found {n}")
     out = _sub_once(r'<script src="app\.js', f'<script src="{spec["script"]}', out)
     return _sub_once(
         r"    <!-- The same page in Hindi(?s:.*?)-->\n(?:    <link rel=\"alternate\"[^\n]*\n)+",

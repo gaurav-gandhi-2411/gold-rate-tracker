@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import importlib.util
+import itertools
 import json
 import warnings
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 import pandas as pd
@@ -173,7 +174,7 @@ def test_reference_with_too_few_comparable_rows_is_not_ok(tmp_path, capsys, monk
         json.dumps(_rows(*[(f"2026-06-{n:02d}", 14_000) for n in range(1, 8)]))
     )
     (d / "duty_cbic.json").write_text(json.dumps({"rows": []}))
-    monkeypatch.setattr(chk, "fetch_reference", lambda start: ({}, {}))  # nothing to compare
+    monkeypatch.setattr(chk, "fetch_reference", lambda *_a: ({}, {}))  # nothing to compare
     assert chk.main(["--data-dir", str(d), "--reference"]) == 0
     out = capsys.readouterr().out
     assert "(ii) reference: COULD NOT VERIFY -- only 0/" in out
@@ -240,7 +241,7 @@ def test_strict_blocks_on_a_reference_basis_error(tmp_path, monkeypatch):
     d = tmp_path / "data"
     _data_with_unexplained_move(d)
     (d / "duty_cbic.json").write_text(json.dumps({"rows": []}))
-    monkeypatch.setattr(chk, "fetch_reference", lambda start: ({}, {}))
+    monkeypatch.setattr(chk, "fetch_reference", lambda *_a: ({}, {}))
     monkeypatch.setattr(
         chk, "reference_flags", lambda sample, gold, fx, duty: (["a", "b", "c"], len(sample))
     )
@@ -253,7 +254,7 @@ def test_strict_does_not_block_on_one_or_two_reference_flags(tmp_path, monkeypat
     d = tmp_path / "data"
     _data_with_unexplained_move(d)
     (d / "duty_cbic.json").write_text(json.dumps({"rows": []}))
-    monkeypatch.setattr(chk, "fetch_reference", lambda start: ({}, {}))
+    monkeypatch.setattr(chk, "fetch_reference", lambda *_a: ({}, {}))
     for flags in (["a"], ["a", "b"]):
         monkeypatch.setattr(
             chk, "reference_flags", lambda sample, gold, fx, duty, f=flags: (f, len(sample))
@@ -267,8 +268,59 @@ def test_strict_does_not_block_on_flags_when_under_half_the_sample_had_a_referen
     d = tmp_path / "data"
     _data_with_unexplained_move(d)
     (d / "duty_cbic.json").write_text(json.dumps({"rows": []}))
-    monkeypatch.setattr(chk, "fetch_reference", lambda start: ({}, {}))
+    monkeypatch.setattr(chk, "fetch_reference", lambda *_a: ({}, {}))
     monkeypatch.setattr(
         chk, "reference_flags", lambda sample, gold, fx, duty: (["a", "b", "c", "d"], 0)
     )  # the sample here has 2 rows, so 0 with a reference is under half
     assert chk.main(["--data-dir", str(d), "--reference", "--strict"]) == 0
+
+
+# ── (iv) silver: invented rates, a fixed premium over an invented world price ──
+def _silver_world(n: int = 20):
+    days = [date(2026, 3, 2) + timedelta(days=i) for i in range(n * 2)]
+    days = [x for x in days if x.weekday() < 5][:n]
+    usd = {x: 30.0 + (i % 5) * 0.4 for i, x in enumerate(days)}
+    inr = dict.fromkeys(days, 80.0)
+    rows = [[b.isoformat(), round(usd[a] * 80.0 * 41)] for a, b in itertools.pairwise(days)]
+    return rows, usd, inr
+
+
+def test_a_silver_day_far_from_both_world_closes_is_flagged_and_a_right_one_is_not() -> None:
+    rows, usd, inr = _silver_world()
+    assert chk.silver_flags(rows, usd, inr) == ([], 19)
+    rows[7][1] = round(rows[7][1] * 1.15)
+    flags, n = chk.silver_flags(rows, usd, inr)
+    assert n == 19 and [f["date"] for f in flags] == [rows[7][0]]
+    # a day that follows the same day's close, not the one before it, is right too
+    rows, usd, inr = _silver_world()
+    d = date.fromisoformat(rows[7][0])
+    usd[d] = usd[d] * 1.12
+    rows[7][1] = round(usd[d] * 80.0 * 41)
+    assert all(f["date"] != rows[7][0] for f in chk.silver_flags(rows, usd, inr)[0])
+
+
+def test_the_silver_line_reports_and_never_passes_what_it_could_not_check(
+    tmp_path, monkeypatch
+) -> None:
+    rows, usd, inr = _silver_world()
+    monkeypatch.setattr(
+        chk, "fetch_reference", lambda _start, metal: (usd, inr) if metal == "SI=F" else None
+    )
+    f = tmp_path / "silver_history.json"
+    assert "COULD NOT VERIFY" in chk.silver_line(tmp_path)[0]  # no file
+    f.write_text(json.dumps({"rows": rows}), encoding="utf-8")
+    assert chk.silver_line(tmp_path)[0].endswith("-- OK") and chk.silver_line(tmp_path)[1] == 0
+    rows[7][1] = round(rows[7][1] * 1.15)
+    f.write_text(json.dumps({"rows": rows}), encoding="utf-8")
+    assert "1 OFF" in chk.silver_line(tmp_path)[0] and chk.silver_line(tmp_path)[1] == 1
+    monkeypatch.setattr(chk, "fetch_reference", lambda *_a: ({}, {}))
+    assert "COULD NOT VERIFY" in chk.silver_line(tmp_path)[0]
+    f.write_text(json.dumps({"rows": []}), encoding="utf-8")  # taken down
+    assert "no history is published" in chk.silver_line(tmp_path)[0]
+
+
+def test_a_silver_finding_never_blocks(tmp_path, monkeypatch) -> None:
+    monkeypatch.setattr(chk, "fetch_reference", lambda *_a: ({}, {}))
+    monkeypatch.setattr(chk, "silver_line", lambda _d: ("(iv) silver: 3 OFF", 3))
+    monkeypatch.setattr(chk, "_tell_ops", lambda _b: None)
+    assert chk.main(["--data-dir", str(tmp_path), "--reference", "--strict"]) == 0

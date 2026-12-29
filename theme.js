@@ -29,7 +29,8 @@
     const changed = theme !== current();
     root.setAttribute("data-theme", theme);
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", theme === "light" ? "#FBF7EE" : "#1A1612"); // --ink of each theme
+    // the page's own background: gold and silver pages have different ones
+    if (meta) meta.setAttribute("content", getComputedStyle(root).getPropertyValue("--ink").trim());
     label();
     if (changed) document.dispatchEvent(new Event("themechange")); // the charts are canvas: app.js redraws them
   }

@@ -212,7 +212,7 @@
 // can never be paired with a freshly fetched script; a request tagged with another build goes to the
 // network (that page came from a newer deploy than this worker). install fails, and is retried on the
 // next update check, if the page it just cached is not tagged with this VERSION (deploy caught mid-way).
-const VERSION = "v132-20261229-tools";
+const VERSION = "v133-20261229-silver";
 const SHELL_CACHE = `gold-shell-${VERSION}`;
 
 const SHELL_FILES = [
@@ -222,12 +222,15 @@ const SHELL_FILES = [
   "./hi/index.html", // the same page by file name (scripts/build_hi_page.py)
   "./tools/", // the bill and old-gold calculators, in each language
   "./hi/tools/",
+  "./silver/", // the silver rate, in each language
+  "./hi/silver/",
   "./style.css",
   "./flags.js",
   "./analytics.js",
-  "./common.js", // shared by app.js and tools.js
+  "./common.js", // shared by app.js, tools.js and silver.js
   "./app.js",
   "./tools.js",
+  "./silver.js",
   "./i18n.js",
   "./theme.js", // the light/dark button
   "./how-we-know.html",
@@ -254,6 +257,10 @@ const SHELL_FILES = [
   // visitors only).
 ];
 
+// Kept at install so the silver page has its rate offline for someone who has only seen the gold page. Not part of
+// the shell: they change with every rate, and a visit to the silver page stores the newer ones.
+const OFFLINE_DATA = ["./data/silver_rate.json", "./data/silver_history.json"];
+
 // The page this worker cached must carry this worker's build tag, or the cache-first answers below
 // would pair that page with scripts from another build. Throwing fails the install (retried later).
 function assertCachedPageMatchesVersion(cache) {
@@ -273,7 +280,7 @@ self.addEventListener("install", (e) => {
       // Don't fail install if one optional asset misses. cache: "reload" goes to the network
       // (c.add() would be answered from the HTTP cache, which can hold the previous deploy's file).
       Promise.all(
-        SHELL_FILES.map((f) =>
+        [...SHELL_FILES, ...OFFLINE_DATA].map((f) =>
           fetch(new Request(f, { cache: "reload" }))
             .then((res) => (res.ok ? c.put(f, res) : null))
             .catch(() => null)
