@@ -136,19 +136,21 @@ test("the axis labels shown days, far enough apart to read, and never one twice"
 // ── the forecast (off until ADR 088's look passes) ──
 const next = (over = {}, f = {}) => ({
   schema: 1, record: { days: 20, miss_pct: 1.02, no_change_miss_pct: 1.7, held_pct: 81 },
-  forecast: { base: { date: "2026-12-24", fix: "pm" }, target: { date: "2026-12-25", fix: "am" }, low: 98000, per_kg: 100500, high: 103000, ...f }, ...over,
+  forecast: { base: { date: "2026-12-24", fix: "pm", per_kg: 100126 }, target: { date: "2026-12-28", fix: "am" }, until: "2026-12-28T12:30:00Z", low: 98000, per_kg: 100500, high: 103000, ...f }, ...over,
 });
 
-test("a forecast is shown only when sound, made from the rate on the page, and not after its day", () => {
-  const of = (file, rate = { date: "2026-12-24", fix: "pm" }, now = "2026-12-25T04:00:00Z") => app.pure("silverNextFor")(file, rate, Date.parse(now));
+test("a forecast is shown only when sound, made from the rate on the page, and its rate is not long overdue", () => {
+  const of = (file, rate = { date: "2026-12-24", fix: "pm", per_kg: 100126 }, now = "2026-12-25T04:00:00Z") => app.pure("silverNextFor")(file, rate, Date.parse(now));
   assert.equal(of(next()).per_kg, 100500);
-  assert.ok(of(next(), undefined, "2026-12-25T18:29:00Z"), "until midnight IST of its day");
-  assert.equal(of(next(), undefined, "2026-12-25T18:31:00Z"), null);
-  assert.equal(of(next(), { date: "2026-12-25", fix: "am" }), null, "a newer rate is out");
-  assert.equal(of(next(), { date: "2026-12-24", fix: "am" }), null, "the page is behind the forecast");
+  assert.ok(of(next(), undefined, "2026-12-28T12:30:00Z"));
+  assert.equal(of(next(), undefined, "2026-12-28T12:31:00Z"), null, "it should have come six hours ago");
+  assert.equal(of(next(), { date: "2026-12-25", fix: "pm", per_kg: 100126 }), null, "a newer rate is out");
+  assert.equal(of(next(), { date: "2026-12-24", fix: "am", per_kg: 100126 }), null, "the page is behind the forecast");
+  assert.equal(of(next(), { date: "2026-12-24", fix: "pm", per_kg: 100127 }), null, "the rate was corrected since");
   for (const bad of [null, false, {}, next({ schema: 2 }), next({ forecast: null }), next({ record: undefined }), next({ record: { days: 20 } }),
     next({}, { low: 101000 }), next({}, { high: 100500 }), next({}, { per_kg: "<b>" }), next({}, { low: null }), next({}, { target: { date: "x", fix: "am" } }),
-    next({}, { target: { date: "2026-12-25", fix: "noon" } }), next({}, { target: undefined }), next({}, { base: undefined })]) assert.equal(of(bad), null, JSON.stringify(bad));
+    next({}, { target: { date: "2026-12-25", fix: "noon" } }), next({}, { target: undefined }), next({}, { base: undefined }),
+    next({}, { until: undefined }), next({}, { until: "soon" })]) assert.equal(of(bad), null, JSON.stringify(bad));
   assert.equal(of(next(), false), null);
 });
 

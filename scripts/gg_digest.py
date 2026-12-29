@@ -337,8 +337,15 @@ SILVER_NEWS_H = 30.0  # the note is daily and can be late: said once, at most tw
 
 
 def silver_forecast_lines(root: Path, now: datetime) -> list[str]:
-    """One plain line in the first notes after the silver forecast was taken off the page (ADR 088, point 8)."""
+    """One plain line in the first notes after the silver forecast was taken off the page (ADR 088, point 8), and
+    in every note while it should be on the page and an error keeps it off."""
     path = root / "data" / "silver_forecast_live.json"
+    flags = root / "flags.js"
+    on = flags.exists() and "\n  silver_forecast: true," in flags.read_text(encoding="utf-8")
+    if on and not (root / "data" / "silver_forecast.json").exists():
+        return [
+            "The silver forecast is switched on but missing from the page: its step in the price run is failing."
+        ]
     try:
         gone = _load(path)["demoted"] if path.exists() else None
         if not gone or (now - _parse(gone["on"])).total_seconds() / 3600 > SILVER_NEWS_H:

@@ -95,12 +95,13 @@ function renderSilver() {
 
 // ─── THE NEXT RATE (flag silver_forecast, ADR 088) ───────────────────────────
 
-// The forecast if it is sound, was made from the very rate the page shows, and its day has not passed; else null. Pure.
+// The forecast if it is sound, was made from the very rate the page shows, and the rate it is for is not long
+// overdue (`until`, set by ml/silver_live.py); else null. Pure.
 function silverNextFor(file, rate, nowMs = Date.now()) {
   const f = file?.schema === 1 && file.forecast;
   const r = file?.record;
-  if (!f || !rate || !r || f.base?.date !== rate.date || f.base?.fix !== rate.fix) return null;
-  if (!isDay(f.target?.date) || !["am", "pm"].includes(f.target?.fix) || silverAgeDays(f.target.date, nowMs) > 0) return null;
+  if (!f || !rate || !r || f.base?.date !== rate.date || f.base?.fix !== rate.fix || f.base?.per_kg !== rate.per_kg) return null;
+  if (!isDay(f.target?.date) || !["am", "pm"].includes(f.target?.fix) || !(nowMs <= Date.parse(f.until))) return null;
   const n = [f.low, f.per_kg, f.high, r.days, r.miss_pct, r.no_change_miss_pct, r.held_pct];
   if (!n.every((x) => Number.isFinite(x) && x > 0) || !(f.low < f.per_kg && f.per_kg < f.high)) return null;
   return { ...f, record: r };

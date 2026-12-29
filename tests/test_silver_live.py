@@ -115,12 +115,17 @@ def test_what_the_page_gets(root, world) -> None:
     d = page(root)
     f = d["forecast"]
     assert f["issued_at"] == "2026-12-17T07:30:00Z"
-    assert (f["base"], f["target"]) == ({"date": "2026-12-17", "fix": "am"}, {"date": "2026-12-17", "fix": "pm"})  # fmt: skip
-    assert 0 < f["low"] < f["per_kg"] < f["high"]
+    am = float(world[1].set_index("date").loc["2026-12-17", "silver999_am"])
+    assert f["base"] == {"date": "2026-12-17", "fix": "am", "per_kg": round(am)}
+    assert (f["target"], f["until"]) == (
+        {"date": "2026-12-17", "fix": "pm"},
+        "2026-12-17T17:30:00Z",
+    )
     assert d["record"] == {"days": 20, "miss_pct": 1.0, "no_change_miss_pct": 1.8, "held_pct": 80}
     e = live(root)["days"]["2026-12-17"]
-    assert e["actual"] is None
-    assert f["per_kg"] == round(e["last"] * math.exp(e["centre"]))
+    assert e["move"] is None
+    for k, off in (("low", -e["half"]), ("per_kg", 0), ("high", e["half"])):
+        assert f[k] == round(am * math.exp(e["centre"] + off))
 
 
 def test_the_days_outcome_is_noted_once_and_the_shown_forecast_is_then_fixed(root, world) -> None:
@@ -134,8 +139,16 @@ def test_the_days_outcome_is_noted_once_and_the_shown_forecast_is_then_fixed(roo
     put_rates(root, table, after)
     assert sl.run(after, root, lambda: df, "fit") == "forecast issued for 2026-12-18 am"
     got = live(root)["days"]["2026-12-17"]
-    pm = float(table.set_index("date").loc["2026-12-17", "silver999_pm"])
-    assert got == {**shown, "actual": pm}
+    day = table.set_index("date").loc["2026-12-17"]
+    move = math.log(float(day["silver999_pm"]) / float(day["silver999_am"]))
+    assert got == {**shown, "move": pytest.approx(move)}
+    # public, and out of the takedown's reach: no rate in it, whatever its size
+    numbers = [
+        abs(v) for e in live(root)["days"].values() for v in e.values() if isinstance(v, float)
+    ]
+    assert numbers and max(numbers) < 1 and min(table["silver999_pm"]) > 1
+    assert set(got) == {"issued_at", "base", "centre", "half", "hold_half", "move"}
+    assert set(got["base"]) == {"date", "fix"}
 
 
 def test_a_rate_that_is_due_is_waited_for(root, world) -> None:
@@ -145,7 +158,8 @@ def test_a_rate_that_is_due_is_waited_for(root, world) -> None:
     # on a holiday it never comes: the next evening's forecast is made from the last rate there is
     late = NOW.replace(hour=19, minute=10)
     assert sl.run(late, root, lambda: world[0], "fit") == "forecast issued for 2026-12-18 am"
-    assert page(root)["forecast"]["base"] == {"date": "2026-12-16", "fix": "pm"}
+    base = page(root)["forecast"]["base"]
+    assert (base["date"], base["fix"]) == ("2026-12-16", "pm")
 
 
 def test_without_bars_what_is_shown_stays(root, world) -> None:
@@ -157,6 +171,36 @@ def test_without_bars_what_is_shown_stays(root, world) -> None:
 
     assert sl.run(NOW + timedelta(hours=2), root, broken, "fit") == "no new forecast"
     assert page(root) == before
+
+
+def test_a_run_long_after_the_issue_time_uses_nothing_published_since(world) -> None:
+    df, table = world
+    fixes = sh.fixes_from(table)
+    now = datetime(2026, 12, 16, 12, 20, tzinfo=UTC)  # the afternoon rate came at 11:30
+    f = sl.forecast([x for x in fixes if x.at <= now], df[df.index <= now], now, "fit")
+    assert (f["issued_at"], f["base"]["fix"]) == ("2026-12-16T10:30:00Z", "am")
+
+
+def test_the_known_holidays_are_not_forecast(world) -> None:
+    """The eve of 25 December: the shadow, which knows the record, aims at Monday, and so does the page."""
+    from tests.test_shadow_088 import NOW as END
+
+    df = bars(end=END + timedelta(days=14))
+    s = datetime(2026, 12, 24, 13, 0, tzinfo=UTC)
+    fixes = sh.fixes_from(world[1])
+    after = [p for p in sl._publications(s) if p[0] > s]
+    assert after[0] == (datetime(2026, 12, 28, 6, 30, tzinfo=UTC), "AM")
+    last = sh.Fix(sh._at(s.date(), sh.PUBLISH["PM"]), "PM", s.date(), fixes[-1].rate)
+    early = [f for f in fixes if f.day < s.date()]
+    f = sl.forecast([*early, last], df, s + timedelta(minutes=20), "one")
+    assert f["target"] == {"date": "2026-12-28", "fix": "am"}
+
+
+@pytest.mark.parametrize("model", ["one", "half"])
+def test_only_the_looks_winner_runs(root, world, model) -> None:
+    with pytest.raises(ValueError, match="did not win"):
+        sl.run(NOW, root, lambda: world[0], model)
+    assert not list((root / "data").glob("silver_forecast*"))
 
 
 @pytest.mark.parametrize("bad", ["loser", "no look", "other live record", "damaged live record"])
@@ -183,7 +227,7 @@ def days(
     range is wide enough."""
     return {
         f"2027-02-{i + 1:02d}": {
-            "last": 100.0, "actual": 100.0 * math.exp(move), "centre": move - miss,
+            "base": {"date": "2027-02-01", "fix": "am"}, "move": move, "centre": move - miss,
             "half": half if i % hit_every == 0 else miss / 2, "hold_half": hold,
         }
         for i in range(n)
@@ -203,7 +247,7 @@ def test_the_registered_demotion_rules() -> None:
     assert sl.demotion(days(10, 0.01, 0.015, half=0.04)) == "range"
     # a day whose rate never came does not count
     waiting = days(20, 0.016, 0.015)
-    waiting["2027-02-20"]["actual"] = None
+    waiting["2027-02-20"]["move"] = None
     assert sl.demotion(waiting) is None
 
 
@@ -223,6 +267,24 @@ def test_a_demotion_is_final_and_reaches_the_summary_once(root, world, monkeypat
     assert sl.run(later, root, lambda: pytest.fail("fetched"), "fit") == "demoted (error)"
     assert live(root)["demoted"]["on"] == "2026-12-17T08:10:00Z"
     assert gg_digest.silver_forecast_lines(root, later) == []
+
+
+def test_the_summary_says_when_an_error_keeps_the_forecast_off(tmp_path) -> None:
+    (tmp_path / "data").mkdir()
+    flags = (
+        (ROOT / "flags.js")
+        .read_text("utf-8")
+        .replace("silver_forecast: true", "silver_forecast: false")
+    )
+    (tmp_path / "flags.js").write_text(flags, "utf-8")
+    assert gg_digest.silver_forecast_lines(tmp_path, NOW) == []
+    (tmp_path / "flags.js").write_text(
+        flags.replace("silver_forecast: false", "silver_forecast: true"), "utf-8"
+    )
+    (line,) = gg_digest.silver_forecast_lines(tmp_path, NOW)
+    assert "missing from the page" in line
+    (tmp_path / "data" / sl.FORECAST).write_text("{}")
+    assert gg_digest.silver_forecast_lines(tmp_path, NOW) == []
 
 
 def test_the_summary_says_nothing_without_a_forecast_and_survives_a_damaged_file(tmp_path) -> None:

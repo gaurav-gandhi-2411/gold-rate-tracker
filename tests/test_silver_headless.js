@@ -193,7 +193,7 @@ try {
   console.log("\nThe forecast");
   const forecast = (over = {}) => ({
     schema: 1, record: { days: 20, miss_pct: 1.02, no_change_miss_pct: 1.7, held_pct: 81 },
-    forecast: { base: { date: iso(0), fix: "pm" }, target: { date: iso(-1), fix: "am" }, low: 98123, per_kg: 100543, high: 103021 }, ...over,
+    forecast: { base: { date: iso(0), fix: "pm", per_kg: 100126 }, target: { date: iso(-1), fix: "am" }, until: new Date(Date.now() + 86_400_000).toISOString(), low: 98123, per_kg: 100543, high: 103021 }, ...over,
   });
   const nextState = async (route, width, v) => {
     if (v !== undefined) served["/data/silver_forecast.json"] = v;
@@ -214,7 +214,7 @@ try {
     check(`on, ${route}: the line about testing goes away, and no other language appears`, !/testing|परख रहे|சோதித்து/.test(s.scope) && !OTHER[route === "/silver/" ? "en" : route.slice(1, 3)].test(s.text), s.scope);
   }
   for (const [name, v] of [["HTTP 404", 404], ["taken off the page", forecast({ forecast: null })],
-    ["made from another rate", forecast({ forecast: { ...forecast().forecast, base: { date: iso(1), fix: "pm" } } })], ["an unknown shape", { schema: 2 }]]) {
+    ["made from another rate", forecast({ forecast: { ...forecast().forecast, base: { date: iso(1), fix: "pm", per_kg: 100126 } } })], ["an unknown shape", { schema: 2 }]]) {
     s = await nextState("/silver/", 390, v);
     check(`on, ${name}: no forecast, the rate stands, the testing line is back`, !s.shown && s.text.includes("1,00,126") && /testing a silver forecast/.test(s.scope) && !s.errors.length, s);
   }

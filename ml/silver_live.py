@@ -9,7 +9,7 @@ Switched on, every price run (check-price.yml, right after the silver rate):
   2. forecasts IBJA's next rate at the latest registered issue time, with the shadow's own function
      (``ml.shadow_088``), so the number shown is the number that was tested.
 
-Files, both public (they hold only what the page showed and rates it publishes):
+Files, both public. The second holds no rate, only ratios: the takedown of ADR 059 must not have to reach it.
   * ``data/silver_forecast.json``: the forecast, its range and the look's measured record; ``forecast`` is null
     when there is none to show;
   * ``data/silver_forecast_live.json``: one entry per day, the last forecast shown before that day's afternoon
@@ -40,7 +40,11 @@ FORECAST = "silver_forecast.json"
 LIVE = "silver_forecast_live.json"
 POINT_DAYS = 20  # RULE["demotion"]["point"]
 # A rate that is due may still be on its way: until then no forecast is made that would treat it as skipped.
+# The page hides a forecast when that time is over as well.
 WAIT = timedelta(hours=6)
+# IBJA publishes nothing on central government holidays. These are the ones with a fixed date; the others are not
+# known here in advance, and before one the forecast is made for a rate that will not come.
+HOLIDAYS = {(1, 26), (8, 15), (10, 2), (12, 25)}
 
 
 def issue_time(now: datetime) -> datetime:
@@ -56,7 +60,10 @@ def issue_time(now: datetime) -> datetime:
 def _publications(around: datetime) -> list[tuple[datetime, str]]:
     days = [around.date() + timedelta(days=k) for k in range(-5, 6)]
     return sorted(
-        (sh._at(d, hm), k) for d in days if d.weekday() < 5 for k, hm in sh.PUBLISH.items()
+        (sh._at(d, hm), k)
+        for d in days
+        if d.weekday() < 5 and (d.month, d.day) not in HOLIDAYS
+        for k, hm in sh.PUBLISH.items()
     )
 
 
@@ -90,6 +97,7 @@ def forecast(
         "base": {"date": last.day.isoformat(), "fix": last.kind.lower()},
         "target": {"date": at.date().isoformat(), "fix": kind.lower()},
         "target_at": e["target_at"],
+        "until": sh._iso(at + WAIT),
         "last": last.rate,
         "centre": e[model]["centre"],
         "half": e[model]["half"],
@@ -101,19 +109,20 @@ def forecast(
 
 
 def note_outcomes(live: dict[str, Any], fixes: list[sh.Fix]) -> None:
-    """Add each day's afternoon rate to the last forecast shown before it."""
-    pm = {f.day.isoformat(): f.rate for f in fixes if f.kind == "PM"}
+    """Add to the last forecast shown before each day's afternoon rate how far that rate moved (ln)."""
+    rate = {(f.day.isoformat(), f.kind.lower()): f.rate for f in fixes}
     for day, e in live["days"].items():
-        if e["actual"] is None and day in pm:
-            e["actual"] = pm[day]
+        base = (e["base"]["date"], e["base"]["fix"])
+        if e["move"] is None and (day, "pm") in rate and base in rate:
+            e["move"] = math.log(rate[day, "pm"] / rate[base])
 
 
 def demotion(days: dict[str, dict[str, Any]]) -> str | None:
     """Why the forecast must go (ADR 088, point 8), or None. Raises on a day that cannot be scored."""
     from ml import band_monitor
 
-    scored = [e for _, e in sorted(days.items()) if e["actual"] is not None]
-    move = [math.log(e["actual"] / e["last"]) for e in scored]
+    scored = [e for _, e in sorted(days.items()) if e["move"] is not None]
+    move = [e["move"] for e in scored]
     band = band_monitor.status(
         [
             {"err": y - e["centre"], "half": e["half"], "replaced_half": e["hold_half"]}
@@ -159,7 +168,8 @@ def page_file(f: dict[str, Any] | None, record: dict[str, Any]) -> dict[str, Any
             k: round(f["last"] * math.exp(f["centre"] + d * f["half"]))
             for k, d in (("low", -1), ("per_kg", 0), ("high", 1))
         }
-        shown = {**{k: f[k] for k in ("issued_at", "base", "target")}, **rate}
+        base = {**f["base"], "per_kg": round(f["last"])}  # the page shows it beside this rate only
+        shown = {**{k: f[k] for k in ("issued_at", "target", "until")}, "base": base, **rate}
     return {"schema": 1, "forecast": shown, "record": record}
 
 
@@ -190,8 +200,8 @@ def run(
         if live["demoted"] is None and (why := demotion(live["days"])):
             live["demoted"] = {"on": sh._iso(now), "why": why}
         if live["demoted"] is not None:
-            write(page, page_file(None, record))
             write(live_path, live)
+            write(page, page_file(None, record))
             return f"demoted ({live['demoted']['why']})"
         try:
             bars = fetch()
@@ -205,8 +215,8 @@ def run(
         if f["target"]["fix"] == "pm" and now < sh._at(
             date.fromisoformat(f["target"]["date"]), sh.PUBLISH["PM"]
         ):
-            kept = ("issued_at", "last", "centre", "half", "hold_half")
-            live["days"][f["target"]["date"]] = {**{k: f[k] for k in kept}, "actual": None}
+            kept = ("issued_at", "base", "centre", "half", "hold_half")
+            live["days"][f["target"]["date"]] = {**{k: f[k] for k in kept}, "move": None}
         write(live_path, live)
         write(page, page_file(f, record))
         return f"forecast issued for {f['target']['date']} {f['target']['fix']}"
