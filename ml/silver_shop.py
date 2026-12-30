@@ -25,6 +25,7 @@ import logging
 import re
 from datetime import UTC, date, datetime, time
 from pathlib import Path
+from statistics import median
 from typing import Any
 from urllib.parse import quote
 from zoneinfo import ZoneInfo
@@ -53,6 +54,7 @@ MAX_AGE_DAYS = 4  # an older listed rate is not shown
 MIN_RATIO, MAX_RATIO = 0.85, 1.45
 # As in ml/silver.py: a bigger step from the last stored rate needs IBJA's rate to have moved too.
 MAX_STEP = 0.15
+MIN_DAYS_FOR_GAP = 3  # a public log: the gap of one day would give that day's rate away
 _FILTER = '{"filter":{"metal_type":"silver","country":"India"}}'
 URL = (
     "https://www.malabargoldanddiamonds.com/graphql-magento"
@@ -167,6 +169,18 @@ def publish(rows: list[dict[str, Any]], today: date, public: Path, show: bool) -
     _write(public, {"schema": 1, "source": SOURCE, "purity": PURITY, **last})
 
 
+def tally(rows: list[dict[str, Any]], today: date) -> str:
+    """The daily line: days stored of days passed, and the usual gap to IBJA's rate. No rate."""
+    if not rows:
+        return "0 day(s) stored"
+    first = date.fromisoformat(rows[0]["date"])
+    said = f"{len(rows)} day(s) stored of {(today - first).days + 1} since {first}"
+    gaps = [r["per_g"] / r["ibja_per_g"] - 1 for r in rows if r.get("ibja_per_g")]
+    if len(gaps) >= MIN_DAYS_FOR_GAP:
+        said += f"; median gap to IBJA's rate {median(gaps):+.0%}"
+    return said
+
+
 def update(now: datetime, store: Path, public: Path, ibja_file: Path, show: bool) -> str:
     """One run. Returns what happened, in words that carry no rate."""
     now = now.astimezone(IST)
@@ -197,7 +211,7 @@ def update(now: datetime, store: Path, public: Path, ibja_file: Path, show: bool
             _write(store, {"schema": 1, "source": SOURCE, "rows": rows})
             said = "a new rate stored"
     publish(rows, today, public, show)
-    return f"{said}; {len(rows)} day(s) stored"
+    return f"{said}; {tally(rows, today)}"
 
 
 def probe(now: datetime, ibja_file: Path) -> dict[str, Any]:
