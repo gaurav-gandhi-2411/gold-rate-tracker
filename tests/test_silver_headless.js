@@ -119,7 +119,7 @@ try {
       check("no sideways scroll, nothing cut", box.side && !box.cut.length, box);
       check("the switch marks silver, and a tap reaches its links over at least 40 px", box.current === "silver" && box.tall >= 40, box);
       check("no page errors", !seen.errors.length, seen.errors);
-      check("only the silver files are fetched", seen.data.sort().join() === "/data/silver_history.json,/data/silver_rate.json", seen.data);
+      check("only the silver files are fetched", seen.data.sort().join() === "/data/silver_history.json,/data/silver_movers.json,/data/silver_rate.json", seen.data);
       await ctx.close();
     }
   }
@@ -358,6 +358,27 @@ try {
       await ctx.close();
     }
   }
+  console.log("\nWhat's moving the price");
+  {
+    const day = (n) => new Date(Date.now() - n * 86_400_000).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+    const { ctx, page } = await open("/silver/", 360);
+    check("no file: no section", !(await page.locator("#silver-movers").isVisible()));
+    await ctx.close();
+    served["/data/silver_movers.json"] = { schema: 1, from: day(31), to: day(1), ibja_pct: -3.1, silver_usd_pct: -4.2, usd_inr_pct: 1.2 };
+    for (const route of ["/silver/", "/hi/silver/"]) {
+      const o = await open(route, 360);
+      const text = await o.page.locator("#silver-movers").innerText();
+      check(`${route}: the three changes are shown`, ["4.2%", "1.2%", "−3.1%", "COMEX"].every((x) => text.includes(x)), text);
+      check(`${route}: no page errors`, !o.seen.errors.length, o.seen.errors);
+      await o.ctx.close();
+    }
+    off = ["silver_history"];
+    const o = await open("/silver/", 360);
+    check("takedown flag off: no section and no request", !(await o.page.locator("#silver-movers").isVisible()) && !o.seen.data.includes("/data/silver_movers.json"), o.seen.data);
+    await o.ctx.close();
+    reset();
+  }
+
   console.log("\nA shop's price (flag silver_shop_price, off)");
   // a made-up rate
   const shopDay = new Date(Date.now()).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
