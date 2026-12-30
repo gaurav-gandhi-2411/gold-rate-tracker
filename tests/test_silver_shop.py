@@ -225,3 +225,15 @@ def test_a_store_that_was_not_decrypted_is_never_replaced(monkeypatch, files) ->
     code, calls = run_main(monkeypatch, files, "  silver_shop_price: true,\n")
     assert code == 1 and not calls
     assert not files["store"].exists() and not files["public"].exists()
+
+
+def test_the_daily_line_counts_days_and_never_shows_a_rate() -> None:
+    assert s.tally([], TODAY) == "0 day(s) stored"
+    rows = [
+        {"date": f"2026-12-{d}", "per_g": g, "ibja_per_g": 100.0}
+        for d, g in ((14, 110.0), (15, 113.0))
+    ]
+    assert s.tally(rows, TODAY) == "2 day(s) stored of 5 since 2026-12-14"
+    rows.append({"date": "2026-12-17", "per_g": 112.0, "ibja_per_g": 100.0})
+    said = s.tally(rows, TODAY)
+    assert said == "3 day(s) stored of 5 since 2026-12-14; median gap to IBJA's rate +12%"
