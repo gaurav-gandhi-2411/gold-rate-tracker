@@ -397,6 +397,7 @@ const STRINGS = {
     // "IBJA-based estimate") rely on this one. Also dropped the literal
     // "n=${params.n}" clause below (same fix as firstVisitText above).
     footerBody: (params) => `Prices come from <a href="https://ibjarates.com/" target="_blank" rel="noopener">IBJA</a>, India's official daily gold rate, adjusted to match shop prices, and from <a href="https://www.tanishq.co.in/gold-rate.html?lang=en_IN" target="_blank" rel="noopener">Tanishq</a>'s listed rate when available.`,
+    noScriptNote: "Please turn on JavaScript: this page cannot show the rates without it.",
     footerMuted: "Not financial advice. Rates are indicative.",
     // Shown only while visit counting is on (analytics.js adds it to the footer). English only: Hindi falls back to this
     // through t() (no Hindi key on purpose; do not machine-translate it).
@@ -1012,6 +1013,7 @@ const STRINGS = {
     historyCardsAriaLabel: "दर्ज किए गए भाव",
     methodologySummary: "यह कैसे काम करता है",
     footerBody: (params) => `भाव <a href="https://ibjarates.com/" target="_blank" rel="noopener">IBJA</a> (भारत का आधिकारिक रोज़ का सोने का भाव) से लिए जाते हैं और दुकान के भाव से मिलाकर ठीक किए जाते हैं; जब मिल सके तब <a href="https://www.tanishq.co.in/gold-rate.html?lang=en_IN" target="_blank" rel="noopener">Tanishq</a> का बताया भाव भी देखा जाता है।`,
+    noScriptNote: "कृपया JavaScript चालू करें: इसके बिना यह पेज भाव नहीं दिखा सकता।",
     footerMuted: "यह निवेश की सलाह नहीं है। भाव मोटे अंदाज़े के लिए हैं।",
     bottomNavAriaLabel: "पेज के हिस्से",
     navHome: "आज",

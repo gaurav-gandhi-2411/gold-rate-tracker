@@ -151,7 +151,7 @@
     <link rel="preload" href="fonts/fraunces-variable-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="fonts/dmsans-variable-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="fonts/rupee-sign.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="style.css?v=v140-20261230-accuracy-by-window" />
+    <link rel="stylesheet" href="style.css?v=v141-20261230-quality-pass" />
   </head>
   <body>
     <div class="grain" aria-hidden="true"></div>
@@ -165,8 +165,8 @@
       <div class="app-header-left">
         <span class="app-title" data-i18n="appTitle">Gold Tracker</span>
         <nav class="metal-switch" id="metal-switch" aria-label="Gold or silver" data-i18n-attr="aria-label:metalSwitchLabel">
-          <a href="hi/" data-lang-href="" data-metal="gold" data-i18n="metalGold">Gold</a>
-          <a href="hi/silver/" data-lang-href="silver/" data-metal="silver" data-i18n="metalSilver">Silver</a>
+          <a href="hi/" data-lang-href="" data-metal="gold" data-i18n="metalGold">सोना</a>
+          <a href="hi/silver/" data-lang-href="silver/" data-metal="silver" data-i18n="metalSilver">चांदी</a>
         </nav>
       </div>
       <div class="app-header-right">
@@ -194,20 +194,22 @@
             </a>
             <button class="share-menu-item" id="share-copy" type="button" role="menuitem" tabindex="-1">
               <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
-              <span data-i18n="shareCopyLink">Copy link</span>
+              <span data-i18n="shareCopyLink">लिंक कॉपी करें</span>
             </button>
           </div>
         </div>
       </div>
     </div>
 
+    <noscript><p class="no-script" data-i18n="noScriptNote">कृपया JavaScript चालू करें: इसके बिना यह पेज भाव नहीं दिखा सकता।</p></noscript>
+
     <main class="sub-page">
-      <a class="back-link" href="hi/" data-lang-href=""><span aria-hidden="true">←&nbsp;</span><span data-i18n="toolsBack">Today's gold rate</span></a>
-      <h1 data-i18n="toolsHeading">Check a bill, or an old-gold exchange</h1>
+      <a class="back-link" href="hi/" data-lang-href=""><span aria-hidden="true">←&nbsp;</span><span data-i18n="toolsBack">आज सोने का भाव</span></a>
+      <h1 data-i18n="toolsHeading">बिल या पुराने सोने की कीमत जांचें</h1>
       <!-- Both calculators are built by tools.js. -->
       <div id="tools"></div>
       <footer class="site-footer">
-        <p class="muted" data-i18n="footerMuted">Not financial advice. Rates are indicative.</p>
+        <p class="muted" data-i18n="footerMuted">यह निवेश की सलाह नहीं है। भाव मोटे अंदाज़े के लिए हैं।</p>
       </footer>
     </main>
 
@@ -232,16 +234,16 @@
 
     <!-- flags.js must execute before app.js (both deferred; document order preserves this) --
          renderFlaggedFeatures() reads FEATURE_FLAGS/isFeatureOn() from it. -->
-    <script src="flags.js?v=v140-20261230-accuracy-by-window" defer></script>
+    <script src="flags.js?v=v141-20261230-quality-pass" defer></script>
     <!-- i18n.js must execute before app.js (both deferred; document order preserves this) --
          app.js calls t()/getLang()/setLang() at its own top level (currentLang = getLang()). -->
-    <script src="i18n.js?v=v140-20261230-accuracy-by-window" defer></script>
-    <script src="theme.js?v=v140-20261230-accuracy-by-window" defer></script>
-    <script src="common.js?v=v140-20261230-accuracy-by-window" defer></script>
-    <script src="tools.js?v=v140-20261230-accuracy-by-window" defer></script>
+    <script src="i18n.js?v=v141-20261230-quality-pass" defer></script>
+    <script src="theme.js?v=v141-20261230-quality-pass" defer></script>
+    <script src="common.js?v=v141-20261230-quality-pass" defer></script>
+    <script src="tools.js?v=v141-20261230-quality-pass" defer></script>
     <!-- analytics.js: inert (no request, no DOM, no storage) unless FEATURE_FLAGS.analytics is on
          AND its endpoint is set. After app.js so it can never delay first render. -->
-    <script src="analytics.js?v=v140-20261230-accuracy-by-window" defer></script>
+    <script src="analytics.js?v=v141-20261230-quality-pass" defer></script>
     <script>
       if ("serviceWorker" in navigator) {
         window.addEventListener("load", () => {
