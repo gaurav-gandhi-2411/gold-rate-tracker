@@ -235,13 +235,12 @@ def stand_in(
             if len(days) < MIN_DAYS:
                 continue
             cell[name] = {**(mean_ci(err[name]) or {}), "worst": round(max(allv))}
-            if name != "malabar":
-                cell[name]["malabar_minus_this"] = mean_ci(
-                    {
-                        d: [a - b for a, b in zip(err["malabar"][d], err[name][d], strict=True)]
-                        for d in days
-                    }
-                )
+            for other in ("malabar", "page_estimate"):
+                if name != other:
+                    pairs = {d: zip(err[other][d], err[name][d], strict=True) for d in days}
+                    cell[name][f"{other}_minus_this"] = mean_ci(
+                        {d: [a - b for a, b in p] for d, p in pairs.items()}
+                    )
         out[f"{age}h"] = cell
     return out
 
