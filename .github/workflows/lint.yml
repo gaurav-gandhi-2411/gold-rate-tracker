@@ -314,10 +314,26 @@ jobs:
       - name: Show installed versions
         run: python scripts/print_runtime_versions.py --lock ml/requirements-inference.lock
       - name: Run full pytest suite on the newest allowed versions
+        env:
+          DATA_READS_OUT: /tmp/data_reads.json
         run: |
           pytest \
             -m "not integration" \
             tests/ -q
+      - name: No new test reads the live data
+        id: no_new_data_reads
+        # NON-BLOCKING, per .claude/CLAUDE.md; tests/test_check_new_data_reads.py pins it. Files in data/ change
+        # every few hours, so a test that reads one can fail with no code change.
+        if: always()
+        continue-on-error: true
+        run: python scripts/check_new_data_reads.py /tmp/data_reads.json
+      - name: Say which non-blocking steps failed
+        id: nonblocking_report
+        if: always()
+        continue-on-error: true
+        env:
+          STEPS: ${{ toJSON(steps) }}
+        run: python3 scripts/nonblocking_report.py
 
   # PWA pure-function JS tests (app.js logic: comparisons, dedup, good-price,
   # scrape parsing, stale-banner, trend). These existed under tests/*.js but ran
