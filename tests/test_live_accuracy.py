@@ -115,9 +115,46 @@ def test_nothing_is_published_while_the_flag_is_off_or_a_record_is_bad(
     ]
     assert la.public_block(bad, ctx, on) is None
     off = tmp_path / "off.js"
+    off.write_bytes(b"\xff\xfe\x80")  # not text: the forecast must survive it
+    assert la.public_block([], ctx, off) is None
     for text in (f"  {la.FLAG}: false,\n", f"  // {la.FLAG}: true,\n", ""):
         off.write_text(text, encoding="utf-8")
         assert la.public_block([], ctx, off) is None
+
+
+def test_the_sums_at_their_edges() -> None:
+    above = la.summary([], hourly("after_morning_rate", 10, miss=-10.0))["after_morning_rate"]
+    assert above["miss"] == 10  # the forecast was too high: a miss has no sign
+    assert above["miss_no_change"] == 0
+    edge = la.summary([], hourly("after_morning_rate", 10, miss=20.0, half=20.0))
+    assert edge["after_morning_rate"]["range_held"] == 10  # exactly on the end is inside
+    assert la.window_summary([(1.7, 2.6)] * 10, [True] * 10) == {
+        "days": 10, "miss": 2, "miss_no_change": 3, "range_days": 10, "range_held": 10,
+    }  # fmt: skip
+    got = la.window_summary([(1.0, 1.0)] * 14, [True] * 9 + [False] * 2)
+    assert got is not None and (got["days"], got["range_days"], got["range_held"]) == (14, 11, 9)
+    assert la.window_summary([(1.0, 1.0)] * 14, [True] * 9) is None
+
+
+def test_the_published_forecast_has_no_such_key_while_the_flag_is_off(
+    monkeypatch, tmp_path
+) -> None:
+    from datetime import UTC, datetime
+
+    from ml import inference, nextfix
+
+    from tests.test_hourly_live import _run_world
+
+    monkeypatch.setattr(nextfix, "MIN_TRAIN", 40)
+    now = datetime(2026, 7, 27, 8, 45, tzinfo=UTC)
+    out = _run_world(tmp_path, now, blank_pm_of_last=True)
+    assert out["accuracy"] is None
+    monkeypatch.setattr(nextfix, "run", lambda **_k: out)
+    before = inference._next_fix_block(now, 14000, {"slope": 1.0, "valid": True})
+    assert before["active"] is True and "accuracy" not in before
+    out["accuracy"] = {"schema": 1}
+    after = inference._next_fix_block(now, 14000, {"slope": 1.0, "valid": True})
+    assert after.pop("accuracy") == {"schema": 1} and after == before
 
 
 def test_it_ships_off() -> None:

@@ -1,7 +1,7 @@
 """ml.live_accuracy -- "How accurate is it?": what each forecast window has done since it went live.
 
 Per window, from its own live record only: the live days, the average miss, what "no change" (the last official
-rate stays) would have missed by, and how often the official rate landed inside the range shown. Rs per gram of 22K,
+rate stays) would have missed by, and how often the official rate landed inside the 80% range of that forecast. Rs per gram of 22K,
 official (IBJA) rate. A window is left out until it has MIN_DAYS live days (GG, 2026-12-30), and nothing at all is
 published while the flag ``accuracy_by_window`` in flags.js is off.
 
@@ -29,7 +29,7 @@ def flag_on(flags_js: Path = FLAGS_JS) -> bool:
     """The flag as the page reads it. Anything unclear means off."""
     try:
         text = flags_js.read_text(encoding="utf-8")
-    except OSError:
+    except (OSError, ValueError):  # a file that is not text raises a ValueError
         return False
     return re.findall(rf"^\s*{FLAG}:\s*(\w+),", text, re.MULTILINE) == ["true"]
 

@@ -32,6 +32,10 @@ test("in Hindi, no English words but the names", () => {
   assert.deepEqual(got.replace(/<[^>]+>/g, "").match(/[A-Za-z]+/g), ["IBJA"]);
 });
 
+test("exactly ten days is enough", () => {
+  assert.match(html({ after_us_close: row({ days: 10, range_days: 10 }) }), /over 10 days .* on 9 of 10 days/s);
+});
+
 test("nothing while the flag is off, before ten days, or on a figure that is not sane", () => {
   assert.equal(html({ after_us_close: row() }, { on: false }), "");
   assert.equal(html({ after_us_close: row() }, { min: 3 }), "");
