@@ -302,6 +302,8 @@ Silver 999 (brief B1) comes from the page the gold rates come from, by its own m
 | Path | Holds | Decision |
 |---|---|---|
 | `data/ibja_silver.parquet` | every silver rate read, morning and afternoon, Rs per kg | **Registered.** Encrypted from its first write by `check-price`. |
+| `data/silver_shop_history.json` | one jeweller's listed 999 rate per day, with IBJA's rate that day | **Registered** (2026-12-29). Encrypted from its first write by `shadow-fusion`. |
+| `data/silver_shop.json` | the latest of those rates | **Not written** while the flag `silver_shop_price` is off (ADR 059). |
 | `data/silver_rate.json` | the latest rate, its date, and its change since the previous publishing day's same rate | **Public.** The page shows it. Overwritten each time. |
 | `data/silver_history.json` | the afternoon rate of every stored day | **Public** since GG's decision of 2026-12-28, behind the flag `silver_history` (ADR 059). |
 

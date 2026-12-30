@@ -151,7 +151,7 @@
     <link rel="preload" href="fonts/fraunces-variable-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="fonts/dmsans-variable-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="fonts/rupee-sign.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="style.css?v=v136-20261230-silver-compare" />
+    <link rel="stylesheet" href="style.css?v=v137-20261230-silver-shop" />
   </head>
   <body>
     <div class="grain" aria-hidden="true"></div>
@@ -232,16 +232,16 @@
 
     <!-- flags.js must execute before app.js (both deferred; document order preserves this) --
          renderFlaggedFeatures() reads FEATURE_FLAGS/isFeatureOn() from it. -->
-    <script src="flags.js?v=v136-20261230-silver-compare" defer></script>
+    <script src="flags.js?v=v137-20261230-silver-shop" defer></script>
     <!-- i18n.js must execute before app.js (both deferred; document order preserves this) --
          app.js calls t()/getLang()/setLang() at its own top level (currentLang = getLang()). -->
-    <script src="i18n.js?v=v136-20261230-silver-compare" defer></script>
-    <script src="theme.js?v=v136-20261230-silver-compare" defer></script>
-    <script src="common.js?v=v136-20261230-silver-compare" defer></script>
-    <script src="tools.js?v=v136-20261230-silver-compare" defer></script>
+    <script src="i18n.js?v=v137-20261230-silver-shop" defer></script>
+    <script src="theme.js?v=v137-20261230-silver-shop" defer></script>
+    <script src="common.js?v=v137-20261230-silver-shop" defer></script>
+    <script src="tools.js?v=v137-20261230-silver-shop" defer></script>
     <!-- analytics.js: inert (no request, no DOM, no storage) unless FEATURE_FLAGS.analytics is on
          AND its endpoint is set. After app.js so it can never delay first render. -->
-    <script src="analytics.js?v=v136-20261230-silver-compare" defer></script>
+    <script src="analytics.js?v=v137-20261230-silver-shop" defer></script>
     <script>
       if ("serviceWorker" in navigator) {
         window.addEventListener("load", () => {

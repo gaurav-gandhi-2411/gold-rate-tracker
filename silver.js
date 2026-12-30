@@ -4,9 +4,12 @@
 
 const SILVER_URL = "data/silver_rate.json";
 const SILVER_HISTORY_URL = "data/silver_history.json";
+const SILVER_SHOP_URL = "data/silver_shop.json"; // asked for only while the flag silver_shop_price is on
+const SILVER_SHOP_DAYS = 4; // as in ml/silver_shop.py: an older listed rate is not shown
 const SILVER_OLD_DAYS = 5; // IBJA's longest normal break (weekend plus holidays) in the four months to 2026-12-24
 const SILVER_MAX_STEP = 0.15; // as in ml/silver.py: a step this big that the next day takes back is a wrong rate
 let silverData = null;    // null: loading, false: not available
+let silverShop = false;   // false: none, else the shop's listed rate
 let silverHistory = null; // null: loading, false: not available, else [[ISO date, ₹ per kg], ...]
 let silverRange = "30";
 let silverChart = null;
@@ -22,6 +25,13 @@ function silverValidate(d, nowMs = Date.now()) {
   const c = d.change;
   if (c !== null && !(c && Number.isFinite(c.per_kg) && c.per_kg < d.per_kg && isDay(c.since) && ["am", "pm"].includes(c.since_fix))) return null;
   return d;
+}
+
+// One jeweller's listed rate if every field is sound and it is at most SILVER_SHOP_DAYS old, else null. Pure.
+function silverShopValidate(d, nowMs = Date.now()) {
+  if (!d || d.schema !== 1 || d.purity !== "999" || !isDay(d.date) || !Number.isFinite(d.per_g) || d.per_g < 10 || d.per_g >= 10000) return null; // rupees per gram
+  const age = silverAgeDays(d.date, nowMs);
+  return age >= 0 && age <= SILVER_SHOP_DAYS ? d : null;
 }
 
 // The chart's rows if the whole series is sound, else null: one day per row, oldest first, no weekend, nothing
@@ -83,9 +93,29 @@ function silverBody(d, nowMs = Date.now()) {
     <p class="calc-disclaimer${old ? " calc-error" : ""}" data-silver-note="${old ? "old" : age > 0 ? "latest" : "today"}">${note}</p>`;
 }
 
+function silverShopBody(d, nowMs = Date.now()) {
+  const two = (n) => n.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  // XSS-safe: only validated numbers and dates, formatted here, and t() catalogue strings are interpolated.
+  return `
+    <h2 class="silver-kind">${t("silverShopHeading")}</h2>
+    <p class="silver-rate">₹${two(d.per_g)} <span class="silver-unit">${t("silverShopPerG")}</span></p>
+    <p class="silver-small">${t("silverShopSmall", { ten: two(d.per_g * 10), kg: fmtINR(d.per_g * 1000) })}</p>
+    <p class="silver-when">${t("silverShopSource", { date: fmtDateShort(d.date, true) })}</p>
+    <p class="calc-disclaimer">${t(silverAgeDays(d.date, nowMs) > 0 ? "silverShopLatest" : "silverShopToday")} ${t("silverShopGst")}</p>`;
+}
+
+// With a shop's rate it is the headline and IBJA's is the reference below it; without one, IBJA's alone.
 function renderSilver() {
   const body = document.getElementById("silver-body");
-  if (body) body.innerHTML = silverBody(silverData);
+  const shop = document.getElementById("silver-shop");
+  if (body) {
+    const ref = silverShop ? `<h2 class="silver-kind">${t("silverRefHeading")}</h2><p class="calc-disclaimer">${t("silverSource")}</p>` : "";
+    body.innerHTML = ref + silverBody(silverData);
+    body.classList.toggle("silver-ref", Boolean(silverShop));
+    document.getElementById("silver-source").hidden = Boolean(silverShop);
+    shop.hidden = !silverShop;
+    shop.innerHTML = silverShop ? silverShopBody(silverShop) : "";
+  }
   renderSilverCost();
 }
 
@@ -358,10 +388,12 @@ function renderSilverPage() {
 // A failed re-fetch keeps what the page already shows.
 async function loadSilver() {
   const get = async (flag, url, validate) => (silverOn(flag) ? validate(await loadJSON(url).catch(() => null)) : null);
-  const [d, rows] = await Promise.all([
+  const [d, rows, shop] = await Promise.all([
     get("silver_rate", SILVER_URL, silverValidate),
     get("silver_history", SILVER_HISTORY_URL, silverHistoryValidate),
+    get("silver_shop_price", SILVER_SHOP_URL, silverShopValidate),
   ]);
+  silverShop = shop || (silverShop && silverShopValidate(silverShop)) || false;
   if (d || !silverData) silverData = d || false;
   if (rows || !silverHistory) silverHistory = rows || false;
   renderSilverPage();

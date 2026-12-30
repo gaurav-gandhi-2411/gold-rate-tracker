@@ -2997,6 +2997,9 @@ html[lang="hi"] .nr-live-record { font-size: 0.875rem; }
 .silver-change, .silver-when { font-size: var(--ts-sm); margin: var(--space-2) 0 0; }
 .silver-when { color: var(--cream-dim); }
 .silver-compare { margin-bottom: clamp(40px, 9vw, 56px); }
+.silver-kind { margin: 0 0 var(--space-2); font-size: var(--ts-sm); color: var(--cream-dim); }
+#silver-shop:not([hidden]) + #silver-body { margin-top: var(--space-3); }
+.silver-ref .silver-rate { font-size: clamp(22px, 5vw, 30px); }
 :root[data-page="silver"] .silver-compare .section-karat-note.chart-source-note { margin-top: var(--space-3); }
 .silver-week { margin: var(--space-3) 0 0; color: var(--cream-dim); }
 /* Three short columns: one table at every width, no card list. */
