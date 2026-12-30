@@ -151,7 +151,7 @@
     <link rel="preload" href="fonts/fraunces-variable-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="fonts/dmsans-variable-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="fonts/rupee-sign.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="style.css?v=v138-20261230-silver-movers" />
+    <link rel="stylesheet" href="style.css?v=v139-20261230-bar-language" />
   </head>
   <body>
     <div class="grain" aria-hidden="true"></div>
@@ -356,16 +356,16 @@
             onload="if (window.__onChartReady) window.__onChartReady()"></script>
     <!-- flags.js must execute before app.js (both deferred; document order preserves this) --
          renderFlaggedFeatures() reads FEATURE_FLAGS/isFeatureOn() from it. -->
-    <script src="flags.js?v=v138-20261230-silver-movers" defer></script>
+    <script src="flags.js?v=v139-20261230-bar-language" defer></script>
     <!-- i18n.js must execute before app.js (both deferred; document order preserves this) --
          app.js calls t()/getLang()/setLang() at its own top level (currentLang = getLang()). -->
-    <script src="i18n.js?v=v138-20261230-silver-movers" defer></script>
-    <script src="theme.js?v=v138-20261230-silver-movers" defer></script>
-    <script src="common.js?v=v138-20261230-silver-movers" defer></script>
-    <script src="silver.js?v=v138-20261230-silver-movers" defer></script>
+    <script src="i18n.js?v=v139-20261230-bar-language" defer></script>
+    <script src="theme.js?v=v139-20261230-bar-language" defer></script>
+    <script src="common.js?v=v139-20261230-bar-language" defer></script>
+    <script src="silver.js?v=v139-20261230-bar-language" defer></script>
     <!-- analytics.js: inert (no request, no DOM, no storage) unless FEATURE_FLAGS.analytics is on
          AND its endpoint is set. After app.js so it can never delay first render. -->
-    <script src="analytics.js?v=v138-20261230-silver-movers" defer></script>
+    <script src="analytics.js?v=v139-20261230-bar-language" defer></script>
     <script>
       if ("serviceWorker" in navigator) {
         window.addEventListener("load", () => {
