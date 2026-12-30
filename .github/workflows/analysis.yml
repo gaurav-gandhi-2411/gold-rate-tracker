@@ -42,6 +42,7 @@ on:
           - band_monitor
           - silver_088
           - silver_088b
+          - shop_fallback
 
 permissions:
   contents: read
