@@ -33,6 +33,7 @@ What the flag does once merged (all tested, see §6):
 | `ml/inference.py` tier 3 | A disabled fusion retailer is never fetched and never named in `fusion_sources` or the banner |
 | `ml/inference.py` tier 4 | With Tanishq off, the "last Tanishq price" fallback is removed. If IBJA and fusion both fail, inference raises and `forecast.json` is left as it was. |
 | `ml/shadow_fusion.py` | Not fetched and not appended to `data/fusion_snapshots.parquet` |
+| `ml/silver_shop.py` | With Malabar off: no request, and `data/silver_shop.json` (the silver page's shop price) is removed at the next run |
 | `ml/calibration.py` | With Tanishq off: no refit and no band-coverage rescoring. The last fitted coefficients are kept. |
 
 ## 2. Stop the fetch right now, before the PR merges (2 min, GG)

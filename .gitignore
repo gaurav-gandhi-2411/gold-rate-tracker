@@ -42,6 +42,7 @@ scripts/screenshot_*.mjs
 /reports/vol_regime_prereg_gld_2004_2012.csv
 /data/ibja_rates.parquet
 /data/ibja_silver.parquet*
+/data/silver_shop_history.json
 /data/fusion_snapshots.parquet
 /data/shadow_fusion_output.json
 /data/feature_store/snapshots.parquet

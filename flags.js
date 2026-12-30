@@ -41,6 +41,10 @@ const FEATURE_FLAGS = Object.freeze({
   // permission. THE TAKEDOWN SWITCH (steps in ADR 059): off, the page hides the chart and ml/silver.py, which
   // reads this same line, stops publishing the rates. Needs a SW VERSION bump.
   silver_history: true,
+  // One jeweller's listed silver rate (Malabar Gold & Diamonds) above IBJA's on the silver page. OFF until GG turns
+  // it on (ADR 059, addendum of 2026-12-29). ml/silver_shop.py reads this same line: off, it publishes no shop rate.
+  // Needs a SW VERSION bump.
+  silver_shop_price: false,
 });
 
 // Returns true only if:

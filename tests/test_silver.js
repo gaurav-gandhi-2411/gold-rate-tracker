@@ -46,7 +46,7 @@ test("the age counts IST calendar days", () => {
 });
 
 test("both languages have every string, and none advises or forecasts", () => {
-  assert.equal(Object.keys(en).length, 48);
+  assert.equal(Object.keys(en).length, 56);
   assert.deepEqual(Object.keys(en), Object.keys(hi));
   for (const v of [...Object.values(en), ...Object.values(hi)]) {
     assert.doesNotMatch(v, /should|buy|sell|cheap|will (rise|fall)|expected|ख़?रीद|बेच|सस्त|बढ़ेगा|गिरेगा/i, v);
@@ -202,4 +202,21 @@ test("the 30-day changes: refused unless sound and recent, and told without a fo
     + "which adds to the price in India. IBJA's silver rate changed by −3.1% in the same time.");
   assert.match(text({ ...good, silver_usd_pct: 2, usd_inr_pct: -0.4, ibja_pct: 1.6 }), /rose by 2\.0%.*strengthened by 0\.4%.*\+1\.6%/);
   assert.match(text({ ...good, silver_usd_pct: 0, usd_inr_pct: 0, ibja_pct: 0 }), /did not change\. The rupee did not change.*changed by 0\.0%/);
+});
+
+test("a shop's listed rate is shown only when sound and at most four days old", () => {
+  const f = app.pure("silverShopValidate");
+  const now = Date.parse("2026-12-24T08:00:00Z");
+  const good = { schema: 1, source: "x", purity: "999", date: "2026-12-24", time: "10:11", per_g: 111 };
+  assert.ok(f(good, now) && f({ ...good, date: "2026-12-20" }, now));
+  for (const bad of [null, 5, { ...good, schema: 2 }, { ...good, purity: "925" }, { ...good, per_g: 0 }, { ...good, per_g: 1e-6 }, { ...good, per_g: 99999999 }, { ...good, per_g: "111" },
+    { ...good, date: "2026-12-19" }, { ...good, date: "2026-12-25" }, { ...good, date: "<b>" }]) {
+    assert.equal(f(bad, now), null, JSON.stringify(bad));
+  }
+  const body = app.pure("silverShopBody")(good, now);
+  assert.match(body, /₹111\.00 .*per gram/);
+  assert.match(body, /₹1,110\.00 per 10 g · ₹1,11,000 per kg/);
+  assert.match(body, /Malabar Gold & Diamonds' listed rate for 999 silver on 24 Dec 2026\. Other shops can list a different rate\./);
+  assert.match(body, /Today's rate\. The listing does not say whether GST is included\./);
+  assert.match(app.pure("silverShopBody")({ ...good, date: "2026-12-22" }, now), /The latest rate we have read\./);
 });

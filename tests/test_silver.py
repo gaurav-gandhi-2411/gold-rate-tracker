@@ -448,6 +448,9 @@ def test_the_committed_silver_files() -> None:
         "data/silver_history.json",
         "data/silver_rate.json",
         "data/silver_movers.json",
+        "data/encrypted/data/silver_shop_history.json.enc",  # ml/silver_shop.py
+        "data/encrypted/data/silver_shop_history.json.sha256.json",
+        "data/silver_shop.json",  # only while its flag is on (tests/test_silver_shop.py)
     }
     m = json.loads((ROOT / "data/silver_movers.json").read_text(encoding="utf-8"))
     # percentages and dates only, never a price; {"schema": 1} alone when there is nothing to show
@@ -496,6 +499,8 @@ def test_no_model_reads_silver() -> None:
     allowed = {"ml/silver.py", "scripts/data_crypt.py"}
     allowed.add("ml/shadow_088.py")  # the forecast under test (ADR 088)
     allowed.add("ml/silver_movers.py")  # the page's 30-day changes; display only
+    # checks a shop's listed rate against the published one; display only
+    allowed.add("ml/silver_shop.py")
     allowed.add("scripts/analysis_silver_088.py")  # its backtest, on the published history
     allowed.add("scripts/analysis_research_089.py")  # exploratory backtest, same file (ADR 089)
     # compares the published history with world silver, report-only

@@ -12,7 +12,7 @@ from ml import silver_movers as m
 ROWS = [["2026-11-13", 90_000], ["2026-11-16", 100_000], ["2026-11-20", 7], ["2026-12-18", 97_000]]
 
 
-def bars(silver_last: float = 48.0, inr_last: float = 91.0) -> pd.DataFrame:
+def bars(symbol: str = "", silver_last: float = 48.0, inr_last: float = 91.0) -> pd.DataFrame:
     """Hourly bars around the two days' 11:30 UTC; the bar that ends after 11:30 must never be read."""
     idx = [
         pd.Timestamp(f"{d}T{h}:00Z")
@@ -68,14 +68,47 @@ def test_a_run_writes_the_file_and_a_failed_fetch_keeps_it(files: tuple[Path, Pa
     m.run(*files, fetch=bars, show=True)
     before = files[1].read_text(encoding="utf-8")
     assert json.loads(before)["silver_usd_pct"] == -4.0
-    m.run(*files, fetch=lambda: None, show=True)
+    m.run(*files, fetch=lambda s: None, show=True)
     assert files[1].read_text(encoding="utf-8") == before
 
 
 def test_the_takedown_switch_and_a_refused_result_empty_the_file(files: tuple[Path, Path]) -> None:
     m.run(*files, fetch=bars, show=True)
-    m.run(*files, fetch=lambda: bars(silver_last=56.0), show=True)
+    m.run(*files, fetch=lambda s: bars(silver_last=56.0), show=True)
     assert json.loads(files[1].read_text(encoding="utf-8")) == {"schema": 1}
     m.run(*files, fetch=bars, show=True)
-    m.run(*files, fetch=lambda: pytest.fail("no request while the switch is off"), show=False)
+    m.run(*files, fetch=lambda s: pytest.fail("no request while the switch is off"), show=False)
     assert json.loads(files[1].read_text(encoding="utf-8")) == {"schema": 1}
+
+
+def test_the_contract_is_the_nearest_traded_month_that_is_not_about_to_expire() -> None:
+    for day, want in (
+        ("2026-11-20", "SIZ26.CMX"),  # 11 days before December
+        ("2026-11-21", "SIZ26.CMX"),  # 10
+        ("2026-11-22", "SIH27.CMX"),  # 9
+        ("2026-12-29", "SIH27.CMX"),
+        ("2027-02-19", "SIH27.CMX"),
+        ("2027-02-20", "SIK27.CMX"),
+        ("2027-08-23", "SIZ27.CMX"),
+        ("2028-02-20", "SIH28.CMX"),  # a leap year has one day more
+    ):
+        assert m.contract(day) == want, day
+
+
+def test_a_contract_change_between_the_dates_does_not_enter_the_figure(files) -> None:
+    """Two contracts, each unchanged for 30 days, March 1.2% dearer. A series that steps between them would say +1.2%."""
+    asked: list[str] = []
+    price = {"SIZ26.CMX": 50.0, "SIH27.CMX": 50.6}
+
+    def fetch(symbol: str) -> pd.DataFrame:
+        asked.append(symbol)
+        return bars().assign(silver_usd=price[symbol])
+
+    m.run(*files, fetch=fetch, show=True)
+    assert asked == ["SIH27.CMX"]  # one contract, asked for once, for both dates
+    assert json.loads(files[1].read_text(encoding="utf-8"))["silver_usd_pct"] == 0.0
+
+
+def test_the_stepping_series_is_never_asked_for() -> None:
+    source = Path(m.__file__).read_text(encoding="utf-8")
+    assert '"SI=F"' not in source and "'SI=F'" not in source
