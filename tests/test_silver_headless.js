@@ -338,6 +338,29 @@ try {
         return [document.querySelector(".bottom-nav .active").dataset.section, last <= document.querySelector(".bottom-nav").getBoundingClientRect().top + 1];
       });
       check(`${route} ${width} px: at the end Info is current and the bar covers no text`, end.join() === "section-info,true", end);
+      // the other language has another height: the section being read stays marked, until the reader moves on
+      const mark = () => page.evaluate(() => document.querySelector(".bottom-nav .active").dataset.section);
+      for (const s of ["section-info", "section-history", "section-trend"]) {
+        await page.click(`.bottom-nav [data-section="${s}"]`);
+        await page.waitForTimeout(1500);
+        const before = await mark();
+        for (const lang of route.startsWith("/hi/") ? ["en", "hi"] : ["hi", "en"]) {
+          await page.selectOption("#lang-toggle", lang);
+          await page.waitForTimeout(500);
+          check(`${route} ${width} px: at ${s}, a switch to ${lang} keeps the mark`, (await mark()) === before, [before, await mark()]);
+        }
+      }
+      await page.evaluate(() => window.scrollTo(0, 0)); // a scroll with no wheel, touch or key
+      await page.waitForTimeout(500);
+      check(`${route} ${width} px: scrolling away afterwards marks the new section`, (await mark()) === "section-home");
+      // a switch just after a tap must not stop the page on its way
+      await page.click('.bottom-nav [data-section="section-history"]');
+      await page.waitForTimeout(150);
+      await page.selectOption("#lang-toggle", route.startsWith("/hi/") ? "en" : "hi");
+      await page.waitForTimeout(2000);
+      // the text above changes height on the way, by an amount that depends on the fonts; a stopped scroll is hundreds of px off
+      const top = await page.evaluate(() => document.getElementById("section-history").getBoundingClientRect().top);
+      check(`${route} ${width} px: a switch during the scroll still ends at the section, marked`, Math.abs(top) < 200 && (await mark()) === "section-history", [top, await mark()]);
       check(`${route} ${width} px: no page errors`, !seen.errors.length, seen.errors);
       await ctx.close();
     }
@@ -345,8 +368,9 @@ try {
   console.log("\nWhat's moving the price");
   {
     const day = (n) => new Date(Date.now() - n * 86_400_000).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+    served["/data/silver_movers.json"] = { schema: 1 }; // never the repo's own file: it changes every few hours
     const { ctx, page } = await open("/silver/", 360);
-    check("no file: no section", !(await page.locator("#silver-movers").isVisible()));
+    check("nothing to show: no section", !(await page.locator("#silver-movers").isVisible()));
     await ctx.close();
     served["/data/silver_movers.json"] = { schema: 1, from: day(31), to: day(1), ibja_pct: -3.1, silver_usd_pct: -4.2, usd_inr_pct: 1.2 };
     for (const route of ["/silver/", "/hi/silver/"]) {
