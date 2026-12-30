@@ -276,7 +276,7 @@ function initLangToggle(apply) {
     langToggle.value = currentLang;
     // Switches in place (no navigation between / and hi/): the page keeps its state and the live
     // region announces the change (tests/test_narrowing_range_headless.js).
-    langToggle.addEventListener("change", () => apply(langToggle.value));
+    langToggle.addEventListener("change", () => keepReadingPlace(() => apply(langToggle.value)));
   }
 }
 
@@ -452,6 +452,25 @@ function initShare({ title, text }) {
 // (style.css). An item whose section is hidden is hidden too. The order of the links is the order of the page.
 
 let navLockedUntil = 0;
+let navKept = null; // after a language switch: the section being read, until the reader moves
+
+// The other language's text has another height: hold the section being read where it is on the screen, and keep it
+// marked in the bar. Without this the page slid under the reader and the bar named another section.
+function keepReadingPlace(change) {
+  const el = document.getElementById(document.querySelector(".bottom-nav-item.active")?.dataset.section ?? "");
+  const top = el?.getBoundingClientRect().top;
+  change();
+  if (!el || el.hidden) return;
+  window.scrollBy({ top: el.getBoundingClientRect().top - top, behavior: "instant" });
+  navKept = el.id;
+  setActiveNav(el.id);
+  const moved = ["wheel", "touchmove", "pointerdown", "keydown"];
+  const letGo = () => {
+    navKept = null;
+    moved.forEach((type) => window.removeEventListener(type, letGo, true));
+  };
+  moved.forEach((type) => window.addEventListener(type, letGo, { capture: true, passive: true }));
+}
 
 function setActiveNav(activeId) {
   document.querySelectorAll(".bottom-nav-item").forEach((item) => {
@@ -470,6 +489,7 @@ function updateSectionNav() {
     if (!item.hidden) sections.push(el);
   });
   if (!sections.length || Date.now() < navLockedUntil) return;
+  if (navKept && sections.some((el) => el.id === navKept)) { setActiveNav(navKept); return; }
   const header = document.getElementById("utility-row")?.getBoundingClientRect().height ?? 52;
   const line = header + 24; // px from the top: a section whose top is above this line is being read
   let active = sections[0];

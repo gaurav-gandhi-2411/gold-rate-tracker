@@ -338,6 +338,22 @@ try {
         return [document.querySelector(".bottom-nav .active").dataset.section, last <= document.querySelector(".bottom-nav").getBoundingClientRect().top + 1];
       });
       check(`${route} ${width} px: at the end Info is current and the bar covers no text`, end.join() === "section-info,true", end);
+      // the other language has another height: the section being read stays put and stays marked
+      for (const s of ["section-info", "section-history", "section-trend"]) {
+        await page.click(`.bottom-nav [data-section="${s}"]`);
+        await page.waitForTimeout(1500);
+        const place = () => page.evaluate((id) => [document.querySelector(".bottom-nav .active").dataset.section, Math.round(document.getElementById(id).getBoundingClientRect().top)], s);
+        const before = await place();
+        for (const lang of [route === "/silver/" ? "hi" : "en", route === "/silver/" ? "en" : "hi"]) {
+          await page.selectOption("#lang-toggle", lang);
+          await page.waitForTimeout(500);
+          const after = await place();
+          check(`${route} ${width} px: at ${s}, a switch to ${lang} keeps the section and its mark`, after[0] === before[0] && Math.abs(after[1] - before[1]) <= 2, [before, after]);
+        }
+      }
+      await page.mouse.wheel(0, -20000);
+      await page.waitForTimeout(500);
+      check(`${route} ${width} px: scrolling away afterwards marks the new section`, (await page.evaluate(() => document.querySelector(".bottom-nav .active").dataset.section)) === "section-home");
       check(`${route} ${width} px: no page errors`, !seen.errors.length, seen.errors);
       await ctx.close();
     }
