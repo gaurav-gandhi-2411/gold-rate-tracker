@@ -18,6 +18,7 @@
 import http from "node:http";
 import path from "node:path";
 import fs from "node:fs";
+import { readServed } from "./helpers/site_data.js";
 import os from "node:os";
 import { fileURLToPath } from "node:url";
 import pkg from "../scraper/node_modules/playwright/index.js";
@@ -53,8 +54,8 @@ function build(name, { version, worker, tagged }) {
   fs.mkdirSync(path.join(dir, "data"), { recursive: true });
   for (const f of SHELL) fs.copyFileSync(path.join(ROOT, f), path.join(dir, f));
   for (const d of ["icons", "fonts"]) fs.cpSync(path.join(ROOT, d), path.join(dir, d), { recursive: true });
-  for (const f of fs.readdirSync(path.join(ROOT, "data"))) {
-    if (f.endsWith(".json")) fs.copyFileSync(path.join(ROOT, "data", f), path.join(dir, "data", f));
+  for (const f of fs.readdirSync(path.join(ROOT, "tests", "fixtures", "site_data"))) {
+    if (f.endsWith(".json")) fs.writeFileSync(path.join(dir, "data", f), readServed(path.join(ROOT, "data", f)));
   }
   // The marker each file carries lets the test see which build a piece of the page came from.
   fs.appendFileSync(path.join(dir, "app.js"), `\nwindow.__JS_BUILD__ = ${JSON.stringify(name)};\n`);

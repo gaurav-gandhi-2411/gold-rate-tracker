@@ -11,6 +11,7 @@
 import http from "node:http";
 import path from "node:path";
 import fs from "node:fs";
+import { readServed } from "./helpers/site_data.js";
 import pkg from "../scraper/node_modules/playwright/index.js";
 import { LOCAL_ONLY_ARGS } from "./helpers/local_only_browser.js";
 
@@ -53,7 +54,7 @@ const server = http.createServer(async (req, res) => {
     return typeof s === "number" ? send(s, "text/plain", "") : send(200, "application/json", JSON.stringify(s));
   }
   try {
-    let body = fs.readFileSync(path.join(ROOT, url));
+    let body = readServed(path.join(ROOT, url));
     if (url === "/flags.js") for (const f of off) body = String(body).replace(`${f}: true,`, `${f}: false,`);
     return send(200, MIME[path.extname(url)] || "application/octet-stream", body);
   } catch { return send(404, "text/plain", "Not found"); }

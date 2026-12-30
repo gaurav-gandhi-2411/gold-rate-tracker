@@ -9,6 +9,7 @@
 import http from "node:http";
 import path from "node:path";
 import fs from "node:fs";
+import { readServed, readSiteJson } from "./helpers/site_data.js";
 import pkg from "../scraper/node_modules/playwright/index.js";
 import { narrowingBlock } from "./helpers/narrowing_fixture.js";
 const { chromium } = pkg;
@@ -32,7 +33,7 @@ function startServer(root) {
     const filePath = path.join(root, urlPath === "/" ? "index.html" : urlPath);
     const ext = path.extname(filePath);
     try {
-      let data = fs.readFileSync(filePath);
+      let data = readServed(filePath);
       // The cases below start from the flag OFF, also once an ADR 082 band has switched it on for real.
       if (path.basename(filePath) === "flags.js") data = String(data).replace("narrowing_range: true,", "narrowing_range: false,");
       res.writeHead(200, { "Content-Type": MIME[ext] || "application/octet-stream" });
@@ -171,7 +172,7 @@ async function run() {
     // Flag off must still be a zero DOM diff against the baseline load, and the variant with the
     // flag hardcoded true must show the card, so this check can fail loud. page.route rewrites
     // only the response body of data/forecast.json; no file in the repo changes.
-    const realForecast = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "forecast.json"), "utf8"));
+    const realForecast = readSiteJson("forecast.json");
     const serveForecastWithNarrowing = (page) => page.route("**/data/forecast.json*", (route) =>
       route.fulfill({
         status: 200,
