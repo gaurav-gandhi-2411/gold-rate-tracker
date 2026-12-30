@@ -386,9 +386,10 @@ Mistakes and what caught them:
 | Item | Status | Evidence |
 |---|---|---|
 | Malabar silver reader | RUNNING, flag off | first reading in run 52764456311: encrypted store on master, no public file, no rate in the log |
-| Its second run | FAILED at the data merge, after a good read | run 52766624017 waited behind the first, had checked out the older commit, and its data conflicted. `shadow-fusion.yml` now checks out the tip of master, as `check-price.yml` does |
-| Silver movers and the contract change | #5372 | Yahoo's `SI=F` stepped about 1.2% on 2026-11-25. Now one dated contract on both dates: over 22 days the average distance to IBJA's own change is 0.96 points instead of 1.48 |
-| Test that timed out on a data pull request | FIXED | run 52686752879: `test_page_v2_headless.js` waited for outside CDNs. Stalling either CDN reproduces it. A check now covers every browser test |
+| Its second run | FAILED at the data merge, after a good read | run 52766624017 waited behind the first, had checked out the older commit, and its data conflicted. `shadow-fusion.yml` now checks out the tip of master, as `check-price.yml` does (#5376; run 52782730442 finished cleanly and made no second request to the shop) |
+| Silver movers and the contract change | LIVE, #5372 | Yahoo's `SI=F` stepped about 1.2% on 2026-11-25. Now one dated contract on both dates: over 22 days the average distance to IBJA's own change is 0.96 points instead of 1.48 |
+| Test that timed out on a data pull request | FIXED, #5381 | run 52686752879: `test_page_v2_headless.js` waited for outside CDNs. Stalling either CDN reproduces it. A check now covers every browser test |
 | Bar highlight after a language switch | FIXED on a branch | the other language's text has another height, so the page slid under the reader |
 | ADR 085 near-fix slots | LOGGING, with a limit | 72 entries over 6 weekdays. The 5-minute version is skipped on 47. Yahoo's 5-minute rupee bars stop before 17:00 IST, so it can never work for the morning rate, whose starting point is the 17:00 IST rate, nor at the 11:00Z slot. The rule is frozen; this goes to its first read |
-| The site at each issue slot | ONE GAP | 2026-12-14 to 12-30, 13 weekdays: the page was refreshed between the slot and the rate on 12 of 12 (22:15Z), 13 (06:30Z), 13 (08:30Z) and 1 of 13 (10:30Z). A Worker start at 10:30Z is prepared; GG deploys it |
+| The site at each issue slot | ONE GAP | 2026-12-14 to 12-30, 13 weekdays: the page was refreshed between the slot and the rate on 12 of 12 (22:15Z), 13 (06:30Z), 13 (08:30Z) and 1 of 13 (10:30Z). A Worker start at 10:30Z is merged (#5384) and takes effect when GG deploys the Worker |
+| "How accurate is it?" per window | PREPARED, flag `accuracy_by_window` off, on a branch | live days, average miss against no change, how often the range held; a window appears from 10 live days. Hindi: 6 of 6 lines pass two model families (run 52779808428), not native review |
