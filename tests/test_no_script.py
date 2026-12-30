@@ -76,3 +76,19 @@ def test_the_site_name_is_on_the_home_page_only() -> None:
     data = json.loads(m.group(1))
     assert (data["@type"], data["url"]) == ("WebSite", hp.HOME)
     assert all("ld+json" not in t for t in PAGES.values())
+
+
+def test_a_filled_text_is_escaped_and_a_built_one_is_left_alone() -> None:
+    strings = '\n  hi: {\n    a: "x < y & z",\n    b: ({ n }) => `${n}`,\n'
+    page = '<p data-i18n="a">old</p><p data-i18n="b">kept</p>'
+    want = '<p data-i18n="a">x &lt; y &amp; z</p><p data-i18n="b">kept</p>'
+    assert hp.fill_text("hi", strings, page) == want
+
+
+def test_close_buttons_can_be_tapped_and_source_links_do_not_rely_on_colour() -> None:
+    for name in ("pwa-help-close", "install-prompt-close", "first-visit-close"):
+        rule = CSS.split(f"\n.{name} {{\n", 1)[1].split("}", 1)[0]
+        for side in ("min-width", "min-height"):
+            size = re.search(rf"{side}: (\d+)px;", rule)
+            assert size is not None and int(size.group(1)) >= 24, (name, side)
+    assert re.search(r"^\.calc-disclaimer a \{ text-decoration: underline;", CSS, re.M)
