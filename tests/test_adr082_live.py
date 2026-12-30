@@ -21,6 +21,8 @@ from ml import shadow_082 as sh
 
 from tests.test_analysis_anchored_p4_r4 import _world
 
+pytestmark = pytest.mark.usefixtures("own_side_files")
+
 ROOT = Path(__file__).resolve().parent.parent
 
 EVENTS, KNOWN, LOGP, GTS, GV = _world(prem_sd=0.01)

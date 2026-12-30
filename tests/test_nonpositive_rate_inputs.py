@@ -23,6 +23,8 @@ from ml.data_sanity import positive_or_nan, sanitize_ibja
 
 from tests.test_inference_main import _disable_fusion, _make_backtest, _make_probe
 
+pytestmark = pytest.mark.usefixtures("own_side_files")
+
 
 @pytest.fixture(autouse=True)
 def _fast(monkeypatch):

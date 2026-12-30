@@ -63,6 +63,16 @@ def _polite_http_no_real_sleep():
     policy.reset()
 
 
+@pytest.fixture
+def own_side_files(monkeypatch, tmp_path):
+    """A full inference or next-fix run reads the list of unpublished days and writes the macro cache's age through
+    module-level paths in the real data/, whatever data directory the test gives it. Point both at the test's own."""
+    from ml import macro, nextfix
+
+    monkeypatch.setattr(macro, "_MACRO_STATUS_PATH", tmp_path / "macro_status.json")
+    monkeypatch.setattr(nextfix, "UNPUBLISHED_PATH", tmp_path / "no_unpublished_days.json")
+
+
 # Clock guard (fail mode, see tests/clock_guard.py): records unpinned real-clock reads.
 from tests import clock_guard as _clock_guard
 

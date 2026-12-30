@@ -89,15 +89,13 @@ def test_flag_on_without_a_source_returns_the_same_object(tmp_path: Path) -> Non
     assert nb.attach(fc, NOW, flags_js=FLAG_ON, source_path=tmp_path / "absent.json") is fc
 
 
-def test_today_forecast_json_bytes_are_unchanged_by_the_hook() -> None:
-    """The committed forecast.json, passed through attach with the real flags.js and the real data/
-    directory (no source file exists), serialises to the same bytes."""
-    path = ROOT / "data" / "forecast.json"
-    fc = json.loads(path.read_text(encoding="utf-8"))
+def test_a_forecast_is_unchanged_by_the_hook_as_the_site_runs() -> None:
+    """With the real flags.js, and no source file in data/, the forecast comes back as the same object."""
     assert not (ROOT / "data" / nb.SOURCE_NAME).exists()
-    out = nb.attach(fc, NOW)
-    assert out is fc
-    assert json.dumps(out, indent=2) + "\n" == json.dumps(fc, indent=2) + "\n"
+    fc = {"predicted_22k": 13000, "next_fix": {"active": True, "point": 13010.5}}
+    before = json.dumps(fc, indent=2)
+    assert nb.attach(fc, NOW) is fc
+    assert json.dumps(fc, indent=2) == before
 
 
 # --- building the block -----------------------------------------------------------------------------
