@@ -128,7 +128,7 @@ setuptools==84.2.1
     #   torch
 six==1.17.0
     # via python-dateutil
-soupsieve==4.1.5
+soupsieve==4.1.6
     # via
     #   -r ml/requirements.txt
     #   beautifulsoup4
