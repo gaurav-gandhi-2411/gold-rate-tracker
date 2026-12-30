@@ -1,50 +1,26 @@
 [
  {
   "id": "p000",
-  "string": "accTitle",
-  "kind": "heading",
-  "screen": "gold price page, inside 'How this works': a short section on how accurate the forecasts have been",
-  "en": "How accurate is it?",
-  "hi": "यह अनुमान कितना सही निकलता है?"
+  "string": "noScriptNote",
+  "kind": "sentence",
+  "screen": "gold and silver price pages: a strip at the top, shown only when the reader's browser has JavaScript turned off",
+  "en": "Please turn on JavaScript: this page cannot show the rates without it.",
+  "hi": "कृपया JavaScript चालू करें: इसके बिना यह पेज भाव नहीं दिखा सकता।"
  },
  {
   "id": "p001",
-  "string": "accLead",
-  "kind": "sentence",
-  "screen": "gold price page, inside 'How this works': a short section on how accurate the forecasts have been",
-  "en": "What each forecast has done since it went live, against India's official (IBJA) rate for 22K gold, per gram.",
-  "hi": "शुरू होने के बाद से हर अनुमान कितना सही रहा, भारत के आधिकारिक (IBJA) 22 कैरेट सोने के भाव से मिलाकर, प्रति ग्राम।"
+  "string": "heroLabelShop",
+  "kind": "label",
+  "screen": "gold price page: the line under the headline price, naming the jeweller whose listed rate is shown and when that rate was set",
+  "en": "Malabar Gold & Diamonds' listed 22K rate, set 10:15 AM today",
+  "hi": "Malabar Gold & Diamonds की साइट पर दिया 22 कैरेट सोने का भाव, आज सुबह 10:15 बजे का"
  },
  {
   "id": "p002",
-  "string": "accEvening",
-  "kind": "label",
-  "screen": "gold price page, inside 'How this works': a short section on how accurate the forecasts have been",
-  "en": "Late evening, for the next afternoon's rate:",
-  "hi": "देर शाम का अनुमान, अगली दोपहर के भाव के लिए:"
- },
- {
-  "id": "p003",
-  "string": "accMorning",
-  "kind": "label",
-  "screen": "gold price page, inside 'How this works': a short section on how accurate the forecasts have been",
-  "en": "After the morning rate, for the same afternoon's rate:",
-  "hi": "सुबह के भाव के बाद का अनुमान, उसी दोपहर के भाव के लिए:"
- },
- {
-  "id": "p004",
-  "string": "accAfternoon",
-  "kind": "label",
-  "screen": "gold price page, inside 'How this works': a short section on how accurate the forecasts have been",
-  "en": "After the afternoon rate, for the next morning's rate:",
-  "hi": "दोपहर के भाव के बाद का अनुमान, अगली सुबह के भाव के लिए:"
- },
- {
-  "id": "p005",
-  "string": "accRow",
+  "string": "heroShopNote",
   "kind": "sentence",
-  "screen": "gold price page, inside 'How this works': a short section on how accurate the forecasts have been",
-  "en": "over 12 days it missed by ₹41 on average. Expecting no change missed by ₹63. The rate landed inside our range on 9 of 11 days.",
-  "hi": "12 दिनों में अनुमान और असली भाव में औसतन ₹41 का फ़र्क़ रहा। अगर मान लेते कि भाव नहीं बदलेगा, तो फ़र्क़ ₹63 रहता। 11 में से 9 दिन भाव हमारी बताई सीमा के अंदर रहा।"
+  "screen": "gold price page: a small line under the headline price, saying why another jeweller's rate is shown",
+  "en": "Shown because we have no recent reading of Tanishq's rate. Other shops can list a different rate.",
+  "hi": "यह भाव इसलिए दिखाया गया है क्योंकि हमारे पास Tanishq का हाल का भाव नहीं है। दूसरी दुकानों का भाव अलग हो सकता है।"
  }
 ]
