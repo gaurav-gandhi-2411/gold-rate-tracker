@@ -94,20 +94,25 @@ def test_nothing_failed_writes_no_warning(tmp_path) -> None:
     assert not (tmp_path / "summary.md").exists()
 
 
-def test_a_run_is_copied_to_the_ops_log_once(monkeypatch, tmp_path) -> None:
+def test_a_step_is_copied_to_the_ops_log_once_a_day(monkeypatch, tmp_path) -> None:
     log: list[str] = []
     rows = [
         ("2026-12-30 16:17", "lint.yml", "non-blocking: pwa-headless / silver_headless failed; the job did not -- x"),
         ("2026-12-30 16:20", "lint.yml", "ci-health: something else -- y"),
+        ("2026-12-30 16:40", "lint.yml", "non-blocking: pwa-headless / silver_headless failed; the job did not -- x"),
+        ("2026-12-30 16:40", "lint.yml", "non-blocking: pwa-js / other failed; the job did not -- x"),
+        ("2026-12-31 00:10", "lint.yml", "non-blocking: pwa-headless / silver_headless failed; the job did not -- x"),
     ]  # fmt: skip
     monkeypatch.setattr(nb.read_ops_log, "collect", lambda *_a, **_k: rows)
     monkeypatch.setattr(nb.ops_log, "read_remote", lambda _repo: ("sha", "\n".join(log)))
     monkeypatch.setattr(nb.ops_log, "record", lambda _s, title, _b, environ: log.append(title))
     now = datetime(2026, 12, 30, 17, tzinfo=UTC)
-    assert nb.copy("o/r", "lint.yml", now, {}) == 1
+    assert nb.copy("o/r", "lint.yml", now, {}) == 3
     assert nb.copy("o/r", "lint.yml", now, {}) == 0
     assert log == [
-        "pwa-headless / silver_headless failed; the job did not (lint.yml run of 2026-12-30 16:17Z)"
+        "pwa-headless / silver_headless failed; the job did not (lint.yml run of 2026-12-30 16:17Z)",
+        "pwa-js / other failed; the job did not (lint.yml run of 2026-12-30 16:40Z)",
+        "pwa-headless / silver_headless failed; the job did not (lint.yml run of 2026-12-31 00:10Z)",
     ]
 
 
