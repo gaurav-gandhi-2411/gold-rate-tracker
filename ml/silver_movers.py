@@ -9,7 +9,8 @@ taken as the last bar that had ended by 17:00 IST on the day, the time of IBJA's
 
 The SAME dated contract is read on both dates (``contract``). Yahoo's SI=F is not used: it steps from one contract to
 the next (on 2026-11-25 from December to March, about 1.2% higher), and a 30-day change across that day would count
-the step as a price move.
+the step as a price move. What stays in the figure: a dated contract slowly loses its premium over the spot price, so
+over 30 days it reads roughly half a point lower than spot (estimated from a few days' contract prices, not measured).
 
 The file says nothing (EMPTY, which the page does not show) when the flag ``silver_history`` is off, when a price near either
 date is missing, or when the parts do not add up to IBJA's change within MAX_GAP points: then one of them is a bad
