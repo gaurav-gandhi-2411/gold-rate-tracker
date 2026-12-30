@@ -179,9 +179,9 @@ channel in this Worker keeps working exactly as before either way.
 
 `src/dispatch_check_price.mjs` runs on the same 30-minute tick. In four UTC windows (US close
 22:15 + 30 min, IBJA AM 06:30 + 10 min, IBJA PM 11:30 + 10 min, and `us_session` 17:15, added
-2026-12-17 so no stretch between window starts exceeds 7 h 55; each open 90 min), and in two
-weekday-only windows added 2026-12-20 (`shadow_am_0530` and `shadow_pm_0830`, each open 60 min from
-ADR 082's frozen 05:30Z and 08:30Z issue slots, so those slots no longer depend on GitHub's cron or the
+2026-12-17 so no stretch between window starts exceeds 7 h 55; each open 90 min), and in three
+weekday-only windows (`shadow_am_0530` and `shadow_pm_0830`, added 2026-12-20, and `shadow_pm_1030`, added
+2026-12-30, each open 60 min from ADR 082's frozen 05:30Z, 08:30Z and 10:30Z issue slots, so those slots no longer depend on GitHub's cron or the
 laptop) it lists the last 10 `check-price.yml` runs and dispatches one on `master` only if no run is
 queued or in progress and none was created since the window opened. `/status` lists every window with
 its start, length and days. No new Cron Trigger (the free plan allows 5 per account).
