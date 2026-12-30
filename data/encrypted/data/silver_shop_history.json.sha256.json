@@ -1,0 +1,10 @@
+{
+ "category": "raw retailer rate history (ADR 059)",
+ "ciphertext": "data/encrypted/data/silver_shop_history.json.enc",
+ "ciphertext_sha256": "66140545fdc5c5da1d831d37d2eb0d7ac08791fdcf7a517b5650b2f493635e78",
+ "format": "GRTENC v1, AES-256-GCM, scrypt",
+ "key_id": "88fadeb62be0b8f4",
+ "path": "data/silver_shop_history.json",
+ "plaintext_bytes": 219,
+ "plaintext_sha256": "8e7ad51162414458629ce4e6cf26ac130bd2cb5dcb3de0cf77f2545815771591"
+}

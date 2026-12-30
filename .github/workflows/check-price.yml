@@ -273,6 +273,14 @@ jobs:
           python scripts/parquet_roundtrip_check.py data/ibja_silver.parquet
           python -m ml.silver
 
+      - name: Silver movers (display only)
+        # What moved with IBJA's silver rate over 30 days (world silver in dollars, the rupee), for the silver page:
+        # three percentages and two dates in data/silver_movers.json, no price. Reads the history the step above
+        # wrote; no forecast reads it. NON-BLOCKING, per .claude/CLAUDE.md.
+        continue-on-error: true
+        timeout-minutes: 3
+        run: python -m ml.silver_movers
+
       - name: Price-history integrity (blocking on gaps and basis errors)
         # GG P0 2026-11-05 item 1f: unexplained day-over-day moves in the full IBJA-based
         # history, gaps in the published chart file, and a sample vs COMEX x USD/INR x duty.
@@ -386,6 +394,7 @@ jobs:
           git add data/hourly_live_record.json || true
           git add data/silver_rate.json || true
           git add data/silver_history.json || true
+          git add data/silver_movers.json || true
           # ADR 072: exists only after a promotion. Its own line, because one missing pathspec makes
           # git add stage NOTHING from the whole command (verified), so it cannot join the list above.
           if [ -f data/champion_state.json ]; then git add data/champion_state.json || true; fi

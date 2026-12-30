@@ -40,6 +40,10 @@ const MINUTE = 60_000;
 // because the shadow logs a slot only for a weekday target fix (ml/shadow_082.py candidate_slots), and
 // both targets are on the slot's own day. 60 min, not 90: a third tick (06:30) would be AM's target
 // time, and the PM window keeps the same shape. No frozen rule changes; this only adds runs.
+//
+// shadow_pm_1030 (GG 2026-12-30, "the site updates at every issue slot the shadow uses"): the last PM slot, one
+// hour before the fix, where the forecast's error is smallest. Over the 13 weekdays 2026-12-14..30 a check-price
+// run started after 10:30Z and finished before the fix on 1. Same shape as 08:30: ticks 10:30 and 11:00.
 export const WINDOWS = [
   { name: "after_us_close", startMinuteUtc: 22 * 60 + 45 },
   { name: "ibja_am", startMinuteUtc: 6 * 60 + 40 },
@@ -47,6 +51,7 @@ export const WINDOWS = [
   { name: "us_session", startMinuteUtc: 17 * 60 + 15 },
   { name: "shadow_am_0530", startMinuteUtc: 5 * 60 + 30, lengthMin: 60, weekdaysOnly: true },
   { name: "shadow_pm_0830", startMinuteUtc: 8 * 60 + 30, lengthMin: 60, weekdaysOnly: true },
+  { name: "shadow_pm_1030", startMinuteUtc: 10 * 60 + 30, lengthMin: 60, weekdaysOnly: true },
 ];
 
 /** A window's length in minutes (WINDOW_LENGTH_MIN unless it sets its own). */

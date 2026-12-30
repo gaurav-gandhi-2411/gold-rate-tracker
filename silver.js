@@ -4,9 +4,14 @@
 
 const SILVER_URL = "data/silver_rate.json";
 const SILVER_HISTORY_URL = "data/silver_history.json";
+const SILVER_MOVERS_URL = "data/silver_movers.json"; // ml/silver_movers.py
+const SILVER_SHOP_URL = "data/silver_shop.json"; // asked for only while the flag silver_shop_price is on
+const SILVER_SHOP_DAYS = 4; // as in ml/silver_shop.py: an older listed rate is not shown
 const SILVER_OLD_DAYS = 5; // IBJA's longest normal break (weekend plus holidays) in the four months to 2026-12-24
 const SILVER_MAX_STEP = 0.15; // as in ml/silver.py: a step this big that the next day takes back is a wrong rate
 let silverData = null;    // null: loading, false: not available
+let silverShop = false;   // false: none, else the shop's listed rate
+let silverMovers = false; // false: none, else the 30-day changes
 let silverHistory = null; // null: loading, false: not available, else [[ISO date, ₹ per kg], ...]
 let silverRange = "30";
 let silverChart = null;
@@ -24,6 +29,13 @@ function silverValidate(d, nowMs = Date.now()) {
   return d;
 }
 
+// One jeweller's listed rate if every field is sound and it is at most SILVER_SHOP_DAYS old, else null. Pure.
+function silverShopValidate(d, nowMs = Date.now()) {
+  if (!d || d.schema !== 1 || d.purity !== "999" || !isDay(d.date) || !Number.isFinite(d.per_g) || d.per_g < 10 || d.per_g >= 10000) return null; // rupees per gram
+  const age = silverAgeDays(d.date, nowMs);
+  return age >= 0 && age <= SILVER_SHOP_DAYS ? d : null;
+}
+
 // The chart's rows if the whole series is sound, else null: one day per row, oldest first, no weekend, nothing
 // later than today, no lone spike. One bad row refuses the file; a chart with a day quietly left out would mislead. Pure.
 function silverHistoryValidate(d, nowMs = Date.now()) {
@@ -35,6 +47,15 @@ function silverHistoryValidate(d, nowMs = Date.now()) {
     && silverAgeDays(r[0], nowMs) >= 0
     && (i === 0 || (all[i - 1][0] < r[0] && !(step(all[i - 1], r) && (i + 1 === all.length || step(r, all[i + 1]))))));
   return ok ? d.rows : null;
+}
+
+// The 30-day changes if every field is sound and the later date is recent, else null. Pure.
+function silverMoversValidate(d, nowMs = Date.now()) {
+  const pct = (n) => Number.isFinite(n) && Math.abs(n) < 100;
+  if (!d || d.schema !== 1 || !isDay(d.from) || !isDay(d.to) || d.from >= d.to) return null;
+  if (![d.ibja_pct, d.silver_usd_pct, d.usd_inr_pct].every(pct)) return null;
+  const age = silverAgeDays(d.to, nowMs);
+  return age >= 0 && age <= SILVER_OLD_DAYS ? d : null;
 }
 
 // Whole IST calendar days from the rate's date to now. Pure.
@@ -83,9 +104,29 @@ function silverBody(d, nowMs = Date.now()) {
     <p class="calc-disclaimer${old ? " calc-error" : ""}" data-silver-note="${old ? "old" : age > 0 ? "latest" : "today"}">${note}</p>`;
 }
 
+function silverShopBody(d, nowMs = Date.now()) {
+  const two = (n) => n.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  // XSS-safe: only validated numbers and dates, formatted here, and t() catalogue strings are interpolated.
+  return `
+    <h2 class="silver-kind">${t("silverShopHeading")}</h2>
+    <p class="silver-rate">₹${two(d.per_g)} <span class="silver-unit">${t("silverShopPerG")}</span></p>
+    <p class="silver-small">${t("silverShopSmall", { ten: two(d.per_g * 10), kg: fmtINR(d.per_g * 1000) })}</p>
+    <p class="silver-when">${t("silverShopSource", { date: fmtDateShort(d.date, true) })}</p>
+    <p class="calc-disclaimer">${t(silverAgeDays(d.date, nowMs) > 0 ? "silverShopLatest" : "silverShopToday")} ${t("silverShopGst")}</p>`;
+}
+
+// With a shop's rate it is the headline and IBJA's is the reference below it; without one, IBJA's alone.
 function renderSilver() {
   const body = document.getElementById("silver-body");
-  if (body) body.innerHTML = silverBody(silverData);
+  const shop = document.getElementById("silver-shop");
+  if (body) {
+    const ref = silverShop ? `<h2 class="silver-kind">${t("silverRefHeading")}</h2><p class="calc-disclaimer">${t("silverSource")}</p>` : "";
+    body.innerHTML = ref + silverBody(silverData);
+    body.classList.toggle("silver-ref", Boolean(silverShop));
+    document.getElementById("silver-source").hidden = Boolean(silverShop);
+    shop.hidden = !silverShop;
+    shop.innerHTML = silverShop ? silverShopBody(silverShop) : "";
+  }
   renderSilverCost();
 }
 
@@ -146,6 +187,29 @@ function renderSilverCompare() {
     </div>
     <p class="section-karat-note chart-source-note">${t("silverCmpNote", { date: fmtDateShort(c.day) })}</p>
     ${week ? `<p class="silver-week" id="silver-week">${week}</p>` : ""}`;
+}
+
+// ─── WHAT'S MOVING THE PRICE (computed by ml/silver_movers.py) ────────────────
+
+// What moved, never what comes next. Pure.
+function silverMoversText(d) {
+  const size = (n) => Math.abs(n).toFixed(1);
+  const [d1, d2] = [d.from, d.to].map((x) => fmtDateShort(x, spansYears([d.from, d.to].map((y) => Date.parse(y)))));
+  const usd = d.silver_usd_pct, inr = d.usd_inr_pct;
+  return [
+    t(usd > 0 ? "silverMovUsdUp" : usd < 0 ? "silverMovUsdDown" : "silverMovUsdSame", { d1, d2, pct: size(usd) }),
+    t(inr > 0 ? "silverMovInrWeak" : inr < 0 ? "silverMovInrStrong" : "silverMovInrSame", { pct: size(inr) }),
+    t("silverMovIbja", { change: `${d.ibja_pct > 0 ? "+" : d.ibja_pct < 0 ? "−" : ""}${size(d.ibja_pct)}%` }),
+  ].join(" ");
+}
+
+function renderSilverMovers() {
+  const section = document.getElementById("silver-movers");
+  if (!section) return;
+  section.hidden = !silverMovers;
+  // XSS-safe: only validated numbers and dates, formatted here, and t() catalogue strings are interpolated.
+  document.getElementById("silver-movers-body").innerHTML = silverMovers
+    ? `<p class="driver-state">${silverMoversText(silverMovers)}</p><p class="calc-disclaimer">${t("silverMovNote")}</p>` : "";
 }
 
 // ─── HOW MUCH WOULD YOU PAY ───────────────────────────────────────────────────
@@ -350,6 +414,7 @@ function renderSilverHistory() {
 function renderSilverPage() {
   renderSilver();
   renderSilverCompare();
+  renderSilverMovers();
   renderSilverChart();
   renderSilverHistory();
   updateSectionNav(); // the chart and the table may have come or gone
@@ -358,10 +423,14 @@ function renderSilverPage() {
 // A failed re-fetch keeps what the page already shows.
 async function loadSilver() {
   const get = async (flag, url, validate) => (silverOn(flag) ? validate(await loadJSON(url).catch(() => null)) : null);
-  const [d, rows] = await Promise.all([
+  const [d, rows, shop, mov] = await Promise.all([
     get("silver_rate", SILVER_URL, silverValidate),
     get("silver_history", SILVER_HISTORY_URL, silverHistoryValidate),
+    get("silver_shop_price", SILVER_SHOP_URL, silverShopValidate),
+    get("silver_history", SILVER_MOVERS_URL, silverMoversValidate),
   ]);
+  silverShop = shop || (silverShop && silverShopValidate(silverShop)) || false;
+  silverMovers = mov || (silverMovers && silverMoversValidate(silverMovers)) || false;
   if (d || !silverData) silverData = d || false;
   if (rows || !silverHistory) silverHistory = rows || false;
   renderSilverPage();

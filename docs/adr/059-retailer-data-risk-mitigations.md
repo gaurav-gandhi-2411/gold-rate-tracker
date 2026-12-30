@@ -219,3 +219,21 @@ GG decided on 2026-12-28 to publish IBJA's silver history on the new silver page
    The page's description and its preview picture (`og-silver.png`) still mention a price chart: change `silverPageDescription` in each language, and the picture, in the same pull request if the chart is gone for good.
 4. If IBJA objects to the latest rate too, also set `silver_rate` to `false`: the header's switch goes away and the silver page shows no rate. Then remove the silver step from `check-price.yml`.
 5. Earlier versions of the file stay in the repository's git history, which is public. Removing them needs a history rewrite, which only GG can order.
+
+## Addendum, 2026-12-29: one jeweller's silver rate, built and switched off
+
+GG asked for a shop's silver price above IBJA's rate on the silver page, from a retailer we already read, and decides whether to turn it on. Read on 2026-12-29:
+
+| Retailer | Silver rate | Readable from GitHub's machines | Terms |
+|---|---|---|---|
+| Malabar Gold & Diamonds | rupees per gram for 41 purities, 999 among them; dated, set about once a day (10:11 IST that day) | yes, the interface we already read for gold | no terms of use found: the usual addresses and robots.txt returned a "not found" page |
+| GRT Jewellers | one rate per gram; the purity is not stated | yes, the page we already read for gold | they forbid automated access and allow personal, non-commercial use only |
+| Tanishq | none found | no: laptop only | they forbid robots |
+
+- **Chosen: Malabar.** It is the only one that states the purity and the date. "No terms found" is not permission: this is the same open risk this record accepts for its gold rate, and showing the shop's name and rate on the page is more visible than using it inside an average.
+- **What is stored.** One rate a day in `data/silver_shop_history.json`, encrypted (ADR 060). Never an input to any forecast (a test checks this).
+- **What the page shows, only while `silver_shop_price` in `flags.js` is on.** The listed rate, its date, that other shops can differ, and that the listing does not say whether GST is included. IBJA's rate stays below as the official reference. `data/silver_shop.json` holds that one rate; git keeps each earlier version of it, so while the flag is on the public history slowly collects them.
+- **Checks before use** (`ml/silver_shop.py`): at most 4 days old, 0.85 to 1.45 times IBJA's rate, and no step above 15% that IBJA's rate did not make.
+- **Requests.** At most one a day once that day's rate is stored, after 10:00 IST, through the polite fetch rules above.
+
+**Takedown.** Turn Malabar off in `config/retailers.json` (`docs/RETAILER_TAKEDOWN.md`): the next run reads nothing and removes the page's file. For the page alone, set `silver_shop_price` to `false`, delete `data/silver_shop.json` and bump the service worker's version.
