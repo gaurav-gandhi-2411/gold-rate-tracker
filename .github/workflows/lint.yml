@@ -347,6 +347,11 @@ jobs:
         with:
           node-version: "20"
       - name: Run PWA pure-function tests
+        # Recorder only for this step: tests/helpers/no_live_data.cjs writes the names of any data/ file a test read.
+        env:
+          NODE_OPTIONS: --require ${{ github.workspace }}/tests/helpers/no_live_data.cjs
+          NO_LIVE_DATA: record
+          NO_LIVE_DATA_OUT: ${{ runner.temp }}/live_data_reads.jsonl
         run: |
           node --test \
             tests/test_analytics.js \
@@ -398,6 +403,28 @@ jobs:
         # this edit, ran only deadman.test.mjs and would have silently never
         # run pr_trigger_health.test.mjs.)
         run: node --test worker-deadman/test/deadman.test.mjs worker-deadman/test/pr_trigger_health.test.mjs worker-deadman/test/dispatch_check_price.test.mjs worker-deadman/test/status.test.mjs
+      - name: Fail if a test read the live data/ files
+        id: no_live_data
+        if: always()
+        # New check: starts non-blocking (GG 2026-10-30) until 5 clean real runs over 24 h. data/ is rewritten by
+        # bots every few hours, so a test that reads it goes red with no code change; each test uses its own
+        # invented data (tests/helpers/site_data.js). Record only: this step fails, and the report below says so.
+        continue-on-error: true
+        env:
+          NO_LIVE_DATA_OUT: ${{ runner.temp }}/live_data_reads.jsonl
+        run: |
+          if [ -s "$NO_LIVE_DATA_OUT" ]; then
+            echo "::error::a test read live data/ files:"
+            cat "$NO_LIVE_DATA_OUT"
+            exit 1
+          fi
+      - name: Say which non-blocking steps failed
+        id: nonblocking_report
+        if: always()
+        continue-on-error: true
+        env:
+          STEPS: ${{ toJSON(steps) }}
+        run: python3 scripts/nonblocking_report.py
 
   # Drives the REAL app.js in headless Chromium (see the scope note on pwa-js above).
   # Deliberately not added to branch protection's required contexts -- changing the
@@ -421,6 +448,12 @@ jobs:
       - name: Install Playwright browsers
         working-directory: scraper
         run: npx playwright install --with-deps chromium
+      - name: Record any test that reads the live data/ files
+        # After the installs, so NODE_OPTIONS never reaches npm or playwright install. Record only (see below).
+        run: |
+          echo "NODE_OPTIONS=--require $GITHUB_WORKSPACE/tests/helpers/no_live_data.cjs" >> "$GITHUB_ENV"
+          echo "NO_LIVE_DATA=record" >> "$GITHUB_ENV"
+          echo "NO_LIVE_DATA_OUT=$RUNNER_TEMP/live_data_reads.jsonl" >> "$GITHUB_ENV"
       - name: Run the headless banner test against the real app.js
         run: node tests/test_stale_banner_headless.js
       - name: Run the service-worker offline data-fallback test
@@ -487,6 +520,21 @@ jobs:
         run: node tests/test_no_horizontal_scroll_headless.js
       - name: Run the history-series test (GG 3d; history readers keep working on a shortened prices.json)
         run: node tests/test_history_series_headless.js
+      - name: Fail if a test read the live data/ files
+        id: no_live_data
+        if: always()
+        # New check: starts non-blocking (GG 2026-10-30) until 5 clean real runs over 24 h. data/ is rewritten by
+        # bots every few hours, so a test that reads it goes red with no code change; each test uses its own
+        # invented data (tests/helpers/site_data.js). Record only: this step fails, and the report below says so.
+        continue-on-error: true
+        env:
+          NO_LIVE_DATA_OUT: ${{ runner.temp }}/live_data_reads.jsonl
+        run: |
+          if [ -s "$NO_LIVE_DATA_OUT" ]; then
+            echo "::error::a test read live data/ files:"
+            cat "$NO_LIVE_DATA_OUT"
+            exit 1
+          fi
       - name: Say which non-blocking steps failed
         id: nonblocking_report
         if: always()
