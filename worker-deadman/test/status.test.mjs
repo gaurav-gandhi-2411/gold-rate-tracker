@@ -22,7 +22,7 @@ test("status: build id has the pinned shape", () => {
   assert.match(BUILD_ID, /^worker-status-\d+-\d{8}$/);
 });
 
-test("status: lists all six dispatch windows this build runs, with length and days (fixed config, no state)", async () => {
+test("status: lists all seven dispatch windows this build runs, with length and days (fixed config, no state)", async () => {
   const s = await buildStatus({}, at("2026-12-17T17:30:00Z"));
   assert.deepEqual(s.windows, [
     { name: "after_us_close", startUtc: "22:45", lengthMin: 90, days: "daily" },
@@ -31,8 +31,9 @@ test("status: lists all six dispatch windows this build runs, with length and da
     { name: "us_session", startUtc: "17:15", lengthMin: 90, days: "daily" },
     { name: "shadow_am_0530", startUtc: "05:30", lengthMin: 60, days: "Mon-Fri" },
     { name: "shadow_pm_0830", startUtc: "08:30", lengthMin: 60, days: "Mon-Fri" },
+    { name: "shadow_pm_1030", startUtc: "10:30", lengthMin: 60, days: "Mon-Fri" },
   ]);
-  assert.equal(s.buildId, "worker-status-3-20261220");
+  assert.equal(s.buildId, "worker-status-4-20261230");
 });
 
 test("status: a slot-window dispatch is reported under its own window name", async () => {

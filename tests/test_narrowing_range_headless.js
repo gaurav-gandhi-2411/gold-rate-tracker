@@ -266,13 +266,20 @@ async function run() {
 
     console.log("\nEmpty state: valid block with no slot yet");
     {
-      const nb = narrowingBlock(); nb.slots = []; nb.next_issue_at = new Date(Date.now() + 90 * 60000).toISOString();
-      const { ctx, page } = await openPage(browser, base, { getBody: () => ({ body: forecastWith(nb) }) });
-      await page.waitForSelector("#narrowing-card[data-nr-state=empty]", { timeout: 5000 });
-      const txt = await page.evaluate(() => document.getElementById("narrowing-card").textContent);
-      assert("says when the next estimate is due, in local time with zone", /The next estimate is due around \d\d:\d\d IST\./.test(txt), txt);
-      assert("does not say 'world price'", !/world price/i.test(txt));
-      await ctx.close();
+      // 90 minutes from now is tomorrow in the evening, so work out from the clock whether the weekday belongs there
+      const ist = (ms, o) => new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", ...o }).format(new Date(ms));
+      for (const hours of [1.5, 24]) {
+        const now = Date.now(), due = now + hours * 3600000;
+        const nb = narrowingBlock(); nb.slots = []; nb.next_issue_at = new Date(due).toISOString();
+        const { ctx, page } = await openPage(browser, base, { getBody: () => ({ body: forecastWith(nb) }) });
+        await page.waitForSelector("#narrowing-card[data-nr-state=empty]", { timeout: 5000 });
+        const txt = await page.evaluate(() => document.getElementById("narrowing-card").textContent);
+        const day = ist(due, { dateStyle: "short" }) === ist(now, { dateStyle: "short" }) ? "" : `${ist(due, { weekday: "short" })} `;
+        const said = `The next estimate is due around ${day}${ist(due, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })} IST.`;
+        assert(`says when the next estimate is due (${hours} h ahead), in local time with zone`, txt.includes(said), `${said} | ${txt}`);
+        assert("does not say 'world price'", !/world price/i.test(txt));
+        await ctx.close();
+      }
       const nb2 = narrowingBlock(); nb2.slots = []; nb2.next_issue_at = null;
       const p2 = await openPage(browser, base, { getBody: () => ({ body: forecastWith(nb2) }) });
       await p2.page.waitForSelector("#narrowing-card[data-nr-state=empty]", { timeout: 5000 });

@@ -46,6 +46,10 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The tip of master when this job STARTS, as in check-price.yml. A run queued behind another one used to
+          # build its data on its trigger commit, and its data commit then conflicted (2026-12-30, run 52766624017).
+          ref: master
 
       - name: Set up Python
         uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
@@ -98,6 +102,23 @@ jobs:
               print(f'::warning title=Shadow fusion: per-source failures this cycle::{failures}')
           "
 
+      # One jeweller's listed silver rate (ADR 059, addendum of 2026-12-29): at most one request a day, stored
+      # encrypted. The page's file data/silver_shop.json is written only while silver_shop_price in flags.js is on.
+      # NON-BLOCKING, per .claude/CLAUDE.md: a silver problem must never stop the fusion data.
+      - name: Read the shop's silver rate
+        id: silver_shop
+        continue-on-error: true
+        timeout-minutes: 3
+        run: python -m ml.silver_shop
+
+      - name: Re-encrypt the shop's silver rates (ADR 060)
+        if: steps.silver_shop.outcome == 'success' && hashFiles('data/silver_shop_history.json') != ''
+        continue-on-error: true
+        timeout-minutes: 2
+        env:
+          DATA_ENC_KEY: ${{ secrets.DATA_ENC_KEY }}
+        run: python scripts/data_crypt.py encrypt data/silver_shop_history.json
+
       - name: Re-encrypt raw fusion files (ADR 060)
         env:
           DATA_ENC_KEY: ${{ secrets.DATA_ENC_KEY }}
@@ -117,6 +138,7 @@ jobs:
           # (check_bot_pr_sync_allowlist.py cannot resolve a loop).
           git add data/fusion_snapshots.parquet || true
           git add data/shadow_fusion_output.json || true
+          git add data/silver_shop.json || true
           git add data/encrypted/ || true
           python scripts/data_crypt.py scan-key --changed
           if git diff --staged --quiet; then

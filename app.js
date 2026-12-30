@@ -2590,6 +2590,27 @@ function renderForecastVsActual(bt) {
 // safe to load on a page that only has the accordion's content. This function keeps
 // only what a buyer actually needs here: whether the estimate is currently on track,
 // whether the direction signal is on, and a link to the full numbers.
+// Per forecast window, what it has done since it went live (ml/live_accuracy.py). Nothing unless the flag is on and
+// a window has enough live days; a figure that is not a sane number hides its window.
+const ACCURACY_WINDOWS = { after_us_close: "accEvening", after_morning_rate: "accMorning", after_afternoon_rate: "accAfternoon" };
+function accuracyByWindowHtml(fc) {
+  if (typeof isFeatureOn !== "function" || !isFeatureOn("accuracy_by_window")) return "";
+  const acc = fc?.next_fix?.accuracy;
+  if (acc?.schema !== 1 || !(acc.min_days >= 10)) return "";
+  const count = (x) => Number.isInteger(x) && x >= 0 && x < 10000;
+  const rows = Object.entries(ACCURACY_WINDOWS).flatMap(([name, key]) => {
+    const w = acc.windows?.[name];
+    if (!w || ![w.days, w.miss, w.miss_no_change, w.range_days, w.range_held].every(count)) return [];
+    if (w.days < acc.min_days || w.range_days < acc.min_days || w.range_held > w.range_days) return [];
+    return `<li><strong>${t(key)}</strong> ${t("accRow", {
+      days: w.days, miss: fmtINR(w.miss), same: fmtINR(w.miss_no_change), held: w.range_held, of: w.range_days,
+    })}</li>`;
+  });
+  if (!rows.length) return "";
+  return `<div class="meth-section" id="accuracy-by-window"><h3 class="meth-heading">${t("accTitle")}</h3>
+    <p class="meth-text">${t("accLead")}</p><ul class="meth-text">${rows.join("")}</ul></div>`;
+}
+
 function renderAccuracySummary(fc, drift) {
   const body = document.getElementById("methodology-body");
   if (!body) return;
@@ -2615,6 +2636,7 @@ function renderAccuracySummary(fc, drift) {
   body.innerHTML = `
     <p class="meth-text">${t("accSummaryIntro")}${driftSentence}</p>
     ${directionOffParagraph}
+    ${accuracyByWindowHtml(fc)}
     <p class="meth-text"><a class="how-we-know-link" href="how-we-know.html">${t("accSummaryLinkText")}</a></p>
   `;
 }
