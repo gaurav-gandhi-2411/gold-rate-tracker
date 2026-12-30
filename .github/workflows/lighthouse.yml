@@ -35,17 +35,16 @@ on:
       - "scripts/measure-lighthouse.js"
 
 permissions:
-  contents: write # commits reports/lighthouse/*.json + *.md back via bot-pr-sync
-  pull-requests: write
+  contents: read
 
 concurrency:
-  group: lighthouse
+  group: lighthouse-pages
   cancel-in-progress: false
 
 jobs:
   measure:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
 
     steps:
       - name: Checkout repository
@@ -60,32 +59,5 @@ jobs:
         working-directory: scraper
         run: npm ci
 
-      - name: Run Lighthouse (5x mobile, median)
-        run: node scripts/measure-lighthouse.js
-        env:
-          GITHUB_SHA: ${{ github.sha }}
-
-      - name: Commit Lighthouse history
-        id: commit
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "actions@users.noreply.github.com"
-          git add reports/lighthouse/history.json reports/lighthouse/TREND.md
-          if git diff --staged --quiet; then
-            echo "No changes to commit."
-            echo "changed=false" >> "$GITHUB_OUTPUT"
-          else
-            git commit -m "chore: update Lighthouse mobile perf/CLS trend [skip ci]"
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Sync data via bot PR
-        if: steps.commit.outputs.changed == 'true'
-        uses: ./.github/actions/bot-pr-sync
-        with:
-          branch: bot/lighthouse-sync
-          pr-title: "chore: update Lighthouse mobile perf/CLS trend"
-          pr-body: "Automated Lighthouse mobile measurement from run ${{ github.run_id }}. 5 runs against production, median recorded. No effect on the live site."
-          token: ${{ secrets.CI_MERGE_PAT }}
-          wait-minutes: "15"
-          ntfy-topic: ${{ secrets.NTFY_TOPIC }}
+      - name: Measure six live pages (throwaway branch; commits nothing)
+        run: node scripts/lighthouse_pages.js
