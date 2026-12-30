@@ -1,5 +1,5 @@
 {
-  "predicted_at": "2026-12-30T05:20:48.214319+00:00",
+  "predicted_at": "2026-12-30T05:31:08.163827+00:00",
   "target_window": "5d",
   "headline": {
     "method": "nextfix_p3_v1",
@@ -26,7 +26,7 @@
     }
   },
   "driver_context": {
-    "computed_at": "2026-12-30T05:20:55.699207+00:00",
+    "computed_at": "2026-12-30T05:31:15.512216+00:00",
     "macro_staleness_days": 0.0,
     "macro_fresh": true,
     "premium_threshold_pct": 15.0,
@@ -37,39 +37,39 @@
         "t0_date": "2026-12-22",
         "t1_date": "2026-12-29",
         "delta_pct_ibja": 0.697,
-        "delta_pct_gold_usd": 0.047,
+        "delta_pct_gold_usd": 0.058,
         "delta_pct_usdinr": 0.84,
-        "delta_pct_premium": -0.19,
+        "delta_pct_premium": -0.201,
         "total_move_rs_per_g": -10.0,
-        "gold_usd_contrib_rs_per_g": -0.7,
+        "gold_usd_contrib_rs_per_g": -0.8,
         "usdinr_contrib_rs_per_g": -12.1,
-        "premium_contrib_rs_per_g": 2.7,
-        "premium_share_pct": 27.3,
+        "premium_contrib_rs_per_g": 2.9,
+        "premium_share_pct": 28.9,
         "attribution_valid": false,
-        "attribution_valid_reason": "premium share 27.3% exceeds 15% threshold"
+        "attribution_valid_reason": "premium share 28.9% exceeds 15% threshold"
       },
       "30d": {
         "n_obs": 21,
         "t0_date": "2026-11-30",
         "t1_date": "2026-12-29",
         "delta_pct_ibja": -0.501,
-        "delta_pct_gold_usd": -2.253,
+        "delta_pct_gold_usd": -2.242,
         "delta_pct_usdinr": 1.38,
-        "delta_pct_premium": 0.372,
+        "delta_pct_premium": 0.361,
         "total_move_rs_per_g": -90.0,
-        "gold_usd_contrib_rs_per_g": -404.7,
+        "gold_usd_contrib_rs_per_g": -402.7,
         "usdinr_contrib_rs_per_g": 247.8,
-        "premium_contrib_rs_per_g": 66.8,
-        "premium_share_pct": 74.3,
+        "premium_contrib_rs_per_g": 64.8,
+        "premium_share_pct": 72.0,
         "attribution_valid": false,
-        "attribution_valid_reason": "premium share 74.3% exceeds 15% threshold"
+        "attribution_valid_reason": "premium share 72.0% exceeds 15% threshold"
       }
     },
     "driver_state": {
       "usd_inr_now": 93.573,
-      "gold_usd_now": 3606.9,
+      "gold_usd_now": 3607.3,
       "usd_inr_30d_pct_change": 1.39,
-      "gold_usd_30d_pct_change": -2.23
+      "gold_usd_30d_pct_change": -2.22
     },
     "alignment": "intraday_at_fix"
   },
