@@ -80,6 +80,7 @@ jobs:
         run: python -m ml.shadow_086
 
       - name: Run the ADR 062 Kalman shadow (frozen script; never blocks the ADR 086 record)
+        id: run_the_adr_062_kalman_shadow
         continue-on-error: true
         run: python scripts/run_kalman_shadow.py --out data/adr062_kalman_shadow.json
 
@@ -126,3 +127,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           python scripts/shadow_data_branch.py put --repo "$GITHUB_REPOSITORY" --status-file "$RUNNER_TEMP/shadow_data_status_kalman" --message "shadow-086: update Kalman record [skip ci]" data/encrypted/data/adr062_kalman_shadow.json.enc data/encrypted/data/adr062_kalman_shadow.json.sha256.json
+      - name: Say which non-blocking steps failed
+        id: nonblocking_report
+        if: always()
+        continue-on-error: true
+        env:
+          STEPS: ${{ toJSON(steps) }}
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/nonblocking_report.py --file

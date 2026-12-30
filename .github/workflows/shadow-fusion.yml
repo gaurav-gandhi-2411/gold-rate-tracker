@@ -80,6 +80,7 @@ jobs:
           echo "::warning title=Shadow fusion failed::All national sources failed this cycle (or an unexpected error occurred) -- see the 'Run shadow fusion cycle' step log. This does not affect the live site; it means this cycle's shadow-mode data point is missing."
 
       - name: Warn on per-source failures this cycle
+        id: warn_on_per_source_failures_this
         # A single source failing is routine (see the module note above) and
         # was, before this check existed, only visible by manually reading a
         # job log nobody was actively watching -- exactly how 441 corrupt
@@ -112,6 +113,7 @@ jobs:
         run: python -m ml.silver_shop
 
       - name: Re-encrypt the shop's silver rates (ADR 060)
+        id: re_encrypt_the_shop_s_silver
         if: steps.silver_shop.outcome == 'success' && hashFiles('data/silver_shop_history.json') != ''
         continue-on-error: true
         timeout-minutes: 2
@@ -165,3 +167,11 @@ jobs:
           token: ${{ secrets.CI_MERGE_PAT }}
           wait-minutes: "15"
           ntfy-topic: ${{ secrets.NTFY_TOPIC }}
+      - name: Say which non-blocking steps failed
+        id: nonblocking_report
+        if: always()
+        continue-on-error: true
+        env:
+          STEPS: ${{ toJSON(steps) }}
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/nonblocking_report.py --file

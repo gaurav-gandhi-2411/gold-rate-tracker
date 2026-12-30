@@ -56,6 +56,7 @@ jobs:
           python-version: "3.12"
 
       - name: Dated look outcomes since the last note (one plain line each)
+        id: dated_look_outcomes_since_the_last
         # Reads the ops log (read only) for "look taken" lines written by the ADR 076/077 look workflows
         # and turns each one newer than the previous digest run into one sentence for the note. Never
         # fails the run: an unreadable log means no line (scripts/look_outcomes.py).
@@ -84,6 +85,7 @@ jobs:
           python scripts/gg_digest.py daily --out "${RUNNER_TEMP}/digest.txt" "${ARGS[@]}"
 
       - name: Ops-log heartbeat (one alive line a day; says plainly if the log was silent over 48 h)
+        id: ops_log_heartbeat
         # Job summary and annotation only, never ntfy (gold-price only). Never fails the run.
         if: steps.guard.outputs.send == 'true'
         continue-on-error: true
@@ -94,6 +96,7 @@ jobs:
         run: python scripts/ops_heartbeat.py
 
       - name: Restore the clean-day answers kept from earlier runs
+        id: restore_the_clean_day_answers_kept
         # Answers that cannot change (scripts/clean_day.py CACHE_SETTLE_H); without them a run makes ~850
         # API calls. A miss only makes the count slower, never different.
         if: steps.guard.outputs.send == 'true'
@@ -118,6 +121,7 @@ jobs:
         run: python scripts/clean_day.py
 
       - name: Keep the clean-day answers for the next run
+        id: keep_the_clean_day_answers_for
         # always(): a count that ran out of its read budget (170 s, inside the 4 min) still saved what it
         # read, so the next day starts further on; a missing file only warns
         if: always() && steps.guard.outputs.send == 'true'
@@ -128,6 +132,7 @@ jobs:
           key: clean-day-v1-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Say in the note when the clean-day count was not measured (GG, 2026-12-17)
+        id: say_in_the_note_when_the
         # It timed out silently 12-13 to 12-16. Runs even after a failed or killed count step; adds one
         # line to the note only when the count was not measured. Never fails the run.
         if: always() && steps.guard.outputs.send == 'true'
@@ -152,3 +157,11 @@ jobs:
             --data-binary "@${RUNNER_TEMP}/digest.txt" "https://ntfy.sh/${NTFY_TOPIC}")
           echo "ntfy responded HTTP ${code}"
           [ "${code}" = "200" ]
+      - name: Say which non-blocking steps failed
+        id: nonblocking_report
+        if: always()
+        continue-on-error: true
+        env:
+          STEPS: ${{ toJSON(steps) }}
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/nonblocking_report.py --file

@@ -18,19 +18,7 @@ import nonblocking_report as nb
 WORKFLOWS = ROOT / ".github" / "workflows"
 # Not wired yet. This list may only shrink.
 NOT_YET = {
-    "adr076-look.yml",
-    "adr077-look.yml",
-    "check-price.yml",
-    "daily-digest.yml",
-    "docs-refresh.yml",
-    "ibja-store-counts.yml",
-    "monthly-ibja-backfill.yml",
-    "render-smoke.yml",
-    "scrape-tanishq-selfhosted.yml",
-    "scraper-canary.yml",
-    "shadow-086.yml",
-    "shadow-fusion.yml",
-    "weekly-backtest.yml",
+    "scrape-tanishq-selfhosted.yml",  # a change to it needs a proof run on the laptop
 }
 
 # The required job's two soft steps check nothing: `scope` fails closed to the full suite, and the
@@ -71,7 +59,7 @@ def test_the_list_of_unwired_workflows_only_shrinks() -> None:
     soft = {f for f, _, _ in _soft_jobs()}
     done = {f for f, _, steps in _soft_jobs() if steps and steps[-1].get("id") == nb.SELF}
     assert soft - done >= NOT_YET, f"remove from NOT_YET: {sorted(NOT_YET - (soft - done))}"
-    assert len(NOT_YET) <= 13
+    assert len(NOT_YET) <= 1
 
 
 def _env(tmp_path: Path, steps: dict) -> dict[str, str]:

@@ -168,6 +168,7 @@ jobs:
           data/history_seed_inr22k_proxy.parquet
 
       - name: Fetch macro features
+        id: fetch_macro_features
         continue-on-error: true
         run: python ml/macro.py
 
@@ -205,20 +206,24 @@ jobs:
       # forecast was built from the previous run's IBJA rows and a fix published since stayed unseen
       # until the next run (observed 2026-10-05: AM fix fetched 07:13:46Z, inference ran 07:13:34Z).
       - name: Append IBJA rates
+        id: append_ibja_rates
         continue-on-error: true
         run: python -m ml.ibja
 
       - name: Check forecast drift
+        id: check_forecast_drift
         continue-on-error: true
         env:
           DRIFT_THRESHOLD: "1.5"
         run: python -m ml.drift
 
       - name: Run inference
+        id: run_inference
         continue-on-error: true
         run: python -m ml.inference
 
       - name: Next-fix health (ops log only; never fails the run)
+        id: next_fix_health
         # 2026-11-12: the live model was down ~32 h and nothing said so (Run inference is
         # continue-on-error and a failed next_fix block only writes active=false into forecast.json).
         # Records one ops-log entry (no push) when next_fix.active is not true. Exits 0 always.
@@ -228,6 +233,7 @@ jobs:
         run: python scripts/check_next_fix_active.py
 
       - name: Next-fix hourly shadow (ADR 066)
+        id: next_fix_hourly_shadow
         # Shadow only: logs hourly world-price forecasts of the next IBJA fix and replays the cached
         # 60 days of 1-hour bars. Never touches forecast.json; reads macro_intraday.parquet written
         # by "Fetch macro features" above.
@@ -235,6 +241,7 @@ jobs:
         run: python -m ml.nextfix_intraday
 
       - name: ADR 082 forward shadow (P4 and the premium-aware bands)
+        id: adr_082_forward_shadow
         # Shadow only: writes its own encrypted record (data/adr082_shadow.json) and nothing else; it never
         # reads or writes forecast.json and nothing scores it before its look (ADR 082). Added NON-BLOCKING
         # per .claude/CLAUDE.md (new checks start non-blocking); tests/test_adr082_effect_guard.py pins it.
@@ -243,6 +250,7 @@ jobs:
         run: python -m ml.shadow_082
 
       - name: Narrowing-range card (only while a band is promoted)
+        id: narrowing_range_card
         # Adds the promoted band's ranges to forecast.json's `narrowing` block, with the slot the step above
         # just logged. Does nothing, and reads nothing, while ml/adr082_live.py PROMOTED_BAND is None.
         continue-on-error: true
@@ -250,10 +258,12 @@ jobs:
         run: python -m ml.adr082_live
 
       - name: Refit calibration if needed
+        id: refit_calibration_if_needed
         continue-on-error: true
         run: python -m ml.calibration
 
       - name: Build the trend chart's IBJA-based estimate series
+        id: build_the_trend_chart_s_ibja
         # GG decision 4c (2026-09-25): the site's trend chart plots 22K = IBJA x calibration
         # (one row per IBJA publishing day), labelled as our estimate in app.js. Rebuilt
         # after this run's IBJA append + calibration refit; never touches prices.json.
@@ -261,6 +271,7 @@ jobs:
         run: python scripts/build_ibja_derived_prices.py --public-out data/ibja_derived_prices.json
 
       - name: Silver rate (display only)
+        id: silver_rate
         # IBJA silver 999 for the page's silver section (brief B1). Its own request, store and page file: no
         # other step reads them, and no forecast uses silver. data/silver_rate.json holds the latest rate;
         # data/silver_history.json the afternoon rates for the silver page's chart, or nothing while the flag
@@ -274,6 +285,7 @@ jobs:
           python -m ml.silver
 
       - name: Silver movers (display only)
+        id: silver_movers
         # What moved with IBJA's silver rate over 30 days (world silver in dollars, the rupee), for the silver page:
         # three percentages and two dates in data/silver_movers.json, no price. Reads the history the step above
         # wrote; no forecast reads it. NON-BLOCKING, per .claude/CLAUDE.md.
@@ -294,6 +306,7 @@ jobs:
         run: python scripts/check_price_history_integrity.py --reference --strict
 
       - name: Compute rolling Tanishq scrape success rate
+        id: compute_rolling_tanishq_scrape_success_rate
         # H3 (session dated 2026-08-28): reads whatever data/tanishq_scrape_
         # outcomes.jsonl already is on master at checkout time (same "read
         # whatever's committed" pattern this job already uses for prices.json
@@ -312,6 +325,7 @@ jobs:
             notification-state-
 
       - name: Run notifications
+        id: run_notifications
         continue-on-error: true
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
@@ -328,10 +342,12 @@ jobs:
           key: notification-state-${{ github.run_id }}
 
       - name: Record prediction metrics
+        id: record_prediction_metrics
         continue-on-error: true
         run: python -m ml.metrics --record
 
       - name: Compute rolling data-cadence metric
+        id: compute_rolling_data_cadence_metric
         # R2 (audit 2026-09-04): feeds README's injected cadence claim
         # (scripts/inject_metrics.py marker) and the PWA's i18n.js cadence
         # text (app.js fetches this step's output, data/cadence_metrics.json,
@@ -344,6 +360,7 @@ jobs:
         run: python -m ml.cadence_metrics
 
       - name: Capture feature-store snapshot
+        id: capture_feature_store_snapshot
         continue-on-error: true
         run: python -m ml.feature_store
 
@@ -359,6 +376,7 @@ jobs:
         run: python scripts/data_crypt.py encrypt data/ibja_rates.parquet data/feature_store/snapshots.parquet data/nextfix_oos.json data/nextfix_p3_oos.json data/nextfix_p3_variants_oos.json data/nextfix_w2_bandbucket_oos.json data/nextfix_intraday_shadow.json data/adr082_shadow.json data/hourly_live_record.json data/metrics_history.json
 
       - name: Encrypt the silver store (ADR 060)
+        id: encrypt_the_silver_store
         # Its own step, so that a silver problem can never leave a gold file unsealed or fail the run.
         continue-on-error: true
         timeout-minutes: 2
@@ -441,6 +459,7 @@ jobs:
           ntfy-topic: ${{ secrets.NTFY_TOPIC }}
 
       - name: Merge a stranded Tanishq reading PR
+        id: merge_a_stranded_tanishq_reading_pr
         # 2026-09-29: a scrape job opened PR #2200 with the day's only Tanishq reading, then was
         # cancelled mid-merge (the laptop runner restarted); the next scrape would have rebuilt the
         # branch from master and dropped that reading. This merges such a PR when it is older than
@@ -483,6 +502,7 @@ jobs:
           GH_TOKEN="$DISPATCH_TOKEN" ci_retry gh workflow run check-price.yml --repo "${GITHUB_REPOSITORY}" --ref master
 
       - name: Alert on stuck bot PR
+        id: alert_on_stuck_bot_pr
         # Path-scoped required checks (only requiring lint/pwa-js on code-path
         # PRs, not data-only ones) turned out not to be supported by GitHub —
         # neither classic branch protection nor rulesets support conditioning
@@ -528,6 +548,7 @@ jobs:
       # last ran 9 h apart on 2026-10-09. Any check-price run (push, dispatch or cron) that finds it
       # more than 2 h old starts it; its own hourly schedule stays as a fallback. Never fails the run.
       - name: Start the CI health check if it has not run lately
+        id: start_the_ci_health_check_if
         if: always()
         continue-on-error: true
         env:
@@ -552,6 +573,7 @@ jobs:
       # tokens daily on its own cron; this is a second trigger, like the ci-health one above, so one skipped
       # GitHub cron does not hide an expiry. Never fails the run.
       - name: Start the token expiry check if it has not run lately
+        id: start_the_token_expiry_check_if
         if: always()
         continue-on-error: true
         env:
@@ -576,6 +598,7 @@ jobs:
       # section 3). Start it when it is due and has not run in the last 12 h; the workflow also refuses to send
       # twice within 12 h. Never fails the run.
       - name: Start GG's daily digest if due
+        id: start_gg_s_daily_digest_if
         if: always()
         continue-on-error: true
         env:
@@ -611,6 +634,7 @@ jobs:
       # at most once (scripts/dated_look_record.py, w2_read.py, adr082_look_run.py), so an extra start is harmless.
       # Never fails the run.
       - name: Start the dated look and read workflows if they have not run today
+        id: start_the_dated_look_and_read
         if: always()
         continue-on-error: true
         env:
@@ -653,3 +677,11 @@ jobs:
         run: |
           echo "::error title=Raw data decrypt/encrypt failed::decrypt=${{ steps.decrypt.outcome }} seal=${{ steps.seal.outcome }}. The forecast was still committed; the encrypted history was left unchanged. See docs/adr/060-encrypted-raw-data.md (recovery)."
           exit 1
+      - name: Say which non-blocking steps failed
+        id: nonblocking_report
+        if: always()
+        continue-on-error: true
+        env:
+          STEPS: ${{ toJSON(steps) }}
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/nonblocking_report.py --file

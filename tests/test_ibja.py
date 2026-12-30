@@ -68,6 +68,25 @@ def test_fetch_network_failure_returns_empty(monkeypatch):
     assert ibja.fetch_ibja_daily() == {}
 
 
+def test_rates_not_published_yet_are_not_a_failed_step(monkeypatch, tmp_path):
+    # Every run before the morning fix ended in exit code 1 (5 of 22 runs, 2026-12-29/30), so a failed read
+    # looked the same as an ordinary early morning.
+    monkeypatch.setattr("time.sleep", lambda _: None)
+
+    def notice(_attempt):
+        raise ibja._NotPublishedError("Rates will be uploaded soon")
+
+    path = tmp_path / "ibja.parquet"
+    with monkeypatch.context() as m:
+        m.setattr(ibja, "_fetch_and_parse_once", notice)
+        assert ibja.exit_code(ibja.append_ibja_today(path)) == 0
+    assert not path.exists()
+    # the next read fails for real: the earlier answer must not cover it
+    monkeypatch.setattr(ibja, "_get_with_retry", lambda _h: None)
+    assert ibja.exit_code(ibja.append_ibja_today(path)) == 1
+    assert ibja.exit_code(True) == ibja.exit_code(False) == 0
+
+
 def test_fetch_empty_html_returns_empty(monkeypatch):
     monkeypatch.setattr("time.sleep", lambda _: None)
     monkeypatch.setattr(ibja, "_get_with_retry", lambda _h: "<html><body></body></html>")

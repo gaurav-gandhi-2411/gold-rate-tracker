@@ -73,6 +73,16 @@ class _NotPublishedError(Exception):
     """The page says there are no rates for today; retrying cannot change that."""
 
 
+# Set by the last fetch_ibja_daily(): the site itself said today's rates are not out yet.
+_unpublished = False
+
+
+def exit_code(appended: bool | None) -> int:
+    """The append step's exit code. Rates that are not published yet (every run before the morning fix, a weekend,
+    a holiday) are not a failure: only a read that did not work is. A fix that never comes is T9's page."""
+    return 0 if appended is not None or _unpublished else 1
+
+
 def fetch_ibja_daily() -> dict[str, float]:
     """Fetch today's IBJA AM/PM gold rates from ibjarates.com.
 
@@ -88,11 +98,14 @@ def fetch_ibja_daily() -> dict[str, float]:
     holidays, before the day's first fix): that returns an empty dict after
     one fetch, with the site's notice logged at INFO.
     """
+    global _unpublished
+    _unpublished = False
     for attempt in range(1, _MAX_FETCH_ATTEMPTS + 1):
         try:
             result = _fetch_and_parse_once(attempt)
         except _NotPublishedError as notice:
             logger.info("ibja: no rates published for today (site notice: %r)", str(notice))
+            _unpublished = True
             return {}
         if result:
             return result
@@ -617,10 +630,10 @@ if __name__ == "__main__":
         raise SystemExit(0 if n >= 0 else 1)
     else:
         # True (appended) and False (already present) are both success — exit 0.
-        # None means fetch failed — exit 1.
+        # None: the fetch failed (exit 1), or nothing is published yet (exit 0).
         appended = append_ibja_today()
         try:  # a refresh problem must never fail the append step
             refresh_recent_null_pm()
         except Exception as exc:
             logger.warning("ibja: refresh of recent null PM cells failed: %s", exc)
-        raise SystemExit(0 if appended is not None else 1)
+        raise SystemExit(exit_code(appended))
