@@ -447,10 +447,17 @@ def test_the_committed_silver_files() -> None:
         "data/encrypted/data/ibja_silver.parquet.sha256.json",
         "data/silver_history.json",
         "data/silver_rate.json",
+        "data/silver_movers.json",
         "data/encrypted/data/silver_shop_history.json.enc",  # ml/silver_shop.py
         "data/encrypted/data/silver_shop_history.json.sha256.json",
         "data/silver_shop.json",  # only while its flag is on (tests/test_silver_shop.py)
     }
+    m = json.loads((ROOT / "data/silver_movers.json").read_text(encoding="utf-8"))
+    # percentages and dates only, never a price; {"schema": 1} alone when there is nothing to show
+    assert set(m) in (
+        {"schema"},
+        {"schema", "from", "to", "ibja_pct", "silver_usd_pct", "usd_inr_pct"},
+    )
 
 
 def test_a_page_without_silver_is_an_error_not_an_empty_file(tmp_path: Path) -> None:
@@ -491,6 +498,7 @@ def test_no_model_reads_silver() -> None:
     """Display only: outside these files nothing names the store, the page's file or the module."""
     allowed = {"ml/silver.py", "scripts/data_crypt.py"}
     allowed.add("ml/shadow_088.py")  # the forecast under test (ADR 088)
+    allowed.add("ml/silver_movers.py")  # the page's 30-day changes; display only
     # checks a shop's listed rate against the published one; display only
     allowed.add("ml/silver_shop.py")
     allowed.add("scripts/analysis_silver_088.py")  # its backtest, on the published history
@@ -511,9 +519,9 @@ def test_no_model_reads_silver() -> None:
 def test_the_price_run_cannot_be_stopped_by_silver() -> None:
     text = (ROOT / ".github/workflows/check-price.yml").read_text(encoding="utf-8")
     steps = [x for x in re.split(r"\n      - name: ", text) if "silver" in x.split("\n")[0].lower()]
-    assert len(steps) == 2 and all("continue-on-error: true" in x for x in steps)
+    assert len(steps) == 3 and all("continue-on-error: true" in x for x in steps)
     limits = [re.findall(r"timeout-minutes: (\d+)\n", x) for x in steps]
-    assert limits == [["3"], ["2"]]
+    assert limits == [["3"], ["3"], ["2"]]
     # the exact history is committed encrypted only
     assert "git add data/ibja_silver.parquet" not in text
     # a missing file must not make the commit step fail
