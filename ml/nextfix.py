@@ -1284,7 +1284,7 @@ def run(
     demotion = _demotion(data_dir, live_folds, ev, now, live_version)
     # ADR 083: the hourly pass-through in the two hold windows. prepare() never raises (a failure
     # means every window holds); it reads/updates only its own record and its own state files.
-    from ml import hourly_live
+    from ml import hourly_live, live_accuracy
 
     hl_ctx = hourly_live.prepare(data_dir, full, bars, now)
     fc = forecast(
@@ -1320,6 +1320,7 @@ def run(
         "demotion": demotion,
         "champion": champion,
         "hourly_live": hourly_live.public_block(hl_ctx, fc.get("mode"), now),
+        "accuracy": live_accuracy.public_block(live_folds, hl_ctx),  # None while its flag is off
         "ibja": full,
     }
 

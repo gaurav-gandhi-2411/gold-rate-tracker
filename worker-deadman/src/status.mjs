@@ -8,7 +8,7 @@ import { KV_DISPATCH_KEY, KV_TICK_KEY, WINDOWS, windowLengthMin, windowStartUtc 
 
 // Hand-bumped on every Worker change (a test pins its shape). It is how a viewer tells which source
 // is deployed: compare it with the value on master.
-export const BUILD_ID = "worker-status-3-20261220";
+export const BUILD_ID = "worker-status-4-20261230";
 
 async function readJson(env, key) {
   try {

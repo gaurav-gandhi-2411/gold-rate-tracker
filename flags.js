@@ -27,6 +27,10 @@ const FEATURE_FLAGS = Object.freeze({
   // Narrowing-range card (design: docs/design/NARROWING_RANGE_CARD.md): turned on only when an
   // ADR 082 band passes its promotion rule; GG pre-approved turning it on then. Needs a SW VERSION bump.
   narrowing_range: false,
+  // "How accurate is it?" under How this works: per forecast window, its live days, average miss and how often the
+  // range held, from 10 live days (GG, 2026-12-30). ml/live_accuracy.py reads this same line: off, it publishes
+  // nothing. OFF until GG turns it on. Needs a SW VERSION bump.
+  accuracy_by_window: false,
   // Bill checker (brief B2): redoes a jeweller's bill from its own numbers. ON 2026-12-26: GG approved it
   // once GST was confirmed from official texts (docs/GST_ON_JEWELLERY.md), the Hindi was checked and it
   // was reviewed. Turning it off again needs a SW VERSION bump.
@@ -41,6 +45,10 @@ const FEATURE_FLAGS = Object.freeze({
   // permission. THE TAKEDOWN SWITCH (steps in ADR 059): off, the page hides the chart and ml/silver.py, which
   // reads this same line, stops publishing the rates. Needs a SW VERSION bump.
   silver_history: true,
+  // One jeweller's listed silver rate (Malabar Gold & Diamonds) above IBJA's on the silver page. OFF until GG turns
+  // it on (ADR 059, addendum of 2026-12-29). ml/silver_shop.py reads this same line: off, it publishes no shop rate.
+  // Needs a SW VERSION bump.
+  silver_shop_price: false,
 });
 
 // Returns true only if:

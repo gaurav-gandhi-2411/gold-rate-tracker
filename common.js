@@ -276,7 +276,7 @@ function initLangToggle(apply) {
     langToggle.value = currentLang;
     // Switches in place (no navigation between / and hi/): the page keeps its state and the live
     // region announces the change (tests/test_narrowing_range_headless.js).
-    langToggle.addEventListener("change", () => apply(langToggle.value));
+    langToggle.addEventListener("change", () => keepNavMark(() => apply(langToggle.value)));
   }
 }
 
@@ -452,6 +452,18 @@ function initShare({ title, text }) {
 // (style.css). An item whose section is hidden is hidden too. The order of the links is the order of the page.
 
 let navLockedUntil = 0;
+let navKept = null; // after a language switch: the section marked before it, and where it sits on the screen
+
+// The other language's text has another height, so a page read at its end is no longer at its end and the bar named
+// another section. Keep the mark until that section moves on the screen. The browser keeps the place itself.
+function keepNavMark(change) {
+  const id = document.querySelector(".bottom-nav-item.active")?.dataset.section;
+  change();
+  const el = id && document.getElementById(id);
+  if (!el || el.hidden) return;
+  navKept = { el, top: el.getBoundingClientRect().top };
+  updateSectionNav();
+}
 
 function setActiveNav(activeId) {
   document.querySelectorAll(".bottom-nav-item").forEach((item) => {
@@ -470,6 +482,11 @@ function updateSectionNav() {
     if (!item.hidden) sections.push(el);
   });
   if (!sections.length || Date.now() < navLockedUntil) return;
+  if (navKept) {
+    // 40 px: the browser's own correction after the switch is smaller
+    if (sections.includes(navKept.el) && Math.abs(navKept.el.getBoundingClientRect().top - navKept.top) <= 40) { setActiveNav(navKept.el.id); return; }
+    navKept = null;
+  }
   const header = document.getElementById("utility-row")?.getBoundingClientRect().height ?? 52;
   const line = header + 24; // px from the top: a section whose top is above this line is being read
   let active = sections[0];

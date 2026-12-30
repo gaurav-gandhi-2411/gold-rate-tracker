@@ -241,7 +241,8 @@ def test_tampered_ciphertext_does_not_overwrite_existing_plaintext(
 def test_only_a_display_only_file_may_be_skipped_by_decrypt_all(repo: Path, key_env: bytes) -> None:
     """A broken silver store must not stop gold; a broken gold file must still stop everything."""
     silver = "data/ibja_silver.parquet"
-    assert [lp for lp, e in dc.REGISTRY.items() if "display_only" in e] == [silver]
+    only = [lp for lp, e in dc.REGISTRY.items() if "display_only" in e]
+    assert only == [silver, "data/silver_shop_history.json"]
     p = dc.Paths(repo)
     last = "data/metrics_history.json"
     for lp in (IBJA, silver, last):

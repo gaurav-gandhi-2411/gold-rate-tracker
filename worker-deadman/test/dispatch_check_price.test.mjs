@@ -224,13 +224,17 @@ const publishMin = (kind) => {
 // (e.g. 2026-12-19 23:00:26Z) and `python -m ml.shadow_082` starts ~40 s into the job (run 50551046406:
 // job 23:00:35Z, shadow 23:01:15Z). 15 min is a deliberately generous allowance for GitHub queueing.
 const TICK_TO_SHADOW_MAX_MIN = 15;
-const SLOT_WINDOWS = { AM: ["shadow_am_0530", [0, 5, 30]], PM: ["shadow_pm_0830", [0, 8, 30]] };
+const SLOT_WINDOWS = [
+  ["AM", "shadow_am_0530", [0, 5, 30]],
+  ["PM", "shadow_pm_0830", [0, 8, 30]],
+  ["PM", "shadow_pm_1030", [0, 10, 30]],
+];
 
-test("slot windows: the frozen rule still has the two slots and the 90-min lateness these windows serve", () => {
+test("slot windows: the frozen rule still has the three slots and the 90-min lateness these windows serve", () => {
   assert.equal(LATENESS_MIN, 90);
   assert.deepEqual(frozenIssues("AM"), [[-1, 22, 15], [0, 1, 0], [0, 3, 30], [0, 5, 30]]);
   assert.deepEqual(frozenIssues("PM"), [[-1, 22, 15], [0, 6, 30], [0, 8, 30], [0, 10, 30]]);
-  for (const [kind, [name, slot]] of Object.entries(SLOT_WINDOWS)) {
+  for (const [kind, name, slot] of SLOT_WINDOWS) {
     const w = WINDOWS.find((x) => x.name === name);
     assert.ok(w, `${name} missing`);
     assert.ok(frozenIssues(kind).some((s) => JSON.stringify(s) === JSON.stringify(slot)));
@@ -242,7 +246,7 @@ test("slot windows: the frozen rule still has the two slots and the 90-min laten
 test("slot windows: every weekday has two Worker ticks whose run logs the slot inside its frozen span", () => {
   // A slot S is logged by a run whose shadow step runs at `now` with 0 <= now - S <= 90 min and now before
   // the target fix (ml/shadow_082.py candidate_slots and `now >= ft_dt` -> logged_after_target).
-  for (const [kind, [name, slot]] of Object.entries(SLOT_WINDOWS)) {
+  for (const [kind, name, slot] of SLOT_WINDOWS) {
     const target = publishMin(kind);
     for (let day = 21; day <= 31; day++) {
       const date = `2026-12-${String(day).padStart(2, "0")}`;
@@ -272,6 +276,7 @@ test("slot windows: with GitHub cron and the laptop silent, the Worker dispatche
   for (const [date, slotIso, retryIso, name] of [
     ["2026-12-21", "05:30", "06:00", "shadow_am_0530"],
     ["2026-12-21", "08:30", "09:00", "shadow_pm_0830"],
+    ["2026-12-21", "10:30", "11:00", "shadow_pm_1030"],
   ]) {
     const runs = [run(`${date}T04:59:00Z`)]; // the last run before the slot (e.g. a late 04:37 cron)
     const first = decideDispatch(at(`${date}T${slotIso}:00Z`), runs);
@@ -301,6 +306,9 @@ test("slot windows: weekends, and ticks just outside, are not in them; the daily
   assert.equal(activeWindow(at("2026-12-21T08:29:00Z")), null);
   assert.equal(activeWindow(at("2026-12-21T09:29:00Z")).name, "shadow_pm_0830");
   assert.equal(activeWindow(at("2026-12-21T09:30:00Z")), null);
+  assert.equal(activeWindow(at("2026-12-21T10:29:00Z")), null);
+  assert.equal(activeWindow(at("2026-12-21T11:29:00Z")).name, "shadow_pm_1030");
+  assert.equal(activeWindow(at("2026-12-21T11:30:00Z")), null); // the PM target time: closed
   assert.equal(activeWindow(at("2026-12-19T06:45:00Z")).name, "ibja_am"); // daily windows still run on Saturday
   assert.deepEqual(DAILY.map(windowLengthMin), [90, 90, 90, 90]);
 });
@@ -308,7 +316,7 @@ test("slot windows: weekends, and ticks just outside, are not in them; the daily
 test("free plan: still one cron trigger, and at most 2 extra list calls + 1 dispatch per slot window per weekday", () => {
   const toml = readFileSync(new URL("../wrangler.toml", import.meta.url), "utf8");
   assert.deepEqual([...toml.matchAll(/^crons = (\[.*\])$/gm)].map((m) => JSON.parse(m[1])), [["*/30 * * * *"]]);
-  for (const [, [name]] of Object.entries(SLOT_WINDOWS)) {
+  for (const [, name] of SLOT_WINDOWS) {
     assert.equal(windowLengthMin(WINDOWS.find((w) => w.name === name)) / TICK_MIN, 2); // two ticks a window
   }
 });

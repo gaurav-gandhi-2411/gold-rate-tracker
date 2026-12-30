@@ -11,6 +11,7 @@ import http from "node:http";
 import path from "node:path";
 import fs from "node:fs";
 import pkg from "../scraper/node_modules/playwright/index.js";
+import { LOCAL_ONLY_ARGS } from "./helpers/local_only_browser.js";
 const { chromium } = pkg;
 
 function startServer(root) {
@@ -61,7 +62,7 @@ const PV2_JOBS = ["price_now", "how_sure", "how_much_move", "good_price", "what_
 
 async function run() {
   const { server, port } = await startServer(ROOT);
-  const browser = await chromium.launch({ headless: true });
+  const browser = await chromium.launch({ headless: true, args: LOCAL_ONLY_ARGS });
   // 127.0.0.1, not "localhost" by name -- isFeatureOn()'s local-only check accepts both, and
   // this avoids any DNS resolution step at all (same reasoning as test_stale_banner_headless.js).
   const base = `http://127.0.0.1:${port}`;
