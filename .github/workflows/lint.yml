@@ -429,6 +429,7 @@ jobs:
       - name: Run the service-worker update test (older worker -> newer deploy; offline; 3 s timeout; build skew)
         run: node tests/test_sw_update_headless.js
       - name: Run the heading-room headless test (no heading box shorter than its glyphs; EN + HI, 390 + 1280)
+        id: heading_room_headless
         # New check: starts non-blocking (GG 2026-10-30) until 5 clean real runs over 24 h.
         continue-on-error: true
         run: node tests/test_heading_room_headless.js
@@ -439,6 +440,7 @@ jobs:
       - name: Run the page_v2 (item 6) headless test
         run: node tests/test_page_v2_headless.js
       - name: Run the narrowing-range card headless test (flag narrowing_range, OFF; 360 px EN + HI)
+        id: narrowing_range_headless
         # New check: starts non-blocking (GG 2026-10-30) until 5 clean real runs over 24 h;
         # tests/test_narrowing_range_wiring.py pins this, so flipping it is a deliberate change.
         continue-on-error: true
@@ -448,30 +450,37 @@ jobs:
       - name: Run the hero display-state test (E2 + ADR 059 gates)
         run: node tests/test_hero_display_headless.js
       - name: Run the share-menu headless test (header share icon; menu, native sheet, DNT/GPC; EN + HI)
+        id: share_menu_headless
         # New check: starts non-blocking (GG 2026-10-30) until 5 clean real runs over 24 h.
         continue-on-error: true
         run: node tests/test_share_menu_headless.js
       - name: Run the bill-checker headless test
+        id: bill_checker_headless
         # New check: starts non-blocking (GG 2026-10-30) until 5 clean real runs over 24 h.
         continue-on-error: true
         run: node tests/test_bill_checker_headless.js
       - name: Run the old-gold headless test
+        id: old_gold_headless
         # New check: starts non-blocking (GG 2026-10-30) until 5 clean real runs over 24 h.
         continue-on-error: true
         run: node tests/test_old_gold_headless.js
       - name: Run the silver page headless test
+        id: silver_headless
         # New check: starts non-blocking (GG 2026-10-30) until 5 clean real runs over 24 h.
         continue-on-error: true
         run: node tests/test_silver_headless.js
       - name: Run the light/dark headless test
+        id: theme_headless
         # New check: starts non-blocking (GG 2026-10-30) until 5 clean real runs over 24 h.
         continue-on-error: true
         run: node tests/test_theme_headless.js
       - name: Run the tools page headless test
+        id: tools_page_headless
         # New check: starts non-blocking (GG 2026-10-30) until 5 clean real runs over 24 h.
         continue-on-error: true
         run: node tests/test_tools_page_headless.js
       - name: Run the language list headless test
+        id: lang_select_headless
         # New check: starts non-blocking (GG 2026-10-30) until 5 clean real runs over 24 h.
         continue-on-error: true
         run: node tests/test_lang_select_headless.js
@@ -479,6 +488,13 @@ jobs:
         run: node tests/test_no_horizontal_scroll_headless.js
       - name: Run the history-series test (GG 3d; history readers keep working on a shortened prices.json)
         run: node tests/test_history_series_headless.js
+      - name: Say which non-blocking steps failed
+        id: nonblocking_report
+        if: always()
+        continue-on-error: true
+        env:
+          STEPS: ${{ toJSON(steps) }}
+        run: python3 scripts/nonblocking_report.py
 
   # Forward lint+pwa-js's real result as commit statuses (bug #4, docs/RUNBOOK.md).
   # Branch protection's required_status_checks matches by context NAME across both
@@ -669,6 +685,7 @@ jobs:
         with:
           python-version: "3.11"
       - name: pip-audit (ml/requirements-inference.lock)
+        id: pip_audit
         continue-on-error: true
         run: |
           pip install -q pip-audit==2.10.1
@@ -677,6 +694,14 @@ jobs:
         with:
           node-version: "20"
       - name: npm audit (scraper)
+        id: npm_audit
         continue-on-error: true
         working-directory: scraper
         run: npm audit --audit-level=high
+      - name: Say which non-blocking steps failed
+        id: nonblocking_report
+        if: always()
+        continue-on-error: true
+        env:
+          STEPS: ${{ toJSON(steps) }}
+        run: python3 scripts/nonblocking_report.py

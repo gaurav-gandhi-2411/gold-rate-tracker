@@ -157,6 +157,7 @@ jobs:
     permissions:
       contents: write # append one line to ops_log.jsonl on the ops-log branch (scripts/ops_log.py)
       actions: read # same as the workflow level (lists check-price's runs); a job block replaces it
+      checks: read # reads the warnings of lint.yml's runs (scripts/nonblocking_report.py)
     env:
       OPS_LOG_TOKEN: ${{ github.token }}
     steps:
@@ -423,3 +424,20 @@ jobs:
         with:
           path: .share-card/state.json
           key: share-card-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Copy hidden failures of lint.yml to the ops log
+        # Pull-request jobs may not write the ops log, so their warnings are copied here, once per run.
+        id: copy_hidden_failures
+        if: always() && (inputs.freshness_simulate || 'none') == 'none' && (inputs.share_card_simulate || 'none') == 'none'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/nonblocking_report.py --copy-from lint.yml
+      - name: Say which non-blocking steps failed
+        id: nonblocking_report
+        if: always()
+        continue-on-error: true
+        env:
+          STEPS: ${{ toJSON(steps) }}
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/nonblocking_report.py --file
