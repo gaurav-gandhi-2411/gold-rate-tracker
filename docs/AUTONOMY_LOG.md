@@ -357,3 +357,39 @@ ADR 072 amendment after the ADR 076 afternoon pass (GG's decision, nothing promo
 ### 6. Merged this session (UTC 2026-11-25)
 
 #4082 (P0 moves test), #4083 (yfinance floor), #4084 (expired-token handling): 3 of 10; a verifier agent passed each before merge.
+
+## Session 2026-12-29/30 (UTC), overnight run: forecast research, section bar, silver parity
+
+GG's brief: ship the silver page checks, look for better ways to forecast, then the silver shop price (S1), a section bar (S2) and silver parity with the gold page (S3). Nothing about the live forecasts, ranges or frozen rules changed.
+
+| Item | Status | Evidence |
+|---|---|---|
+| Silver page live check | DONE | 152 checks good, 0 bad, headed browser, EN and HI, light and dark |
+| Silver count in the daily note | MERGED #5329 | |
+| Forecast research (ADR 089) | DONE, **no winner** | #5332. Holdout scored once (run 52572156477, commit fc42c6a4): 791 forecasts of 210 rates, 2026-07-01 to 12-11. No candidate beat P4 after Benjamini-Hochberg. No shadow logger built. `docs/analysis/FORECAST_RESEARCH_2026-12-30.md`. The holdout must not be used again |
+| S2 section bar | LIVE | #5335 (gold), #5339 (silver, with the history table). Live check 120 of 120. Split in two for the 400-line limit |
+| S3 cards, weekly line, purity, making charge and GST | LIVE | #5343, `docs/SILVER_PARITY.md`, `docs/GST_ON_JEWELLERY.md` |
+| S3 "What's moving the price?" for silver | #5372, see the next session | a new published figure and a `check-price.yml` step |
+| S1 shop price | MERGED by GG 2026-12-30, flag off | #5344. Malabar; terms in ADR 059's addendum |
+| Tamil | PARKED (GG, 2026-12-30). It needs a Tamil speaker's review; the branch is kept | the 86 reworded lines were judged again on GitHub runners (run 52579020833). 34 of 400 lines still have two of three judges against them (`wip/tamil-rework`) |
+
+Mistakes and what caught them:
+
+- The bar's links, tapped before the page's scripts had loaded, left the Hindi and silver pages for the English gold page. A verifier found it; fixed before merge and tested.
+- A making charge over the limit was told "0 or more". A verifier found it; the message now names the limit.
+- Three planted defects in the shop reader's entry point and one in the movers' takedown were not caught by the first tests. Tests were added for all four.
+- `sed` was used on `style.css`, which has Windows line endings, and changed them all. Seen in the diff check and repaired before the commit.
+- The session did not resume by itself for about sixteen hours. The first report blamed the laptop sleeping. That was a wrong inference: idle sleep is off, and the laptop's own runner worked during the gap (02:00Z, 05:40Z, 10:05Z). The cause is not known. Closing the lid does put the laptop to sleep.
+
+## Session 2026-12-30 (UTC): shop reader, one futures contract, the last hour before the fix
+
+| Item | Status | Evidence |
+|---|---|---|
+| Malabar silver reader | RUNNING, flag off | first reading in run 52764456311: encrypted store on master, no public file, no rate in the log |
+| Its second run | FAILED at the data merge, after a good read | run 52766624017 waited behind the first, had checked out the older commit, and its data conflicted. `shadow-fusion.yml` now checks out the tip of master, as `check-price.yml` does (#5376; run 52782730442 finished cleanly and made no second request to the shop) |
+| Silver movers and the contract change | LIVE, #5372 | Yahoo's `SI=F` stepped about 1.2% on 2026-11-25. Now one dated contract on both dates: over 22 days the average distance to IBJA's own change is 0.96 points instead of 1.48 |
+| Test that timed out on a data pull request | FIXED, #5381 | run 52686752879: `test_page_v2_headless.js` waited for outside CDNs. Stalling either CDN reproduces it. A check now covers every browser test |
+| Bar highlight after a language switch | FIXED on a branch | the other language's text has another height, so the page slid under the reader |
+| ADR 085 near-fix slots | LOGGING, with a limit | 72 entries over 6 weekdays. The 5-minute version is skipped on 47. Yahoo's 5-minute rupee bars stop before 17:00 IST, so it can never work for the morning rate, whose starting point is the 17:00 IST rate, nor at the 11:00Z slot. The rule is frozen; this goes to its first read |
+| The site at each issue slot | ONE GAP | 2026-12-14 to 12-30, 13 weekdays: the page was refreshed between the slot and the rate on 12 of 12 (22:15Z), 13 (06:30Z), 13 (08:30Z) and 1 of 13 (10:30Z). A Worker start at 10:30Z is merged (#5384) and takes effect when GG deploys the Worker |
+| "How accurate is it?" per window | PREPARED, flag `accuracy_by_window` off, on a branch | live days, average miss against no change, how often the range held; a window appears from 10 live days. Hindi: 6 of 6 lines pass two model families (run 52779808428), not native review |
