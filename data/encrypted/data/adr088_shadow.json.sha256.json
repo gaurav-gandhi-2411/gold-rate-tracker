@@ -1,0 +1,10 @@
+{
+ "category": "raw IBJA silver rates (last rate, target) per issue time (ADR 088)",
+ "ciphertext": "data/encrypted/data/adr088_shadow.json.enc",
+ "ciphertext_sha256": "dd08c8c1df38ff4f60bc718d1e00deabcb53948f77dd724225ec44fecb857ab4",
+ "format": "GRTENC v1, AES-256-GCM, scrypt",
+ "key_id": "88fadeb62be0b8f4",
+ "path": "data/adr088_shadow.json",
+ "plaintext_bytes": 255,
+ "plaintext_sha256": "99fab4de224ad636ce0c93f3f7815a681f17a278263e8b1d0a79a8c67b4eb42e"
+}
