@@ -388,6 +388,7 @@ jobs:
             tests/test_driver_headline_signs.js \
             tests/test_verdict_week_window.js \
             tests/test_verdict_day_move.js \
+            tests/test_accuracy_by_window.js \
             scraper/test_retailer_enabled.mjs
       - name: Run dead-man's-switch Worker tests
         # Code-quality gate only -- this does NOT wire the switch's own

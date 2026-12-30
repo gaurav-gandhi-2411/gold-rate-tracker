@@ -949,6 +949,8 @@ def _next_fix_block(
         out = nextfix.run(now=now, macro=macro, data_dir=DATA_DIR)
         fc, ev, windows = out["forecast"], out["eval"], out.get("windows") or {}
         block: dict = {"active": bool(fc.get("active")), "reason": fc.get("reason")}
+        if out.get("accuracy") is not None:  # only while accuracy_by_window is on
+            block["accuracy"] = out["accuracy"]
         if ev.get("ready"):
             d = ev["direction"]
             block["track_record"] = {
