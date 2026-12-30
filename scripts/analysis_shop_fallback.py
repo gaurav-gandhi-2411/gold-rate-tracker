@@ -7,8 +7,8 @@ Stored history only. Three questions:
 * tracking: how far Malabar's listed 22K rate is from Tanishq's when both were read the same day;
 * availability: how often the cloud read of Malabar's rate worked;
 * stand-in: for every Tanishq reading, forget the readings of the last 12, 24, 48 or 72 hours and ask what the page
-  could have shown just before it: Malabar's rate, the page's estimate from the IBJA rate (refitted on what was known
-  then), the two estimates ADR 086 defines (last markup, and the same moved by the world price), or the old reading.
+  could have shown just before it: Malabar's rate, Malabar's rate plus the gap between the two when Tanishq's was last
+  read, the page's estimate from the IBJA rate (refitted on what was known then), the two estimates ADR 086 defines (last markup, and the same moved by the world price), or the old reading.
 
 The stand-in part stops where ADR 086's forward record starts, so it cannot show that record's result early. No
 shadow record is read. The output holds averages over days, never one day's gap: with Tanishq's published rate that
@@ -47,7 +47,14 @@ HALF_LIFE, MIN_PAIRS, PAIR_LAG = 10.0, 10, timedelta(minutes=30)  # ADR 086's ma
 BAR_MAX_AGE = timedelta(hours=3)
 MIN_DAYS = 5  # no average over fewer days leaves the runner
 SEED, REPS, BLOCK = 42, 10_000, 5
-NAMES = ("malabar", "page_estimate", "ibja_markup", "ibja_markup_world", "old_reading")
+NAMES = (
+    "malabar",
+    "malabar_plus_gap",
+    "page_estimate",
+    "ibja_markup",
+    "ibja_markup_world",
+    "old_reading",
+)
 
 Reading = tuple[datetime, float]
 Fix = tuple[datetime, float]
@@ -209,7 +216,12 @@ def stand_in(
                 page = page_estimate(known, ibja, fix[1], t - timedelta(hours=age))
             except ValueError:
                 continue
-            row = dict(zip(NAMES, (m[1], page, base, world, known[-1][1]), strict=True))
+            old_at, old = known[-1]
+            m_then = last_before(malabar, old_at)
+            if m_then is None or old_at - m_then[0] > timedelta(hours=24):
+                continue
+            shown = (m[1], m[1] + old - m_then[1], page, base, world, old)
+            row = dict(zip(NAMES, shown, strict=True))
             for name, v in row.items():
                 err[name].setdefault(day_of(t), []).append(abs(v - y))
         days = sorted(err["malabar"])

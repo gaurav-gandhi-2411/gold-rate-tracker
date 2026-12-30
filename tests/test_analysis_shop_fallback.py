@@ -56,6 +56,7 @@ def test_stand_in_uses_only_what_was_known_and_gives_each_error() -> None:
     for age, stale_days in ((12, 1), (24, 1), (48, 2), (72, 3)):
         cell = got[f"{age}h"]
         assert cell["malabar"]["mean"] == 7.0 and cell["malabar"]["worst"] == 7
+        assert cell["malabar_plus_gap"]["mean"] == 0.0  # the gap between the two never changes here
         assert cell["old_reading"]["mean"] == pytest.approx(10.4 * stale_days, abs=0.06)
         assert cell["ibja_markup"]["mean"] < 0.05  # the markup is constant here
         assert cell["page_estimate"]["mean"] < 1
