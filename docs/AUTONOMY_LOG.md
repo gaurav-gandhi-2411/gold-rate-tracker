@@ -379,7 +379,7 @@ Mistakes and what caught them:
 - A making charge over the limit was told "0 or more". A verifier found it; the message now names the limit.
 - Three planted defects in the shop reader's entry point and one in the movers' takedown were not caught by the first tests. Tests were added for all four.
 - `sed` was used on `style.css`, which has Windows line endings, and changed them all. Seen in the diff check and repaired before the commit.
-- The session did not resume by itself for about sixteen hours. The first report blamed the laptop sleeping. That was a wrong inference: idle sleep is off, and the laptop's own runner worked during the gap (02:00Z, 05:40Z, 10:05Z). The cause is not known. Closing the lid does put the laptop to sleep.
+- The session stood still for sixteen hours, 2026-12-29 21:47:42Z to 12-30 13:49:22Z. **Cause, from the session's transcript:** it was waiting at an approval prompt. One command edited a scratch file (`sed -i`) and also ran the merge gate from `~/.claude/scripts`. The config guard (`hook_guard_claude_config.py`) answered "ask", because a write and a `~/.claude` path stood in one command, and nobody was there to answer. The first report blamed the laptop sleeping, which was wrong: the transcript also shows the process alive at 22:04Z. A waiting prompt also blocks wake-ups, so a wake-up cannot end it. **Prevention:** no command that writes may name a `~/.claude` path. **Detection:** one line per wake-up below, so a gap shows when the session stopped.
 
 ## Session 2026-12-30 (UTC): shop reader, one futures contract, the last hour before the fix
 
@@ -389,7 +389,14 @@ Mistakes and what caught them:
 | Its second run | FAILED at the data merge, after a good read | run 52766624017 waited behind the first, had checked out the older commit, and its data conflicted. `shadow-fusion.yml` now checks out the tip of master, as `check-price.yml` does (#5376; run 52782730442 finished cleanly and made no second request to the shop) |
 | Silver movers and the contract change | LIVE, #5372 | Yahoo's `SI=F` stepped about 1.2% on 2026-11-25. Now one dated contract on both dates: over 22 days the average distance to IBJA's own change is 0.96 points instead of 1.48 |
 | Test that timed out on a data pull request | FIXED, #5381 | run 52686752879: `test_page_v2_headless.js` waited for outside CDNs. Stalling either CDN reproduces it. A check now covers every browser test |
-| Bar highlight after a language switch | FIXED on a branch | the other language's text has another height, so the page slid under the reader |
+| Bar highlight after a language switch | FIXED, see the last row | the other language's text has another height, so the page slid under the reader |
 | ADR 085 near-fix slots | LOGGING, with a limit | 72 entries over 6 weekdays. The 5-minute version is skipped on 47. Yahoo's 5-minute rupee bars stop before 17:00 IST, so it can never work for the morning rate, whose starting point is the 17:00 IST rate, nor at the 11:00Z slot. The rule is frozen; this goes to its first read |
 | The site at each issue slot | ONE GAP | 2026-12-14 to 12-30, 13 weekdays: the page was refreshed between the slot and the rate on 12 of 12 (22:15Z), 13 (06:30Z), 13 (08:30Z) and 1 of 13 (10:30Z). A Worker start at 10:30Z is merged (#5384) and takes effect when GG deploys the Worker |
 | "How accurate is it?" per window | PREPARED, flag `accuracy_by_window` off, on a branch | live days, average miss against no change, how often the range held; a window appears from 10 live days. Hindi: 6 of 6 lines pass two model families (run 52779808428), not native review |
+| Bar highlight, final | LIVE, #5388 (v139) | the first version also scrolled the page and failed its check; the second only keeps the mark. 264 cases, no wrong mark |
+
+## Autonomous run from 2026-12-30 18:15Z (GG away)
+
+One line per wake-up: time, what GitHub showed, what was done. A gap longer than the planned wake-up means the session stopped.
+
+- 2026-12-30 18:13Z: brief saved. Seven PRs merged by CC today. Accuracy section with its verifier. P4 windows answered in `docs/FOR_GG.md`. Cause of the 12-29 stall found.
