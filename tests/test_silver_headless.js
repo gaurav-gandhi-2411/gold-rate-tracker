@@ -358,8 +358,9 @@ try {
       await page.waitForTimeout(150);
       await page.selectOption("#lang-toggle", route.startsWith("/hi/") ? "en" : "hi");
       await page.waitForTimeout(2000);
+      // the text above changes height on the way, by an amount that depends on the fonts; a stopped scroll is hundreds of px off
       const top = await page.evaluate(() => document.getElementById("section-history").getBoundingClientRect().top);
-      check(`${route} ${width} px: a switch during the scroll still ends at the section, marked`, top > 0 && top < 200 && (await mark()) === "section-history", [top, await mark()]);
+      check(`${route} ${width} px: a switch during the scroll still ends at the section, marked`, Math.abs(top) < 200 && (await mark()) === "section-history", [top, await mark()]);
       check(`${route} ${width} px: no page errors`, !seen.errors.length, seen.errors);
       await ctx.close();
     }
