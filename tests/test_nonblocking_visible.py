@@ -52,7 +52,16 @@ def test_every_non_blocking_step_is_reported() -> None:
             f"{where}: no last report"
         )
         assert last["env"]["STEPS"] == "${{ toJSON(steps) }}", where
+        assert last.get("continue-on-error") is True, f"{where}: the report itself can fail the run"
         assert last["run"].startswith("python3 scripts/nonblocking_report.py"), where
+
+
+def test_no_job_uses_a_step_id_twice() -> None:
+    """GitHub refuses the whole workflow then: check-price would stop running."""
+    for f in sorted(WORKFLOWS.glob("*.y*ml")):
+        for name, job in (yaml.safe_load(f.read_text(encoding="utf-8")).get("jobs") or {}).items():
+            ids = [s["id"] for s in job.get("steps", []) if s.get("id")]
+            assert len(ids) == len(set(ids)), f"{f.name} / {name}: {sorted(ids)}"
 
 
 def test_the_list_of_unwired_workflows_only_shrinks() -> None:
