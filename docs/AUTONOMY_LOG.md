@@ -400,3 +400,10 @@ Mistakes and what caught them:
 One line per wake-up: time, what GitHub showed, what was done. A gap longer than the planned wake-up means the session stopped.
 
 - 2026-12-30 18:13Z: brief saved. Seven PRs merged by CC today. Accuracy section with its verifier. P4 windows answered in `docs/FOR_GG.md`. Cause of the 12-29 stall found.
+- 18:20Z: the accuracy section passed its verifier; #5390 merged (v140, live). #5391 (failures behind a green tick are now named) merged about 18:46Z, #5392 about 19:04Z. That is ten merges, the day's limit.
+- 19:03Z: quality pass on the six live pages (360 px, light and dark, keyboard, contrast, offline). Lighthouse accessibility, best practices and search 100 except the two tools pages (accessibility 96). Fixes in #5396. Malabar's terms could not be read: its site answered "Maintenance page".
+- 19:16Z: #5395 opened: browser tests use their own data, and a recorder names one that does not. 19:19Z: the laptop proof run for the package fixes passed (52821976271).
+- 19:30Z to 20:10Z: the shop-price comparison measured on stored history (run 52827361032). The shop fallback built, switched off; its verifier found that an open page kept a removed rate, fixed.
+- 20:06Z: twelve more workflows say which of their non-blocking steps failed (branch, with a verifier).
+- 20:18Z: Worker `/status`: `worker-status-4-20261230`, seven windows.
+- 20:26Z: #5399 opened (both package audits had been failing unseen). The Python half of the live-data guard is written. Lighthouse speed for each page is running on GitHub.
