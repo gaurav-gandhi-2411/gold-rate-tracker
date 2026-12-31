@@ -418,3 +418,4 @@ One line per wake-up: time, what GitHub showed, what was done. A gap longer than
 - 00:02Z on 2026-12-31 to 00:22Z: merged #5395, #5396 (v141 live 00:16Z), #5399, #5403, #5404, #5406. #5405 waits until one price run has used #5403's package versions, so a fault would have one possible cause. Silver fix opened as #5411.
 - 00:33Z: #5411 failed one house rule (browser tests must refuse outside hosts); test fixed. 00:47Z: merged, v142 live 00:49Z. Measured on the live silver pages: layout shift 0.000 to 0.005 in six loads, 0.54 to 0.88 in Hindi before.
 - 00:48Z: #5415 opened for GG: the shop fallback, switched off. Malabar's terms retried: "404".
+- 00:58Z: #5415 green and ready for GG. Lighthouse on a phone, median of 5 (run 52873538431): gold 87 and Hindi 81, silver 96 and Hindi 87, tools 100 and 100; accessibility, best practices and search 100 on all six. The gold page's layout shift was 0.117, over the 0.1 limit: being looked at.
