@@ -40,9 +40,10 @@ const check = (ok, what) => {
 
 (async () => {
   ({ readServed } = await import("./helpers/site_data.js"));
+  const { LOCAL_ONLY_ARGS } = await import("./helpers/local_only_browser.js");
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
   const base = `http://127.0.0.1:${server.address().port}`;
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ args: LOCAL_ONLY_ARGS });
   const open = async (url, extra = {}) => {
     const ctx = await browser.newContext({ viewport: { width: 412, height: 823 }, serviceWorkers: "block", ...extra });
     const page = await ctx.newPage();
