@@ -151,7 +151,7 @@
     <link rel="preload" href="fonts/fraunces-variable-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="fonts/dmsans-variable-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="fonts/rupee-sign.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="style.css?v=v140-20261230-accuracy-by-window" />
+    <link rel="stylesheet" href="style.css?v=v142-20261231-silver-steady" />
   </head>
   <body>
     <div class="grain" aria-hidden="true"></div>
@@ -201,6 +201,8 @@
       </div>
     </div>
 
+    <noscript><p class="no-script" data-i18n="noScriptNote">Please turn on JavaScript: this page cannot show the rates without it.</p></noscript>
+
     <main class="sub-page">
       <a class="back-link" href="./" data-lang-href=""><span aria-hidden="true">←&nbsp;</span><span data-i18n="toolsBack">Today's gold rate</span></a>
       <h1 data-i18n="toolsHeading">Check a bill, or an old-gold exchange</h1>
@@ -232,16 +234,16 @@
 
     <!-- flags.js must execute before app.js (both deferred; document order preserves this) --
          renderFlaggedFeatures() reads FEATURE_FLAGS/isFeatureOn() from it. -->
-    <script src="flags.js?v=v140-20261230-accuracy-by-window" defer></script>
+    <script src="flags.js?v=v142-20261231-silver-steady" defer></script>
     <!-- i18n.js must execute before app.js (both deferred; document order preserves this) --
          app.js calls t()/getLang()/setLang() at its own top level (currentLang = getLang()). -->
-    <script src="i18n.js?v=v140-20261230-accuracy-by-window" defer></script>
-    <script src="theme.js?v=v140-20261230-accuracy-by-window" defer></script>
-    <script src="common.js?v=v140-20261230-accuracy-by-window" defer></script>
-    <script src="tools.js?v=v140-20261230-accuracy-by-window" defer></script>
+    <script src="i18n.js?v=v142-20261231-silver-steady" defer></script>
+    <script src="theme.js?v=v142-20261231-silver-steady" defer></script>
+    <script src="common.js?v=v142-20261231-silver-steady" defer></script>
+    <script src="tools.js?v=v142-20261231-silver-steady" defer></script>
     <!-- analytics.js: inert (no request, no DOM, no storage) unless FEATURE_FLAGS.analytics is on
          AND its endpoint is set. After app.js so it can never delay first render. -->
-    <script src="analytics.js?v=v140-20261230-accuracy-by-window" defer></script>
+    <script src="analytics.js?v=v142-20261231-silver-steady" defer></script>
     <script>
       if ("serviceWorker" in navigator) {
         window.addEventListener("load", () => {

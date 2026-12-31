@@ -152,7 +152,7 @@
     <link rel="preload" href="fonts/fraunces-variable-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="fonts/dmsans-variable-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="fonts/rupee-sign.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="style.css?v=v140-20261230-accuracy-by-window" />
+    <link rel="stylesheet" href="style.css?v=v142-20261231-silver-steady" />
   </head>
   <body>
     <div class="grain" aria-hidden="true"></div>
@@ -172,8 +172,8 @@
       <div class="app-header-left">
         <span class="app-title" data-i18n="appTitle">Gold Tracker</span>
         <nav class="metal-switch" id="metal-switch" aria-label="Gold or silver" data-i18n-attr="aria-label:metalSwitchLabel">
-          <a href="hi/" data-lang-href="" data-metal="gold" aria-current="page" data-i18n="metalGold">Gold</a>
-          <a href="hi/silver/" data-lang-href="silver/" data-metal="silver" data-i18n="metalSilver">Silver</a>
+          <a href="hi/" data-lang-href="" data-metal="gold" aria-current="page" data-i18n="metalGold">सोना</a>
+          <a href="hi/silver/" data-lang-href="silver/" data-metal="silver" data-i18n="metalSilver">चांदी</a>
         </nav>
         <span class="freshness-pill" id="freshness-pill">—</span>
       </div>
@@ -203,13 +203,15 @@
             </a>
             <button class="share-menu-item" id="share-copy" type="button" role="menuitem" tabindex="-1">
               <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
-              <span data-i18n="shareCopyLink">Copy link</span>
+              <span data-i18n="shareCopyLink">लिंक कॉपी करें</span>
             </button>
           </div>
         </div>
         <button class="pwa-help-btn" id="pwa-help-btn" aria-label="About auto-refresh on iPhone" data-i18n-attr="aria-label:pwaHelpBtnLabel,title:pwaHelpBtnTitle" title="About auto-refresh" hidden>?</button>
       </div>
     </div>
+
+    <noscript><p class="no-script" data-i18n="noScriptNote">कृपया JavaScript चालू करें: इसके बिना यह पेज भाव नहीं दिखा सकता।</p></noscript>
 
     <!-- First-glance orientation strip — shown to every visitor until dismissed
          (same one-time-nudge pattern as install-prompt-panel below, not a true
@@ -263,7 +265,7 @@
           <div class="skel skel-spark"></div>
         </div>
 
-        <p class="eyebrow" id="hero-eyebrow" hidden data-i18n="eyebrow">22K gold · per gram</p>
+        <p class="eyebrow" id="hero-eyebrow" hidden data-i18n="eyebrow">22 कैरेट सोना · प्रति ग्राम</p>
         <h1 class="hero-price" id="hero-price" hidden>—</h1>
         <p class="hero-location" id="hero-location" hidden></p>
         <p class="hero-estimate-range" id="hero-estimate-range" hidden></p>
@@ -272,7 +274,7 @@
         <div class="hero-change" id="hero-change" hidden aria-live="polite">
           <span class="hero-change-arrow" aria-hidden="true"></span>
           <span class="hero-change-amount"></span>
-          <span class="hero-change-label" data-i18n="sinceYesterday">since yesterday</span>
+          <span class="hero-change-label" data-i18n="sinceYesterday">बीते कल से</span>
         </div>
         <!-- VERDICT BANNER -->
         <div class="verdict-banner" id="verdict-banner" hidden role="status" aria-live="polite">
@@ -285,7 +287,7 @@
 
         <!-- 7-day SVG sparkline -->
         <div class="sparkline-wrap" id="sparkline-wrap" hidden>
-          <span class="sparkline-label-left" data-i18n="sparklineLabelLeft">7 days</span>
+          <span class="sparkline-label-left" data-i18n="sparklineLabelLeft">7 दिन</span>
           <svg class="sparkline" id="sparkline"
                viewBox="0 0 300 56"
                preserveAspectRatio="none"
@@ -309,17 +311,17 @@
                aria-label="How today's price compares to recent averages" data-i18n-attr="aria-label:comparisonAriaLabel">
         <div class="comparison-cards">
           <div class="comparison-card" id="cmp-7d">
-            <div class="cmp-label" data-i18n="cmpHeading7d">vs 7-day avg</div>
+            <div class="cmp-label" data-i18n="cmpHeading7d">7 दिन के औसत से</div>
             <div class="cmp-value" id="cmp-7d-value">—</div>
             <div class="cmp-sub" id="cmp-7d-sub"></div>
           </div>
           <div class="comparison-card" id="cmp-30d">
-            <div class="cmp-label" data-i18n="cmpHeading30d">vs 30-day avg</div>
+            <div class="cmp-label" data-i18n="cmpHeading30d">30 दिन के औसत से</div>
             <div class="cmp-value" id="cmp-30d-value">—</div>
             <div class="cmp-sub" id="cmp-30d-sub"></div>
           </div>
           <div class="comparison-card" id="cmp-low">
-            <div class="cmp-label" data-i18n="cmpHeadingFloor">30-day floor</div>
+            <div class="cmp-label" data-i18n="cmpHeadingFloor">30 दिन का सबसे कम</div>
             <div class="cmp-value" id="cmp-low-value">—</div>
             <div class="cmp-sub" id="cmp-low-sub"></div>
           </div>
@@ -330,14 +332,14 @@
       <!-- 4. OTHER KARATS — compact strip -->
       <section class="karat-strip reveal-on-scroll" aria-label="24K and 18K gold prices" data-i18n-attr="aria-label:karatAriaLabel">
         <div class="karat-card">
-          <span class="karat-label" data-i18n="karatLabel24">24 KT</span>
+          <span class="karat-label" data-i18n="karatLabel24">24 कैरेट</span>
           <span class="karat-price" id="rate-24">—</span>
-          <span class="karat-sub" data-i18n="karatSub24">per gram · 99.9% pure</span>
+          <span class="karat-sub" data-i18n="karatSub24">प्रति ग्राम · 99.9% शुद्ध</span>
         </div>
         <div class="karat-card">
-          <span class="karat-label" data-i18n="karatLabel18">18 KT</span>
+          <span class="karat-label" data-i18n="karatLabel18">18 कैरेट</span>
           <span class="karat-price" id="rate-18">—</span>
-          <span class="karat-sub" data-i18n="karatSub18">per gram · 75% pure</span>
+          <span class="karat-sub" data-i18n="karatSub18">प्रति ग्राम · 75% शुद्ध</span>
         </div>
       </section>
 
@@ -350,11 +352,11 @@
            arrives, at which point the skeleton clears and results populate. -->
       <section class="calculator-section reveal-on-scroll" id="calculator-section"
                aria-label="Purchase cost calculator" data-i18n-attr="aria-label:calcAriaLabel">
-        <h2 data-i18n="calcHeading">How much would you pay?</h2>
+        <h2 data-i18n="calcHeading">आपको कितना पड़ेगा?</h2>
         <div class="calculator-card">
           <div class="calc-inputs">
             <div class="calc-input-group">
-              <label for="calc-grams" data-i18n="calcGramsLabel">Grams</label>
+              <label for="calc-grams" data-i18n="calcGramsLabel">ग्राम</label>
               <input type="number" id="calc-grams" class="calc-input" inputmode="decimal"
                      min="0" max="10000" step="0.1" value="20"
                      aria-label="Quantity in grams" data-i18n-attr="aria-label:calcGramsAriaLabel">
@@ -370,34 +372,34 @@
                toggle (app.js's calcCustomUnit()/renderCalculator()) for a buyer who already
                knows their jeweller's exact rate. -->
           <fieldset class="calc-presets">
-            <legend data-i18n="calcPresetsLegend">Jewellery type</legend>
+            <legend data-i18n="calcPresetsLegend">गहने का प्रकार</legend>
             <div class="calc-preset-group">
               <label class="calc-mode-option calc-preset-option">
                 <input type="radio" name="calc-preset" value="coins">
                 <span class="calc-preset-text">
-                  <span class="calc-preset-name" data-i18n="calcPresetCoins">Coins &amp; plain chains</span>
-                  <span class="calc-preset-range" data-i18n="calcPresetCoinsRange">3–8% of gold value, typically 5%</span>
+                  <span class="calc-preset-name" data-i18n="calcPresetCoins">सिक्के और सादी चेन</span>
+                  <span class="calc-preset-range" data-i18n="calcPresetCoinsRange">सोने की कीमत का 3–8%, आम तौर पर 5%</span>
                 </span>
               </label>
               <label class="calc-mode-option calc-preset-option">
                 <input type="radio" name="calc-preset" value="plain" checked>
                 <span class="calc-preset-text">
-                  <span class="calc-preset-name" data-i18n="calcPresetPlain">Plain bangles &amp; rings</span>
-                  <span class="calc-preset-range" data-i18n="calcPresetPlainRange">8–12% of gold value, typically 10%</span>
+                  <span class="calc-preset-name" data-i18n="calcPresetPlain">सादी चूड़ियां और अंगूठियां</span>
+                  <span class="calc-preset-range" data-i18n="calcPresetPlainRange">सोने की कीमत का 8–12%, आम तौर पर 10%</span>
                 </span>
               </label>
               <label class="calc-mode-option calc-preset-option">
                 <input type="radio" name="calc-preset" value="intricate">
                 <span class="calc-preset-text">
-                  <span class="calc-preset-name" data-i18n="calcPresetIntricate">Intricate or antique designs</span>
-                  <span class="calc-preset-range" data-i18n="calcPresetIntricateRange">15–25% of gold value, typically 20%</span>
+                  <span class="calc-preset-name" data-i18n="calcPresetIntricate">बारीक काम या एंटीक डिज़ाइन</span>
+                  <span class="calc-preset-range" data-i18n="calcPresetIntricateRange">सोने की कीमत का 15–25%, आम तौर पर 20%</span>
                 </span>
               </label>
               <label class="calc-mode-option calc-preset-option">
                 <input type="radio" name="calc-preset" value="custom">
                 <span class="calc-preset-text">
-                  <span class="calc-preset-name" data-i18n="calcPresetCustom">Custom</span>
-                  <span class="calc-preset-range" data-i18n="calcPresetCustomHint">Know your jeweller's exact rate? Enter it below.</span>
+                  <span class="calc-preset-name" data-i18n="calcPresetCustom">अपना</span>
+                  <span class="calc-preset-range" data-i18n="calcPresetCustomHint">अपने ज्वेलर का मेकिंग चार्ज पता है? नीचे डालें।</span>
                 </span>
               </label>
             </div>
@@ -405,15 +407,15 @@
               <div class="calc-mode">
                 <label class="calc-mode-option">
                   <input type="radio" name="calc-custom-unit" value="pct" checked>
-                  <span data-i18n="calcMakingModePct">% of gold value</span>
+                  <span data-i18n="calcMakingModePct">सोने की कीमत का %</span>
                 </label>
                 <label class="calc-mode-option">
                   <input type="radio" name="calc-custom-unit" value="perGram">
-                  <span data-i18n="calcMakingModePerGram">₹ per gram</span>
+                  <span data-i18n="calcMakingModePerGram">₹ प्रति ग्राम</span>
                 </label>
               </div>
               <div class="calc-input-group">
-                <label for="calc-custom-value"><span data-i18n="calcCustomValueLabel">Making charge</span> (<span class="calc-custom-unit-label">%</span>)</label>
+                <label for="calc-custom-value"><span data-i18n="calcCustomValueLabel">मेकिंग चार्ज</span> (<span class="calc-custom-unit-label">%</span>)</label>
                 <input type="number" id="calc-custom-value" class="calc-input" inputmode="decimal"
                        min="0" max="100" step="0.5" value="10">
               </div>
@@ -432,15 +434,15 @@
 
       <!-- The two calculators for a purchase live on their own page (tools.js, GG 2026-12-29). -->
       <nav class="tool-links" aria-label="More for a purchase" data-i18n-attr="aria-label:toolLinksAriaLabel">
-        <a class="tool-link" id="bill-link" href="hi/tools/#bill-section" data-lang-href="tools/#bill-section" data-i18n="billHeading">Check a jeweller's bill</a>
-        <a class="tool-link" id="oldgold-link" href="hi/tools/#oldgold-section" data-lang-href="tools/#oldgold-section" data-i18n="oldGoldHeading">What is old gold worth in an exchange?</a>
+        <a class="tool-link" id="bill-link" href="hi/tools/#bill-section" data-lang-href="tools/#bill-section" data-i18n="billHeading">ज्वेलर का बिल जांचें</a>
+        <a class="tool-link" id="oldgold-link" href="hi/tools/#oldgold-section" data-lang-href="tools/#oldgold-section" data-i18n="oldGoldHeading">बदलने पर पुराने सोने की कीमत कितनी होगी?</a>
       </nav>
 
       <!-- 5. COMMENTARY CARD — always visible -->
       <section class="commentary-section reveal-on-scroll" aria-label="Market commentary" data-i18n-attr="aria-label:commentaryAriaLabel">
         <div class="commentary-card">
           <p class="commentary-eyebrow">
-            <span aria-hidden="true">✨</span> <span data-i18n="todaysReadEyebrow">Today's read</span>
+            <span aria-hidden="true">✨</span> <span data-i18n="todaysReadEyebrow">आज का हाल</span>
           </p>
           <!-- Φ8C'/Ψ3C.3: skeleton shown while commentary loads. commentary-body wraps
                just the skeleton+text+meta (not the eyebrow above) so the absolute-overlay
@@ -461,7 +463,7 @@
       <!-- 5b. PRICE CONTEXT — "Is today a good price?" verdict + volatility context -->
       <section class="model-signal-section reveal-on-scroll" id="model-signal-section"
                aria-label="How today's price compares to recent history" data-i18n-attr="aria-label:modelSignalAriaLabel">
-        <h2 data-i18n="goodPriceHeading">How today's price compares</h2>
+        <h2 data-i18n="goodPriceHeading">आज का भाव हाल के भाव से कैसा है</h2>
         <!-- Φ8C'/Ψ3C.3: skeleton shown while signal loads. model-signal-wrap: same
              absolute-overlay CLS fix as commentary-body/history-wrap (2026-08-10) --
              see the .model-signal-wrap rule in style.css for why. Tier 1 CLS fix
@@ -490,7 +492,7 @@
            permanent space for content that may never come -- is worse UX. -->
       <section class="driver-context-section reveal-on-scroll" id="driver-context-section"
                aria-label="What is driving gold prices" data-i18n-attr="aria-label:driverAriaLabel">
-        <h2 data-i18n="driverHeading">What's moving the price?</h2>
+        <h2 data-i18n="driverHeading">भाव किस वजह से बदल रहा है?</h2>
         <div class="driver-context-wrap">
           <div class="driver-context-skeleton" id="driver-context-skeleton" aria-hidden="true">
             <div class="skel" style="height:16px;width:70%;border-radius:4px;margin-bottom:8px"></div>
@@ -503,11 +505,11 @@
       <!-- 6. FULL TREND CHART -->
       <section class="chart-section reveal-on-scroll" id="section-trend" aria-label="Price trend chart" data-i18n-attr="aria-label:chartAriaLabel">
         <div class="chart-header">
-          <h2 data-i18n="priceTrendHeading">Price trend</h2>
+          <h2 data-i18n="priceTrendHeading">भाव का ट्रेंड</h2>
           <div class="range-toggle" role="tablist" aria-label="Chart time range" data-i18n-attr="aria-label:rangeToggleAriaLabel">
             <button data-range="7" role="tab" aria-selected="false">7d</button>
             <button data-range="30" class="active" role="tab" aria-selected="true">30d</button>
-            <button data-range="all" role="tab" aria-selected="false" data-i18n="rangeAll">All</button>
+            <button data-range="all" role="tab" aria-selected="false" data-i18n="rangeAll">सारे</button>
           </div>
         </div>
         <div class="karat-toggle" role="group" aria-label="Gold purity" data-i18n-attr="aria-label:karatToggleAriaLabel">
@@ -525,7 +527,7 @@
 
       <!-- 7. HISTORY -->
       <section class="history-section reveal-on-scroll" id="section-history" aria-label="Price history" data-i18n-attr="aria-label:historyAriaLabel">
-        <h2 data-i18n="historyHeading">History</h2>
+        <h2 data-i18n="historyHeading">पुराने भाव</h2>
         <div class="karat-toggle" role="group" aria-label="Gold purity" data-i18n-attr="aria-label:karatToggleAriaLabel">
           <button type="button" data-karat="22" class="active" aria-pressed="true">22K</button>
           <button type="button" data-karat="24" aria-pressed="false">24K</button>
@@ -546,13 +548,13 @@
           <table class="history history-table">
             <thead>
               <tr>
-                <th scope="col" data-i18n="thWhen">When</th>
+                <th scope="col" data-i18n="thWhen">कब</th>
                 <th scope="col" class="num" id="history-th-price">22K</th>
-                <th scope="col" class="num" data-i18n="thDelta">Change</th>
+                <th scope="col" class="num" data-i18n="thDelta">बदलाव</th>
               </tr>
             </thead>
             <tbody id="history-body">
-              <tr><td colspan="3" class="empty" data-i18n="loadingText">Loading…</td></tr>
+              <tr><td colspan="3" class="empty" data-i18n="loadingText">लोड हो रहा है…</td></tr>
             </tbody>
           </table>
           <!-- Mobile card list (<640px) -->
@@ -563,9 +565,7 @@
 
       <!-- 8. METHODOLOGY ACCORDION -->
       <details class="methodology reveal-on-scroll" id="section-info">
-        <summary class="methodology-summary" data-i18n="methodologySummary">
-          How this works
-        </summary>
+        <summary class="methodology-summary" data-i18n="methodologySummary">यह कैसे काम करता है</summary>
         <div class="methodology-body" id="methodology-body">
           <div class="meth-skeleton" aria-hidden="true">
             <div class="skel skel-meth-heading"></div>
@@ -584,7 +584,7 @@
              rare-edge case, now happening after this initial state rather than instead of it. -->
         <section class="track-record-section" id="section-track-record"
                  aria-label="How far the estimate was from the official rate each day, in a test on past days" data-i18n-attr="aria-label:trackRecordAriaLabel">
-          <h3 data-i18n="trackRecordHeading">A test on past days</h3>
+          <h3 data-i18n="trackRecordHeading">बीते दिनों की जाँच</h3>
           <p class="track-record-caption" data-i18n="trackRecordCaption">In a test on past days: how far the estimate of the next official rate was from the rate that followed, each day, in ₹ per gram. Above the line means the estimate was too high, below the line too low. A filled dot means the official rate landed inside the estimate's range; a hollow diamond means it fell outside. Some days are the same method run again on past data; the others are estimates made at the time. This is a look back, not today's estimate.</p>
           <div class="track-record-chart-wrap">
             <canvas id="track-record-chart" role="img"
@@ -611,7 +611,7 @@
           Prices are checked on a regular schedule — IBJA itself only updates once a day, so the
           number sometimes stays the same for a while.
         </p>
-        <p class="muted" data-i18n="footerMuted">Not financial advice. Rates are indicative.</p>
+        <p class="muted" data-i18n="footerMuted">यह निवेश की सलाह नहीं है। भाव मोटे अंदाज़े के लिए हैं।</p>
       </footer>
     </main>
 
@@ -621,25 +621,25 @@
         <span class="bottom-nav-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 12L12 4l9 8"/><path d="M5 10v9a1 1 0 001 1h4v-5h4v5h4a1 1 0 001-1v-9"/></svg>
         </span>
-        <span class="bottom-nav-label" data-i18n="navHome">Today</span>
+        <span class="bottom-nav-label" data-i18n="navHome">आज</span>
       </a>
       <a class="bottom-nav-item" href="hi/#section-trend" data-section="section-trend">
         <span class="bottom-nav-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
         </span>
-        <span class="bottom-nav-label" data-i18n="navTrend">Trend</span>
+        <span class="bottom-nav-label" data-i18n="navTrend">ट्रेंड</span>
       </a>
       <a class="bottom-nav-item" href="hi/#section-history" data-section="section-history">
         <span class="bottom-nav-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
         </span>
-        <span class="bottom-nav-label" data-i18n="navHistory">History</span>
+        <span class="bottom-nav-label" data-i18n="navHistory">पुराने भाव</span>
       </a>
       <a class="bottom-nav-item" href="hi/#section-info" data-section="section-info">
         <span class="bottom-nav-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8" stroke-width="2.4"/></svg>
         </span>
-        <span class="bottom-nav-label" data-i18n="navInfo">Info</span>
+        <span class="bottom-nav-label" data-i18n="navInfo">जानकारी</span>
       </a>
     </nav>
 
@@ -674,16 +674,16 @@
             onload="if (window.__onChartReady) window.__onChartReady()"></script>
     <!-- flags.js must execute before app.js (both deferred; document order preserves this) --
          renderFlaggedFeatures() reads FEATURE_FLAGS/isFeatureOn() from it. -->
-    <script src="flags.js?v=v140-20261230-accuracy-by-window" defer></script>
+    <script src="flags.js?v=v142-20261231-silver-steady" defer></script>
     <!-- i18n.js must execute before app.js (both deferred; document order preserves this) --
          app.js calls t()/getLang()/setLang() at its own top level (currentLang = getLang()). -->
-    <script src="i18n.js?v=v140-20261230-accuracy-by-window" defer></script>
-    <script src="theme.js?v=v140-20261230-accuracy-by-window" defer></script>
-    <script src="common.js?v=v140-20261230-accuracy-by-window" defer></script>
-    <script src="app.js?v=v140-20261230-accuracy-by-window" defer></script>
+    <script src="i18n.js?v=v142-20261231-silver-steady" defer></script>
+    <script src="theme.js?v=v142-20261231-silver-steady" defer></script>
+    <script src="common.js?v=v142-20261231-silver-steady" defer></script>
+    <script src="app.js?v=v142-20261231-silver-steady" defer></script>
     <!-- analytics.js: inert (no request, no DOM, no storage) unless FEATURE_FLAGS.analytics is on
          AND its endpoint is set. After app.js so it can never delay first render. -->
-    <script src="analytics.js?v=v140-20261230-accuracy-by-window" defer></script>
+    <script src="analytics.js?v=v142-20261231-silver-steady" defer></script>
     <script>
       if ("serviceWorker" in navigator) {
         window.addEventListener("load", () => {

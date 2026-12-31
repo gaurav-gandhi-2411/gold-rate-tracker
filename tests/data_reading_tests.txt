@@ -2,6 +2,7 @@
 # The data-only lint path runs these UNION the static scan (scripts/select_data_tests.py).
 # Measured 2026-11-07 on the tip of the switch PR: DATA_READS_OUT=r.json pytest -m "not integration" tests/
 # (3295 passed, 13 skipped; Windows, so a test that skips there is missing: widen, never narrow).
+# 2026-12-30: test_silver.py added; one of its tests checks the committed silver files on purpose.
 # Refresh: list every file with a non-empty data_reads (or in collect_reads); see docs/RUNBOOK.md.
 tests/test_cadence_metrics.py
 tests/test_calibration_unlock_chain.py
@@ -35,4 +36,5 @@ tests/test_public_price_surfaces.py
 tests/test_retailer_takedown.py
 tests/test_runtime_leak_guard.py
 tests/test_schema_contracts.py
+tests/test_silver.py
 tests/test_unpublished_days.py

@@ -1,0 +1,130 @@
+{
+ "as_of": "2026-12-25",
+ "generated_at_utc": "2026-12-28T08:00:00+00:00",
+ "git_sha": "0000000000000000000000000000000000000000",
+ "horizons": {
+  "1": {
+   "prob": {
+    "n": 250,
+    "p_hat": 0.5,
+    "naive_wilson_95": [
+     0.45,
+     0.6
+    ],
+    "effective_n": 250.0,
+    "effective_n_wilson_95": [
+     0.45,
+     0.6
+    ],
+    "non_overlap_n": 250,
+    "non_overlap_stride": 1,
+    "non_overlap_wilson_95": [
+     0.45,
+     0.6
+    ],
+    "dm_stat": 1.0,
+    "p_value_two_sided": 0.3,
+    "mean_diff": 0.0,
+    "gamma_0": 0.25,
+    "long_run_var": 0.25,
+    "about_equally_likely": true,
+    "times_out_of_10": 5
+   },
+   "range": {
+    "scale": 1.0,
+    "lo_rs": -1000.0,
+    "hi_rs": 1000.0,
+    "x_rs": 1000.0,
+    "n_cal": 250
+   },
+   "volatility": {
+    "realized_vol_20d": 0.01,
+    "percentile": 0.5,
+    "category": "typical"
+   },
+   "sentence": "Waiting 1 day: prices are about equally likely to go up or down. This week they are moving about as usual: up to about \u20b91000/g either way."
+  },
+  "2": {
+   "prob": {
+    "n": 250,
+    "p_hat": 0.5,
+    "naive_wilson_95": [
+     0.45,
+     0.6
+    ],
+    "effective_n": 250.0,
+    "effective_n_wilson_95": [
+     0.45,
+     0.6
+    ],
+    "non_overlap_n": 250,
+    "non_overlap_stride": 1,
+    "non_overlap_wilson_95": [
+     0.45,
+     0.6
+    ],
+    "dm_stat": 1.0,
+    "p_value_two_sided": 0.3,
+    "mean_diff": 0.0,
+    "gamma_0": 0.25,
+    "long_run_var": 0.25,
+    "about_equally_likely": true,
+    "times_out_of_10": 5
+   },
+   "range": {
+    "scale": 1.0,
+    "lo_rs": -1000.0,
+    "hi_rs": 1000.0,
+    "x_rs": 1000.0,
+    "n_cal": 250
+   },
+   "volatility": {
+    "realized_vol_20d": 0.01,
+    "percentile": 0.5,
+    "category": "typical"
+   },
+   "sentence": "Waiting 2 days: prices are about equally likely to go up or down. This week they are moving about as usual: up to about \u20b91000/g either way."
+  },
+  "7": {
+   "prob": {
+    "n": 250,
+    "p_hat": 0.5,
+    "naive_wilson_95": [
+     0.45,
+     0.6
+    ],
+    "effective_n": 250.0,
+    "effective_n_wilson_95": [
+     0.45,
+     0.6
+    ],
+    "non_overlap_n": 250,
+    "non_overlap_stride": 1,
+    "non_overlap_wilson_95": [
+     0.45,
+     0.6
+    ],
+    "dm_stat": 1.0,
+    "p_value_two_sided": 0.3,
+    "mean_diff": 0.0,
+    "gamma_0": 0.25,
+    "long_run_var": 0.25,
+    "about_equally_likely": true,
+    "times_out_of_10": 5
+   },
+   "range": {
+    "scale": 1.0,
+    "lo_rs": -1000.0,
+    "hi_rs": 1000.0,
+    "x_rs": 1000.0,
+    "n_cal": 250
+   },
+   "volatility": {
+    "realized_vol_20d": 0.01,
+    "percentile": 0.5,
+    "category": "typical"
+   },
+   "sentence": "Waiting 7 days: prices are about equally likely to go up or down. This week they are moving about as usual: up to about \u20b91000/g either way."
+  }
+ }
+}
