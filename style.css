@@ -3005,6 +3005,13 @@ html[lang="hi"] .nr-live-record { font-size: 0.875rem; }
 }
 .tool-link:hover { border-color: var(--gold); }
 .sub-page { max-width: 760px; }
+/* The silver page's lower sections appear together, once the first load has ended (silver.js): one by one, each
+   pushed the rest down the screen. Until then they keep their place, unseen, so a reload returns to where the
+   reader was. After 3 s they show whatever the scripts or the files do. Without JavaScript they show at once. */
+@media screen and (scripting: enabled) {
+  .sub-page[data-loading] > :not(#section-home) { visibility: hidden; animation: sub-page-show 0s 3s forwards; }
+}
+@keyframes sub-page-show { to { visibility: visible; } }
 .sub-page h1 { font-family: var(--display); font-weight: 600; font-size: clamp(26px, 6.5vw, 34px); line-height: 1.25; margin: var(--space-2) 0 var(--space-7); }
 .sub-page .calculator-section h2 { font-size: 20px; }
 .back-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--cream-dim); font-size: 14px; }

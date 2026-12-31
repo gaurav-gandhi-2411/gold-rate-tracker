@@ -298,12 +298,12 @@ function renderSilverChart() {
   const note = document.getElementById("silver-chart-note");
   // Offline the chart library is not there: once the page has finished loading, say so.
   const failed = silverHistory === false || (!chartLibAvailable() && document.readyState === "complete");
-  wrap.hidden = failed || !chartLibAvailable();
+  wrap.hidden = failed; // while the library is on its way the box keeps its place, empty
   section.querySelector(".range-toggle").hidden = failed;
   note.textContent = failed ? t("silverChartError")
     : [t("silverChartNote"), silverHistory ? t("silverChartFrom", { date: fmtDateShort(silverHistory[0][0], true) }) : ""].join(" ").trim();
   if (silverChart) { silverChart.destroy(); silverChart = null; }
-  if (wrap.hidden || !silverHistory) return;
+  if (wrap.hidden || !silverHistory || !chartLibAvailable()) return;
 
   const rows = silverRows(silverHistory, silverRange);
   const points = rows.map(([d, y]) => ({ x: Date.parse(`${d}T17:00:00+05:30`), y })); // IBJA's afternoon rate
@@ -433,7 +433,15 @@ async function loadSilver() {
   silverMovers = mov || (silverMovers && silverMoversValidate(silverMovers)) || false;
   if (d || !silverData) silverData = d || false;
   if (rows || !silverHistory) silverHistory = rows || false;
+  const main = document.querySelector("main[data-loading]"); // the first load: show the sections below the rate
+  // A link to a section (#silver-pay): sections are about to open above it. Follow it, unless the reader has moved on.
+  const target = main && location.hash && document.getElementById(location.hash.slice(1));
+  const page = document.documentElement;
+  const there = target && (Math.abs(target.getBoundingClientRect().top) < 150
+    || window.scrollY + window.innerHeight >= page.scrollHeight - 2);
+  main?.removeAttribute("data-loading");
   renderSilverPage();
+  if (there) target.scrollIntoView();
 }
 
 function applySilverLanguage(lang) {
