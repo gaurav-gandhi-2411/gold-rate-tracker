@@ -1,11 +1,11 @@
 {
-  "predicted_at": "2026-12-31T00:25:04.753648+00:00",
+  "predicted_at": "2026-12-31T02:12:46.378902+00:00",
   "target_window": "5d",
   "headline": {
     "method": "nextfix_p3_v1",
-    "predicted_22k": 11514,
-    "lower": 11338,
-    "upper": 11690,
+    "predicted_22k": 11509,
+    "lower": 11333,
+    "upper": 11684,
     "conformal_pi_half": 268.9,
     "naive_mae_recent_30": 161.2,
     "vol_context": {
@@ -26,7 +26,7 @@
     }
   },
   "driver_context": {
-    "computed_at": "2026-12-31T00:25:10.713728+00:00",
+    "computed_at": "2026-12-31T02:12:51.711884+00:00",
     "macro_staleness_days": 0.0,
     "macro_fresh": true,
     "premium_threshold_pct": 15.0,
@@ -37,14 +37,14 @@
         "t0_date": "2026-12-23",
         "t1_date": "2026-12-30",
         "delta_pct_ibja": -0.997,
-        "delta_pct_gold_usd": -1.842,
+        "delta_pct_gold_usd": -1.836,
         "delta_pct_usdinr": 0.89,
-        "delta_pct_premium": -0.045,
+        "delta_pct_premium": -0.05,
         "total_move_rs_per_g": -180.0,
-        "gold_usd_contrib_rs_per_g": -332.7,
+        "gold_usd_contrib_rs_per_g": -331.7,
         "usdinr_contrib_rs_per_g": 160.8,
-        "premium_contrib_rs_per_g": -8.1,
-        "premium_share_pct": 4.5,
+        "premium_contrib_rs_per_g": -9.1,
+        "premium_share_pct": 5.0,
         "attribution_valid": true,
         "attribution_valid_reason": "clean \u2014 premium share within threshold"
       },
@@ -53,29 +53,29 @@
         "t0_date": "2026-11-30",
         "t1_date": "2026-12-30",
         "delta_pct_ibja": -1.843,
-        "delta_pct_gold_usd": -3.683,
+        "delta_pct_gold_usd": -3.677,
         "delta_pct_usdinr": 1.49,
-        "delta_pct_premium": 0.351,
+        "delta_pct_premium": 0.345,
         "total_move_rs_per_g": -160.0,
-        "gold_usd_contrib_rs_per_g": -319.8,
+        "gold_usd_contrib_rs_per_g": -319.3,
         "usdinr_contrib_rs_per_g": 129.3,
-        "premium_contrib_rs_per_g": 30.4,
-        "premium_share_pct": 19.0,
+        "premium_contrib_rs_per_g": 29.9,
+        "premium_share_pct": 18.7,
         "attribution_valid": false,
-        "attribution_valid_reason": "premium share 19.0% exceeds 15% threshold"
+        "attribution_valid_reason": "premium share 18.7% exceeds 15% threshold"
       }
     },
     "driver_state": {
       "usd_inr_now": 93.675,
-      "gold_usd_now": 3555.7,
+      "gold_usd_now": 3555.9,
       "usd_inr_30d_pct_change": 1.5,
-      "gold_usd_30d_pct_change": -3.62
+      "gold_usd_30d_pct_change": -3.61
     },
     "alignment": "intraday_at_fix"
   },
-  "real_readings_count": 1126,
+  "real_readings_count": 1127,
   "current_22k": 11535,
-  "scraped_at": "2026-12-31T00:17:14.174Z",
+  "scraped_at": "2026-12-31T02:01:15.334Z",
   "price_source": "tanishq_scrape",
   "est_low": null,
   "est_high": null,
@@ -88,9 +88,9 @@
   "band_half_width": null,
   "band_unavailable_reason": null,
   "model_fallback": false,
-  "predicted_22k": 11514,
-  "lower": 11338,
-  "upper": 11690,
+  "predicted_22k": 11509,
+  "lower": 11333,
+  "upper": 11684,
   "target_time": "2027-01-01T00:00:00+00:00",
   "model_status": "nextfix_headline",
   "model_version": "nextfix_p3_v1",
@@ -195,19 +195,19 @@
     "base_kind": "pm",
     "base_date": "2026-12-30",
     "base_ibja": 11252.7,
-    "predicted_ibja": 11232.37,
+    "predicted_ibja": 11226.83,
     "target_kind": "pm",
     "range_record": {
       "coverage": 0.788,
       "n": 189
     },
-    "predicted_22k": 11514,
-    "lower": 11338,
-    "upper": 11690,
+    "predicted_22k": 11509,
+    "lower": 11333,
+    "upper": 11684,
     "shadow_ensemble": {
       "model_version": "nextfix_ridge_mlp_v1",
-      "predicted_ibja": 11239.9,
-      "p_up": 0.4432,
+      "predicted_ibja": 11231.72,
+      "p_up": 0.418,
       "track_record": {
         "n": 209,
         "mae_model": 109.2,
@@ -216,11 +216,11 @@
         "last_d0": "2026-12-29"
       }
     },
-    "p_up": 0.4469,
+    "p_up": 0.4325,
     "direction": {
       "show": true,
       "side": "down",
-      "probability": 0.5531
+      "probability": 0.5675
     }
   }
 }
