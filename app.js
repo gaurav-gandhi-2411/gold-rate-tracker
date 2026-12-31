@@ -24,6 +24,7 @@ const CALIBRATION_BAND_COVERAGE_URL = "data/calibration_band_coverage.json";
 const MARKUP_TODAY_URL = "data/markup_today.json"; // F1 markup_meter -- feat/markup-meter-model, unmerged
 const WAIT_OR_BUY_TODAY_URL = "data/wait_or_buy_today.json"; // F2 wait_or_buy -- PR #2020
 const EVENT_WATCH_TODAY_URL = "data/event_watch_today.json"; // F4 event_watch, ADR 050
+const GOLD_SHOP_URL = "data/gold_shop.json"; // asked for only while the flag gold_shop_fallback is on
 const NEXT_DAY_RANGE_SHADOW_URL = "data/next_day_range_shadow.json"; // job 3, no producing pipeline yet
 const WEEKLY_RANGE_SHADOW_LOG_URL = "data/weekly_range_shadow_log.json"; // job 3, scripts/run_weekly_range_shadow.py
 
@@ -85,10 +86,23 @@ function fmtCheckedWhen(iso, nowMs = Date.now()) {
   return t("whenOnDate", { time, date: fmtDateShort(iso) });
 }
 
+// Another jeweller's listed 22K rate (flag gold_shop_fallback, off): null, or a file that passed goldShopValidate.
+let goldShop = null;
+const goldShopOn = () => typeof isFeatureOn === "function" && isFeatureOn("gold_shop_fallback");
+const loadGoldShop = () => (goldShopOn() ? loadJSON(GOLD_SHOP_URL).then((d) => goldShopValidate(d)).catch(() => null) : Promise.resolve(null));
+// The file if every field is sound and the jeweller set the rate at most RETAILER_READING_MAX_AGE_H ago, else null. Pure.
+function goldShopValidate(d, nowMs = Date.now()) {
+  if (!d || d.schema !== 1 || d.karat !== "22k" || !String(d.source).startsWith("Malabar ") || !Number.isFinite(d.per_g) || d.per_g < 1000 || d.per_g >= 100000) return null;
+  const ageH = typeof d.listed_at === "string" ? (nowMs - Date.parse(d.listed_at)) / 3_600_000 : NaN;
+  return ageH >= 0 && ageH <= RETAILER_READING_MAX_AGE_H ? d : null;
+}
+
 // Decides what the hero shows. Pure: readings = prices.json rows, forecast = forecast.json.
 // kind:
 //   "tanishq_live"      a real Tanishq reading, <= STALE_THRESHOLD_H old, plausible -> shown
 //                       as Tanishq's listed rate with its check time.
+//   "shop_listed"       flag gold_shop_fallback (off): Tanishq's reading is not fresh and another jeweller set its
+//                       listed rate after it -> that rate, named and dated, with our estimate on its own line.
 //   "estimate"          our IBJA-based (or other-jewellers) estimate, labelled as ours;
 //                       tanishqLine optionally cites the last plausible Tanishq reading
 //                       WITH its figure and its date and time (GG decision 4b, 2026-09-25:
@@ -102,7 +116,7 @@ function fmtCheckedWhen(iso, nowMs = Date.now()) {
 // showChange (GG 4b/4c): the day's change is Tanishq-vs-previous-Tanishq only, and only
 // when the hero figure IS that latest Tanishq row. Never next to an estimate: mixing a
 // Tanishq reading with the IBJA-based series produced false "+Rs.24" moves (E1 preview).
-function heroDisplayState(readings, forecast, nowMs = Date.now()) {
+function heroDisplayState(readings, forecast, nowMs = Date.now(), shop = goldShop) {
   const latest = readings.length ? readings[readings.length - 1] : null;
   const derived = isDerivedReading(latest);
   const estimate = forecast
@@ -133,12 +147,18 @@ function heroDisplayState(readings, forecast, nowMs = Date.now()) {
       labelKey: "heroLabelTanishqLive", labelParams: { when: fmtCheckedWhen(tanishq.timestamp, nowMs) },
       tanishqLine: null, showChange: tanishq === raw };
   }
+  let tanishqLine = null;
+  if (tanishq) {
+    const params = { when: fmtCheckedWhen(tanishq.timestamp, nowMs), price: fmtINR(tanishq["22k"]) };
+    tanishqLine = { key: ageH <= RETAILER_READING_MAX_AGE_H ? "heroTanishqLastRate" : "heroTanishqOldRate", params };
+  }
+  if (goldShopValidate(shop, nowMs) && ref != null && passes(shop.per_g)
+      && (!tanishq || Date.parse(shop.listed_at) > new Date(tanishq.timestamp).getTime())) {
+    return { kind: "shop_listed", price: shop.per_g, approx: false,
+      labelKey: "heroLabelShop", labelParams: { when: fmtCheckedWhen(shop.listed_at, nowMs) },
+      estimate: estimate ? estimate.value : null, tanishqLine, showChange: false };
+  }
   if (estimate) {
-    let tanishqLine = null;
-    if (tanishq) {
-      const params = { when: fmtCheckedWhen(tanishq.timestamp, nowMs), price: fmtINR(tanishq["22k"]) };
-      tanishqLine = { key: ageH <= RETAILER_READING_MAX_AGE_H ? "heroTanishqLastRate" : "heroTanishqOldRate", params };
-    }
     return { kind: "estimate", price: estimate.value, approx: true,
       labelKey: estimate.source === "fusion_consensus" ? "heroLabelEstimateFusion" : "heroLabelEstimateIbja",
       labelParams: {}, tanishqLine, showChange: false };
@@ -954,7 +974,8 @@ function renderStaleBanner(forecast, bandCoverage) {
   // E2: a Tanishq reading newer than this forecast.json cycle can make the hero show
   // Tanishq's live rate while price_source still says "estimate"; an estimate banner under
   // it would contradict the hero, so the banner follows the hero's decision.
-  if (heroDisplayState(allReadings, forecast).kind === "tanishq_live") return;
+  // A shop's listed rate says by itself why it is there, and carries the estimate on its own line.
+  if (["tanishq_live", "shop_listed"].includes(heroDisplayState(allReadings, forecast).kind)) return;
 
   // Per ADR 025, IBJA-calibrated is now the PRIMARY display path (Tanishq not
   // enriching this cycle is the expected steady state, not an error) — trust
@@ -1038,6 +1059,14 @@ function renderFreshness(readings, forecast) {
   const pill = document.getElementById("freshness-pill");
   if (!pill) return;
   pill.classList.remove("freshness--ok", "freshness--warn", "freshness--stale");
+
+  if (heroDisplayState(readings, forecast).kind === "shop_listed") {
+    const rel = fmtRelative(goldShop.listed_at);
+    pill.className   = "freshness-pill freshness--ok";
+    pill.textContent = rel;
+    pill.setAttribute("aria-label", t("freshnessOkAria", { rel }));
+    return;
+  }
 
   // Per ADR 025: reflect whichever source is actually driving the displayed
   // price, not Tanishq's scrape recency alone — Tanishq being stale is now the
@@ -1129,6 +1158,8 @@ function renderHero(readings, forecast) {
   const priceEl       = document.getElementById("hero-price");
   const rangeEl       = document.getElementById("hero-estimate-range");
   const lastConfEl    = document.getElementById("hero-last-confirmed");
+  const shopNoteEl    = document.getElementById("hero-shop-note");
+  if (shopNoteEl) shopNoteEl.hidden = true;
   const changeEl      = document.getElementById("hero-change");
   const verdictEl     = document.getElementById("verdict-banner");
 
@@ -1206,6 +1237,17 @@ function renderHero(readings, forecast) {
     displayedPrice = hs.price;
     if (rangeEl) rangeEl.hidden = true;
     if (lastConfEl) lastConfEl.hidden = true;
+    if (hs.kind === "shop_listed") {
+      if (shopNoteEl) shopNoteEl.hidden = false;
+      if (rangeEl && hs.estimate != null) {
+        rangeEl.textContent = t("heroShopEstimate", { price: fmtINR(hs.estimate) });
+        rangeEl.hidden = false;
+      }
+      if (lastConfEl && hs.tanishqLine) {
+        lastConfEl.textContent = t(hs.tanishqLine.key, hs.tanishqLine.params);
+        lastConfEl.hidden = false;
+      }
+    }
     // Φ16-4: tick when price changes on a live refresh; first render and no-change case are instant.
     // priceEl.hidden guard: element hidden means skeleton is still showing — don't animate there.
     if (prevPrice !== null && prevPrice !== hs.price && !priceEl.hidden) {
@@ -1577,7 +1619,7 @@ function renderComparisons(readings) {
   const basisEl = document.getElementById("cmp-basis-note");
   if (basisEl) {
     const heroKind = heroDisplayState(readings, lastForecast).kind;
-    const note = comparisonBasisNote(hist, heroKind === "tanishq_live" || heroKind === "tanishq_last_only");
+    const note = comparisonBasisNote(hist, ["tanishq_live", "tanishq_last_only", "shop_listed"].includes(heroKind));
     basisEl.textContent = note;
     basisEl.hidden = !note;
   }
@@ -3305,9 +3347,11 @@ async function refreshData() {
     const freshPromise = load();
     const fcPromise    = loadJSON(FORECAST_URL).catch(() => null);
     const derivedPromise = loadJSON(DERIVED_PRICES_URL).catch(() => null);
+    const shopPromise  = loadGoldShop();
     const fresh = await freshPromise;
     const fc    = await fcPromise;
     const derived = await derivedPromise;
+    goldShop = await shopPromise; // no file any more (switched off, taken down, too old): the rate goes at once
     if (derived) derivedSeries = derived; // keep the last good series on a failed re-fetch
     // longHistory is static (history before 2026-06 is closed): loaded once at init, not on refresh.
     allReadings  = fresh;
@@ -3729,6 +3773,7 @@ function followMovedSection() {
   // (two render-blocking third-party <script> tags plus this serialized chain
   // together could exceed the smoke test's cold-load budget).
   const pricesPromise = load();
+  const shopPromise = loadGoldShop();
   const fcPromise = loadJSON(FORECAST_URL).catch(err => {
     if (typeof Sentry !== "undefined") Sentry.captureException(err, { extra: { url: FORECAST_URL } });
     return null;
@@ -3829,6 +3874,7 @@ function followMovedSection() {
 
   // Await forecast, then render hero (hides skeleton, shows verdict).
   const fc = await fcPromise;
+  goldShop = await shopPromise;
   renderFreshness(allReadings, fc); // re-render now IBJA-primary state is known
   renderHero(allReadings, fc);
   // AE1: bandCoveragePromise hasn't resolved yet at this point (still in flight,

@@ -237,3 +237,36 @@ GG asked for a shop's silver price above IBJA's rate on the silver page, from a 
 - **Requests.** At most one a day once that day's rate is stored, after 10:00 IST, through the polite fetch rules above.
 
 **Takedown.** Turn Malabar off in `config/retailers.json` (`docs/RETAILER_TAKEDOWN.md`): the next run reads nothing and removes the page's file. For the page alone, set `silver_shop_price` to `false`, delete `data/silver_shop.json` and bump the service worker's version.
+
+## Addendum, 2026-12-31: another jeweller's gold rate when Tanishq's has not been read, built and switched off
+
+Tanishq's rate is read by GG's laptop only. With the laptop off, the gold headline becomes our estimate after 8 hours. GG asked for Malabar Gold & Diamonds' listed 22K rate in that case, measured first, and decides whether to turn it on.
+
+**Measured first** on stored history (`scripts/analysis_shop_fallback.py`, run 52827361032 at `fba0f9d2`, 2026-07-19 to 2026-12-30; rupees per gram; ranges are 95% intervals over days):
+
+| | |
+|---|---|
+| Same-day distance between the two listed rates | 60.8 on average (53.5 to 66.8), 495 at worst, over 139 days; within Rs 100 in 92% of 583 readings; equal in 0.2% |
+| Direction | Malabar 45 lower on average (36 to 51 lower) |
+| Cloud reads that worked | 511 of 517 stored runs; at least one on each of 165 days |
+
+How far each figure was from Tanishq's next reading, when Tanishq's last one was at least this old (133 to 135 days, to 2026-12-20):
+
+| Tanishq's reading is older than | Malabar's rate | our estimate (today's page) | difference | Tanishq's old rate |
+|---|---|---|---|---|
+| 12 h | 61.2 | 59.8 | 1.4 (-12.7 to 12.1) | 73.8 |
+| 24 h | 61.1 | 60.1 | 1.0 (-13.2 to 11.9) | 114.1 |
+| 48 h | 60.7 | 60.3 | 0.4 (-13.3 to 11.3) | 164.3 |
+| 72 h | 60.1 | 60.8 | -0.7 (-14.6 to 11.3) | 213.7 |
+
+So Malabar's rate is not closer to Tanishq's than the estimate already shown; no difference was found at any age. What it adds is that it is a real shop's listed price, named and dated, not a calculation. `stored_runs` counts runs that stored at least one source, so a run where every source failed is not in the 517.
+
+A side result, not a finding: Tanishq's last rate moved by Malabar's change since then missed by 43.4, 40.1, 47.4 and 45.3 at the four ages. This was added after the first results were seen, and against the estimate the gap is clear only at 24 h (20.0, 5.0 to 36.2). It would need a rule written in advance and a forward test.
+
+- **What the page shows, only while `gold_shop_fallback` in `flags.js` is on**, and only when Tanishq's last reading is over 8 hours old and older than Malabar's rate: that rate as the headline, the jeweller's name, when the jeweller set it, why it is shown, that other shops can differ, our estimate on its own line, and Tanishq's last rate with its date.
+- **What it does not do.** The calculator and every comparison stay on our estimate. No forecast reads the rate (a test checks this).
+- **Checks before use** (`ml/gold_shop.py`, and again on the page): the listing states its own time, that time is at most 36 hours ago, and the rate is within 12% of our own figure.
+- **Requests.** None of its own: it uses the reading `shadow-fusion.yml` already takes every 6 hours and stores encrypted (ADR 060). `data/gold_shop.json` holds the latest rate; git keeps each earlier version, so while the flag is on the public history slowly collects them.
+- **Terms.** Not known. On 2026-12-30 six of Malabar's addresses, robots.txt and the terms pages among them, answered with a maintenance page; on 2026-12-31 two terms addresses and robots.txt answered "404". Earlier attempts found no terms of use either. None found is not permission. This shows one shop's name and rate as the headline, which is more visible than anything this record accepted before.
+
+**Takedown.** Turn Malabar off in `config/retailers.json` (`docs/RETAILER_TAKEDOWN.md`): the next run removes the file. For the page alone, set `gold_shop_fallback` to `false`, delete `data/gold_shop.json` and bump the service worker's version.

@@ -613,6 +613,10 @@ const STRINGS = {
     heroLabelTanishqLastChecked: ({ when }) => `Tanishq's listed 22K rate, last checked ${when}`,
     heroLabelEstimateIbja: "Our estimate for today, from India's official gold rate",
     heroLabelEstimateFusion: "Our estimate for today, based on other jewellers' listed rates",
+    // Flag gold_shop_fallback (off): another jeweller's listed rate as the headline.
+    heroLabelShop: ({ when }) => `Malabar Gold & Diamonds' listed 22K rate, set ${when}`,
+    heroShopNote: "Shown because we have no recent reading of Tanishq's rate. Other shops can list a different rate.",
+    heroShopEstimate: ({ price }) => `Our estimate for today, from India's official gold rate: ≈ ₹${price}`,
     heroTanishqLastRate: ({ when, price }) => `Tanishq's listed rate, checked ${when}: ₹${price}`,
     // GG 4b (2026-09-25): past 36 h the old figure is still shown, always with date AND time.
     heroTanishqOldRate: ({ when, price }) => `Tanishq's listed rate when last checked, ${when}: ₹${price} — not updated since`,
@@ -1174,6 +1178,9 @@ const STRINGS = {
     heroLabelTanishqLastChecked: ({ when }) => `Tanishq की साइट पर दिया 22 कैरेट भाव, आख़िरी बार ${when} देखा गया`,
     heroLabelEstimateIbja: "आज के लिए हमारा अनुमान, भारत के आधिकारिक रोज़ के भाव से",
     heroLabelEstimateFusion: "आज के लिए हमारा अनुमान, दूसरे ज्वेलर्स के बताए भाव पर आधारित",
+    heroLabelShop: ({ when }) => `Malabar Gold & Diamonds की साइट पर दिया 22 कैरेट सोने का भाव, ${when} का`,
+    heroShopNote: "यह भाव इसलिए दिखाया गया है क्योंकि हमारे पास Tanishq का हाल का भाव नहीं है। दूसरी दुकानों का भाव अलग हो सकता है।",
+    heroShopEstimate: ({ price }) => `आज के लिए हमारा अनुमान, भारत के आधिकारिक रोज़ के भाव से: ≈ ₹${price}`,
     heroTanishqLastRate: ({ when, price }) => `Tanishq का बताया भाव, ${when} देखा गया: ₹${price}`,
     heroTanishqOldRate: ({ when, price }) => `Tanishq का बताया भाव, आख़िरी बार ${when} देखा गया: ₹${price} — तब से अपडेट नहीं हुआ`,
     whenToday: ({ time }) => `आज ${time}`,

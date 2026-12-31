@@ -49,6 +49,10 @@ const FEATURE_FLAGS = Object.freeze({
   // it on (ADR 059, addendum of 2026-12-29). ml/silver_shop.py reads this same line: off, it publishes no shop rate.
   // Needs a SW VERSION bump.
   silver_shop_price: false,
+  // When Tanishq's rate has not been read for over 8 hours: another jeweller's listed 22K rate (Malabar Gold &
+  // Diamonds) as the headline, with our estimate under it. OFF until GG turns it on (ADR 059, addendum of
+  // 2026-12-31). ml/gold_shop.py reads this same line: off, it publishes no rate. Needs a SW VERSION bump.
+  gold_shop_fallback: false,
 });
 
 // Returns true only if:
