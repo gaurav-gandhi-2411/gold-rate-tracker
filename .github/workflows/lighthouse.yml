@@ -45,6 +45,10 @@ jobs:
   measure:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        ref: ["master", "feat/hindi-lcp", "feat/hindi-fonts"]
 
     steps:
       - name: Checkout repository
@@ -59,5 +63,11 @@ jobs:
         working-directory: scraper
         run: npm ci
 
-      - name: Measure six live pages (throwaway branch; commits nothing)
-        run: node scripts/lighthouse_pages.js
+      - name: Checkout the build to measure
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ matrix.ref }}
+          path: site
+
+      - name: Measure it (throwaway branch; commits nothing)
+        run: node scripts/lighthouse_local.js site
