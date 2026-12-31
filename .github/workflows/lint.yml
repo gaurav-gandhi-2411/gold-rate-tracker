@@ -479,8 +479,6 @@ jobs:
         run: node tests/test_sw_update_headless.js
       - name: Run the heading-room headless test (no heading box shorter than its glyphs; EN + HI, 390 + 1280)
         id: heading_room_headless
-        # New check: starts non-blocking (GG 2026-10-30) until 5 clean real runs over 24 h.
-        continue-on-error: true
         run: node tests/test_heading_room_headless.js
       - name: Run the feature-flag leak-detection headless test
         run: node tests/test_feature_flags_headless.js
@@ -490,9 +488,6 @@ jobs:
         run: node tests/test_page_v2_headless.js
       - name: Run the narrowing-range card headless test (flag narrowing_range, OFF; 360 px EN + HI)
         id: narrowing_range_headless
-        # New check: starts non-blocking (GG 2026-10-30) until 5 clean real runs over 24 h;
-        # tests/test_narrowing_range_wiring.py pins this, so flipping it is a deliberate change.
-        continue-on-error: true
         run: node tests/test_narrowing_range_headless.js
       - name: Run the retailer-takedown fallback render test (ADR 059)
         run: node tests/test_retailer_takedown_headless.js
@@ -500,23 +495,15 @@ jobs:
         run: node tests/test_hero_display_headless.js
       - name: Run the share-menu headless test (header share icon; menu, native sheet, DNT/GPC; EN + HI)
         id: share_menu_headless
-        # New check: starts non-blocking (GG 2026-10-30) until 5 clean real runs over 24 h.
-        continue-on-error: true
         run: node tests/test_share_menu_headless.js
       - name: Run the bill-checker headless test
         id: bill_checker_headless
-        # New check: starts non-blocking (GG 2026-10-30) until 5 clean real runs over 24 h.
-        continue-on-error: true
         run: node tests/test_bill_checker_headless.js
       - name: Run the old-gold headless test
         id: old_gold_headless
-        # New check: starts non-blocking (GG 2026-10-30) until 5 clean real runs over 24 h.
-        continue-on-error: true
         run: node tests/test_old_gold_headless.js
       - name: Run the silver page headless test
         id: silver_headless
-        # New check: starts non-blocking (GG 2026-10-30) until 5 clean real runs over 24 h.
-        continue-on-error: true
         run: node tests/test_silver_headless.js
       - name: Run the silver page's layout-shift headless test
         id: silver_steady_headless
@@ -525,18 +512,12 @@ jobs:
         run: node tests/test_silver_steady_headless.js
       - name: Run the light/dark headless test
         id: theme_headless
-        # New check: starts non-blocking (GG 2026-10-30) until 5 clean real runs over 24 h.
-        continue-on-error: true
         run: node tests/test_theme_headless.js
       - name: Run the tools page headless test
         id: tools_page_headless
-        # New check: starts non-blocking (GG 2026-10-30) until 5 clean real runs over 24 h.
-        continue-on-error: true
         run: node tests/test_tools_page_headless.js
       - name: Run the language list headless test
         id: lang_select_headless
-        # New check: starts non-blocking (GG 2026-10-30) until 5 clean real runs over 24 h.
-        continue-on-error: true
         run: node tests/test_lang_select_headless.js
       - name: Run the no-sideways-scroll test against the real page
         run: node tests/test_no_horizontal_scroll_headless.js
