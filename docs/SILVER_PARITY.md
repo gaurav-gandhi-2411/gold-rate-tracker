@@ -1,6 +1,6 @@
 # The gold page and the silver page, section by section
 
-Read from `index.html` and `scripts/build_hi_page.py` on 2026-12-29. "Published data" means a file already in `data/`.
+Read from `index.html` and `scripts/build_hi_page.py` on 2026-12-29; checked again on 2026-12-31. "Published data" means a file already in `data/`.
 
 | Gold page | Silver page | Where its data comes from |
 |---|---|---|
@@ -18,7 +18,7 @@ Read from `index.html` and `scripts/build_hi_page.py` on 2026-12-29. "Published 
 | What's moving the price? | yes: 30-day change of world silver in dollars, the rupee and IBJA's rate | `silver_movers.json`, `ml/silver_movers.py` |
 | Price trend chart | yes | `silver_history.json` |
 | History table | yes | `silver_history.json` |
-| How we know | yes, "About this rate" (source, days covered, the 15% check) | none |
+| How we know | yes, "About this rate" (source, days covered, the 15% check). Accuracy tables have nothing to hold until ADR 088's look | none |
 | Track record of the forecast | no: there is no silver forecast yet | ADR 088 |
 | Share text | yes | what the page shows |
 | Share picture | yes, `og-silver.png`: fixed text with no price, so it cannot go stale (the gold one is redrawn with the price) | none |

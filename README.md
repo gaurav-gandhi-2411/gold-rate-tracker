@@ -18,16 +18,21 @@
 ## What you'll see
 
 - **Today's 22K rate, with a date on it.** The price is based on the rate published by IBJA (the India Bullion and Jewellers Association — India's national bullion benchmark) and upgraded to a directly-read Tanishq rate when that is available. Every price carries a "last updated" label, so you always know how old it is. On days IBJA doesn't publish (weekends, holidays) you see the last published rate, clearly dated — never a stale number pretending to be today's.
-- **How fresh the data is.** The data is refreshed automatically several times a day. Over the last <!--METRIC:data/cadence_metrics.json#price_checks.window_days:int-->7<!--/METRIC--> days, Tanishq's listed price was typically read every <!--METRIC:data/cadence_metrics.json#price_checks.median_gap_hours:num1|asof=price_checks.as_of-->4.4 (as of 2026-12-30)<!--/METRIC--> hours; the longest wait (counting any wait still going) was <!--METRIC:data/cadence_metrics.json#price_checks.longest_gap_hours:num1-->5.8<!--/METRIC--> hours. If updates stall, the page shows a warning banner instead of quietly showing an old price.
+- **How fresh the data is.** The data is refreshed automatically several times a day. Over the last <!--METRIC:data/cadence_metrics.json#price_checks.window_days:int-->7<!--/METRIC--> days, Tanishq's listed price was typically read every <!--METRIC:data/cadence_metrics.json#price_checks.median_gap_hours:num1|asof=price_checks.as_of-->4.3 (as of 2026-12-31)<!--/METRIC--> hours; the longest wait (counting any wait still going) was <!--METRIC:data/cadence_metrics.json#price_checks.longest_gap_hours:num1-->5.8<!--/METRIC--> hours. If updates stall, the page shows a warning banner instead of quietly showing an old price.
 - **A likely range, not just one number.** Next to the price is a range the real rate usually falls within. It's aimed at being right <!--METRIC:data/calibration_band_coverage.json#nominal_pct:int-->80<!--/METRIC-->% of the time; checked against real IBJA rates, in a test on past weeks it landed inside the range <!--METRIC:data/calibration_band_coverage.json#coverage:frac10-->about 7 times out of 10<!--/METRIC--> — a bit narrower than it should be, so treat it as a guide. We re-check this every week; [How we know](how-we-know.html) has the exact numbers behind both figures.
 - **"Is today cheap or expensive?"** A plain-language read of where today's price sits compared with the past few weeks and months — near a recent low, near a recent high, or in between — and whether prices have recently been steadying or still falling. This describes what has already happened.
 - **How much prices typically swing** over a few days, so a small daily move doesn't look like a big one.
+
+- **The likely range of the next official rate**, as a shop price. A range only: the page does not say up or down.
+- **[Silver](https://gaurav-gandhi-2411.github.io/gold-rate-tracker/silver/)**, on its own page: IBJA's rate for 999 silver, its history, what moved it, and what an item would cost with making charge and GST. Its forecast is still being tested, so none is shown.
+- **[Tools](https://gaurav-gandhi-2411.github.io/gold-rate-tracker/tools/)**: check a jeweller's bill line by line, or work out an old-gold exchange.
+- **English or Hindi, light or dark.** The Hindi pages are at [/hi/](https://gaurav-gandhi-2411.github.io/gold-rate-tracker/hi/). Hindi texts were checked by software, not by a native reader.
 
 Want phone alerts when the price moves? They are available if you run your own copy of the project (free, via the [ntfy](https://ntfy.sh) app) — see [For developers](#for-developers).
 
 ## What it won't tell you — and why
 
-**No prediction of where the price goes next. No "% chance it rises." No buy or sell advice.**
+**No call on whether the price goes up or down. No "% chance it rises." No buy or sell advice.**
 
 That's deliberate, not an omission. Every week the project tests whether any model can call the next move better than the simple rule "gold usually goes up, so just guess up". So far none has, with enough evidence to trust it, so the page shows nothing rather than a guess dressed up as insight ([ADR 019](docs/adr/019-direction-signal-below-base-rate.md), [ADR 020](docs/adr/020-supersede-015-consensus-degenerate.md)). Even if a model someday passes that test, it still cannot appear on the page without a separate, explicit human sign-off ([ADR 036](docs/adr/036-direction-signal-promotion-gate.md)).
 
@@ -43,7 +48,7 @@ The latest weekly results, updated automatically (except the forecast row, a dat
 
 No server, no database, no paid API. A scheduled GitHub Actions job fetches the IBJA rate (and tries Tanishq), works out the calibrated estimate and range, and commits the results as small JSON files; GitHub Pages serves a static web app that reads them. It costs nothing to run.
 
-- **Where the price comes from ([ADR 025](docs/adr/025-ibja-primary-source-decision.md)).** IBJA is the primary source: it publishes a daily benchmark reliably. Tanishq's site is harder to read automatically — over the last <!--METRIC:data/tanishq_scrape_success_rate.json#window_days:int-->7<!--/METRIC--> days a direct read succeeded <!--METRIC:data/tanishq_scrape_success_rate.json#success_rate:pct1|n=n|asof=generated_at_utc-->100.0% (n=26, as of 2026-12-30)<!--/METRIC--> of the time — so it only ever upgrades the IBJA-based estimate, never replaces it.
+- **Where the price comes from ([ADR 025](docs/adr/025-ibja-primary-source-decision.md)).** IBJA is the primary source: it publishes a daily benchmark reliably. Tanishq's site is harder to read automatically — over the last <!--METRIC:data/tanishq_scrape_success_rate.json#window_days:int-->7<!--/METRIC--> days a direct read succeeded <!--METRIC:data/tanishq_scrape_success_rate.json#success_rate:pct1|n=n|asof=generated_at_utc-->100.0% (n=27, as of 2026-12-31)<!--/METRIC--> of the time — so it only ever upgrades the IBJA-based estimate, never replaces it.
 - **How the estimate is made.** Retail 22K prices track the IBJA rate very closely (fit R²=<!--METRIC:data/calibration.json#r_squared:num2|n=n_observations|asof=fit_date-->0.98 (n=155, as of 2026-12-21)<!--/METRIC-->), so the page converts IBJA's rate into an estimated retail rate, and its range comes from how far past estimates actually missed ([ADR 027](docs/adr/027-calibration-oos-validation-recency-weighting.md)).
 - **The page itself** is plain HTML + JavaScript that reads those JSON files directly. No accounts and no ads. It counts visits with GoatCounter, a cookieless counter that stores nothing in your browser and says it keeps no internet address; the page footer says so. Beyond GitHub itself, it loads its chart library from a public CDN (jsDelivr) and uses an error tracker (Sentry) that reports crashes in the page so they can be fixed.
 
@@ -84,11 +89,14 @@ flowchart TD
 | Path | What |
 |------|------|
 | `index.html`, `app.js`, `service-worker.js` | The web app (what users see) |
-| `scraper/` | Tanishq read (Node; a plain-HTTP path is tried first but is blocked by Cloudflare — it has succeeded <!--METRIC:data/tanishq_scrape_success_rate.json#n_requests_path:int-->0<!--/METRIC--> of <!--METRIC:data/tanishq_scrape_success_rate.json#n:int|asof=generated_at_utc-->26 (as of 2026-12-30)<!--/METRIC--> attempts in the rolling window, so the Playwright path is what actually runs) |
+| `scraper/` | Tanishq read (Node; a plain-HTTP path is tried first but is blocked by Cloudflare — it has succeeded <!--METRIC:data/tanishq_scrape_success_rate.json#n_requests_path:int-->0<!--/METRIC--> of <!--METRIC:data/tanishq_scrape_success_rate.json#n:int|asof=generated_at_utc-->27 (as of 2026-12-31)<!--/METRIC--> attempts in the rolling window, so the Playwright path is what actually runs) |
 | `ml/` | Inference, calibration, notifications, the direction-eval harness |
 | `data/` | Committed price/forecast/eval JSON the web app reads |
 | `.github/workflows/` | `check-price.yml` (scheduled data refresh), `lint.yml`, `eval-direction.yml`, `weekly-backtest.yml`, `scraper-canary.yml` |
-| `docs/` | RUNBOOK, ARCHITECTURE, ADRs, CURRENT_STATE, DIRECTION_SIGNAL_STATUS |
+| `silver.js`, `tools.js`, `scripts/build_hi_page.py` | The silver and tools pages; the script writes them and every Hindi page from `index.html` |
+| `flags.js` | One line per feature: `false` switches it off |
+| `worker-deadman/` | A Cloudflare Worker: starts price runs GitHub missed and pages when the site goes stale |
+| `docs/` | RUNBOOK, ARCHITECTURE, ADRs, [MAINTENANCE_MODE](docs/MAINTENANCE_MODE.md) (what runs by itself), DIRECTION_SIGNAL_STATUS |
 
 Every number in this README is injected from `data/*.json` by `scripts/inject_metrics.py` and re-checked in CI (`docs-freshness`), so it can't silently go stale — never type one by hand. The one exception is the forecast row's backtest figures: a `FROZEN` citation of `data/backtest.json` at commit `ad42160` (2 Aug 2026), dated in the table and pinned on purpose so it does not drift with live data.
 
