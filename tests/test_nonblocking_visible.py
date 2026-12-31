@@ -4,6 +4,9 @@ from __future__ import annotations
 
 import io
 import json
+import os
+import shutil
+import subprocess
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
@@ -16,10 +19,9 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import nonblocking_report as nb
 
 WORKFLOWS = ROOT / ".github" / "workflows"
-# Not wired yet. This list may only shrink.
-NOT_YET = {
-    "scrape-tanishq-selfhosted.yml",  # a change to it needs a proof run on the laptop
-}
+BASH = shutil.which("bash")
+# Runs on the laptop, without Python: its last step says the same in plain bash (tested below).
+IN_BASH = "scrape-tanishq-selfhosted.yml"
 
 # The required job's two soft steps check nothing: `scope` fails closed to the full suite, and the
 # record only prints. tests/test_lint_data_only_switch.py pins that job's exact steps.
@@ -40,7 +42,7 @@ def test_every_non_blocking_step_is_reported() -> None:
     jobs = _soft_jobs()
     assert {"lint.yml", "check-price.yml"} <= {f for f, _, _ in jobs}, "the scan found too little"
     for f, job, steps in jobs:
-        if f in NOT_YET or (f, job) in NOT_CHECKS:
+        if f == IN_BASH or (f, job) in NOT_CHECKS:
             continue
         where = f"{f} / {job}"
         for s in steps:
@@ -64,11 +66,63 @@ def test_no_job_uses_a_step_id_twice() -> None:
             assert len(ids) == len(set(ids)), f"{f.name} / {name}: {sorted(ids)}"
 
 
-def test_the_list_of_unwired_workflows_only_shrinks() -> None:
-    soft = {f for f, _, _ in _soft_jobs()}
-    done = {f for f, _, steps in _soft_jobs() if steps and steps[-1].get("id") == nb.SELF}
-    assert soft - done >= NOT_YET, f"remove from NOT_YET: {sorted(NOT_YET - (soft - done))}"
-    assert len(NOT_YET) <= 1
+def _laptop_steps() -> list[dict]:
+    return next(steps for f, _, steps in _soft_jobs() if f == IN_BASH)
+
+
+def test_the_laptop_job_ends_with_its_own_report_of_every_soft_step() -> None:
+    steps = _laptop_steps()
+    last = steps[-1]
+    assert last["id"] == nb.SELF and last["if"] == "always()" and last["continue-on-error"] is True
+    soft = {s.get("id") for s in steps[:-1] if s.get("continue-on-error")}
+    assert soft == {"scrape", "commit", "refresh"}, "a new soft step: add it to the report"
+    assert last["env"] == {
+        "COMMIT": "${{ steps.commit.outcome }}",
+        "REFRESH": "${{ steps.refresh.outcome }}",
+        "JOB": "${{ job.status }}",
+    }
+    assert any(s.get("if") == "steps.scrape.outcome == 'failure'" for s in steps), "scrape miss"
+
+
+@pytest.mark.skipif(BASH is None, reason="bash not available")
+@pytest.mark.parametrize(
+    ("outcomes", "failed"),
+    [
+        (("success", "success", "success"), []),
+        (("skipped", "skipped", "success"), []),
+        (("failure", "skipped", "success"), ["commit"]),
+        (("success", "failure", "success"), ["refresh"]),
+        (("success", "skipped", "failure"), ["a-blocking-step"]),
+        (("failure", "failure", "failure"), ["commit", "refresh", "a-blocking-step"]),
+    ],
+)
+def test_the_laptop_report_names_what_failed(outcomes, failed, tmp_path) -> None:
+    (tmp_path / "report.sh").write_text(_laptop_steps()[-1]["run"], encoding="utf-8", newline="\n")
+    (tmp_path / "summary.md").touch()
+    env = {
+        **os.environ,
+        **dict(zip(("COMMIT", "REFRESH", "JOB"), outcomes, strict=True)),
+        "GITHUB_JOB": "laptop",
+        "GITHUB_STEP_SUMMARY": "summary.md",
+    }
+    got = subprocess.run(
+        [BASH, "--noprofile", "--norc", "-eo", "pipefail", "report.sh"],
+        cwd=tmp_path, env=env, capture_output=True, text=True, timeout=30, check=False,
+    )  # fmt: skip
+    assert got.returncode == 0, got.stderr
+    *warnings, said = got.stdout.splitlines()
+    assert said == f"non-blocking steps that failed: {' '.join(failed) or 'none'}"
+    prefix = f"::warning title={nb.ops_log.ANNOTATION_TITLE}::{nb.SOURCE}: laptop / "
+    assert [
+        w.removeprefix(prefix).split(" failed; the job did not -- ")[0] for w in warnings
+    ] == failed
+    assert (tmp_path / "summary.md").read_text(encoding="utf-8").count("failed") == len(failed)
+
+
+def test_ci_health_copies_from_every_workflow_that_cannot_write_the_ops_log() -> None:
+    text = (WORKFLOWS / "ci-health.yml").read_text(encoding="utf-8")
+    for name in ("lint.yml", IN_BASH):
+        assert f"--copy-from {name}\n" in text, name
 
 
 def _env(tmp_path: Path, steps: dict) -> dict[str, str]:
