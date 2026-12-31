@@ -9,10 +9,15 @@ const med = (a) => [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)];
 // its own process: execFileSync would block a server in this one
 const server = spawn(process.execPath, ["-e", `
 const http=require("node:http"),fs=require("node:fs"),path=require("node:path"),zlib=require("node:zlib");
+function late(b){let h=b.toString();const tags=[];const take=(re)=>{h=h.replace(re,(m)=>{tags.push([m.match(/src="([^"]+)"/)[1],m.match(/integrity="([^"]+)"/)[1],m.match(/onload="([^"]+)"/)[1]]);return "";});};
+take(/<script src="https:\\/\\/cdn\\.jsdelivr[^>]*><\\/script>/);if(process.env.LATE==="both")take(/<script src="https:\\/\\/browser\\.sentry[^>]*><\\/script>/);
+if(!tags.length)throw new Error("no tag");
+const js="<script>(function(){var t="+JSON.stringify(tags)+",v=0;(function w(){var e=document.getElementById('verdict-reason');if((e&&e.textContent.trim())||++v>200){requestAnimationFrame(function(){setTimeout(function(){t.forEach(function(x){var s=document.createElement('script');s.src=x[0];s.integrity=x[1];s.crossOrigin='anonymous';s.onload=new Function(x[2]);document.head.appendChild(s);});},0);});}else setTimeout(w,25);})();})();<"+"/script></body>";
+return Buffer.from(h.replace("</body>",js));}
 const T={".html":"text/html; charset=utf-8",".js":"text/javascript; charset=utf-8",".css":"text/css; charset=utf-8",".json":"application/json",".webmanifest":"application/manifest+json",".svg":"image/svg+xml",".png":"image/png",".woff2":"font/woff2"};
 http.createServer((q,s)=>{let u=decodeURIComponent(q.url.split("?")[0]).replace(/^\\/gold-rate-tracker/,"");if(u.endsWith("/"))u+="index.html";
 const f=path.join(${JSON.stringify(site)},u);if(!f.startsWith(${JSON.stringify(site)})||!fs.existsSync(f)||fs.statSync(f).isDirectory()){s.writeHead(404);return s.end();}
-const e=path.extname(f),h={"Content-Type":T[e]||"application/octet-stream","Cache-Control":"max-age=600"};let b=fs.readFileSync(f);
+const e=path.extname(f),h={"Content-Type":T[e]||"application/octet-stream","Cache-Control":"max-age=600"};let b=fs.readFileSync(f);if(e===".html"&&process.env.LATE!=="no"&&!u.includes("silver"))b=late(b);
 if(![".png",".woff2"].includes(e)){h["Content-Encoding"]="gzip";b=zlib.gzipSync(b);}s.writeHead(200,h);s.end(b);}).listen(8123,"127.0.0.1");`], { stdio: "inherit" });
 setTimeout(() => {
   for (const p of ["hi/", "", "hi/silver/"]) {

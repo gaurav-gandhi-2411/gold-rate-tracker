@@ -49,6 +49,12 @@ jobs:
       fail-fast: false
       matrix:
         ref: ["master", "feat/hindi-lcp", "feat/hindi-fonts"]
+        late: ["no", "chart", "both"]
+        exclude:
+          - {ref: "master", late: "chart"}
+          - {ref: "master", late: "both"}
+          - {ref: "feat/hindi-lcp", late: "chart"}
+          - {ref: "feat/hindi-lcp", late: "both"}
 
     steps:
       - name: Checkout repository
@@ -69,5 +75,12 @@ jobs:
           ref: ${{ matrix.ref }}
           path: site
 
+      - name: Take today's data for every build
+        run: |
+          git fetch -q --depth 1 origin master
+          rm -rf site/data && git archive FETCH_HEAD data | tar -x -C site
+
       - name: Measure it (throwaway branch; commits nothing)
+        env:
+          LATE: ${{ matrix.late }}
         run: node scripts/lighthouse_local.js site
