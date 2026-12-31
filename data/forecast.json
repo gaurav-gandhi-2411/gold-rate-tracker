@@ -1,5 +1,5 @@
 {
-  "predicted_at": "2026-12-31T17:31:01.245781+00:00",
+  "predicted_at": "2026-12-31T20:21:09.180130+00:00",
   "target_window": "5d",
   "headline": {
     "method": "hourly_pass_through_pm_to_am",
@@ -26,7 +26,7 @@
     }
   },
   "driver_context": {
-    "computed_at": "2026-12-31T17:31:01.987314+00:00",
+    "computed_at": "2026-12-31T20:21:10.087154+00:00",
     "macro_staleness_days": 0.0,
     "macro_fresh": true,
     "premium_threshold_pct": 15.0,
@@ -73,9 +73,9 @@
     },
     "alignment": "intraday_at_fix"
   },
-  "real_readings_count": 1131,
+  "real_readings_count": 1132,
   "current_22k": 11600,
-  "scraped_at": "2026-12-31T14:21:42.779Z",
+  "scraped_at": "2026-12-31T20:11:53.067Z",
   "price_source": "tanishq_scrape",
   "est_low": null,
   "est_high": null,
