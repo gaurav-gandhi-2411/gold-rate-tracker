@@ -16,10 +16,9 @@
    load, cached or not. `font-display: swap` remains on Google's URL in case
    a future edit reintroduces it there; self-hosting the three files below
    means this @font-face block is the one actually used, not Google's.
-   These are the EXACT SAME bytes Google's CDN was serving for this site's
-   CSS request (verified via fontTools against the fetched Google Fonts CSS
-   before downloading) -- self-hosting is a zero-visual-diff origin change,
-   not a different font. Weight ranges below match each file's real fvar
+   Fraunces and DM Sans are cut from the files Google serves (61 kB together
+   instead of 104): the same letters, without the characters and weights no
+   text here uses (scripts/make_site_fonts.py). Weight ranges below match each file's real fvar
    axis (verified with fontTools, not assumed from the Google Fonts URL).
    Cached via service-worker.js's SHELL_FILES like the rest of the shell, so
    repeat visits (the primary usage pattern for an installed, habitually-
@@ -27,14 +26,14 @@
 @font-face {
   font-family: "Fraunces";
   src: url("fonts/fraunces-variable-latin.woff2") format("woff2");
-  font-weight: 100 900;
+  font-weight: 400 700;
   font-style: normal;
   font-display: optional;
 }
 @font-face {
   font-family: "DM Sans";
   src: url("fonts/dmsans-variable-latin.woff2") format("woff2");
-  font-weight: 100 1000;
+  font-weight: 400 700;
   font-style: normal;
   font-display: optional;
 }
@@ -78,7 +77,7 @@
    latin/latin-ext subsets Google also serves under this family — English text
    on this page already has Fraunces/DM Sans/Syne, so only the Devanagari glyph
    range is needed here). Self-hosted like the three faces above, but smaller than
-   the file Google serves (70 kB instead of 121): scripts/make_hindi_fonts.py keeps
+   the file Google serves (70 kB instead of 121): scripts/make_site_fonts.py keeps
    the Devanagari block, its shaping rules and weights 400-700, all this site uses.
    Same font-display:optional CLS discipline. unicode-range excludes U+20B9 (₹) --
    see the Rupee Sign face above, which owns that codepoint exclusively so this
