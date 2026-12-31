@@ -14,6 +14,8 @@ if anybody forgets. What differs:
   root, so the one copy of each file serves both pages.
 - The title, description and social tags are the audited Hindi pageTitle / pageDescription
   (docs/HINDI_GLOSSARY.md; no new string is introduced here).
+- Every data-i18n text that is a plain string is written in the page's language, so a reader without JavaScript,
+  or a search engine that does not run it, gets a page in one language.
 - canonical and og:url point at the page itself. The hreflang links are already in index.html and are copied
   unchanged, so both pages carry the same reciprocal set.
 """
@@ -179,6 +181,20 @@ def page_strings(code: str, text: str, page: str = "") -> dict[str, str]:
     return out
 
 
+def fill_text(code: str, strings: str, page_html: str) -> str:
+    """The data-i18n texts in the page's language, as applyStaticStrings() in app.js writes them. A string built by a
+    function (it carries a number) is left as it is until the script runs."""
+    block = strings[strings.index(f"\n  {code}: {{") :]
+
+    def fill(m: re.Match[str]) -> str:
+        said = re.search(rf'\n +{m.group(2)}: ("(?:[^"\\]|\\.)*"),', block)
+        if said is None:
+            return m.group(0)
+        return m.group(1) + html.escape(json.loads(said.group(1)), quote=False) + m.group(4)
+
+    return re.sub(r'(<(?:[^<>]*) data-i18n="(\w+)"[^<>]*>)([^<]*)(</)', fill, page_html)
+
+
 def _sub_once(pattern: str, repl: str, text: str) -> str:
     new, n = re.subn(pattern, lambda _m: repl, text, count=1)
     if n != 1:
@@ -247,6 +263,8 @@ def build(code: str, index_html: str, strings: str, page: str = "") -> str:
     out = sub_page(page, index_html) if page else index_html
     if code != "en":
         out = _sub_once(r'<html lang="en"', f'<html lang="{code}" data-forced-lang="{code}"', out)
+        out = fill_text(code, strings, out)
+    out = _between("    <!-- The site's name for search", "</script>\n\n", "", out)
     out = _sub_once(
         r'<meta charset="utf-8" />',
         '<meta charset="utf-8" />\n'

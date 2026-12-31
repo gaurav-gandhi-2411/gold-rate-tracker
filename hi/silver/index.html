@@ -151,7 +151,7 @@
     <link rel="preload" href="fonts/fraunces-variable-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="fonts/dmsans-variable-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="fonts/rupee-sign.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="style.css?v=v140-20261230-accuracy-by-window" />
+    <link rel="stylesheet" href="style.css?v=v141-20261230-quality-pass" />
   </head>
   <body>
     <div class="grain" aria-hidden="true"></div>
@@ -165,8 +165,8 @@
       <div class="app-header-left">
         <span class="app-title" data-i18n="appTitle">Gold Tracker</span>
         <nav class="metal-switch" id="metal-switch" aria-label="Gold or silver" data-i18n-attr="aria-label:metalSwitchLabel">
-          <a href="hi/" data-lang-href="" data-metal="gold" data-i18n="metalGold">Gold</a>
-          <a href="hi/silver/" data-lang-href="silver/" data-metal="silver" aria-current="page" data-i18n="metalSilver">Silver</a>
+          <a href="hi/" data-lang-href="" data-metal="gold" data-i18n="metalGold">सोना</a>
+          <a href="hi/silver/" data-lang-href="silver/" data-metal="silver" aria-current="page" data-i18n="metalSilver">चांदी</a>
         </nav>
       </div>
       <div class="app-header-right">
@@ -194,17 +194,19 @@
             </a>
             <button class="share-menu-item" id="share-copy" type="button" role="menuitem" tabindex="-1">
               <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
-              <span data-i18n="shareCopyLink">Copy link</span>
+              <span data-i18n="shareCopyLink">लिंक कॉपी करें</span>
             </button>
           </div>
         </div>
       </div>
     </div>
 
+    <noscript><p class="no-script" data-i18n="noScriptNote">कृपया JavaScript चालू करें: इसके बिना यह पेज भाव नहीं दिखा सकता।</p></noscript>
+
     <main class="sub-page">
       <section id="section-home" aria-labelledby="silver-heading">
-      <h1 id="silver-heading" data-i18n="silverHeading">Silver rate</h1>
-      <p class="section-karat-note" id="silver-source" data-i18n="silverSource">Silver 999, from IBJA, the jewellers' association whose gold rates we also use. Without GST.</p>
+      <h1 id="silver-heading" data-i18n="silverHeading">चांदी का भाव</h1>
+      <p class="section-karat-note" id="silver-source" data-i18n="silverSource">चांदी 999 का IBJA का भाव। IBJA ज्वैलर्स का वही संगठन है जिसके सोने के भाव भी हम इस्तेमाल करते हैं। GST शामिल नहीं है।</p>
       <!-- Everything with a number in it is filled in by silver.js. -->
       <div class="calculator-card silver-card" id="silver-shop" aria-live="polite" hidden></div>
       <div class="calculator-card silver-card" id="silver-body" aria-live="polite"></div>
@@ -213,17 +215,17 @@
       <section class="comparison-section silver-compare" id="silver-compare" aria-label="How today's price compares to recent averages" data-i18n-attr="aria-label:comparisonAriaLabel" hidden></section>
 
       <section class="driver-context-section" id="silver-movers" aria-labelledby="silver-movers-heading" hidden>
-        <h2 id="silver-movers-heading" data-i18n="driverHeading">What's moving the price?</h2>
+        <h2 id="silver-movers-heading" data-i18n="driverHeading">भाव किस वजह से बदल रहा है?</h2>
         <div class="driver-context-card" id="silver-movers-body"></div>
       </section>
 
       <section class="chart-section" id="section-trend" aria-labelledby="silver-chart-heading" hidden>
         <div class="chart-header">
-          <h2 id="silver-chart-heading" data-i18n="priceTrendHeading">Price trend</h2>
+          <h2 id="silver-chart-heading" data-i18n="priceTrendHeading">भाव का ट्रेंड</h2>
           <div class="range-toggle" role="tablist" aria-label="Chart time range" data-i18n-attr="aria-label:rangeToggleAriaLabel">
             <button data-range="7" role="tab" aria-selected="false">7d</button>
             <button data-range="30" class="active" role="tab" aria-selected="true">30d</button>
-            <button data-range="all" role="tab" aria-selected="false" data-i18n="rangeAll">All</button>
+            <button data-range="all" role="tab" aria-selected="false" data-i18n="rangeAll">सारे</button>
           </div>
         </div>
         <p class="section-karat-note chart-source-note" id="silver-chart-note"></p>
@@ -233,47 +235,47 @@
       </section>
 
       <section class="calculator-section" id="silver-pay" aria-labelledby="silver-calc-heading">
-        <h2 id="silver-calc-heading" data-i18n="calcHeading">How much would you pay?</h2>
+        <h2 id="silver-calc-heading" data-i18n="calcHeading">आपको कितना पड़ेगा?</h2>
         <div class="calculator-card">
           <div class="calc-inputs">
             <div class="calc-input-group">
-              <label for="silver-grams" data-i18n="calcGramsLabel">Grams</label>
+              <label for="silver-grams" data-i18n="calcGramsLabel">ग्राम</label>
               <input type="number" id="silver-grams" class="calc-input" inputmode="decimal" min="0" step="any" autocomplete="off">
             </div>
             <div class="calc-input-group">
-              <label for="silver-purity" data-i18n="billKaratLabel">Purity</label>
+              <label for="silver-purity" data-i18n="billKaratLabel">शुद्धता</label>
               <select id="silver-purity" class="calc-input">
-                <option value="999" data-i18n="silverPurity999">999 (99.9% pure)</option>
-                <option value="925" data-i18n="silverPurity925">925 (92.5% pure)</option>
+                <option value="999" data-i18n="silverPurity999">999 (99.9% शुद्ध)</option>
+                <option value="925" data-i18n="silverPurity925">925 (92.5% शुद्ध)</option>
               </select>
             </div>
             <div class="calc-input-group">
-              <label for="silver-making" data-i18n="calcCustomValueLabel">Making charge</label>
+              <label for="silver-making" data-i18n="calcCustomValueLabel">मेकिंग चार्ज</label>
               <input type="number" id="silver-making" class="calc-input" inputmode="decimal" min="0" step="any" autocomplete="off">
             </div>
             <div class="calc-input-group">
-              <label for="silver-making-unit" data-i18n="billMakingUnitLabel">How making is charged</label>
+              <label for="silver-making-unit" data-i18n="billMakingUnitLabel">मेकिंग चार्ज का हिसाब</label>
               <select id="silver-making-unit" class="calc-input">
-                <option value="pct" data-i18n="silverMakingPct">% of silver value</option>
-                <option value="perGram" data-i18n="calcMakingModePerGram">₹ per gram</option>
+                <option value="pct" data-i18n="silverMakingPct">चांदी की कीमत का %</option>
+                <option value="perGram" data-i18n="calcMakingModePerGram">₹ प्रति ग्राम</option>
               </select>
             </div>
           </div>
           <div id="silver-cost" aria-live="polite"></div>
-          <p class="calc-disclaimer" data-i18n="silverCalcNote">At IBJA's rate. GST is 3% on the silver and the making charge together. A shop can add its own margin. Leave the making charge empty if there is none.</p>
+          <p class="calc-disclaimer" data-i18n="silverCalcNote">IBJA के भाव पर। चांदी और मेकिंग चार्ज, दोनों को मिलाकर 3% GST लगता है। दुकान अपना मुनाफ़ा अलग से जोड़ सकती है। मेकिंग चार्ज न हो तो वह जगह खाली छोड़ दें।</p>
         </div>
       </section>
 
       <section class="history-section" id="section-history" aria-labelledby="silver-history-heading" hidden>
-        <h2 id="silver-history-heading" data-i18n="historyHeading">History</h2>
-        <p class="section-karat-note chart-source-note" data-i18n="silverChartNote">IBJA's afternoon rate, ₹ per kg, without GST.</p>
+        <h2 id="silver-history-heading" data-i18n="historyHeading">पुराने भाव</h2>
+        <p class="section-karat-note chart-source-note" data-i18n="silverChartNote">IBJA का दोपहर का भाव, ₹ प्रति किलो, GST के बिना।</p>
         <div class="history-wrap">
           <table class="history history-table silver-history">
             <thead>
               <tr>
-                <th scope="col" data-i18n="thWhen">When</th>
-                <th scope="col" class="num" data-i18n="silverPerKg">per kg</th>
-                <th scope="col" class="num" data-i18n="thDelta">Change</th>
+                <th scope="col" data-i18n="thWhen">कब</th>
+                <th scope="col" class="num" data-i18n="silverPerKg">प्रति किलो</th>
+                <th scope="col" class="num" data-i18n="thDelta">बदलाव</th>
               </tr>
             </thead>
             <tbody id="silver-history-body"></tbody>
@@ -283,18 +285,18 @@
       </section>
 
       <section class="calculator-section" id="section-info" aria-labelledby="silver-facts-heading">
-        <h2 id="silver-facts-heading" data-i18n="silverFactsHeading">About this rate</h2>
+        <h2 id="silver-facts-heading" data-i18n="silverFactsHeading">इस भाव के बारे में</h2>
         <ul class="silver-facts">
-          <li data-i18n="silverFact999">999 silver is 99.9% pure. This is a rate for the metal, not the price of a coin or an ornament in a shop.</li>
-          <li data-i18n="silverFact925">Many silver ornaments are 925, which is 92.5% pure, so each gram holds less silver.</li>
-          <li data-i18n="silverFactDays">IBJA publishes a morning and an afternoon rate, Monday to Friday, except on holidays. The chart, the table and the comparisons use the afternoon rate. We never fill in a day that has no rate.</li>
-          <li data-i18n="silverFactCheck">We read IBJA's page several times a day. A rate that moves more than 15% in one step is shown only after the rate of a later day confirms it.</li>
-          <li data-i18n="silverScope">A shop's price can be different: GST and any making charge come on top. We are testing a silver forecast. We will show it only if it does better than "no change" on new days.</li>
+          <li data-i18n="silverFact999">999 चांदी यानी 99.9% शुद्ध चांदी। यह धातु का भाव है, दुकान में मिलने वाले सिक्के या गहने की कीमत नहीं।</li>
+          <li data-i18n="silverFact925">चांदी के कई गहने 925 के होते हैं, यानी 92.5% शुद्ध। इसलिए उनके हर ग्राम में चांदी कम होती है।</li>
+          <li data-i18n="silverFactDays">IBJA सोमवार से शुक्रवार, छुट्टियों को छोड़कर, सुबह और दोपहर का भाव जारी करता है। चार्ट, तालिका और तुलना में दोपहर का भाव है। जिस दिन भाव नहीं आता, उस दिन के लिए हम अपनी ओर से कुछ नहीं भरते।</li>
+          <li data-i18n="silverFactCheck">हम IBJA का पेज दिन में कई बार पढ़ते हैं। भाव में एक बार में 15% से ज़्यादा का बदलाव हो, तो बाद के किसी दिन का भाव उसकी पुष्टि करे, तभी हम उसे दिखाते हैं।</li>
+          <li data-i18n="silverScope">दुकान की कीमत अलग हो सकती है: GST और मेकिंग चार्ज अलग से जुड़ते हैं। हम चांदी के अगले भाव का अनुमान अभी परख रहे हैं। आने वाले दिनों में अगर वह "भाव नहीं बदलेगा" मानने से बेहतर रहा, तभी हम उसे दिखाएंगे।</li>
         </ul>
       </section>
 
       <footer class="site-footer">
-        <p class="muted" data-i18n="footerMuted">Not financial advice. Rates are indicative.</p>
+        <p class="muted" data-i18n="footerMuted">यह निवेश की सलाह नहीं है। भाव मोटे अंदाज़े के लिए हैं।</p>
       </footer>
     </main>
 
@@ -303,25 +305,25 @@
         <span class="bottom-nav-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 12L12 4l9 8"/><path d="M5 10v9a1 1 0 001 1h4v-5h4v5h4a1 1 0 001-1v-9"/></svg>
         </span>
-        <span class="bottom-nav-label" data-i18n="navHome">Today</span>
+        <span class="bottom-nav-label" data-i18n="navHome">आज</span>
       </a>
       <a class="bottom-nav-item" href="hi/silver/#section-trend" data-section="section-trend">
         <span class="bottom-nav-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
         </span>
-        <span class="bottom-nav-label" data-i18n="navTrend">Trend</span>
+        <span class="bottom-nav-label" data-i18n="navTrend">ट्रेंड</span>
       </a>
       <a class="bottom-nav-item" href="hi/silver/#section-history" data-section="section-history">
         <span class="bottom-nav-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
         </span>
-        <span class="bottom-nav-label" data-i18n="navHistory">History</span>
+        <span class="bottom-nav-label" data-i18n="navHistory">पुराने भाव</span>
       </a>
       <a class="bottom-nav-item" href="hi/silver/#section-info" data-section="section-info">
         <span class="bottom-nav-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8" stroke-width="2.4"/></svg>
         </span>
-        <span class="bottom-nav-label" data-i18n="navInfo">Info</span>
+        <span class="bottom-nav-label" data-i18n="navInfo">जानकारी</span>
       </a>
     </nav>
 
@@ -356,16 +358,16 @@
             onload="if (window.__onChartReady) window.__onChartReady()"></script>
     <!-- flags.js must execute before app.js (both deferred; document order preserves this) --
          renderFlaggedFeatures() reads FEATURE_FLAGS/isFeatureOn() from it. -->
-    <script src="flags.js?v=v140-20261230-accuracy-by-window" defer></script>
+    <script src="flags.js?v=v141-20261230-quality-pass" defer></script>
     <!-- i18n.js must execute before app.js (both deferred; document order preserves this) --
          app.js calls t()/getLang()/setLang() at its own top level (currentLang = getLang()). -->
-    <script src="i18n.js?v=v140-20261230-accuracy-by-window" defer></script>
-    <script src="theme.js?v=v140-20261230-accuracy-by-window" defer></script>
-    <script src="common.js?v=v140-20261230-accuracy-by-window" defer></script>
-    <script src="silver.js?v=v140-20261230-accuracy-by-window" defer></script>
+    <script src="i18n.js?v=v141-20261230-quality-pass" defer></script>
+    <script src="theme.js?v=v141-20261230-quality-pass" defer></script>
+    <script src="common.js?v=v141-20261230-quality-pass" defer></script>
+    <script src="silver.js?v=v141-20261230-quality-pass" defer></script>
     <!-- analytics.js: inert (no request, no DOM, no storage) unless FEATURE_FLAGS.analytics is on
          AND its endpoint is set. After app.js so it can never delay first render. -->
-    <script src="analytics.js?v=v140-20261230-accuracy-by-window" defer></script>
+    <script src="analytics.js?v=v141-20261230-quality-pass" defer></script>
     <script>
       if ("serviceWorker" in navigator) {
         window.addEventListener("load", () => {

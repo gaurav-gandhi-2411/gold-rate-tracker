@@ -85,6 +85,11 @@
     <meta name="twitter:description" content="22K gold rate — closely matched to real shop prices, compared with Tanishq's listed rate when reachable. See if today's price is high or low compared to recent weeks." />
     <meta name="twitter:image" content="https://gaurav-gandhi-2411.github.io/gold-rate-tracker/og.png" />
 
+    <!-- The site's name for search engines. The home page only: scripts/build_hi_page.py leaves it out elsewhere. -->
+    <script type="application/ld+json">
+      {"@context": "https://schema.org", "@type": "WebSite", "name": "Gold Rate Tracker", "url": "https://gaurav-gandhi-2411.github.io/gold-rate-tracker/", "inLanguage": ["en", "hi"]}
+    </script>
+
     <!-- PWA -->
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
@@ -150,7 +155,7 @@
     <link rel="preload" href="fonts/fraunces-variable-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="fonts/dmsans-variable-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="fonts/rupee-sign.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="style.css?v=v140-20261230-accuracy-by-window" />
+    <link rel="stylesheet" href="style.css?v=v141-20261230-quality-pass" />
   </head>
   <body>
     <div class="grain" aria-hidden="true"></div>
@@ -208,6 +213,8 @@
         <button class="pwa-help-btn" id="pwa-help-btn" aria-label="About auto-refresh on iPhone" data-i18n-attr="aria-label:pwaHelpBtnLabel,title:pwaHelpBtnTitle" title="About auto-refresh" hidden>?</button>
       </div>
     </div>
+
+    <noscript><p class="no-script" data-i18n="noScriptNote">Please turn on JavaScript: this page cannot show the rates without it.</p></noscript>
 
     <!-- First-glance orientation strip — shown to every visitor until dismissed
          (same one-time-nudge pattern as install-prompt-panel below, not a true
@@ -672,16 +679,16 @@
             onload="if (window.__onChartReady) window.__onChartReady()"></script>
     <!-- flags.js must execute before app.js (both deferred; document order preserves this) --
          renderFlaggedFeatures() reads FEATURE_FLAGS/isFeatureOn() from it. -->
-    <script src="flags.js?v=v140-20261230-accuracy-by-window" defer></script>
+    <script src="flags.js?v=v141-20261230-quality-pass" defer></script>
     <!-- i18n.js must execute before app.js (both deferred; document order preserves this) --
          app.js calls t()/getLang()/setLang() at its own top level (currentLang = getLang()). -->
-    <script src="i18n.js?v=v140-20261230-accuracy-by-window" defer></script>
-    <script src="theme.js?v=v140-20261230-accuracy-by-window" defer></script>
-    <script src="common.js?v=v140-20261230-accuracy-by-window" defer></script>
-    <script src="app.js?v=v140-20261230-accuracy-by-window" defer></script>
+    <script src="i18n.js?v=v141-20261230-quality-pass" defer></script>
+    <script src="theme.js?v=v141-20261230-quality-pass" defer></script>
+    <script src="common.js?v=v141-20261230-quality-pass" defer></script>
+    <script src="app.js?v=v141-20261230-quality-pass" defer></script>
     <!-- analytics.js: inert (no request, no DOM, no storage) unless FEATURE_FLAGS.analytics is on
          AND its endpoint is set. After app.js so it can never delay first render. -->
-    <script src="analytics.js?v=v140-20261230-accuracy-by-window" defer></script>
+    <script src="analytics.js?v=v141-20261230-quality-pass" defer></script>
     <script>
       if ("serviceWorker" in navigator) {
         window.addEventListener("load", () => {
