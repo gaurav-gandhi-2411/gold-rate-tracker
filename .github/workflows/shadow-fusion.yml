@@ -102,6 +102,14 @@ jobs:
               print(f'::warning title=Shadow fusion: per-source failures this cycle::{failures}')
           "
 
+      # The page's file data/gold_shop.json: the Malabar 22K rate just stored above, no request of its own. Written
+      # only while gold_shop_fallback in flags.js is on (ADR 059, addendum of 2026-12-31), else removed.
+      - name: Another jeweller's listed gold rate for the page
+        id: gold_shop
+        continue-on-error: true
+        timeout-minutes: 2
+        run: python -m ml.gold_shop
+
       # One jeweller's listed silver rate (ADR 059, addendum of 2026-12-29): at most one request a day, stored
       # encrypted. The page's file data/silver_shop.json is written only while silver_shop_price in flags.js is on.
       # NON-BLOCKING, per .claude/CLAUDE.md: a silver problem must never stop the fusion data.
@@ -139,6 +147,7 @@ jobs:
           git add data/fusion_snapshots.parquet || true
           git add data/shadow_fusion_output.json || true
           git add data/silver_shop.json || true
+          git add data/gold_shop.json || true
           git add data/encrypted/ || true
           python scripts/data_crypt.py scan-key --changed
           if git diff --staged --quiet; then
