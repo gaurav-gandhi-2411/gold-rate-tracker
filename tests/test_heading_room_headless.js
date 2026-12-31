@@ -24,6 +24,7 @@
 import http from "node:http";
 import path from "node:path";
 import fs from "node:fs";
+import { readServed } from "./helpers/site_data.js";
 import pkg from "../scraper/node_modules/playwright/index.js";
 import { LOCAL_ONLY_ARGS } from "./helpers/local_only_browser.js";
 const { chromium } = pkg;
@@ -40,7 +41,7 @@ function startServer(root) {
     const urlPath = req.url.split("?")[0];
     const filePath = path.join(root, urlPath === "/" ? "index.html" : urlPath);
     try {
-      const data = fs.readFileSync(filePath);
+      const data = readServed(filePath);
       res.writeHead(200, { "Content-Type": MIME[path.extname(filePath)] || "application/octet-stream" });
       res.end(data);
     } catch {

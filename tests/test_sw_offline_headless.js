@@ -13,6 +13,7 @@
 import http from "node:http";
 import path from "node:path";
 import fs from "node:fs";
+import { readServed, siteDataExists } from "./helpers/site_data.js";
 import pkg from "../scraper/node_modules/playwright/index.js";
 import { LOCAL_ONLY_ARGS } from "./helpers/local_only_browser.js";
 const { chromium } = pkg;
@@ -38,7 +39,7 @@ const server = http.createServer((req, res) => {
   if (p.startsWith("/data/")) dataHits[p] = (dataHits[p] || 0) + 1;
   const f = path.join(ROOT, p === "/" ? "index.html" : p);
   try {
-    const d = fs.readFileSync(f);
+    const d = readServed(f);
     // max-age as GitHub Pages sends it
     res.writeHead(200, { "Content-Type": MIME[path.extname(f)] || "application/octet-stream", "Cache-Control": "max-age=600" });
     res.end(d);
@@ -150,11 +151,11 @@ try {
   // CI -- #2037's own CI only ever runs against the master of the day, which never has the NEXT
   // PR's files yet. Deriving from the filesystem means this assertion is correct on every day's
   // master, and after every future PR ships another page_v2 producer, with no edit here at all.
-  const shipped = names.filter((n) => fs.existsSync(path.join(ROOT, "data", n)));
+  const shipped = names.filter((n) => siteDataExists(n));
   const bad = shipped.filter((n) => !(seen[n].status === 200 && seen[n].sw));
   assert("every SHIPPED data request is answered from the service worker cache while offline", bad.length === 0,
     `failed: ${bad.join(", ")}`);
-  const notYetShipped = names.filter((n) => !fs.existsSync(path.join(ROOT, "data", n)));
+  const notYetShipped = names.filter((n) => !siteDataExists(n));
   assert("not-yet-shipped page_v2 data files fail gracefully offline (no crash, no stale 200)",
     notYetShipped.every((n) => seen[n].status !== 200), JSON.stringify(seen));
 } finally {

@@ -6,6 +6,7 @@
 import http from "node:http";
 import path from "node:path";
 import fs from "node:fs";
+import { readServed } from "./helpers/site_data.js";
 import pkg from "../scraper/node_modules/playwright/index.js";
 import { LOCAL_ONLY_ARGS } from "./helpers/local_only_browser.js";
 
@@ -20,7 +21,7 @@ const server = http.createServer((req, res) => {
   let url = req.url.split("?")[0];
   if (url.endsWith("/")) url += "index.html";
   try {
-    const body = fs.readFileSync(path.join(ROOT, url));
+    const body = readServed(path.join(ROOT, url));
     res.writeHead(200, { "Content-Type": MIME[path.extname(url)] || "application/octet-stream" });
     res.end(body);
   } catch { res.writeHead(404); res.end(); }
