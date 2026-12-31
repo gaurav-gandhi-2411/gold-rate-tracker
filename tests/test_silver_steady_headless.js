@@ -9,12 +9,12 @@ const ROOT = path.join(__dirname, "..");
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json" };
 const WAIT = { "silver_rate.json": 900, "silver_history.json": 300, "silver_movers.json": 1500 }; // milliseconds
 let readServed; // the shared invented files, moved to today
-let mode = "ok"; // "ok", "none" (no data file), "hung" (the rate never comes), "noscript" (silver.js is missing)
+let mode = "ok"; // "ok", "none" (no data file), "hung" (the rate never comes), "noscript" (the page's own script is missing)
 
 const server = http.createServer((req, res) => {
   const url = decodeURIComponent(req.url.split("?")[0]);
   const name = url.split("/data/")[1];
-  if (mode === "noscript" && url.endsWith("/silver.js")) return void res.writeHead(404).end();
+  if (mode === "noscript" && /\/(silver|app)\.js$/.test(url)) return void res.writeHead(404).end();
   if (name) {
     if (mode === "hung" && name === "silver_rate.json") return;
     let body = null;
@@ -124,6 +124,24 @@ const check = (ok, what) => {
       check((await page.isVisible("#silver-pay")) && (await page.isVisible("#section-info")), `${m}, motion ${reducedMotion}: the rest shows within 4 s`);
       await page.context().close();
     }
+  }
+
+  // The gold page's welcome panel sits above everything, so it must be there (or not) before app.js runs.
+  mode = "noscript";
+  for (const url of ["/", "/hi/"]) {
+    page = await open(url);
+    check(await page.isVisible("#first-visit-panel"), `${url}: the welcome panel does not wait for app.js`);
+    const said = await page.textContent("#first-visit-panel p");
+    check(/[\u0900-\u097F]/.test(said) === url.startsWith("/hi/"), `${url}: its first text is in the page's language`);
+    await page.click("#first-visit-close");
+    check(!(await page.isVisible("#first-visit-panel")), `${url}: its close button works before app.js`);
+    await page.reload();
+    check(!(await page.isVisible("#first-visit-panel")), `${url}: and is remembered`);
+    await page.context().close();
+    const localStorage = [{ name: "first-visit-dismissed", value: "1" }];
+    page = await open(url, { storageState: { cookies: [], origins: [{ origin: base, localStorage }] } });
+    check(!(await page.isVisible("#first-visit-panel")), `${url}: once dismissed, it is never drawn`);
+    await page.context().close();
   }
 
   mode = "ok";
