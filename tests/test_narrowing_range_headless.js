@@ -16,6 +16,7 @@
 import http from "node:http";
 import path from "node:path";
 import fs from "node:fs";
+import { readServed, readSiteJson } from "./helpers/site_data.js";
 import pkg from "../scraper/node_modules/playwright/index.js";
 import { LOCAL_ONLY_ARGS } from "./helpers/local_only_browser.js";
 import { narrowingBlock } from "./helpers/narrowing_fixture.js";
@@ -31,7 +32,7 @@ function startServer(root) {
     const urlPath = req.url.split("?")[0];
     const filePath = path.join(root, urlPath === "/" ? "index.html" : urlPath);
     try {
-      let data = fs.readFileSync(filePath);
+      let data = readServed(filePath);
       // The cases below start from the flag OFF, also once an ADR 082 band has switched it on for real.
       if (path.basename(filePath) === "flags.js") data = String(data).replace("narrowing_range: true,", "narrowing_range: false,");
       res.writeHead(200, { "Content-Type": MIME[path.extname(filePath)] || "application/octet-stream" });
@@ -55,7 +56,7 @@ function assert(label, condition, detail = "") {
   else { console.log(`  ${FAIL}  ${label}${detail ? " -- " + detail : ""}`); failures++; }
 }
 
-const REAL_FORECAST = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "forecast.json"), "utf8"));
+const REAL_FORECAST = readSiteJson("forecast.json");
 const forecastWith = (narrowing) => ({ ...REAL_FORECAST, ...(narrowing === undefined ? {} : { narrowing }) });
 
 // A page whose forecast.json comes from `getBody()` (called per request; returns {status, body}).

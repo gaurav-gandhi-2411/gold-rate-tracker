@@ -20,6 +20,8 @@ import pytest
 
 from tests.test_inference_main import _disable_fusion, _make_backtest, _make_prices, _make_probe
 
+pytestmark = pytest.mark.usefixtures("own_side_files")
+
 ROOT = Path(__file__).resolve().parent.parent
 LIVE_MODULES = ("ml/inference.py", "ml/backtest.py", "ml/notifications.py")
 FORBIDDEN = ("chronos", "torch", "transformers")

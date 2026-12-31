@@ -5,11 +5,14 @@ import assert from "assert/strict";
 import { test } from "node:test";
 import fs from "node:fs";
 import { loadApp } from "./helpers/load_app.js";
+import { readSiteJson } from "./helpers/site_data.js";
 
 const app = loadApp();
 const validate = app.pure("silverValidate");
 const age = app.pure("silverAgeDays");
-const committed = () => JSON.parse(fs.readFileSync(new URL("../data/silver_rate.json", import.meta.url), "utf8"));
+// The page's own fixture, not data/: the bots rewrite that every few hours. The committed files' shape is
+// checked on the real files by tests/test_silver.py::test_the_committed_silver_files.
+const committed = () => readSiteJson("silver_rate.json");
 const src = fs.readFileSync(new URL("../i18n.js", import.meta.url), "utf8");
 const cut = src.indexOf('silverHeading: "चांदी');
 const strings = (text) => Object.fromEntries([...text.matchAll(/^\s*(silver\w+): (.*)$/gm)].map((m) => [m[1], m[2]]));
@@ -95,7 +98,7 @@ const check = (d) => app.pure("silverHistoryValidate")(d, NOW);
 
 test("a sound history is shown as it is, and the committed one is sound", () => {
   assert.deepEqual(check(history(ROWS)), ROWS);
-  const file = JSON.parse(fs.readFileSync(new URL("../data/silver_history.json", import.meta.url), "utf8"));
+  const file = readSiteJson("silver_history.json");
   assert.ok(app.pure("silverHistoryValidate")(file)?.length > 20);
 });
 
