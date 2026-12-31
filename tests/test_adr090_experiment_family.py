@@ -6,8 +6,9 @@ import copy
 import inspect
 from pathlib import Path
 
+import pandas as pd
 import pytest
-from ml import calibration
+from ml import calibration, nextfix
 from ml import experiment_family_090 as ef
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -30,7 +31,8 @@ def test_it_says_the_candidate_was_found_afterwards_and_past_days_cannot_count()
 
 def test_the_numbers_are_the_adrs() -> None:
     assert P["ages_h"] == [12, 24, 48, 72] and "12, 24, 48 and 72 hours are hidden" in TEXT
-    assert (P["real_gap_h"], P["settle_h"], P["wait_max_days"]) == (12, 24, 5)
+    assert (P["real_gap_h"], P["settle_h"], P["wait_max_days"]) == (12, 48, 5)
+    assert "at least 48 hours after" in TEXT and "after 5 days without them" in TEXT
     assert P["malabar"]["max_age_h"] == 24 and "at most 24 hours old" in TEXT
     look = ef.RULE["look"]
     assert (look["min_days"], look["min_real_episodes"]) == (120, 20)
@@ -57,6 +59,24 @@ def test_the_comparators_parameters_are_the_live_calibrations() -> None:
     assert sig["half_life"].default == c["half_life"]
     assert sig["huber_epsilon"].default == c["huber_epsilon"]
     assert c["min_pairs"] == calibration._MIN_FIT_OBSERVATIONS
+    publish = P["ibja"]["publish_utc"]
+    assert publish == {
+        "AM": list(nextfix.IBJA_AM_PUBLISH_UTC),
+        "PM": list(nextfix.IBJA_PM_PUBLISH_UTC),
+    }
+
+
+def test_the_comparators_line_on_fixed_rates_is_the_registered_one() -> None:
+    """Any change to the fit, ours or the library's, shows here before it moves the comparator."""
+    days = [f"{d:%Y-%m-%d}" for d in pd.date_range("2026-01-01", periods=45)]
+    x = [100.0 + (i * 7) % 11 + i / 5 for i in range(45)]
+    y = [1.04 * v + 3 + ((i * 5) % 7 - 3) / 2 + (25 if i == 30 else 0) for i, v in enumerate(x)]
+    p = calibration.fit_calibration(
+        pd.DataFrame({"date": days, "pm_916": [10 * v for v in x]}),
+        pd.DataFrame({"date": days, "22k": y}),
+        run_oos_validation=False,
+    )
+    assert (p.slope, p.intercept) == pytest.approx((1.04325, 2.6976), abs=1e-3)
 
 
 @pytest.mark.parametrize(
