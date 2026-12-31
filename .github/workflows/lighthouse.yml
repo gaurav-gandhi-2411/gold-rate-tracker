@@ -48,13 +48,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ref: ["master", "feat/hindi-lcp", "feat/hindi-fonts"]
-        late: ["no", "chart", "both"]
-        exclude:
-          - {ref: "master", late: "chart"}
-          - {ref: "master", late: "both"}
-          - {ref: "feat/hindi-lcp", late: "chart"}
-          - {ref: "feat/hindi-lcp", late: "both"}
+        ref: ["feat/hindi-fonts", "wip/serif-600"]
+        late: ["no", "both"]
 
     steps:
       - name: Checkout repository

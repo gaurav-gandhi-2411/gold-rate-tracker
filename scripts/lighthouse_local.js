@@ -17,7 +17,7 @@ return Buffer.from(h.replace("</body>",js));}
 const T={".html":"text/html; charset=utf-8",".js":"text/javascript; charset=utf-8",".css":"text/css; charset=utf-8",".json":"application/json",".webmanifest":"application/manifest+json",".svg":"image/svg+xml",".png":"image/png",".woff2":"font/woff2"};
 http.createServer((q,s)=>{let u=decodeURIComponent(q.url.split("?")[0]).replace(/^\\/gold-rate-tracker/,"");if(u.endsWith("/"))u+="index.html";
 const f=path.join(${JSON.stringify(site)},u);if(!f.startsWith(${JSON.stringify(site)})||!fs.existsSync(f)||fs.statSync(f).isDirectory()){s.writeHead(404);return s.end();}
-const e=path.extname(f),h={"Content-Type":T[e]||"application/octet-stream","Cache-Control":"max-age=600"};let b=fs.readFileSync(f);if(e===".html"&&process.env.LATE!=="no"&&!u.includes("silver"))b=late(b);
+const e=path.extname(f),h={"Content-Type":T[e]||"application/octet-stream","Cache-Control":"max-age=600"};let b=fs.readFileSync(f);if(e===".html"&&process.env.LATE!=="no"&&/^\\/(hi\\/)?index\\.html$/.test(u))b=late(b);
 if(![".png",".woff2"].includes(e)){h["Content-Encoding"]="gzip";b=zlib.gzipSync(b);}s.writeHead(200,h);s.end(b);}).listen(8123,"127.0.0.1");`], { stdio: "inherit" });
 setTimeout(() => {
   for (const p of ["hi/", "", "hi/silver/"]) {
