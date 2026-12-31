@@ -228,9 +228,13 @@
     <!-- Shown here, before the first paint: opened later by app.js, it pushed the whole page down (layout shift 0.08). -->
     <script>
       (function () {
-        var dismissed = false;
-        try { dismissed = localStorage.getItem("first-visit-dismissed") === "1"; } catch (e) { /* show it, as app.js does */ }
-        document.getElementById("first-visit-panel").hidden = dismissed;
+        var panel = document.getElementById("first-visit-panel"), key = "first-visit-dismissed", dismissed = false;
+        try { dismissed = localStorage.getItem(key) === "1"; } catch (e) { /* show it, as app.js does */ }
+        panel.hidden = dismissed;
+        document.getElementById("first-visit-close").onclick = function () { // works before app.js has loaded
+          panel.hidden = true;
+          try { localStorage.setItem(key, "1"); } catch (e) { /* it comes back next visit */ }
+        };
       })();
     </script>
 

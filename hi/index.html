@@ -219,15 +219,19 @@
          every session otherwise). Placed before the PWA/iOS panels below since
          it's relevant to essentially every visitor, not just a platform subset. -->
     <div class="first-visit-panel" id="first-visit-panel" hidden role="note" aria-live="polite">
-      <p data-i18n="firstVisitText">The price of 22K gold in shops, checked on a regular schedule and compared with Tanishq's listed rate when possible. We always say plainly when a price is an estimate.</p>
+      <p data-i18n="firstVisitText">दुकानों में 22 कैरेट सोने का भाव, तय समय पर जांचा जाता है और जब हो सके तब Tanishq के बताए भाव से मिलाया जाता है। भाव अनुमानित हो तो हम साफ़ बता देते हैं।</p>
       <button class="first-visit-close" id="first-visit-close" aria-label="Dismiss" data-i18n-attr="aria-label:dismissLabel">✕</button>
     </div>
     <!-- Shown here, before the first paint: opened later by app.js, it pushed the whole page down (layout shift 0.08). -->
     <script>
       (function () {
-        var dismissed = false;
-        try { dismissed = localStorage.getItem("first-visit-dismissed") === "1"; } catch (e) { /* show it, as app.js does */ }
-        document.getElementById("first-visit-panel").hidden = dismissed;
+        var panel = document.getElementById("first-visit-panel"), key = "first-visit-dismissed", dismissed = false;
+        try { dismissed = localStorage.getItem(key) === "1"; } catch (e) { /* show it, as app.js does */ }
+        panel.hidden = dismissed;
+        document.getElementById("first-visit-close").onclick = function () { // works before app.js has loaded
+          panel.hidden = true;
+          try { localStorage.setItem(key, "1"); } catch (e) { /* it comes back next visit */ }
+        };
       })();
     </script>
 

@@ -131,6 +131,12 @@ const check = (ok, what) => {
   for (const url of ["/", "/hi/"]) {
     page = await open(url);
     check(await page.isVisible("#first-visit-panel"), `${url}: the welcome panel does not wait for app.js`);
+    const said = await page.textContent("#first-visit-panel p");
+    check(/[\u0900-\u097F]/.test(said) === url.startsWith("/hi/"), `${url}: its first text is in the page's language`);
+    await page.click("#first-visit-close");
+    check(!(await page.isVisible("#first-visit-panel")), `${url}: its close button works before app.js`);
+    await page.reload();
+    check(!(await page.isVisible("#first-visit-panel")), `${url}: and is remembered`);
     await page.context().close();
     const localStorage = [{ name: "first-visit-dismissed", value: "1" }];
     page = await open(url, { storageState: { cookies: [], origins: [{ origin: base, localStorage }] } });
