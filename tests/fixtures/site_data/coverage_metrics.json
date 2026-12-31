@@ -1,0 +1,14 @@
+{
+ "schema_version": 2,
+ "generated_at_utc": "2026-12-27T12:00:00+00:00",
+ "band_source": "invented fixture band source",
+ "nominal_pct": 80,
+ "coverage": 0.8,
+ "n": 150,
+ "n_in_band": 120,
+ "wilson_ci_low": 0.7,
+ "wilson_ci_high": 0.85,
+ "resolvable_at_n": false,
+ "min_decision_date": "2026-06-01",
+ "note": "Invented fixture note."
+}

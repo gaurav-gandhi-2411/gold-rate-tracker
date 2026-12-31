@@ -20,3 +20,6 @@ cryptography>=51.0.1
 pillow>=13.0.0
 setuptools>=84.2.1
 soupsieve>=4.1.6
+urllib3>=2.8.0
+filelock>=4.3.0
+fsspec>=2026.6.0
