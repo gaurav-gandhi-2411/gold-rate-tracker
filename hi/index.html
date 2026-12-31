@@ -67,8 +67,8 @@
         window.earlyData = {};
         ["prices", "forecast", "ibja_derived_prices", "long_history_monthly"].forEach(function (name) {
           var url = "data/" + name + ".json";
-          var answer = fetch(url + "?t=" + Date.now(), { signal: AbortSignal.timeout(10000) });
-          answer.catch(function () {}); // loadJSON reports it
+          var answer = fetch(url + "?t=" + Date.now());
+          answer.catch(function () {}); // loadJSON asks again
           window.earlyData[url] = answer;
         });
       } catch (e) { /* an older browser: loadJSON asks */ }

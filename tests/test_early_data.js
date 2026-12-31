@@ -21,16 +21,18 @@ async function withLoad(early, fn) {
 test("the head asks for the files the main text waits for, each by the name app.js uses", () => {
   const asked = [];
   const window = {};
-  vm.runInNewContext(SCRIPT, { window, Date, AbortSignal, fetch: (u) => { asked.push(u); return Promise.resolve(); } });
+  const limits = [];
+  vm.runInNewContext(SCRIPT, { window, Date, AbortSignal, fetch: (u, how) => { asked.push(u); limits.push(how); return Promise.resolve(); } });
+  assert.ok(limits.every((how) => how === undefined), "no time limit in <head>: loadJSON sets it when the page asks");
   const app = read("app.js") + read("common.js");
   assert.deepEqual(Object.keys(window.earlyData), ["data/prices.json", "data/forecast.json", "data/ibja_derived_prices.json", "data/long_history_monthly.json"]);
   for (const u of Object.keys(window.earlyData)) assert.ok(new RegExp(`const \\w+_URL\\s*=\\s*"${u}"`).test(app), u);
   assert.ok(asked.every((u) => /^data\/\w+\.json\?t=\d+$/.test(u)), asked.join());
 });
 
-test("an old browser, or a fetch that throws, stops nothing", () => {
-  vm.runInNewContext(SCRIPT, { window: {}, Date, fetch: () => Promise.resolve() }); // no AbortSignal at all
-  vm.runInNewContext(SCRIPT, { window: {}, Date, AbortSignal, fetch: () => { throw new Error("no"); } });
+test("a fetch that throws, or a browser without one, stops nothing", () => {
+  vm.runInNewContext(SCRIPT, { window: {}, Date });
+  vm.runInNewContext(SCRIPT, { window: {}, Date, fetch: () => { throw new Error("no"); } });
 });
 
 test("the head's answer is used once; a refresh asks the server again", async () => {
@@ -42,13 +44,27 @@ test("the head's answer is used once; a refresh asks the server again", async ()
   });
 });
 
-test("a head answer that failed is reported as before", async () => {
-  const slow = Object.assign(new Error("x"), { name: "TimeoutError" });
-  const early = { "data/a.json": Promise.resolve(answer(null, false)), "data/b.json": Promise.reject(slow) };
+test("a missing file is reported as before; a request that failed is asked again", async () => {
+  const early = { "data/a.json": Promise.resolve(answer(null, false)), "data/b.json": Promise.reject(new Error("offline")) };
   early["data/b.json"].catch(() => {});
-  await withLoad(early, async (loadJSON) => {
+  await withLoad(early, async (loadJSON, asked) => {
     await assert.rejects(loadJSON("data/a.json"), /HTTP 404 for data\/a\.json/);
-    await assert.rejects(loadJSON("data/b.json"), /Timed out after 10000ms loading data\/b\.json/);
+    assert.deepEqual(asked, []);
+    assert.equal(await loadJSON("data/b.json"), "later");
+    assert.deepEqual(asked, ["data/b.json"]);
+  });
+});
+
+test("the time limit runs from when the page asks, for the answer and for its contents", async () => {
+  const never = new Promise(() => {});
+  let come;
+  const late = new Promise((r) => { come = r; });
+  await withLoad({ "data/a.json": never, "data/b.json": Promise.resolve({ ok: true, json: () => never }), "data/c.json": late }, async (loadJSON) => {
+    await assert.rejects(loadJSON("data/a.json", 20), /Timed out after 20ms loading data\/a\.json/);
+    await assert.rejects(loadJSON("data/b.json", 20), /Timed out after 20ms loading data\/b\.json/);
+    const c = loadJSON("data/c.json", 5000);
+    come(answer("in time"));
+    assert.equal(await c, "in time");
   });
 });
 
