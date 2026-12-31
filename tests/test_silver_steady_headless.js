@@ -145,9 +145,10 @@ const check = (ok, what) => {
   }
 
   // On the gold page the main text is painted before the chart, the slow part, is drawn; a forecast file that is late
-  // holds up the main text but not the chart.
+  // holds up the main text but not the chart. Someone who opens a link to a section further down gets the table and
+  // the chart at once: filled in after the text, they moved the section 700 px away on a slow phone.
   mode = "ok";
-  for (const late of [0, 4000]) {
+  for (const [late, hash] of [[700, ""], [4000, ""], [700, "#section-info"]]) {
     WAIT["forecast.json"] = late;
     page = await browser.newPage({ viewport: { width: 412, height: 823 }, serviceWorkers: "block" });
     await page.route((u) => u.hostname !== "127.0.0.1", (r) => r.abort());
@@ -162,10 +163,12 @@ const check = (ok, what) => {
       window.Chart.register = nothing;
     });
     page.on("pageerror", (e) => console.log("page error:", e.message));
-    await page.goto(base + "/hi/");
+    await page.goto(base + "/hi/" + hash);
     await page.waitForFunction(() => window.__textAtChart !== undefined, null, { timeout: 15000 });
     const said = await page.evaluate(() => window.__textAtChart);
-    check(late ? said === "" : said !== "", late ? "a forecast file 4 s late does not hold the chart back" : "the main text is there before the chart is drawn");
+    const textFirst = late === 700 && !hash;
+    check(textFirst === (said !== ""), textFirst ? "the main text is there before the chart is drawn"
+      : hash ? "a link to a section further down: the chart does not wait for the text" : "a forecast file 4 s late does not hold the chart back");
     await page.context().close();
   }
 

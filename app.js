@@ -3826,8 +3826,12 @@ function followMovedSection() {
   longHistory   = await longHistoryPromise;
   renderComparisons(allReadings);
   // The history table and the chart are the slow part and sit further down: on a slow phone they held the
-  // main text back by about a second. They wait until it is painted, but not for a slow forecast file.
-  const chartDrawn = Promise.race([fcPromise, new Promise((r) => setTimeout(r, 1000))]).then(afterPaint).then(() => {
+  // main text back by about a second. They wait until it is painted, but not for a slow forecast file, and not when
+  // the reader is further down (a link to a section, a reload): filling them in later would move that place.
+  const atTop = !location.hash && window.scrollY === 0;
+  const textPainted = atTop
+    ? Promise.race([fcPromise, new Promise((r) => setTimeout(r, 1000))]).then(afterPaint) : Promise.resolve();
+  const chartDrawn = textPainted.then(() => {
     renderHistory(allReadings);
     renderChart(allReadings, currentRange);
   });
