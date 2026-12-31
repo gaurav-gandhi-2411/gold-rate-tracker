@@ -48,7 +48,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ref: ["feat/hindi-fonts", "wip/serif-600"]
+        ref: ["feat/hindi-fonts", "feat/early-data"]
         late: ["no", "both"]
 
     steps:
