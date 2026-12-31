@@ -62,7 +62,7 @@ SUB_PAGES = {
         "image": "og-silver.png",
         "nav": True,  # index.html's own section bar: the body has the same four sections
         "body": """\
-    <main class="sub-page">
+    <main class="sub-page" data-loading>
       <section id="section-home" aria-labelledby="silver-heading">
       <h1 id="silver-heading" data-i18n="silverHeading">Silver rate</h1>
       <p class="section-karat-note" id="silver-source" data-i18n="silverSource">Silver 999, from IBJA, the jewellers' association whose gold rates we also use. Without GST.</p>

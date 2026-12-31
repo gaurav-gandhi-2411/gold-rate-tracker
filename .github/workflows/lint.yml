@@ -502,6 +502,11 @@ jobs:
         # New check: starts non-blocking (GG 2026-10-30) until 5 clean real runs over 24 h.
         continue-on-error: true
         run: node tests/test_silver_headless.js
+      - name: Run the silver page's layout-shift headless test
+        id: silver_steady_headless
+        # New check: starts non-blocking (GG 2026-10-30) until 5 clean real runs over 24 h.
+        continue-on-error: true
+        run: node tests/test_silver_steady_headless.js
       - name: Run the light/dark headless test
         id: theme_headless
         # New check: starts non-blocking (GG 2026-10-30) until 5 clean real runs over 24 h.
