@@ -400,3 +400,22 @@ Mistakes and what caught them:
 One line per wake-up: time, what GitHub showed, what was done. A gap longer than the planned wake-up means the session stopped.
 
 - 2026-12-30 18:13Z: brief saved. Seven PRs merged by CC today. Accuracy section with its verifier. P4 windows answered in `docs/FOR_GG.md`. Cause of the 12-29 stall found.
+- 18:20Z: the accuracy section passed its verifier; #5390 merged (v140, live). #5391 (failures behind a green tick are now named) merged about 18:46Z, #5392 about 19:04Z. That is ten merges, the day's limit.
+- 19:03Z: quality pass on the six live pages (360 px, light and dark, keyboard, contrast, offline). Lighthouse accessibility, best practices and search 100 except the two tools pages (accessibility 96). Fixes in #5396. Malabar's terms could not be read: its site answered "Maintenance page".
+- 19:16Z: #5395 opened: browser tests use their own data, and a recorder names one that does not. 19:19Z: the laptop proof run for the package fixes passed (52821976271).
+- 19:30Z to 20:10Z: the shop-price comparison measured on stored history (run 52827361032). The shop fallback built, switched off; its verifier found that an open page kept a removed rate, fixed.
+- 20:06Z: twelve more workflows say which of their non-blocking steps failed (branch, with a verifier).
+- 20:18Z: Worker `/status`: `worker-status-4-20261230`, seven windows.
+- 20:26Z: #5399 opened (both package audits had been failing unseen). The Python half of the live-data guard is written. Lighthouse speed for each page is running on GitHub.
+- 20:31Z: first run of the silver forecast shadow (52833328158): stored its empty record; days count from 2026-12-31. `ci-health` copied hidden failures to the ops log for the first time, 20 lines for two causes; now one line per step and day.
+- 20:38Z: Lighthouse on a phone, median of 5 (run 52833516259): gold 88 and Hindi 81, silver 91 and Hindi 76, tools 100 and 100. The silver page jumped while loading (0.54); fixed on a branch. The repaired package audit found 42 published faults in 5 packages: #5403.
+- 21:14Z: #5404's guard named seven Python test files that read live data; six fixed, one listed with its reason.
+- 21:22Z: the verifier failed the first silver fix (it could hide the page for good, and lost the reader's place on a reload). Second design passed at 21:38Z.
+- 21:45Z: #5405 failed one look test that did not allow the new report step; fixed.
+- 22:12Z: trial merge of the whole queue in a scratch copy: one new test broke the rule #5395 adds; corrected before it reached a pull request.
+- 22:44Z wake-up: seven pull requests green and waiting for 00:00Z (#5395, #5396, #5399, #5403, #5404, #5405, #5406); the merge cap for 12-30 is used up.
+- 23:40Z wake-up: Worker price run at 23:00:27Z (52857943168) fine. First scheduled `shadow-fusion` since the silver reader's fix (52862623006): before the shop's rate time, so no request, 1 day stored; the next one, about 06:00Z, should read.
+- 00:02Z on 2026-12-31 to 00:22Z: merged #5395, #5396 (v141 live 00:16Z), #5399, #5403, #5404, #5406. #5405 waits until one price run has used #5403's package versions, so a fault would have one possible cause. Silver fix opened as #5411.
+- 00:33Z: #5411 failed one house rule (browser tests must refuse outside hosts); test fixed. 00:47Z: merged, v142 live 00:49Z. Measured on the live silver pages: layout shift 0.000 to 0.005 in six loads, 0.54 to 0.88 in Hindi before.
+- 00:48Z: #5415 opened for GG: the shop fallback, switched off. Malabar's terms retried: "404".
+- 00:58Z: #5415 green and ready for GG. Lighthouse on a phone, median of 5 (run 52873538431): gold 87 and Hindi 81, silver 96 and Hindi 87, tools 100 and 100; accessibility, best practices and search 100 on all six. The gold page's layout shift was 0.117, over the 0.1 limit: being looked at.

@@ -23,11 +23,16 @@
 - **"Is today cheap or expensive?"** A plain-language read of where today's price sits compared with the past few weeks and months — near a recent low, near a recent high, or in between — and whether prices have recently been steadying or still falling. This describes what has already happened.
 - **How much prices typically swing** over a few days, so a small daily move doesn't look like a big one.
 
+- **The likely range of the next official rate**, as a shop price. A range only: the page does not say up or down.
+- **[Silver](https://gaurav-gandhi-2411.github.io/gold-rate-tracker/silver/)**, on its own page: IBJA's rate for 999 silver, its history, what moved it, and what an item would cost with making charge and GST. Its forecast is still being tested, so none is shown.
+- **[Tools](https://gaurav-gandhi-2411.github.io/gold-rate-tracker/tools/)**: check a jeweller's bill line by line, or work out an old-gold exchange.
+- **English or Hindi, light or dark.** The Hindi pages are at [/hi/](https://gaurav-gandhi-2411.github.io/gold-rate-tracker/hi/). Hindi texts were checked by software, not by a native reader.
+
 Want phone alerts when the price moves? They are available if you run your own copy of the project (free, via the [ntfy](https://ntfy.sh) app) — see [For developers](#for-developers).
 
 ## What it won't tell you — and why
 
-**No prediction of where the price goes next. No "% chance it rises." No buy or sell advice.**
+**No call on whether the price goes up or down. No "% chance it rises." No buy or sell advice.**
 
 That's deliberate, not an omission. Every week the project tests whether any model can call the next move better than the simple rule "gold usually goes up, so just guess up". So far none has, with enough evidence to trust it, so the page shows nothing rather than a guess dressed up as insight ([ADR 019](docs/adr/019-direction-signal-below-base-rate.md), [ADR 020](docs/adr/020-supersede-015-consensus-degenerate.md)). Even if a model someday passes that test, it still cannot appear on the page without a separate, explicit human sign-off ([ADR 036](docs/adr/036-direction-signal-promotion-gate.md)).
 
@@ -88,7 +93,10 @@ flowchart TD
 | `ml/` | Inference, calibration, notifications, the direction-eval harness |
 | `data/` | Committed price/forecast/eval JSON the web app reads |
 | `.github/workflows/` | `check-price.yml` (scheduled data refresh), `lint.yml`, `eval-direction.yml`, `weekly-backtest.yml`, `scraper-canary.yml` |
-| `docs/` | RUNBOOK, ARCHITECTURE, ADRs, CURRENT_STATE, DIRECTION_SIGNAL_STATUS |
+| `silver.js`, `tools.js`, `scripts/build_hi_page.py` | The silver and tools pages; the script writes them and every Hindi page from `index.html` |
+| `flags.js` | One line per feature: `false` switches it off |
+| `worker-deadman/` | A Cloudflare Worker: starts price runs GitHub missed and pages when the site goes stale |
+| `docs/` | RUNBOOK, ARCHITECTURE, ADRs, [MAINTENANCE_MODE](docs/MAINTENANCE_MODE.md) (what runs by itself), DIRECTION_SIGNAL_STATUS |
 
 Every number in this README is injected from `data/*.json` by `scripts/inject_metrics.py` and re-checked in CI (`docs-freshness`), so it can't silently go stale — never type one by hand. The one exception is the forecast row's backtest figures: a `FROZEN` citation of `data/backtest.json` at commit `ad42160` (2 Aug 2026), dated in the table and pinned on purpose so it does not drift with live data.
 
