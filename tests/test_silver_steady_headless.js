@@ -7,7 +7,7 @@ const { chromium } = require("../scraper/node_modules/playwright");
 
 const ROOT = path.join(__dirname, "..");
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json" };
-const WAIT = { "silver_rate.json": 900, "silver_history.json": 300, "silver_movers.json": 1500 }; // milliseconds
+const WAIT = { "silver_rate.json": 900, "silver_history.json": 300, "silver_movers.json": 1500, "prices.json": 0, "forecast.json": 0 }; // milliseconds
 let readServed; // the shared invented files, moved to today
 let mode = "ok"; // "ok", "none" (no data file), "hung" (the rate never comes), "noscript" (the page's own script is missing)
 
@@ -18,7 +18,7 @@ const server = http.createServer((req, res) => {
   if (name) {
     if (mode === "hung" && name === "silver_rate.json") return;
     let body = null;
-    if (mode !== "none" && WAIT[name]) body = readServed(path.join(ROOT, "data", name));
+    if (mode !== "none" && name in WAIT) body = readServed(path.join(ROOT, "data", name));
     return void setTimeout(() => {
       res.writeHead(body ? 200 : 404, { "content-type": "application/json" });
       res.end(body || "");
@@ -144,7 +144,31 @@ const check = (ok, what) => {
     await page.context().close();
   }
 
+  // On the gold page the main text is painted before the chart, the slow part, is drawn; a forecast file that is late
+  // holds up the main text but not the chart.
   mode = "ok";
+  for (const late of [0, 4000]) {
+    WAIT["forecast.json"] = late;
+    page = await browser.newPage({ viewport: { width: 412, height: 823 }, serviceWorkers: "block" });
+    await page.route((u) => u.hostname !== "127.0.0.1", (r) => r.abort());
+    await page.addInitScript(() => {
+      const nothing = () => {};
+      window.Chart = class {
+        constructor() { window.__textAtChart ??= document.getElementById("verdict-reason").textContent.trim(); }
+        destroy() {}
+        update() {}
+      };
+      window.Chart.defaults = { font: {}, plugins: {} };
+      window.Chart.register = nothing;
+    });
+    page.on("pageerror", (e) => console.log("page error:", e.message));
+    await page.goto(base + "/hi/");
+    await page.waitForFunction(() => window.__textAtChart !== undefined, null, { timeout: 15000 });
+    const said = await page.evaluate(() => window.__textAtChart);
+    check(late ? said === "" : said !== "", late ? "a forecast file 4 s late does not hold the chart back" : "the main text is there before the chart is drawn");
+    await page.context().close();
+  }
+
   page = await open("/silver/", { javaScriptEnabled: false });
   check(await page.isVisible("#section-info"), "without JavaScript nothing is held back");
   await browser.close();

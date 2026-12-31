@@ -451,6 +451,14 @@ function initShare({ title, text }) {
 // Links to the page's own sections, always in view: a bar at the bottom on a phone, a small pill on a desktop
 // (style.css). An item whose section is hidden is hidden too. The order of the links is the order of the page.
 
+// Resolves once the browser has painted what is on the page now. A hidden tab paints nothing: then after 300 ms.
+function afterPaint() {
+  return new Promise((done) => {
+    const late = setTimeout(done, 300);
+    requestAnimationFrame(() => setTimeout(() => { clearTimeout(late); done(); }, 0));
+  });
+}
+
 let navLockedUntil = 0;
 let navKept = null; // after a language switch: the section marked before it, and where it sits on the screen
 
@@ -525,5 +533,5 @@ function initSectionNav() {
     ticking = true;
     requestAnimationFrame(() => { updateSectionNav(); ticking = false; });
   }, { passive: true });
-  updateSectionNav();
+  afterPaint().then(updateSectionNav); // measuring now would lay the page out twice before its first figures
 }

@@ -230,10 +230,11 @@ let lastWeeklyRangeShadowLog = null;
 // Ψ3C.2: stagger card-enter animation across a list of elements.
 // Forces a reflow between remove/add so the animation restarts each time.
 function staggerEnter(elements, step = 30) {
+  const cards = elements.filter(Boolean);
+  cards.forEach((el) => el.classList.remove("card-enter"));
+  if (cards.length) void cards[0].offsetWidth; // one reflow restarts the animation of all of them
   elements.forEach((el, i) => {
     if (!el) return;
-    el.classList.remove("card-enter");
-    void el.offsetWidth; // reflow triggers animation restart
     el.style.animationDelay = `${i * step}ms`;
     el.classList.add("card-enter");
   });
@@ -3824,8 +3825,12 @@ function followMovedSection() {
   derivedSeries = await derivedPromise;
   longHistory   = await longHistoryPromise;
   renderComparisons(allReadings);
-  renderHistory(allReadings);
-  renderChart(allReadings, "30");
+  // The history table and the chart are the slow part and sit further down: on a slow phone they held the
+  // main text back by about a second. They wait until it is painted, but not for a slow forecast file.
+  const chartDrawn = Promise.race([fcPromise, new Promise((r) => setTimeout(r, 1000))]).then(afterPaint).then(() => {
+    renderHistory(allReadings);
+    renderChart(allReadings, currentRange);
+  });
 
   // Await forecast, then render hero (hides skeleton, shows verdict).
   const fc = await fcPromise;
@@ -3853,6 +3858,8 @@ function followMovedSection() {
     document.getElementById("driver-context-section"),
   ]);
   updateOfflineBanner(); // update offline banner text now allReadings is populated
+
+  await chartDrawn;
 
   // Remaining optional data (already in flight above; all gracefully degrade on failure).
   const [
