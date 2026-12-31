@@ -198,3 +198,29 @@ INTERPRETATION_2: dict[str, Any] = {
 }
 
 INTERPRETATION_2_SHA256 = "1aa9c560ad475251c6641b9de9485aec80b0e355b79b35af37a260c3de4e1c5a"
+
+
+# ── Interpretation 5 (GG's decision "1a 2b", 2026-12-31, before any look) ─────────────────────────────
+# Interpretations 3 and 4 are frozen where they are used (ml/band_monitor.py, ml/adr082_live.py).
+INTERPRETATION_5: dict[str, Any] = {
+    "adr": "082",
+    "interpretation": 5,
+    "decided": "2026-12-31",
+    "decided_by": "GG",
+    "made_before_any_look": True,
+    "applies_to": "P4 in the window after_morning_rate, which ADR 087 (hash 50ac3d31...) also judges; RULE (hash "
+    "ebe26ed3...) and Interpretations 1 to 4 are unchanged, and so is ADR 087's rule",
+    "gg": "After-morning window: GG's later rule (ADR 082 Interpretation 2) alone decides - record it as a dated "
+    "interpretation with its own hash before any P4 data is read; the other registered test for that window is "
+    "reported for information only and cannot promote. After-afternoon window: no new test now; revisit after the "
+    "January looks.",
+    "after_morning_rate": "Interpretation 2's one look decides alone: a pass promotes P4 there, a failing look is "
+    "final, and no later result of ADR 087 reopens it",
+    "adr_087": "reported for information only, never a reason to promote. CC's reading: it is computed at the "
+    "earliest together with or after Interpretation 2's P4 look, from the same record, so it cannot show that look's "
+    "result early",
+    "after_afternoon_rate": "P4 stays untested and cannot be promoted; no test is registered now, and the question "
+    "comes back after the January 2027 looks",
+}
+
+INTERPRETATION_5_SHA256 = "f1d6b0f41679c1f9930b6e4ee7a519fd7d73aef0ceed76e6dedc68c4c3037ce2"
