@@ -27,6 +27,27 @@ Your rule of 2026-12-20 names both daytime windows. The shadow has never logged 
 
 Until you answer, neither ADR changes and nothing extra is built. Reply e.g. "P4: 1a 2b".
 
+## DECISION: which price to show when the laptop is off
+
+Built and switched off in https://github.com/gaurav-gandhi-2411/gold-rate-tracker/pull/5415. When Tanishq's price is old, the page can show Malabar's listed 22K rate, named and dated, with our estimate beside it.
+
+Measured on stored history (run 52827361032; rupees per gram, average miss against Tanishq's next price):
+
+| Tanishq's price is older than | Malabar's rate | Our estimate, shown today |
+|---|---|---|
+| 12 h | 61.2 | 59.8 |
+| 24 h | 61.1 | 60.1 |
+| 48 h | 60.7 | 60.3 |
+| 72 h | 60.1 | 60.8 |
+
+No difference was found between the two at any age. GitHub could read Malabar's rate on every one of 165 days. Its terms are not known: the usual terms addresses answered "Maintenance page" on 2026-12-30 and "404" on 2026-12-31. None found is not permission.
+
+Merging #5415 changes nothing on the page; it only puts the switched-off code in place.
+
+- (a) **Leave it off. CC's recommendation:** it adds a real shop's name, not accuracy, and the terms are unread. Leave #5415 open, or merge it if you may want the switch later.
+- (b) Switch it on. Merge #5415 and reply "shop price: on"; CC opens a one-line pull request (`gold_shop_fallback: true` in `flags.js`) for you to merge. The takedown is one line in `config/retailers.json`.
+- (c) Test something better first. Tanishq's last price, moved by Malabar's change since then, missed by 40.1 at 24 h. That figure was found after looking at the results, so it is only a lead: it needs a rule fixed in advance and new days. It can run next to (a). Reply "shop price: test" and CC registers it.
+
 ## Any time: send IBJA the permission request, or not
 
 The letter is ready in `docs/IBJA_PERMISSION_LETTER.md`, with the addresses and how each statement was checked. CC has sent nothing and will not. Until IBJA answers, the silver history is published without permission, which you decided on 2026-12-28 (ADR 059).
@@ -69,3 +90,4 @@ CC cannot read its data without your Google login. New properties usually show l
 | 2 | Optional: merge claude-config #74 (the trailer-strip hook fix) | https://github.com/gaurav-gandhi-2411/claude-config/pull/74. The hook amended local master when a commit and a branch switch ran in one command (three times on 2026-10-22/23). It now amends only a commit that command just made on the same branch. Selftest 538/538 with the fix; the old hook fails the new bug case. CC does not merge claude-config PRs. |
 | 3 | Optional: merge claude-config #75 (merge-gate gate 1b) | https://github.com/gaurav-gandhi-2411/claude-config/pull/75. #2790 passed every merge gate, because its title said "5 to 6" (an upgrade) and the downgrade showed only in the diff (`# v7.0.0` to `# v6.3.0`). `classify_semver_bump` already refuses a downgrade in a title, and gate 3b never ran (0 generated lines). The new gate 1b reads the version direction from a Dependabot PR's diff and fails if any pin goes down; it also fails if the diff cannot be fetched. Selftest 546/546; on the real patches it finds 23 downgrades in #2790 and none in #2791 or #2789. CC does not merge claude-config PRs. |
 | 4 | Optional: merge claude-config #78 (let CC delete its own scratch) | https://github.com/gaurav-gandhi-2411/claude-config/pull/78 (draft). On 2026-10-30 auto mode denied CC's deletes of its own scratch (about 1 GB of throwaway test clones and verifier copies stayed on disk). A plain allow rule is unsafe: `rm -rf <scratch>/*` would also match extra arguments outside it. The PR adds a hook that allows a delete only when it is one plain command and every path resolves strictly inside the current session's own scratchpad (`%TEMP%\claude\<project>\<session>\scratchpad\`, taken from the hook's own session_id and transcript_path). It never allows another session's or another project's files. Anything else gets no opinion, so the existing guards and deny rules still decide; a hook allow cannot override a deny. Selftest 615/615, including the cases that must stay unallowed: another session's scratchpad, another project, the session folder outside `scratchpad`, paths outside, `..`, globs, chained commands, wrappers, and junctions pointing out. Subagents likely get no allow (safe; their transcript path has a different shape). It is 480 reviewable lines, over the ~400 limit, so it needs a human merge anyway. Unverified until merged: whether a hook allow also skips auto mode's own judgment. Try one scratch delete after merging. CC does not merge claude-config PRs. |
+| 5 | Optional: review claude-config #88 (no branch switch over unsaved edits) | https://github.com/gaurav-gandhi-2411/claude-config/pull/88 (draft). A hook that stops `git switch` or `git checkout <branch>` while files have uncommitted changes. CC does not merge claude-config PRs. |
