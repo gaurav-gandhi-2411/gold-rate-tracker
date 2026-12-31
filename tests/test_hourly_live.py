@@ -19,6 +19,8 @@ from ml import nextfix
 from ml import nextfix_intraday as nfi
 from ml import runtime_leak_guard as rlg
 
+pytestmark = pytest.mark.usefixtures("own_side_files")
+
 
 def _bars(start: str, hours: int, seed: int = 0) -> pd.DataFrame:
     rng = np.random.default_rng(seed)

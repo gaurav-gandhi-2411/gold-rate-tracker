@@ -11,6 +11,8 @@ from ml import adr082_live as al
 from ml import live_accuracy as la
 from ml import live_monitor as lm
 
+pytestmark = pytest.mark.usefixtures("own_side_files")
+
 ROOT = Path(__file__).resolve().parent.parent
 
 
