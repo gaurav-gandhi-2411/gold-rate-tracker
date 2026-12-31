@@ -737,7 +737,10 @@ jobs:
         continue-on-error: true
         run: |
           pip install -q pip-audit==2.10.1
-          pip-audit -r ml/requirements-inference.lock
+          # No fixed release exists for these two (2026-12-30), and we do not use the faulty part:
+          # CVE-2026-92786: LightGBM reading a model file made by an attacker; we never load a model file.
+          # CVE-2026-137940: Pillow's ImageMath; nothing here calls it. Remove each once a fix is out.
+          pip-audit -r ml/requirements-inference.lock --ignore-vuln CVE-2026-92786 --ignore-vuln CVE-2026-137940
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "20"
