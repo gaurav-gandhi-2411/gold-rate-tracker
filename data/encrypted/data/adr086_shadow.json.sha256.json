@@ -1,10 +1,10 @@
 {
  "category": "raw Tanishq readings and IBJA fix levels (last reading, fix, estimate, target) per entry (ADR 086)",
  "ciphertext": "data/encrypted/data/adr086_shadow.json.enc",
- "ciphertext_sha256": "1e9cd83c716e09db4c17a972b7e29d099f33e337453d023b461010fcaaf70062",
+ "ciphertext_sha256": "a28c0d4f4108af1ab3b4d6e8d6a054d385e940f330b5040177dd19c434beacea",
  "format": "GRTENC v1, AES-256-GCM, scrypt",
  "key_id": "88fadeb62be0b8f4",
  "path": "data/adr086_shadow.json",
- "plaintext_bytes": 13740,
- "plaintext_sha256": "bfd7cb58d44c276704d7ebe824ba6aeac8eb37b33e259273b11ba5e3e1097a52"
+ "plaintext_bytes": 13910,
+ "plaintext_sha256": "4b7084007e7173643584f6b17dcbe1cdb6dfad18048f8997a6070cbb2d74edb0"
 }
