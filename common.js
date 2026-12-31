@@ -125,11 +125,13 @@ async function loadJSON(url, timeoutMs = LOAD_TIMEOUT_MS) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const res = await fetch(`${url}?t=${Date.now()}`, { signal: controller.signal });
+    const early = window.earlyData?.[url]; // asked for in <head> (index.html), used once: a refresh asks again
+    if (early) delete window.earlyData[url];
+    const res = await (early || fetch(`${url}?t=${Date.now()}`, { signal: controller.signal }));
     if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
     return await res.json();
   } catch (err) {
-    if (err.name === "AbortError") throw new Error(`Timed out after ${timeoutMs}ms loading ${url}`);
+    if (err.name === "AbortError" || err.name === "TimeoutError") throw new Error(`Timed out after ${timeoutMs}ms loading ${url}`);
     throw err;
   } finally {
     clearTimeout(timer);
