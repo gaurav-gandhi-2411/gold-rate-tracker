@@ -419,3 +419,6 @@ One line per wake-up: time, what GitHub showed, what was done. A gap longer than
 - 00:33Z: #5411 failed one house rule (browser tests must refuse outside hosts); test fixed. 00:47Z: merged, v142 live 00:49Z. Measured on the live silver pages: layout shift 0.000 to 0.005 in six loads, 0.54 to 0.88 in Hindi before.
 - 00:48Z: #5415 opened for GG: the shop fallback, switched off. Malabar's terms retried: "404".
 - 00:58Z: #5415 green and ready for GG. Lighthouse on a phone, median of 5 (run 52873538431): gold 87 and Hindi 81, silver 96 and Hindi 87, tools 100 and 100; accessibility, best practices and search 100 on all six. The gold page's layout shift was 0.117, over the 0.1 limit: being looked at.
+- 01:05Z: cause of the gold page's jump: the welcome panel opened after the page was drawn (72 px). Fixed on a branch, 0.10 to 0.12 down to 0.035; verifier started.
+- 01:12Z: the merge gate refused #5417 at 573 lines; split in two. 01:24Z: first half merged.
+- 01:21Z wake-up: queue matches. `Dependabot lock refresh` failed as designed (52876442025): #5285 and #5290 need a version line changed by hand in three shadow workflows. One replacement a day from 2027-01-01.
