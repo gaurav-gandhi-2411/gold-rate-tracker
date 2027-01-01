@@ -242,7 +242,10 @@ def resolve(entries: list[dict], events: list) -> list[dict]:
 
 def settle_shown(entries: list[dict], page: Any) -> list[dict]:
     """Decide every decision still waiting: shown is True when ``page`` (data/forecast.json) carries that very
-    forecast, else False. Pure. Decisions from before ``SHOWN_FROM`` have no ``shown`` key and are not touched."""
+    forecast, else False. Pure. Decisions from before ``SHOWN_FROM`` have no ``shown`` key and are not touched.
+    A page that could not be read (None) decides nothing: they go on waiting, and waiting does not count."""
+    if page is None:
+        return entries
     nf = page.get("next_fix") if isinstance(page, dict) else None
     on = None
     if isinstance(nf, dict) and nf.get("active") is True:
@@ -408,10 +411,15 @@ def prepare(data_dir: Path, full: pd.DataFrame, bars: pd.Series | None, now: dat
 
         events = nextfix.fix_events(full)
         loaded = load_record(data_dir)
-        entries = resolve(settle_shown(loaded, nextfix._page(data_dir)), events)
-        unseen = sorted({str(e.get("base_date")) for e in entries if e.get("shown") is False})
+        settled = settle_shown(loaded, nextfix._page(data_dir))
+        unseen = [
+            str(e["base_date"])
+            for was, e in zip(loaded, settled, strict=True)
+            if e.get("shown") is False and was.get("shown") is None
+        ]
         if unseen:  # dates only
             logger.warning("daytime forecasts the page never carried: %s", ", ".join(unseen))
+        entries = resolve(settled, events)
         windows = {w: evaluate(data_dir, w, build_folds(entries, w), now) for w in WINDOWS}
         g = bars if bars is not None else pd.Series(dtype=float)
         return {

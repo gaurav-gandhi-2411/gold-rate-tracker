@@ -284,7 +284,7 @@ def test_a_run_that_died_before_confirming_is_settled_by_the_next(
 
 def test_inference_confirms_after_it_has_written_the_page() -> None:
     src = (Path(nextfix.__file__).parent / "inference.py").read_text(encoding="utf-8")
-    assert src.rindex('"forecast.json").write_text') < src.index("nextfix.confirm_published(")
+    assert src.rindex('"forecast.json").write_text') < src.rindex("nextfix.confirm_published(")
 
 
 def test_the_forecast_and_the_other_rules_do_not_read_the_published_series(world) -> None:

@@ -92,4 +92,4 @@ files are unchanged and still fail closed to hold.
 
 ## 2027-01-01 note: only what the page showed counts (ADR 091, addition)
 
-For decision days from 2027-01-06, a daytime forecast enters the live record only if `data/forecast.json` carried it. The model, its range and the demotion rules are unchanged.
+For official rates dated 2027-01-06 or later, a daytime forecast enters the live record only if `data/forecast.json` carried it. The model, its range and the demotion rules are unchanged.

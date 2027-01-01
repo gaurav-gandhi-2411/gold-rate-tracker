@@ -467,8 +467,9 @@ def test_a_waiting_forecast_counts_only_when_the_page_carries_it():
     assert hl.build_folds([e], w) == [] and len(hl.build_folds([e], w, saved=True)) == 1
     (ok,) = hl.settle_shown([e], _carried(e))
     assert ok["shown"] is True and len(hl.build_folds([ok], w)) == 1
+    assert hl.settle_shown([e], None) == [e]  # an unreadable page decides nothing
     for page in (
-        None,
+        [],
         {"next_fix": None},
         _carried(e, active=False),
         _carried(e, mode="after_afternoon_rate"),
@@ -490,7 +491,7 @@ def test_the_last_forecast_shown_is_scored_when_a_later_one_never_reached_the_pa
     assert hl.build_folds([a, b], "after_morning_rate", saved=True)[0]["ret"] == pytest.approx(0.01)
 
 
-def test_the_accuracy_section_drops_an_unseen_forecast_and_keeps_the_old_series_labelled():
+def test_the_accuracy_section_drops_an_unseen_forecast_and_keeps_the_old_series_labelled(tmp_path):
     from ml import live_accuracy as la
 
     good = [{**_entry(i), "shown": True} for i in range(11)]
@@ -500,6 +501,15 @@ def test_the_accuracy_section_drops_an_unseen_forecast_and_keeps_the_old_series_
     assert now_ == la.summary([], good)["after_morning_rate"] and now_["days"] == 11
     old = la.saved_daytime([*good, unseen])["after_morning_rate"]
     assert old["days"] == 12 and old["miss"] > now_["miss"]
+    flags = tmp_path / "flags.js"
+    flags.write_text(f"const FLAGS = {{\n  {la.FLAG}: true,\n}};\n", encoding="utf-8")
+    got = la.public_block([], {"entries": [*good, unseen]}, flags)
+    assert got["windows"]["after_morning_rate"] == now_
+    assert (
+        got["saved_daytime_series"]["after_morning_rate"] == old
+        and got["saved_daytime_series"]["note"]
+    )
+    assert "saved_daytime_series" not in la.public_block([], {"entries": good}, flags)
 
 
 @pytest.mark.parametrize("fate", ["shown", "failed", "died_shown", "died_unseen"])
@@ -541,4 +551,18 @@ def test_an_unreadable_record_is_not_overwritten_by_the_confirmation(tmp_path):
 
 def test_inference_confirms_the_daytime_forecast_after_it_has_written_the_page() -> None:
     src = (Path(nextfix.__file__).parent / "inference.py").read_text(encoding="utf-8")
-    assert src.rindex('"forecast.json").write_text') < src.index("hourly_live.confirm_shown(")
+    assert src.rindex('"forecast.json").write_text') < src.rindex("hourly_live.confirm_shown(")
+    # the short-history branch replaces the page with one that has no forecast: settled before that
+    assert src.index("hourly_live.confirm_shown(") < src.index('"forecast.json").write_text')
+
+
+def test_an_unseen_day_is_logged_once(world, caplog):
+    tmp, full, _events, g = world
+    hl.save_record(tmp, [{**_entry(0), "shown": None}])
+    (tmp / "forecast.json").write_text("{}", encoding="utf-8")
+    ctx = hl.prepare(tmp, full, g, NOW)
+    assert "never carried: 2026-09-01" in caplog.text
+    caplog.clear()
+    hl.save_record(tmp, ctx["entries"])
+    hl.prepare(tmp, full, g, NOW)
+    assert "never carried" not in caplog.text
