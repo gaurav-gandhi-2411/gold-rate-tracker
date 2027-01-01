@@ -19,6 +19,10 @@ Safety, all of it failing CLOSED to the hold figure (the page and the record say
 * demotion is sticky (``data/model_demotion_state__<version>.json``, loaded fail-closed);
 * any failure here (missing bars, an unreadable record, the monitor raising) means hold.
 
+From ``SHOWN_FROM`` on a decision counts only if the page carried it (ADR 091). It is saved with ``shown`` None and
+settled against data/forecast.json: after that file is written (``confirm_shown``) and again at the next run. A
+decision the page never carried stays in the file with ``shown`` False and is left out of the live record.
+
 This module reads the world-price bars and the IBJA fixes and writes only its own record and its own
 two demotion state files. It never touches the champion files or P3's record.
 """
@@ -39,6 +43,9 @@ logger = logging.getLogger(__name__)
 BETA = 0.5  # ADR 077, fixed before the look; nothing is fitted
 RECORD_FILE = "hourly_live_record.json"  # encrypted like the other model records (ADR 060)
 RECORD_KEEP_DAYS = 400
+SHOWN_FROM = (
+    "2027-01-06"  # first decision day that counts only if the page carried it (GG, 2027-01-01)
+)
 MIN_DAYS_SHOWN = 10  # same floor as the page's and the digest's live range line
 WINDOWS: dict[str, dict[str, str]] = {
     "after_morning_rate": {
@@ -233,6 +240,36 @@ def resolve(entries: list[dict], events: list) -> list[dict]:
     return out
 
 
+def settle_shown(entries: list[dict], page: Any) -> list[dict]:
+    """Decide every decision still waiting: shown is True when ``page`` (data/forecast.json) carries that very
+    forecast, else False. Pure. Decisions from before ``SHOWN_FROM`` have no ``shown`` key and are not touched."""
+    nf = page.get("next_fix") if isinstance(page, dict) else None
+    on = None
+    if isinstance(nf, dict) and nf.get("active") is True:
+        on = (nf.get("mode"), nf.get("base_date"), nf.get("predicted_ibja"))
+    return [
+        {**e, "shown": on == (e.get("window"), e.get("base_date"), e.get("pred"))}
+        if "shown" in e and e["shown"] is None
+        else e
+        for e in entries
+    ]
+
+
+def confirm_shown(data_dir: Path) -> None:
+    """After forecast.json is written. Never raises; what is missed here is settled by the next run."""
+    try:
+        from ml import nextfix
+
+        loaded = load_record(data_dir)
+        entries = settle_shown(loaded, nextfix._page(data_dir))
+        if entries != loaded:
+            save_record(data_dir, entries)
+    except Exception as exc:
+        logger.error(
+            "daytime forecast not confirmed (%s); the next run settles it", type(exc).__name__
+        )
+
+
 def append_decision(entries: list[dict], fc: dict, now: datetime) -> list[dict]:
     """Add this run's published live decision (once per window and instant), prune very old ones."""
     h = fc.get("hourly")
@@ -261,17 +298,21 @@ def append_decision(entries: list[dict], fc: dict, now: datetime) -> list[dict]:
             "half_width": float(fc["half_width"]),
             "target": None,
             "target_date": None,
+            **({"shown": None} if str(fc["base_date"]) >= SHOWN_FROM else {}),
         }
     )
     return out
 
 
-def build_folds(entries: list[dict], window: str) -> list[dict]:
+def build_folds(entries: list[dict], window: str, saved: bool = False) -> list[dict]:
     """One fold per base fix of ``window``: its latest RESOLVED live decision. ``retro`` is False for
-    every fold (they were all published live), which is what ADR 075's monitor counts."""
+    every fold (they were all published live), which is what ADR 075's monitor counts. ``saved``: every
+    decision saved, also those the page never carried (the series kept for comparison, ADR 091)."""
     latest: dict[str, tuple[str, dict[str, Any]]] = {}
     for e in entries:
         if e.get("window") != window or e.get("target") is None:
+            continue
+        if not saved and "shown" in e and e["shown"] is not True:
             continue
         try:  # every field is read here: a malformed entry is no record, never repaired or guessed
             ret = BETA * float(e["x_since_fix"])
@@ -367,7 +408,10 @@ def prepare(data_dir: Path, full: pd.DataFrame, bars: pd.Series | None, now: dat
 
         events = nextfix.fix_events(full)
         loaded = load_record(data_dir)
-        entries = resolve(loaded, events)
+        entries = resolve(settle_shown(loaded, nextfix._page(data_dir)), events)
+        unseen = sorted({str(e.get("base_date")) for e in entries if e.get("shown") is False})
+        if unseen:  # dates only
+            logger.warning("daytime forecasts the page never carried: %s", ", ".join(unseen))
         windows = {w: evaluate(data_dir, w, build_folds(entries, w), now) for w in WINDOWS}
         g = bars if bars is not None else pd.Series(dtype=float)
         return {

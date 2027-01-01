@@ -89,3 +89,7 @@ files are unchanged and still fail closed to hold.
 - Promote beta 1.0: also passed, on different days; rejected for being the less conservative one.
 - Promote P4 instead: not yet shadowed long enough (ADR 082 needs 20 real days).
 - Replace the band at the same time: rejected, a band needs its own test (ADR 082).
+
+## 2027-01-01 note: only what the page showed counts (ADR 091, addition)
+
+For decision days from 2027-01-06, a daytime forecast enters the live record only if `data/forecast.json` carried it. The model, its range and the demotion rules are unchanged.
