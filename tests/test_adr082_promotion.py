@@ -489,6 +489,9 @@ def test_p4s_outcome_switches_only_the_windows_that_passed(tmp_path, ops) -> Non
     worse = lk.p4_look(*p4_world(n_days=60, p4_better=False))
     assert run.p4_sentence(worse).startswith("P4 did not pass and nothing changes: ")
     assert ap.winner("p4", worse) == []
+    old = {k: v for k, v in worse.items() if k != "interpretation_6_sha256"}  # a look at 20 days
+    with pytest.raises(ValueError, match="another rule"):
+        ap.winner("p4", old)
 
 
 def test_a_result_that_disagrees_with_its_own_numbers_is_refused(tmp_path) -> None:
