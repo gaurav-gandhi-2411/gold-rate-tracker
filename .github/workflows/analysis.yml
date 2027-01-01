@@ -43,6 +43,7 @@ on:
           - silver_088
           - silver_088b
           - shop_fallback
+          - p4_power
 
 permissions:
   contents: read
