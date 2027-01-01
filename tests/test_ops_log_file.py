@@ -557,3 +557,18 @@ def test_bash_fallback_never_cuts_an_escape_in_half(tmp_path: Path, pad: int, ta
     row = json.loads(base64.b64decode(payload["content"]).decode().splitlines()[-1])
     assert row["title"] == title[:200] and len(row["source"]) <= 200
     assert row["body"] == (title * 4)[:500]
+
+
+def test_a_look_taken_is_never_dropped_however_old_or_full_the_log_is(monkeypatch) -> None:
+    """Dropping it would let the same look be taken twice: ADR 082's looks can lie 120+ days apart."""
+    from scripts.adr082_look_run import title
+
+    assert title("p4-60").startswith(ops_log.KEEP_TITLE)
+    look = json.dumps({"ts": "2020-01-01T00:00:00Z", "title": title("p4-60")})
+    old = json.dumps({"ts": "2020-01-01T00:00:00Z", "title": "something else"})
+    assert ops_log.prune([look, old], NOW) == [look]
+    monkeypatch.setattr(ops_log, "FILE_CAP_BYTES", 300)
+    monkeypatch.setattr(ops_log, "FILE_TARGET_BYTES", 150)
+    full = [look, *[json.dumps({"ts": "x", "title": f"n{i}"}) for i in range(20)]]
+    kept = ops_log.cap_size(full)
+    assert kept[0] == look and kept[-1] == full[-1] and len(kept) < 10
