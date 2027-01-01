@@ -36,16 +36,22 @@ SOURCE = "dated-looks"  # = scripts/dated_look_record.py SOURCE
 DEFAULT_WINDOW_H = 36
 MAX_LINES = 3
 TITLE = re.compile(
-    r"^look taken: adr(\d{3}):(after_morning_rate|after_afternoon_rate|w2_range|bands|p4)$"
+    r"^look taken: adr(\d{3}):(after_morning_rate|after_afternoon_rate|w2_range|bands|p4-(?:60|100|150))$"
 )
 WORD = {
     "after_morning_rate": "morning",
     "after_afternoon_rate": "afternoon",
     "w2_range": "W2 range",
     "bands": "narrower range",
-    "p4": "P4 forecast",
+    **{f"p4-{n}": f"P4 forecast, {n} days" for n in (60, 100, 150)},
 }
-READS = ("w2_range", "bands", "p4")  # a read of its own, not one window of a model
+READS = (
+    "w2_range",
+    "bands",
+    "p4-60",
+    "p4-100",
+    "p4-150",
+)  # a read of its own, not one window of a model
 MAX_VERDICT = 140
 MAX_VERDICT_082 = 240  # ADR 082's sentence carries its measured numbers (GG, 2026-12-27)
 LOOK_RUNS = "actions/workflows/{}/runs?status=completed&branch=master&per_page=1"

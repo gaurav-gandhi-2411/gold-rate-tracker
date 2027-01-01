@@ -198,7 +198,7 @@ def test_the_p4_look_day_waits_for_both_windows_and_ignores_later_days() -> None
     kept = {**rec, "entries": [e for e in rec["entries"] if e["target_date"] <= out["look_day"]]}
     assert lk.p4_look(kept, folds) == out
     assert len(kept["entries"]) < len(rec["entries"])
-    assert min(w["paired_days"] for w in out["windows"].values()) == lk.P4_DAYS_NEEDED
+    assert min(w["paired_days"] for w in out["windows"].values()) == lk.P4_LOOKS[0]
 
 
 # --- P4 look (ADR 082 Interpretation 2, GG 2026-12-20) ------------------------------------------------
@@ -345,21 +345,60 @@ def test_a_clearly_better_p4_is_promoted_in_both_windows_and_a_worse_one_in_none
     assert "after_afternoon_rate" in bad["not_testable"]
 
 
-@pytest.mark.parametrize(
-    ("pvals", "want"),
-    [
-        ({"a": 0.01, "b": 0.04}, {"a": True, "b": True}),
-        ({"a": 0.03, "b": 0.04}, {"a": True, "b": True}),  # step-up: 0.04 <= 0.05 carries 0.03
-        ({"a": 0.03, "b": 0.20}, {"a": False, "b": False}),  # 0.03 > 0.05 x 1/2
-        ({"a": 0.02, "b": 0.20}, {"a": True, "b": False}),
-        ({"a": float("nan"), "b": 0.001}, {"a": False, "b": True}),  # NaN fails, still counts in m
-        ({"a": 0.03, "b": float("nan")}, {"a": False, "b": False}),  # m = 2: 0.03 > 0.025
-    ],
-)
-def test_benjamini_hochberg_across_the_windows(
-    pvals: dict[str, float], want: dict[str, bool]
-) -> None:
-    assert lk.bh_reject(pvals, 0.05) == want
+@pytest.mark.parametrize(("need", "alone", "both"), [(n, *lk.P4_BOUNDS[n]) for n in lk.P4_LOOKS])
+def test_each_look_has_one_boundary_for_a_window_alone_and_one_for_both(need, alone, both) -> None:
+    a, b = lk.P4_WINDOWS
+    nan, over = float("nan"), 1e-6
+    for pa, pb, want in (
+        (alone, 0.9, [a]),
+        (alone + over, 0.9, []),
+        (both, both, [a, b]),
+        (alone + over, both + over, []),
+        (0.9, alone, [b]),
+        (nan, alone, [b]),  # undefined never passes, and the other still needs the stricter one
+        (alone + over, nan, []),
+    ):
+        assert lk.p4_passes({a: pa, b: pb}, need) == want, (pa, pb)
+    # one window left after the other passed: only the stricter boundary
+    assert lk.p4_passes({b: alone}, need) == [b] and lk.p4_passes({b: both}, need) == []
+
+
+def test_one_look_with_the_plain_levels_is_benjamini_hochberg(monkeypatch) -> None:
+    monkeypatch.setitem(lk.P4_BOUNDS, 60, (lk.BH_Q / 2, lk.BH_Q))
+    a, b = lk.P4_WINDOWS
+    for pa, pb in np.random.default_rng(42).uniform(0, 0.1, (500, 2)):
+        order = sorted([(pa, a), (pb, b)])
+        cut = max([i for i, (p, _) in enumerate(order, 1) if p <= lk.BH_Q * i / 2], default=0)
+        assert set(lk.p4_passes({a: pa, b: pb}, 60)) == {w for _, w in order[:cut]}
+
+
+def test_the_boundaries_spend_alpha_as_obrien_fleming_type_and_are_rounded_down() -> None:
+    from scipy.stats import multivariate_normal, norm
+
+    looks = lk.P4_LOOKS
+    for column, alpha in ((0, lk.BH_Q / 2), (1, lk.BH_Q)):
+        z = norm.isf([lk.P4_BOUNDS[n][column] for n in looks])
+        for k, n in enumerate(looks, 1):
+            cov = [[math.sqrt(min(i, j) / max(i, j)) for j in looks[:k]] for i in looks[:k]]
+            mvn = multivariate_normal(np.zeros(k), cov, abseps=1e-9, releps=1e-9, maxpts=10**6)
+            used = 1 - mvn.cdf(z[:k])
+            spend = 2 * norm.sf(norm.isf(alpha / 2) / math.sqrt(n / looks[-1]))
+            assert spend - 4e-5 < used <= spend + 1e-6, (alpha, n, used, spend)
+
+
+def test_a_later_look_tests_only_the_window_that_is_still_open() -> None:
+    a, b = lk.P4_WINDOWS
+    rec, folds = p4_world(n_days=105)
+    with pytest.raises(lk.TooEarlyError, match="the P4 look needs 150"):
+        lk.p4_look(rec, folds, 150, (a,))
+    for f in folds:
+        f["retro"] = True  # the window that passed no longer pairs: the other does not wait for it
+    out = lk.p4_look(rec, folds, 100, (a,))
+    assert list(out["windows"]) == [b] and out["passed_before"] == [a] and out["look"] == 100
+    assert out["windows"][b]["dm"]["n"] == 100 and out["promoted_in"] == [b]
+    for need, passed in ((80, ()), (100, (a, b)), (100, ("after_afternoon_rate",))):
+        with pytest.raises(ValueError, match="no such P4 look"):
+            lk.p4_look(rec, folds, need, passed)
 
 
 def test_the_look_tool_needs_an_explicit_look_choice() -> None:

@@ -50,13 +50,20 @@ def switches(root: Path) -> tuple[str | None, str | None, list[str], bool]:
 
 def committed_winners(root: Path) -> tuple[list[str], list[str]]:
     """What the committed look results promote, worked out again from their numbers."""
-    out = []
+    bands: list[str] = []
+    windows: list[str] = []
     for look in run.LOOKS:
         path = root / "reports" / run.RESULT_FILES[look]
-        out.append(
-            ap.winner(look, json.loads(path.read_text(encoding="utf-8"))) if path.exists() else []
-        )
-    return out[0], out[1]
+        if not path.exists():
+            continue
+        res = json.loads(path.read_text(encoding="utf-8"))
+        won = ap.winner(look, res)
+        if look == "bands":
+            bands = won
+        else:  # a P4 look builds on the committed looks before it
+            assert sorted(res["passed_before"]) == sorted(windows), look
+            windows += won
+    return bands, windows
 
 
 def _load_live(root: Path) -> Any:
@@ -424,10 +431,23 @@ def test_a_dry_run_saves_nothing(tmp_path, ops) -> None:
 
 
 @pytest.mark.parametrize(
-    ("taken", "rc"), [([], 1), (["bands"], 1), (["p4"], 1), (["bands", "p4"], 0)]
+    ("taken", "rc"),
+    [
+        ({}, 1),
+        ({"bands": "x"}, 1),
+        ({"p4-60": "none"}, 1),
+        ({"bands": "x", "p4-60": "none", "p4-100": "after_us_close"}, 1),
+        ({"bands": "x", "p4-60": "none", "p4-100": "none", "p4-150": "none"}, 0),
+        ({"bands": "x", "p4-60": "after_us_close+after_morning_rate"}, 0),  # nothing left to test
+        ({"p4-60": "after_us_close+after_morning_rate"}, 1),
+        ({"bands": "x", "p4-60": "?"}, 2),  # unreadable: never guessed
+    ],
 )
-def test_the_already_taken_check_is_true_only_when_both_are(taken, rc, monkeypatch) -> None:
-    text = _ops_text([(run.SOURCE, run.title(k), "x") for k in taken], datetime.now(UTC))
+def test_the_already_taken_check_is_true_only_when_no_look_is_left(taken, rc, monkeypatch) -> None:
+    text = _ops_text(
+        [(run.SOURCE, run.title(k), f"y, passed so far={v}") for k, v in taken.items()],
+        datetime.now(UTC),
+    )
     monkeypatch.setattr(run, "_read_ops", lambda *_a: text)
     monkeypatch.setattr(run, "committed", lambda _r: set())
     assert run.main(["--check-done"]) == rc
@@ -479,7 +499,7 @@ def test_p4s_outcome_switches_only_the_windows_that_passed(tmp_path, ops) -> Non
         "P4 PASSED after the US close and in the morning: after the US close 0."
     )
     root = _copy(tmp_path)
-    assert ap.apply("p4", res, root, None) == list(lk.P4_WINDOWS)
+    assert ap.apply("p4-60", res, root, None) == list(lk.P4_WINDOWS)
     assert switches(root) == (
         None,
         None,
@@ -487,11 +507,97 @@ def test_p4s_outcome_switches_only_the_windows_that_passed(tmp_path, ops) -> Non
         False,
     )  # the page flag is the band's
     worse = lk.p4_look(*p4_world(n_days=60, p4_better=False))
-    assert run.p4_sentence(worse).startswith("P4 did not pass and nothing changes: ")
-    assert ap.winner("p4", worse) == []
+    assert run.p4_sentence(worse).startswith(
+        "P4 has not passed yet, nothing changes and the next look is at 100 days: "
+    )
+    last = run.p4_sentence({**worse, "look": 150})
+    assert last.startswith("P4 did not pass and nothing changes, this was the last look: ")
+    assert max(len(last), len(run.p4_sentence(worse))) <= lo.MAX_VERDICT_082
+    assert ap.winner("p4-60", worse) == []
+    with pytest.raises(ValueError, match="not a complete P4 look"):
+        ap.winner("p4-100", worse)
     old = {k: v for k, v in worse.items() if k != "interpretation_6_sha256"}  # a look at 20 days
     with pytest.raises(ValueError, match="another rule"):
-        ap.winner("p4", old)
+        ap.winner("p4-60", old)
+
+
+def test_a_window_that_passes_at_a_later_look_joins_the_one_that_passed_before(tmp_path) -> None:
+    from tests.test_look_adr082 import p4_world
+
+    a, b = lk.P4_WINDOWS
+    rec, folds = p4_world(n_days=101)
+    first = lk.p4_look(rec, folds)
+    first["windows"][b]["dm"]["p"], first["promoted_in"] = 0.4, [a]
+    second = lk.p4_look(rec, folds, 100, (a,))
+    root = _copy(tmp_path)
+    with pytest.raises(ValueError, match="on already"):  # the first look was never applied
+        ap.apply("p4-100", second, root, None)
+    assert switches(root)[2] == [] and not list((root / "reports").iterdir())
+    assert ap.apply("p4-60", first, root, None) == [a]
+    assert switches(root)[2] == [a] and committed_winners(root) == ([], [a])
+    assert ap.apply("p4-100", second, root, None) == [b]
+    assert switches(root)[2] == sorted([a, b]) and committed_winners(root) == ([], [a, b])
+
+
+def test_the_runner_takes_p4s_looks_in_order_and_remembers_what_passed(tmp_path, ops) -> None:
+    from tests.test_look_adr082 import p4_world
+
+    a, b = lk.P4_WINDOWS
+    rec, folds = p4_world(n_days=101, p4_better=False)
+    for e in rec["entries"]:  # P4 is exact after the US close only
+        if e["slot"] == 0 and e["kind"] == "PM":
+            e["centre_logret"] = math.log(e["target"] / e["last_fix"])
+    now = datetime.now(UTC)
+
+    def go(n_days: int) -> str:
+        keep = {f["d1"] for f in folds[:n_days]}
+        known = {**rec, "entries": [e for e in rec["entries"] if e["target_date"] in keep]}
+        ops_text = _ops_text([(run.SOURCE, run.title("bands"), "x"), *ops], now)
+        out = io.StringIO()
+        assert run.process(known, folds[:n_days], ops_text, tmp_path, ENV, out) == 0
+        return out.getvalue()
+
+    early = go(59)
+    counted = f"adr082-look: p4: counts only, {a}: 59 paired days, {b}: 59 paired days; the P4 look needs 60"
+    assert counted in early and early.count("p4:") == 1 and ops == []
+    at60 = go(60)
+    assert f"{run.RESULT_TAG} p4-60 " in at60 and "the P4 look needs 100" in at60
+    assert [t for _s, t, _b in ops] == ["look taken: adr082:p4-60"]
+    assert ops[0][2].endswith(f", passed so far={a}") and len(ops[0][2]) <= ops_log.MAX_BODY
+    between = go(99)  # the same look is not taken again, and only the open window is counted
+    assert f"p4: counts only, {b}: 99 paired days; the P4 look needs 100" in between
+    assert run.RESULT_TAG not in between and len(ops) == 1
+    at100 = go(100)
+    assert f"{run.RESULT_TAG} p4-100 " in at100 and ops[1][2].endswith(f", passed so far={a}")
+    taken = lo.lines_since(_ops_text(ops, now), now - timedelta(hours=1), now)
+    assert any(
+        "ADR 082, P4 forecast, 60 days read): P4 PASSED after the US close" in x for x in taken
+    )
+    assert any("100 days read): P4 has not passed yet" in x for x in taken)
+    # an outage: both looks are due in one run, and the second still knows what the first decided
+    ops.clear()
+    both = go(100)
+    assert [t[-6:] for _s, t, _b in ops] == [":p4-60", "p4-100"] and both.count(run.RESULT_TAG) == 2
+    res = json.loads(
+        [x for x in both.splitlines() if x.startswith(run.RESULT_TAG)][1].split(" ", 2)[2]
+    )
+    assert res["passed_before"] == [a] and list(res["windows"]) == [b]
+    # an earlier look that does not say what passed: nothing is computed
+    ops[:] = [(run.SOURCE, run.title("p4-60"), "cut off")]
+    out = io.StringIO()
+    assert run.process(rec, folds, _ops_text(ops, now), tmp_path, ENV, out) == 1
+    assert "nothing computed" in out.getvalue() and run.RESULT_TAG not in out.getvalue()
+
+
+def test_a_p4_look_that_cannot_be_saved_holds_back_the_next_one(tmp_path, monkeypatch) -> None:
+    from tests.test_look_adr082 import p4_world
+
+    monkeypatch.setattr(run, "_save", lambda *_a: False)
+    rec, folds = p4_world(n_days=101)
+    out = io.StringIO()
+    bands = _ops_text([(run.SOURCE, run.title("bands"), "x")], datetime.now(UTC))
+    assert run.process(rec, folds, bands, tmp_path, ENV, out) == 1
+    assert "p4-60: the look could not be saved" in out.getvalue() and "p4-100" not in out.getvalue()
 
 
 def test_a_result_that_disagrees_with_its_own_numbers_is_refused(tmp_path) -> None:
@@ -558,10 +664,10 @@ def test_the_winner_needs_the_wilson_interval_and_the_joint_p_value_rule() -> No
 
     p4 = json.loads(json.dumps(lk.p4_look(*p4_world(n_days=60)), default=float))
     a, b = lk.P4_WINDOWS
-    for pa, pb, wins in ((0.03, 0.2, []), (0.03, 0.04, [a, b]), (0.02, 0.2, [a])):
+    for pa, pb, wins in ((0.001, 0.2, []), (0.001, 0.0019, [a, b]), (0.0003, 0.2, [a])):
         p4["windows"][a]["dm"]["p"], p4["windows"][b]["dm"]["p"] = pa, pb
         p4["promoted_in"] = wins
-        assert ap.winner("p4", p4) == wins
+        assert ap.winner("p4-60", p4) == wins
 
 
 @pytest.mark.parametrize(
@@ -581,7 +687,7 @@ def test_the_synthetic_entry_has_the_writers_field_names() -> None:
 # -- the workflow ----------------------------------------------------------------------------------------------
 
 
-def test_the_look_workflow_is_read_only_daily_and_stops_once_both_looks_are_taken() -> None:
+def test_the_look_workflow_is_read_only_daily_and_stops_once_no_look_is_left() -> None:
     text = (ROOT / ".github/workflows/adr082-look.yml").read_text(encoding="utf-8")
     wf = yaml.safe_load(text)
     on = wf.get("on", wf.get(True))

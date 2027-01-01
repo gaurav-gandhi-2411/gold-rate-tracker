@@ -1,18 +1,19 @@
-"""How many forward days does P4's look (ADR 082) need? (GG, 2027-01-01.) Power only: nothing here scores a forward day.
+"""P4's three looks (ADR 082 Interpretation 6): false passes and power. Simulation only: nothing here scores a forward day.
 
 Sample: afternoon (PM) rates published before DATA_CUTOFF, the day P4's forward test was registered. Per rate, as the
 look scores them: d = |error of the live model| - |error of P4| in ln price, the mean over the rate's issue slots.
   after_us_close      live model = P3's stored forecast for that rate, re-run days included (the look: P3's fold)
   after_morning_rate  live model = the hourly model, half the world move since the morning rate
-Simulation: days drawn in blocks (both windows of a day together), each window's mean set to its backtest mean (the
-effect) or to zero (no edge); then the look's own test: the HLN-corrected Diebold-Mariano p per window and
-Benjamini-Hochberg at 0.05 over the two.
+Simulation: 150 days drawn in blocks (both windows of a day together), each window's mean set to its backtest mean
+(the effect), to zero (no edge) or far above zero (huge); then the looks as registered: the HLN-corrected
+Diebold-Mariano p per window on the first 60, 100 and 150 days, against the boundaries in scripts/look_adr082.py.
 
-Fixed before the first run:
+Fixed before the first run of this design:
 - the effect is the mean of d over each window's whole sample; blocks of BLOCK days; PATHS paths; seed 42;
-- the minimum is the smallest multiple of 5 from 20 at which P4 passes after the US close in at least 80% of paths,
-  and never more than CAP days (GG). One number for both windows, because they are judged together on one day;
-- also reported, never used to choose: other block lengths, half the effect, and how often a P4 with no edge passes.
+- MAY IT MERGE: no edge in either window, and any pass over the three looks in at most 5% of paths; a huge edge in one
+  window, and a pass of the other, which has none, in at most 5%. For every block length, and also when the morning
+  window has EXTRA more days at each look (it has had more so far). One case above 5%: nothing merges (GG);
+- also reported, never used to decide: power at the effect and at half of it, per look, and one look at 150 days.
 
 CI only (analysis.yml option p4_power). Output: means, counts and shares; no price.
 """
@@ -40,12 +41,15 @@ import numpy as np
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
+from scripts.look_adr082 import P4_BOUNDS, P4_LOOKS
+
 DATA_CUTOFF = datetime(2026, 12, 14, tzinfo=UTC)  # as scripts/analysis_band_monitor.py
 WINDOWS = ("after_us_close", "after_morning_rate")
-GRID = tuple(range(20, 65, 5))
-CAP, TARGET = 60, 0.80
-BLOCK, PATHS, SEED = 4, 10_000, 42
-Q = 0.05
+BLOCK, PATHS, SEED = 4, 40_000, 42
+BLOCKS = (1, 2, 4, 8)
+EXTRA = 10
+NOMINAL = 0.05
+HUGE = 0.05  # ln price: passes at the first look
 HOURLY_BETA = 0.5
 
 
@@ -65,33 +69,51 @@ def p_values(d: np.ndarray) -> np.ndarray:
     return np.where(v > 0, p, np.nan)
 
 
-def passes(p1: np.ndarray, p2: np.ndarray, q: float = Q) -> np.ndarray:
-    """Benjamini-Hochberg over two p-values: rows of (window 1 passes, window 2 passes). NaN never passes."""
-    a, b = np.nan_to_num(p1, nan=1.0), np.nan_to_num(p2, nan=1.0)
-    both = np.maximum(a, b) <= q
-    return np.stack([both | (a <= q / 2), both | (b <= q / 2)], 1)
+def sequential(
+    p1: list[np.ndarray], p2: list[np.ndarray], bounds: list[tuple[float, float]]
+) -> np.ndarray:
+    """Per path and window, the look (1, 2, ...) at which it passes, or 0. look_adr082.p4_passes for whole arrays:
+    both windows at one look under the second boundary, or a window alone under the first. NaN never passes."""
+    at = np.zeros((len(p1[0]), 2), int)
+    for k, (alone, both) in enumerate(bounds, start=1):
+        p = np.nan_to_num(np.stack([p1[k - 1], p2[k - 1]], 1), nan=1.0)
+        together = (at == 0).all(1) & (p.max(1) <= both)
+        win = (at == 0) & ((p <= alone) | together[:, None])
+        at[win] = k
+    return at
 
 
 def simulate(
-    d: np.ndarray, means: tuple[float, float], n: int, block: int = BLOCK, paths: int = PATHS
-) -> dict[str, float]:
-    """``d``: one row per day, one column per window. Share of paths in which each window passes."""
+    d: np.ndarray,
+    means: tuple[float, float],
+    block: int = BLOCK,
+    paths: int = PATHS,
+    extra: int = 0,
+    looks: tuple[int, ...] = P4_LOOKS,
+    bounds: list[tuple[float, float]] | None = None,
+) -> dict[str, Any]:
+    """``d``: one row per day, one column per window. The share of paths that has passed by each look."""
     rng = np.random.default_rng(SEED)
     x = d - d.mean(0) + np.array(means)
-    starts = rng.integers(0, len(x), (paths, math.ceil(n / block)))
-    ix = ((starts[:, :, None] + np.arange(block)) % len(x)).reshape(paths, -1)[:, :n]
-    won = passes(p_values(x[ix, 0]), p_values(x[ix, 1]))
+    n = looks[-1] + extra
+    at = []
+    for size in [5000] * (paths // 5000) + ([paths % 5000] if paths % 5000 else []):
+        starts = rng.integers(0, len(x), (size, math.ceil(n / block)))
+        ix = ((starts[:, :, None] + np.arange(block)) % len(x)).reshape(size, -1)[:, :n]
+        p1 = [p_values(x[ix[:, :m], 0]) for m in looks]
+        p2 = [p_values(x[ix[:, : m + extra], 1]) for m in looks]
+        at.append(sequential(p1, p2, bounds or [P4_BOUNDS[m] for m in looks]))
+    won = np.concatenate(at)
+    some = np.where((won > 0).any(1), np.where(won == 0, len(looks) + 1, won).min(1), 0)
+    share = {WINDOWS[0]: won[:, 0], WINDOWS[1]: won[:, 1], "either": some}
     return {
-        WINDOWS[0]: round(float(won[:, 0].mean()), 3),
-        WINDOWS[1]: round(float(won[:, 1].mean()), 3),
-        "either": round(float(won.any(1).mean()), 3),
+        k: {str(m): round(float(((v > 0) & (v <= i)).mean()), 4) for i, m in enumerate(looks, 1)}
+        for k, v in share.items()
     }
 
 
-def choose(power: dict[int, float]) -> tuple[int, bool]:
-    """(the minimum number of days, whether the 80% target is met within the cap)."""
-    ok = [n for n in sorted(power) if n <= CAP and power[n] >= TARGET]
-    return (ok[0], True) if ok else (CAP, False)
+def may_merge(false_passes: dict[str, float]) -> bool:
+    return bool(false_passes) and all(v <= NOMINAL for v in false_passes.values())
 
 
 def day_differences(
@@ -120,10 +142,19 @@ def report(by: dict[str, dict[str, float]]) -> dict[str, Any]:
     means = (float(full[WINDOWS[0]].mean()), float(full[WINDOWS[1]].mean()))
     days = sorted(set(by[WINDOWS[0]]) & set(by[WINDOWS[1]]))
     d = np.array([[by[w][k] for w in WINDOWS] for k in days])
-    half = (means[0] / 2, means[1] / 2)
-    main_ = {n: simulate(d, means, n) for n in GRID}
-    need, met = choose({n: r[WINDOWS[0]] for n, r in main_.items()})
-    beyond = {n: simulate(d, means, n)[WINDOWS[0]] for n in (80, 100, 120, 150, 200)}
+    last = str(P4_LOOKS[-1])
+    false: dict[str, float] = {}
+    none = {}
+    for b in BLOCKS:
+        for extra in (0, EXTRA):
+            tag = f"blocks of {b}, {extra} more morning days"
+            none[tag] = simulate(d, (0.0, 0.0), b, extra=extra)
+            false[f"no edge anywhere, {tag}"] = none[tag]["either"][last]
+            for i, w in enumerate(WINDOWS):
+                big = (0.0, HUGE) if i == 0 else (HUGE, 0.0)
+                false[f"no edge {w}, huge in the other, {tag}"] = simulate(d, big, b, extra=extra)[
+                    w
+                ][last]
     return {
         "sample": {
             w: {
@@ -138,25 +169,23 @@ def report(by: dict[str, dict[str, float]]) -> dict[str, Any]:
         },
         "days_with_both_windows": len(days),
         "correlation_between_windows": round(float(np.corrcoef(d.T)[0, 1]), 2),
-        "power": main_,
-        "chosen_days": need,
-        "target_met_within_cap": met,
-        "power_beyond_the_cap_after_us_close": beyond,
-        "half_the_effect": {n: simulate(d, half, n) for n in (20, 30, 40, 60)},
-        "no_edge_passes": {n: simulate(d, (0.0, 0.0), n) for n in (20, 30, 40, 60)},
-        "no_edge_after_us_close_only": {
-            n: simulate(d, (0.0, means[1]), n)[WINDOWS[0]] for n in (20, 30, 40, 60)
-        },
-        "other_block_lengths": {
-            b: {n: simulate(d, means, n, b) for n in (20, 30, 40, 60)} for b in (1, 2, 8)
+        "false_passes_by_the_last_look": false,
+        "highest_false_pass_rate": max(false.values()),
+        "may_merge": may_merge(false),
+        "no_edge_by_look": none,
+        "power_by_look": {f"blocks of {b}": simulate(d, means, b) for b in BLOCKS},
+        "power_by_look_half_the_effect": simulate(d, (means[0] / 2, means[1] / 2)),
+        "power_one_look": {
+            n: simulate(d, means, looks=(n,), bounds=[(NOMINAL / 2, NOMINAL)])[WINDOWS[0]][str(n)]
+            for n in P4_LOOKS
         },
         "settings": {
             "cutoff": DATA_CUTOFF.isoformat(),
+            "looks_and_boundaries": {str(n): list(P4_BOUNDS[n]) for n in P4_LOOKS},
             "block": BLOCK,
             "paths": PATHS,
             "seed": SEED,
-            "target": TARGET,
-            "cap": CAP,
+            "nominal": NOMINAL,
         },
     }
 

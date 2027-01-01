@@ -194,25 +194,23 @@ def test_interpretation_6_is_frozen_by_its_own_hash_and_quotes_gg() -> None:
     assert i["gg"] in text  # GG's words, verbatim
 
 
-def test_every_count_of_p4_days_is_interpretation_6s_and_the_test_itself_is_not_changed() -> None:
+def test_the_looks_and_boundaries_are_interpretation_6s_everywhere() -> None:
+    import adr082_look_run as run
     from ml import shadow_082
 
-    need = ef.INTERPRETATION_6["p4_days_needed"]
-    assert need == lk.P4_DAYS_NEEDED == shadow_082.P4_DAYS_NEEDED == 60
+    i = ef.INTERPRETATION_6
+    assert tuple(i["looks"]) == lk.P4_LOOKS == shadow_082.P4_LOOKS == run.P4_LOOKS
+    alone, both = i["boundaries"].values()
+    assert {n: (alone[str(n)], both[str(n)]) for n in lk.P4_LOOKS} == lk.P4_BOUNDS
     assert lk.BAND_DAYS_NEEDED == shadow_082.BAND_DAYS_NEEDED == 15
     assert ef.interpretation_hash(ef.INTERPRETATION_2) == ef.INTERPRETATION_2_SHA256
     assert ef.interpretation_hash(ef.INTERPRETATION_5) == ef.INTERPRETATION_5_SHA256
 
 
-def test_interpretation_6_gives_the_numbers_of_the_committed_power_run() -> None:
-    import json
-
-    rep = json.loads((ROOT / "reports/adr082_p4_power/run_53166083059.json").read_text("utf-8"))
-    power = {int(n): r["after_us_close"] for n, r in rep["power"].items()}
-    assert rep["chosen_days"] == ef.INTERPRETATION_6["p4_days_needed"]
-    assert rep["target_met_within_cap"] is False
-    for n in (20, 30, 40, 60):
-        assert f"{100 * power[n]:.1f}% at {n}" in ef.INTERPRETATION_6["why_60"]
-    # no easier without an edge: at 60 days a model with none passes no more often than at 20 (+ noise)
-    none = {int(n): r["after_us_close"] for n, r in rep["no_edge_passes"].items()}
-    assert none[60] <= none[20] + 0.005
+@pytest.mark.parametrize(
+    "key", ["looks", "boundaries", "benjamini_hochberg", "final", "merge_condition"]
+)
+def test_any_change_to_interpretation_6_changes_its_hash(key: str) -> None:
+    interp = copy.deepcopy(ef.INTERPRETATION_6)
+    interp[key] = "changed"
+    assert ef.interpretation_hash(interp) != ef.INTERPRETATION_6_SHA256

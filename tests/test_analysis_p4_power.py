@@ -12,36 +12,44 @@ from scripts import analysis_p4_power as pw
 from scripts import look_adr082 as lk
 
 
-@pytest.mark.parametrize("n", [20, 30, 40, 60])
+@pytest.mark.parametrize("n", [60, 100, 150])
 def test_the_simulated_test_is_the_looks_own_test(n: int) -> None:
     d = np.random.default_rng(42).normal(0.1, 1, (25, n))
     want = [lk.dm_one_sided(row)["p"] for row in d]
     assert np.allclose(pw.p_values(d), want)
 
 
-def test_the_correction_over_the_two_windows_is_the_looks_own() -> None:
-    ps = np.random.default_rng(42).uniform(0, 0.1, (200, 2))
-    got = pw.passes(ps[:, 0], ps[:, 1])
-    for p, g in zip(ps, got, strict=True):
-        want = lk.bh_reject(dict(zip(pw.WINDOWS, p, strict=True)))
-        assert [want[w] for w in pw.WINDOWS] == list(g)
+def test_the_simulated_looks_are_the_registered_ones() -> None:
+    """Path by path against look_adr082.p4_passes, called as the runner calls it: open windows only."""
+    rng = np.random.default_rng(42)
+    ps = rng.uniform(0, 0.03, (400, 3, 2)) * np.array([0.1, 0.7, 2.0])[None, :, None]
+    ps[:20, :, 0] = np.nan
+    got = pw.sequential(
+        [ps[:, k, 0] for k in range(3)],
+        [ps[:, k, 1] for k in range(3)],
+        [lk.P4_BOUNDS[n] for n in lk.P4_LOOKS],
+    )
+    for path, at in zip(ps, got, strict=True):
+        won = dict.fromkeys(pw.WINDOWS, 0)
+        for k, need in enumerate(lk.P4_LOOKS):
+            left = {w: path[k][i] for i, w in enumerate(pw.WINDOWS) if not won[w]}
+            for w in lk.p4_passes(left, need) if left else []:
+                won[w] = k + 1
+        assert list(won.values()) == list(at)
+    assert {0, 1, 2, 3} <= set(got.ravel())
 
 
-def test_a_missing_p_value_never_passes() -> None:
-    assert pw.passes(np.array([np.nan]), np.array([0.04])).tolist() == [[False, False]]
-
-
-def test_more_days_help_a_real_edge_and_not_a_missing_one() -> None:
+def test_more_days_help_a_real_edge_and_looking_three_times_does_not_help_a_missing_one() -> None:
     d = np.random.default_rng(42).normal(0, 1, (150, 2))
-    real = [pw.simulate(d, (0.3, 0.3), n, paths=2000)["after_us_close"] for n in (20, 60)]
-    none = [pw.simulate(d, (0.0, 0.0), n, paths=2000)["either"] for n in (20, 60)]
-    assert real[1] > real[0] + 0.2
-    assert max(none) < 0.09
+    real = pw.simulate(d, (0.3, 0.3), paths=4000)["after_us_close"]
+    none = pw.simulate(d, (0.0, 0.0), paths=4000)["either"]
+    assert real["60"] < real["100"] < real["150"] and real["150"] > 0.85
+    assert none["150"] < 0.065  # 5% plus the noise of 4000 paths and of one sample
 
 
-def test_the_choice_follows_the_fixed_rule() -> None:
-    assert pw.choose({20: 0.3, 40: 0.81, 60: 0.95}) == (40, True)
-    assert pw.choose({20: 0.3, 40: 0.5, 60: 0.7}) == (60, False)
+def test_one_case_above_the_nominal_level_stops_the_merge() -> None:
+    assert pw.may_merge({"a": 0.05, "b": 0.01})
+    assert not pw.may_merge({"a": 0.0501, "b": 0.01}) and not pw.may_merge({})
 
 
 def test_only_rates_before_the_registration_count_and_each_goes_to_its_window() -> None:
