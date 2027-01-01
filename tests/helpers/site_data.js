@@ -22,6 +22,9 @@ const DATA = path.join(ROOT, "data");
 const FIXTURES = path.join(ROOT, "tests", "fixtures", "site_data");
 // Fixed files that no workflow rewrites (also exempt in no_live_data.cjs): read as they are.
 const FIXED = new Set(["README.md", "events_calendar.json", "duty_cbic.json"]);
+// The "now" of the whole test run, read once. Read per request, two loads of a page on either side of a
+// minute change showed "checked 12:31 PM" and "checked 12:32 PM" (lint run 52920138986, 2026-12-31).
+const STARTED = Date.now();
 const DAY = 86400000;
 const IST = 330 * 60000;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -66,7 +69,7 @@ function shifted(value, delta, biz) {
 }
 
 /** The fixture `name` (e.g. "forecast.json") parsed, with its dates and times moved to `nowMs`. */
-export function readSiteJson(name, nowMs = Date.now()) {
+export function readSiteJson(name, nowMs = STARTED) {
   const anchor = Date.parse(JSON.parse(fs.readFileSync(path.join(FIXTURES, "_anchor.json"), "utf8")).anchor_utc);
   const delta = nowMs - 120000 - anchor; // newest reading is two minutes old
   const biz = bizIndex(istDay(nowMs)) - bizIndex(istDay(anchor)); // the latest weekday up to today is the newest fix
@@ -74,7 +77,7 @@ export function readSiteJson(name, nowMs = Date.now()) {
 }
 
 /** What a test's web server answers for `p`. Throws ENOENT (a 404) like fs.readFileSync would. */
-export function readServed(p, nowMs = Date.now()) {
+export function readServed(p, nowMs = STARTED) {
   const name = fixtureName(p);
   if (name === null) return fs.readFileSync(p);
   if (!name.endsWith(".json") || name.includes("/")) return fs.readFileSync(path.join(FIXTURES, name));
