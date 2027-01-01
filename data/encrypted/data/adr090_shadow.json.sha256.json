@@ -1,0 +1,10 @@
+{
+ "category": "raw Tanishq and Malabar rates and an IBJA-based estimate per reading (ADR 090)",
+ "ciphertext": "data/encrypted/data/adr090_shadow.json.enc",
+ "ciphertext_sha256": "39c0604cc89c24046bbd7177cbb798bea04dcc0ce8ea2a76cf84813f76fbc5ef",
+ "format": "GRTENC v1, AES-256-GCM, scrypt",
+ "key_id": "88fadeb62be0b8f4",
+ "path": "data/adr090_shadow.json",
+ "plaintext_bytes": 125,
+ "plaintext_sha256": "e8c423995c2722176072a134d604e30614741262ceee8305292a7c015607ce67"
+}
