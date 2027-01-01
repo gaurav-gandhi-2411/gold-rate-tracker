@@ -6,6 +6,7 @@
 # module sees the fixed one), which cannot differ in a real run where both clocks agree.
 # An entry hides every test of that file for that module: when you add a test that decides on the hour or
 # date, pin its clock instead of relying on this file.
+tests/test_adr090_experiment_family.py ml.calibration  # fit_calibration stamps its fit_date from the clock; the test reads only the slope and intercept
 tests/test_calibration.py ml.calibration  # reads the clock only to stamp or date a record the test compares against the same clock; outcome independent of hour/date in the sweep
 tests/test_calibration_integration.py ml.notifications  # alert checks take an explicit now_ist or compare timestamps made in the same test; outcome did not vary across the sweep instants
 tests/test_calibration_unlock_chain.py ml.calibration  # reads the clock only to stamp or date a record the test compares against the same clock; outcome independent of hour/date in the sweep
@@ -43,6 +44,7 @@ tests/test_promotion.py ml.promotion  # reads the clock only to stamp or date a 
 tests/test_retailer_takedown.py ml.drivers  # reads the clock only to stamp or date a record the test compares against the same clock; outcome independent of hour/date in the sweep
 tests/test_schema_contracts.py ml.drivers  # reads the clock only to stamp or date a record the test compares against the same clock; outcome independent of hour/date in the sweep
 tests/test_schema_contracts.py ml.inference  # reads the clock only to stamp or date a record the test compares against the same clock; outcome independent of hour/date in the sweep
+tests/test_shadow_090.py ml.calibration  # fit_calibration stamps its fit_date from the clock; ADR 090 uses only the slope and intercept, and every test passes its own now
 tests/test_shadow_fusion.py ml.shadow_fusion  # reads the clock only to stamp or date a record the test compares against the same clock; outcome independent of hour/date in the sweep
 tests/test_sources_base.py ml.sources.base  # reads the clock only to stamp or date a record the test compares against the same clock; outcome independent of hour/date in the sweep
 tests/test_sources_grt.py ml.sources.grt  # reads the clock only to stamp or date a record the test compares against the same clock; outcome independent of hour/date in the sweep

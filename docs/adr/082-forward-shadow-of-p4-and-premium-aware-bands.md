@@ -166,6 +166,20 @@ No shadow entry had been read or scored, no band had been live for a day, and `P
 
 SHA-256 of `ml.adr082_live.BAND_30D_RULE` (sorted-key compact JSON): `a6efa4f25eafb0b2c45b4fc31518c1bd8f7c25541d2bfdd5f1d9a77e86b128f9`.
 
+## Interpretation 5 (2026-12-31, GG's decision "1a 2b", made before any look)
+
+Two registered tests covered P4 after the morning rate: Interpretation 2 above, and ADR 087. If both stood, P4 could fail the first and be promoted later by the second, and the total error rate would be above the 5% GG chose. GG decided:
+
+> After-morning window: GG's later rule (ADR 082 Interpretation 2) alone decides - record it as a dated interpretation with its own hash before any P4 data is read; the other registered test for that window is reported for information only and cannot promote. After-afternoon window: no new test now; revisit after the January looks.
+
+1. **After the morning rate, Interpretation 2 decides alone.** A pass promotes P4 there. A failing look is final, and nothing ADR 087 shows later reopens it.
+2. **ADR 087's test is reported for information only.** Its rule and hash do not change. It is computed at the earliest together with P4's look here, from the same record, so it cannot show that look's result early (**CC's reading**).
+3. **After the afternoon rate, P4 stays untested** and cannot be promoted. No test is registered now; the question comes back after the January looks.
+
+Nobody had read or scored a shadow entry when this was recorded; only the day counts were known (P4: 8 of 20 days on 2026-12-31). `RULE` and Interpretations 1 to 4 are unchanged.
+
+SHA-256 of `INTERPRETATION_5` (sorted-key compact JSON): `f1d6b0f41679c1f9930b6e4ee7a519fd7d73aef0ceed76e6dedc68c4c3037ce2`.
+
 ## Notes of 2026-12-27 (made before any look; no rule changes)
 
 **1. The middle of the card's range (GG's decision).** The range is symmetric in ln price around P4, so anyone can work out P4's value from its two ends to within about a rupee. GG accepts this: the band is what is tested and shown, and the site never presents the midpoint as its forecast. Nothing changes in the card.

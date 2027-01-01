@@ -40,6 +40,8 @@ def test_a_scheduled_run_stops_before_decrypting_once_every_look_is_announced() 
         "--check-done" in steps[done_at]["run"]
         and 'GITHUB_EVENT_NAME}" = "schedule"' in steps[done_at]["run"]
     )
+    report = steps.pop()  # says which steps failed; reads their outcomes, no data and no key
+    assert report["id"] == "nonblocking_report" and "DATA_ENC_KEY" not in str(report)
     for s in steps[done_at + 1 :]:
         assert s["if"] == "steps.done.outputs.skip != 'true'", s["name"]
     ann = steps[-1]

@@ -99,6 +99,7 @@ jobs:
         run: python scripts/check_adr066_promotion.py --adr 077 --adr076-runs "${RUNNER_TEMP}/adr076_runs.json" --out-dir "${RUNNER_TEMP}/adr077_report"
 
       - name: Announce a taken look once (ops log and job summary; counts only before the look day)
+        id: announce_a_taken_look_once
         if: steps.done.outputs.skip != 'true'
         continue-on-error: true
         env:
@@ -107,3 +108,11 @@ jobs:
         run: |
           REPORT=$(ls -t "${RUNNER_TEMP}"/adr077_report/adr077_look_*.json 2>/dev/null | head -1 || true)
           python scripts/dated_look_record.py --adr 077 --report "${REPORT}"
+      - name: Say which non-blocking steps failed
+        id: nonblocking_report
+        if: always()
+        continue-on-error: true
+        env:
+          STEPS: ${{ toJSON(steps) }}
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/nonblocking_report.py --file

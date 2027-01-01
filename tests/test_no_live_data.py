@@ -202,6 +202,35 @@ def test_the_helper_serves_fresh_weekday_data_in_every_day_of_the_week(tmp_path:
     assert out["missing"] == "ENOENT" and out["shell"] is True
 
 
+ONE_NOW = """
+const started = Date.now();
+let clock = started;
+Date.now = () => clock;
+const { readServed, readSiteJson } = await import("@HELPER@");
+const first = [String(readServed("@FORECAST@")), JSON.stringify(readSiteJson("prices.json"))];
+clock += 61000;
+const second = [String(readServed("@FORECAST@")), JSON.stringify(readSiteJson("prices.json"))];
+const later = String(readServed("@FORECAST@", clock));
+console.log(JSON.stringify({ same: first.join() === second.join(), moves: later !== first[0] }));
+"""
+
+
+@needs_node
+def test_two_loads_a_minute_apart_get_the_same_data(tmp_path: Path) -> None:
+    script = tmp_path / "one_now.mjs"
+    script.write_text(
+        ONE_NOW.replace("@HELPER@", (TESTS / HELPER).as_uri()).replace(
+            "@FORECAST@", (ROOT / "data" / "forecast.json").as_posix()
+        ),
+        encoding="utf-8",
+    )
+    got = subprocess.run(
+        [NODE, str(script)], capture_output=True, text=True, timeout=60, check=False
+    )
+    assert got.returncode == 0, got.stderr
+    assert json.loads(got.stdout) == {"same": True, "moves": True}
+
+
 def _generator():
     spec = importlib.util.spec_from_file_location(
         "make_site_data", TESTS / "fixtures" / "make_site_data.py"

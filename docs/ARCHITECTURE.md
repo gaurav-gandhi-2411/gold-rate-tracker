@@ -1,6 +1,7 @@
 # Architecture
 
-*Last verified against the running code 2026-09-26: the step order of `check-price.yml` and
+*The sections on pages, silver, the Worker, tests and switches were written on 2026-12-31. The rest was
+last verified against the running code 2026-09-26: the step order of `check-price.yml` and
 `scrape-tanishq-selfhosted.yml` after the merge-train recovery (#2119). The self-hosted job's
 schedule is deliberately not written here, because it is being changed (timed visits, #2078).
 Read it from the workflow file and `docs/TANISHQ_TIMED_VISITS.md`.*
@@ -84,6 +85,36 @@ Three deterministic, purely descriptive supporting lines under the "is today a g
 
 ### PWA (`index.html`, `app.js`, `service-worker.js`)
 Progressive Web App served from GitHub Pages, scoped by `_config.yml` to just the app surface (see the repo/deploy cleanup, 2026-07-18). Reads `data/*.json` directly. Two independent freshness guards: a UI-facing stale banner + freshness pill (`app.js::renderStaleBanner`/`renderFreshness`) that trust `forecast.price_source` — honestly labeling "estimated retail (calibrated from IBJA)" when that's the primary path (with an explicit "as of {weekday} close" qualifier on weekend/holiday carry-forward), and only falling to the genuine "may be outdated" copy when IBJA itself is beyond its display backstop — and a CI-facing `scraper-canary.yml` (weekly + on scraper-path PRs) that runs a live scrape against the real Tanishq page to catch DOM/selector breakage before it reaches production (independent of whether Tanishq is currently reachable in production).
+
+### Pages, languages and themes (`scripts/build_hi_page.py`, `silver.js`, `tools.js`, `theme.js`)
+`index.html` is the only page written by hand. `scripts/build_hi_page.py` writes `/hi/`, `/tools/`, `/silver/`, their Hindi versions and `sitemap.xml` from it; CI fails when one is out of date (`--check`). All pages share one header, one service worker and one set of strings (`i18n.js`). The theme is the reader's stored choice, else the device's; without JavaScript, the device's.
+
+### Silver (`ml/silver.py`, `ml/silver_movers.py`, `ml/silver_shop.py`)
+IBJA's 999 rate, read by `check-price.yml` for display only: no gold forecast reads silver (a test checks this). The history is stored encrypted and published while `silver_history` in `flags.js` is on. One jeweller's listed silver rate is collected by `shadow-fusion.yml` and shown only while `silver_shop_price` is on (ADR 059). What the silver page has and lacks against the gold page: [SILVER_PARITY.md](SILVER_PARITY.md).
+
+### The Worker (`worker-deadman/`)
+A Cloudflare Worker, ticking outside GitHub. It starts `check-price.yml` when no run has started inside one of its windows (`WINDOWS` in its source; `/status` lists the live ones), and it sends the page when `forecast.json` gets old. Merged is not deployed: only `npx wrangler deploy` from `master` changes what runs.
+
+### Background tests and looks
+A candidate for the live forecast or range is written down first (an ADR with its rule frozen), then runs unseen on live data, then is read once, on the day its rule names.
+
+| Test | Workflow | Read by |
+|---|---|---|
+| Hourly model variants (ADR 076, 077) | inside `check-price.yml` | `adr076-look.yml`, `adr077-look.yml` |
+| P4 and the premium-aware bands (ADR 082) | inside `check-price.yml` | `adr082-look.yml`, then `scripts/apply_adr082_look.py` |
+| Range W2 (ADR 074) | inside `check-price.yml` | `w2-read.yml` |
+| Issue times near the rate (ADR 085) | `shadow-085.yml` | its first read, early February 2027 |
+| Shop price when the laptop is off (ADR 086) | `shadow-086.yml` | at 30 cases, or 2027-04-30 |
+| Silver forecast (ADR 088) | `shadow-088.yml` | about 2027-01-27 |
+
+Their records are encrypted or on the `shadow-data` branch, and nobody reads them early. A live model that keeps missing is taken off by itself (ADR 068).
+
+### Switches
+| To stop | Do this |
+|---|---|
+| A feature on the page | its line in `flags.js` to `false`, and a new version in `service-worker.js` |
+| Reading a jeweller | `config/retailers.json` ([RETAILER_TAKEDOWN.md](RETAILER_TAKEDOWN.md)) |
+| Publishing IBJA's silver history | `silver_history: false`, and delete `data/silver_history.json` |
 
 ### Bot-PR merge flow (`.github/actions/bot-pr-sync`)
 Every scheduled workflow above writes data and pushes via this composite action rather than pushing to `master` directly (branch protection). It force-pushes to a reused bot branch, resolves the PR by number (not branch name, to avoid picking up a stale merged PR), explicitly dispatches `lint.yml` (a `GITHUB_TOKEN`-authored PR doesn't auto-trigger `pull_request` workflows), polls for both required checks to go green, then merges with a real-user PAT (branch protection blocks `github-actions[bot]`'s own merge even with green checks).

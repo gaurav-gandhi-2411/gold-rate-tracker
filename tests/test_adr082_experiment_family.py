@@ -152,3 +152,31 @@ def test_any_change_to_the_interpretation_changes_its_hash(key: str) -> None:
     interp = copy.deepcopy(ef.INTERPRETATION_1)
     interp[key] = "changed"
     assert ef.interpretation_hash(interp) != ef.INTERPRETATION_1_SHA256
+
+
+# --- Interpretation 5 (GG "1a 2b", 2026-12-31) ----------------------------------------------------------
+
+
+def test_interpretation_5_is_frozen_by_its_own_hash_and_quotes_gg() -> None:
+    i = ef.INTERPRETATION_5
+    assert ef.interpretation_hash(i) == ef.INTERPRETATION_5_SHA256
+    text = ADR.read_text(encoding="utf-8")
+    assert ef.INTERPRETATION_5_SHA256 in text and "## Interpretation 5 (2026-12-31" in text
+    assert i["decided_by"] == "GG" and i["made_before_any_look"] is True
+    assert i["gg"] in text  # GG's words, verbatim
+    assert "decides alone" in i["after_morning_rate"] and "is final" in i["after_morning_rate"]
+    assert "never a reason to promote" in i["adr_087"]
+    assert "cannot be promoted" in i["after_afternoon_rate"]
+
+
+def test_interpretation_5_leaves_every_earlier_hash_unchanged() -> None:
+    assert ef.rule_hash() == ef.RULE_SHA256
+    assert ef.interpretation_hash() == ef.INTERPRETATION_1_SHA256
+    assert ef.interpretation_hash(ef.INTERPRETATION_2) == ef.INTERPRETATION_2_SHA256
+
+
+@pytest.mark.parametrize("key", ["gg", "after_morning_rate", "adr_087", "after_afternoon_rate"])
+def test_any_change_to_interpretation_5_changes_its_hash(key: str) -> None:
+    interp = copy.deepcopy(ef.INTERPRETATION_5)
+    interp[key] = "changed"
+    assert ef.interpretation_hash(interp) != ef.INTERPRETATION_5_SHA256

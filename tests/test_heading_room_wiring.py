@@ -1,4 +1,4 @@
-"""The heading-room headless check is wired non-blocking, and its CSS fixes stay in place."""
+"""The heading-room headless check is wired in, and its CSS fixes stay in place."""
 
 from __future__ import annotations
 
@@ -10,10 +10,9 @@ LINT = (ROOT / ".github" / "workflows" / "lint.yml").read_text(encoding="utf-8")
 CSS = (ROOT / "style.css").read_text(encoding="utf-8")
 
 
-def test_the_headless_check_is_non_blocking_until_five_clean_real_runs() -> None:
-    # GG 2026-10-30: a new check starts non-blocking; flipping it is a visible, deliberate change.
+def test_the_headless_check_is_blocking() -> None:
     step = LINT.split("Run the heading-room headless test")[1].split("      - name:")[0]
-    assert "continue-on-error: true" in step
+    assert "continue-on-error" not in step  # since 2027-01: tests/test_blocking_browser_tests.py
     assert "node tests/test_heading_room_headless.js" in step
 
 

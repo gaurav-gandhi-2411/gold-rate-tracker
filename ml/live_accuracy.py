@@ -84,9 +84,9 @@ def public_block(
     live_folds: list[dict], ctx: dict[str, Any] | None, flags_js: Path = FLAGS_JS
 ) -> dict[str, Any] | None:
     """What ``forecast.json`` carries, or None: flag off, an unreadable live record, or any error. Never raises."""
-    if not flag_on(flags_js) or ctx is None or ctx.get("failed"):
-        return None
     try:
+        if not flag_on(flags_js) or ctx is None or ctx.get("failed"):
+            return None
         return {
             "schema": 1,
             "min_days": MIN_DAYS,

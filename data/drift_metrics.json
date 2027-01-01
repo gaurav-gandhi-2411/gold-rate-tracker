@@ -1,77 +1,5 @@
 [
   {
-    "ts": "2026-12-01T02:08:30.094799+00:00",
-    "target_time": "2026-12-01T00:00:00+00:00",
-    "actual_ts": "2026-12-01T02:01:25.714Z",
-    "residual": -7.0,
-    "model_version": "nextfix_p3_v1",
-    "baseline_mae": 247.97
-  },
-  {
-    "ts": "2026-12-01T05:16:14.502477+00:00",
-    "target_time": "2026-12-02T00:00:00+00:00",
-    "actual_ts": "2026-12-01T05:11:04.721Z",
-    "residual": 0.0,
-    "model_version": "nextfix_p3_v1",
-    "baseline_mae": 247.97
-  },
-  {
-    "ts": "2026-12-01T05:46:12.628615+00:00",
-    "target_time": "2026-12-02T00:00:00+00:00",
-    "actual_ts": "2026-12-01T05:41:03.661Z",
-    "residual": -129.0,
-    "model_version": "nextfix_p3_v1",
-    "baseline_mae": 247.97
-  },
-  {
-    "ts": "2026-12-01T10:13:18.336974+00:00",
-    "target_time": "2026-12-02T00:00:00+00:00",
-    "actual_ts": "2026-12-01T10:06:11.579Z",
-    "residual": -34.0,
-    "model_version": "nextfix_p3_v1",
-    "baseline_mae": 247.97
-  },
-  {
-    "ts": "2026-12-01T14:27:24.245101+00:00",
-    "target_time": "2026-12-02T00:00:00+00:00",
-    "actual_ts": "2026-12-01T14:21:33.445Z",
-    "residual": 120.0,
-    "model_version": "hold_latest_fix_am_to_pm",
-    "baseline_mae": 247.97
-  },
-  {
-    "ts": "2026-12-01T20:18:32.488025+00:00",
-    "target_time": "2026-12-02T00:00:00+00:00",
-    "actual_ts": "2026-12-01T20:11:26.936Z",
-    "residual": 0.0,
-    "model_version": "hold_latest_fix_pm_to_am",
-    "baseline_mae": 247.97
-  },
-  {
-    "ts": "2026-12-02T02:08:23.615235+00:00",
-    "target_time": "2026-12-02T00:00:00+00:00",
-    "actual_ts": "2026-12-02T02:01:26.054Z",
-    "residual": 0.0,
-    "model_version": "hold_latest_fix_pm_to_am",
-    "baseline_mae": 247.97
-  },
-  {
-    "ts": "2026-12-02T05:17:02.265093+00:00",
-    "target_time": "2026-12-03T00:00:00+00:00",
-    "actual_ts": "2026-12-02T05:11:24.074Z",
-    "residual": 63.0,
-    "model_version": "nextfix_p3_v1",
-    "baseline_mae": 247.97
-  },
-  {
-    "ts": "2026-12-02T05:48:08.535578+00:00",
-    "target_time": "2026-12-03T00:00:00+00:00",
-    "actual_ts": "2026-12-02T05:41:02.816Z",
-    "residual": -132.0,
-    "model_version": "nextfix_p3_v1",
-    "baseline_mae": 247.97
-  },
-  {
     "ts": "2026-12-02T10:11:00.369657+00:00",
     "target_time": "2026-12-03T00:00:00+00:00",
     "actual_ts": "2026-12-02T10:06:08.110Z",
@@ -1100,6 +1028,86 @@
     "target_time": "2026-12-31T00:00:00+00:00",
     "actual_ts": "2026-12-31T00:17:14.174Z",
     "residual": 14.0,
+    "model_version": "nextfix_p3_v1",
+    "baseline_mae": 240.05
+  },
+  {
+    "ts": "2026-12-31T02:12:44.068627+00:00",
+    "target_time": "2027-01-01T00:00:00+00:00",
+    "actual_ts": "2026-12-31T02:01:15.334Z",
+    "residual": 21.0,
+    "model_version": "nextfix_p3_v1",
+    "baseline_mae": 240.05
+  },
+  {
+    "ts": "2026-12-31T05:20:33.660356+00:00",
+    "target_time": "2027-01-01T00:00:00+00:00",
+    "actual_ts": "2026-12-31T05:11:40.114Z",
+    "residual": 13.0,
+    "model_version": "nextfix_p3_v1",
+    "baseline_mae": 240.05
+  },
+  {
+    "ts": "2026-12-31T05:49:11.235337+00:00",
+    "target_time": "2027-01-01T00:00:00+00:00",
+    "actual_ts": "2026-12-31T05:41:13.471Z",
+    "residual": 83.0,
+    "model_version": "nextfix_p3_v1",
+    "baseline_mae": 240.05
+  },
+  {
+    "ts": "2026-12-31T10:16:49.656623+00:00",
+    "target_time": "2027-01-01T00:00:00+00:00",
+    "actual_ts": "2026-12-31T10:06:44.584Z",
+    "residual": -75.0,
+    "model_version": "hourly_pass_through_am_to_pm",
+    "baseline_mae": 240.05
+  },
+  {
+    "ts": "2026-12-31T14:32:02.547481+00:00",
+    "target_time": "2027-01-01T00:00:00+00:00",
+    "actual_ts": "2026-12-31T14:21:42.779Z",
+    "residual": 49.0,
+    "model_version": "hourly_pass_through_pm_to_am",
+    "baseline_mae": 240.05
+  },
+  {
+    "ts": "2026-12-31T20:21:06.322389+00:00",
+    "target_time": "2027-01-01T00:00:00+00:00",
+    "actual_ts": "2026-12-31T20:11:53.067Z",
+    "residual": -43.0,
+    "model_version": "hourly_pass_through_pm_to_am",
+    "baseline_mae": 240.05
+  },
+  {
+    "ts": "2027-01-01T02:11:12.917560+00:00",
+    "target_time": "2027-01-02T00:00:00+00:00",
+    "actual_ts": "2027-01-01T02:01:38.759Z",
+    "residual": -39.0,
+    "model_version": "nextfix_p3_v1",
+    "baseline_mae": 240.05
+  },
+  {
+    "ts": "2027-01-01T05:20:57.326297+00:00",
+    "target_time": "2027-01-02T00:00:00+00:00",
+    "actual_ts": "2027-01-01T05:11:36.681Z",
+    "residual": -39.0,
+    "model_version": "nextfix_p3_v1",
+    "baseline_mae": 240.05
+  },
+  {
+    "ts": "2027-01-01T05:49:17.314896+00:00",
+    "target_time": "2027-01-02T00:00:00+00:00",
+    "actual_ts": "2027-01-01T05:41:12.543Z",
+    "residual": -59.0,
+    "model_version": "nextfix_p3_v1",
+    "baseline_mae": 240.05
+  },
+  {
+    "ts": "2027-01-01T06:21:10.086186+00:00",
+    "target_time": "2027-01-02T00:00:00+00:00",
+    "actual_ts": "2027-01-01T06:12:36.864Z",
+    "residual": -44.0,
     "model_version": "nextfix_p3_v1",
     "baseline_mae": 240.05
   }

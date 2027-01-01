@@ -8,9 +8,9 @@ ROOT = Path(__file__).resolve().parent.parent
 LINT = (ROOT / ".github" / "workflows" / "lint.yml").read_text(encoding="utf-8")
 
 
-def test_the_headless_check_is_non_blocking_until_five_clean_real_runs() -> None:
+def test_the_headless_check_is_blocking() -> None:
     step = LINT.split("Run the share-menu headless test")[1].split("      - name:")[0]
-    assert "continue-on-error: true" in step
+    assert "continue-on-error" not in step  # since 2027-01: tests/test_blocking_browser_tests.py
     assert "node tests/test_share_menu_headless.js" in step
 
 

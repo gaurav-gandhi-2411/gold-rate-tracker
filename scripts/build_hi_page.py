@@ -182,12 +182,13 @@ def page_strings(code: str, text: str, page: str = "") -> dict[str, str]:
 
 
 def fill_text(code: str, strings: str, page_html: str) -> str:
-    """The data-i18n texts in the page's language, as applyStaticStrings() in app.js writes them. A string built by a
-    function (it carries a number) is left as it is until the script runs."""
+    """The data-i18n texts in the page's language, as applyStaticStrings() in app.js writes them. Of a string
+    built by a function (it carries a number), the text it has before the number arrives; with none, left as it is."""
     block = strings[strings.index(f"\n  {code}: {{") :]
 
     def fill(m: re.Match[str]) -> str:
-        said = re.search(rf'\n +{m.group(2)}: ("(?:[^"\\]|\\.)*"),', block)
+        no_number_yet = r"(?:\(params\) => params\n +\? `[^`]*`\n +: )?"
+        said = re.search(rf'\n +{m.group(2)}: {no_number_yet}("(?:[^"\\]|\\.)*"),', block)
         if said is None:
             return m.group(0)
         return m.group(1) + html.escape(json.loads(said.group(1)), quote=False) + m.group(4)

@@ -1,6 +1,6 @@
 # Runbook
 
-Operational procedures for gold-rate-tracker.
+Operational procedures for gold-rate-tracker. For the short version (what runs by itself, GG's dated duties, the look calendar, a one-page incident guide) read [MAINTENANCE_MODE.md](MAINTENANCE_MODE.md) first.
 
 ## Table of contents
 
@@ -776,6 +776,19 @@ and the in-CI dispatch-payload validator were all removed rather than left runni
 permanently degraded state. The scheduled in-CI Playwright scrape + IBJA estimate floor
 are now the sole ingestion path (see [docs/CLEAN_IP_FETCH.md](CLEAN_IP_FETCH.md) for the
 retired setup, kept for historical reference).
+
+---
+
+## Quick reference: pages, switches and tests (2026-12-31)
+
+| Task | How |
+|---|---|
+| Change any page | Edit `index.html` (or the body in `scripts/build_hi_page.py`), then `python scripts/build_hi_page.py`, `python scripts/bump_sw_version.py <version>`, and the first command again |
+| Switch a feature off | Its line in `flags.js` to `false`, then the three commands above |
+| Stop reading a jeweller | [RETAILER_TAKEDOWN.md](RETAILER_TAKEDOWN.md) |
+| See the Worker's windows and its last starts | Its `/status` page. Its address and the redeploy steps are in `worker-deadman/README.md` |
+| See failures behind a green tick | The run's summary, or `python scripts/read_ops_log.py --days 1`: lines that start with "non-blocking" |
+| Apply a look that passed | [WEEKLY_ROUTINE.md](WEEKLY_ROUTINE.md), section 8 |
 
 ---
 

@@ -71,6 +71,7 @@ scripts/screenshot_*.mjs
 /data/adr085_shadow.json
 /data/adr086_shadow.json
 /data/adr088_shadow.json
+/data/adr090_shadow.json
 /data/adr062_kalman_shadow.json
 /data/hourly_live_record.json
 /data/weekly_range_shadow_log.json

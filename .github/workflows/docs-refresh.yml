@@ -101,6 +101,7 @@ jobs:
         run: python scripts/inject_metrics.py --write
 
       - name: Render the model scorecard page
+        id: render_the_model_scorecard_page
         # Item 2g: docs/MODEL_SCORECARD.md is a pure function of data/model_scorecard_weekly.json
         # (written by Weekly Backtest). Stdlib only, so no dependency install is needed here.
         # continue-on-error: true so a render failure never blocks the README marker refresh.
@@ -108,6 +109,7 @@ jobs:
         run: python scripts/build_model_scorecard.py --render-only
 
       - name: Render the weekly model status page
+        id: render_the_weekly_model_status_page
         # ADR 072: docs/MODEL_STATUS.md is a pure function of data/model_status_weekly.json
         # (written by Weekly Backtest). Stdlib only for rendering.
         continue-on-error: true
@@ -170,3 +172,11 @@ jobs:
           # merges with --match-head-commit once every required context is success, and fails loudly after a
           # bounded wait (DOCS_REFRESH_WAIT_MIN, default 20).
           WAIT_MINUTES="${DOCS_REFRESH_WAIT_MIN:-20}" bash "${GITHUB_WORKSPACE}/scripts/bot_pr_merge.sh" "$EXISTING_PR" "$BRANCH" "$(git rev-parse HEAD)"
+      - name: Say which non-blocking steps failed
+        id: nonblocking_report
+        if: always()
+        continue-on-error: true
+        env:
+          STEPS: ${{ toJSON(steps) }}
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/nonblocking_report.py --file

@@ -121,6 +121,7 @@ jobs:
           exit "$code"
 
       - name: Alert on canary failure
+        id: alert_on_canary_failure
         if: failure() && steps.canary.outcome == 'failure'
         continue-on-error: true
         env:
@@ -152,3 +153,11 @@ jobs:
 
           See \`docs/RUNBOOK.md\` for full resolution steps." \
             --label "bug" || true
+      - name: Say which non-blocking steps failed
+        id: nonblocking_report
+        if: always()
+        continue-on-error: true
+        env:
+          STEPS: ${{ toJSON(steps) }}
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/nonblocking_report.py --file
