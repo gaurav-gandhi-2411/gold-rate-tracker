@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
+sys.path[:0] = [str(ROOT / "scripts"), str(ROOT)]  # w2_read imports ops_log by name
 
 
 def state(p3: list[dict[str, Any]], records: dict[str, list[dict[str, Any]]]) -> dict[str, Any]:
@@ -49,10 +49,26 @@ def state(p3: list[dict[str, Any]], records: dict[str, list[dict[str, Any]]]) ->
     }
 
 
+def w2_block(folds: list[dict[str, Any]], unpublished: set[str]) -> dict[str, Any]:
+    """W2's one look was taken on 2027-01-01 (w2-read.yml run 53167686847) on all its days. The same numbers
+    without the unpublished evenings, for description only: the look is not repeated."""
+    from scripts.w2_read import _bucket_stats
+
+    def stats(rows: list[dict[str, Any]]) -> dict[str, Any] | None:
+        return _bucket_stats(rows) if rows else None
+
+    days = {str(f["d0"]) for f in folds}
+    return {
+        "of_its_days_unpublished": sorted(days & unpublished),
+        "all_days": stats(folds),
+        "published_days_only": stats([f for f in folds if str(f["d0"]) not in unpublished]),
+    }
+
+
 def report(
     p3: list[dict[str, Any]],
     records: dict[str, list[dict[str, Any]]],
-    w2_days: set[str],
+    w2: list[dict[str, Any]],
     unpublished: set[str],
 ) -> dict[str, Any]:
     from ml import nextfix
@@ -69,10 +85,7 @@ def report(
         ),
         "before": state(p3, records),
         "after": state(p3_fixed, fixed),
-        "range_test_w2": {
-            "days_recorded": len(w2_days),
-            "of_them_unpublished": sorted(w2_days & unpublished),
-        },
+        "range_test_w2": w2_block(w2, unpublished),
     }
 
 
@@ -87,9 +100,7 @@ def shard_main() -> dict[str, Any]:  # pragma: no cover - needs decrypted data
         **nextfix.load_variant_folds(nextfix.DATA_DIR),
     }
     w2 = json.loads((nextfix.DATA_DIR / nextfix_w2.W2_PATH.name).read_text(encoding="utf-8"))
-    # the days only: W2's widths and hits are not read before its look (ADR 074)
-    days = {str(f["d0"]) for f in w2["folds"]}
-    return report(nextfix.load_oos(nextfix.P3_OOS_PATH), records, days, unpublished)
+    return report(nextfix.load_oos(nextfix.P3_OOS_PATH), records, w2["folds"], unpublished)
 
 
 def main() -> int:  # pragma: no cover - CLI
