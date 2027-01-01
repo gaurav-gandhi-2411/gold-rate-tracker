@@ -44,6 +44,7 @@ tests/test_promotion.py ml.promotion  # reads the clock only to stamp or date a 
 tests/test_retailer_takedown.py ml.drivers  # reads the clock only to stamp or date a record the test compares against the same clock; outcome independent of hour/date in the sweep
 tests/test_schema_contracts.py ml.drivers  # reads the clock only to stamp or date a record the test compares against the same clock; outcome independent of hour/date in the sweep
 tests/test_schema_contracts.py ml.inference  # reads the clock only to stamp or date a record the test compares against the same clock; outcome independent of hour/date in the sweep
+tests/test_shadow_090.py ml.calibration  # fit_calibration stamps its fit_date from the clock; ADR 090 uses only the slope and intercept, and every test passes its own now
 tests/test_shadow_fusion.py ml.shadow_fusion  # reads the clock only to stamp or date a record the test compares against the same clock; outcome independent of hour/date in the sweep
 tests/test_sources_base.py ml.sources.base  # reads the clock only to stamp or date a record the test compares against the same clock; outcome independent of hour/date in the sweep
 tests/test_sources_grt.py ml.sources.grt  # reads the clock only to stamp or date a record the test compares against the same clock; outcome independent of hour/date in the sweep
