@@ -149,6 +149,9 @@ def test_the_published_forecast_has_no_such_key_while_the_flag_is_off(
 
     monkeypatch.setattr(nextfix, "MIN_TRAIN", 40)
     now = datetime(2026, 7, 27, 8, 45, tzinfo=UTC)
+    on = _run_world(tmp_path, now, blank_pm_of_last=True)
+    assert on["accuracy"]["schema"] == 1 and on["accuracy"]["min_days"] == la.MIN_DAYS
+    monkeypatch.setattr(la, "flag_on", lambda *_a: False)
     out = _run_world(tmp_path, now, blank_pm_of_last=True)
     assert out["accuracy"] is None
     monkeypatch.setattr(nextfix, "run", lambda **_k: out)
@@ -159,7 +162,7 @@ def test_the_published_forecast_has_no_such_key_while_the_flag_is_off(
     assert after.pop("accuracy") == {"schema": 1} and after == before
 
 
-def test_it_ships_off() -> None:
-    # turning it on is GG's step: change this line in the same pull request
-    assert la.flag_on() is False
-    assert f"  {la.FLAG}: false," in (ROOT / "flags.js").read_text(encoding="utf-8")
+def test_it_is_on() -> None:
+    # GG turned it on on 2026-12-31; the writer reads the page's own line
+    assert la.flag_on() is True
+    assert f"  {la.FLAG}: true," in (ROOT / "flags.js").read_text(encoding="utf-8")
