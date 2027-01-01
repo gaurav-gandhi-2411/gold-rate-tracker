@@ -432,7 +432,9 @@ jobs:
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 scripts/nonblocking_report.py --copy-from lint.yml
+        run: |
+          python3 scripts/nonblocking_report.py --copy-from lint.yml
+          python3 scripts/nonblocking_report.py --copy-from scrape-tanishq-selfhosted.yml
       - name: Say which non-blocking steps failed
         id: nonblocking_report
         if: always()

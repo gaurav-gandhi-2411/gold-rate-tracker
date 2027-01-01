@@ -131,7 +131,9 @@ def test_the_module_is_inert_nothing_imports_it() -> None:
         # ADR 089's offline research script and its test; nothing live imports either
         "scripts/analysis_research_089.py",
         "tests/test_research_089.py",
-        # ADR 090's frozen-rule test (the writer follows in its own pull request)
+        # ADR 090's writer and its tests (effect guard: tests/test_adr090_effect_guard.py)
+        "ml/shadow_090.py",
+        "tests/test_shadow_090.py",
         "tests/test_adr090_experiment_family.py",
     }
     assert set(out) <= allowed, out

@@ -210,7 +210,7 @@ def _gh(log: str) -> object:
     def fake(args: list[str], **_k: object) -> tuple[int, str, str]:
         path = args[0]
         assert 0 < float(str(_k["timeout"])) <= 20
-        if "shadow-088.yml/runs" in path:
+        if "shadow-088.yml/runs" in path or "shadow-090.yml/runs" in path:
             return 1, "", "no such workflow"
         if "adr082-look.yml/runs" in path:
             assert "status=completed" in path and "branch=master" in path and "per_page=1" in path
@@ -369,6 +369,34 @@ def test_nothing_but_a_short_number_of_silver_days_can_reach_the_note(bad: str) 
     assert lo.counts_line(log.replace('"dates": 7', f'"dates": {bad}'), TAKEN, LATER) is None
 
 
+def _shop_log(days: int = 7) -> str:
+    """The line ADR 090's writer really logs, from its own counting function."""
+    from ml import shadow_090 as sh
+
+    good = {str(a): {"candidate": 1} for a in sh.AGES}
+    entries = [
+        {
+            "target_at": f"2027-01-{d + 2:02d}T05:00:00Z",
+            "ages": good,
+            **({"real": {}} if d < 2 else {}),
+        }
+        for d in range(days)
+    ]
+    counts = sh.count_summary({"entries": entries})
+    source = (ROOT / "ml" / "shadow_090.py").read_text(encoding="utf-8")
+    assert source.count('logger.info("ADR 090 shadow: %s", json.dumps(counts))') == 1
+    return f"{STAMP}INFO:x:ADR 090 shadow: {json.dumps(counts)}\n"
+
+
+def test_the_shop_count_is_read_from_what_its_job_really_logs() -> None:
+    line = lo.counts_line(_shop_log(), TAKEN, LATER)
+    assert line is not None and line.endswith(
+        "shop price while the laptop is off 7 of 120 days, 2 of 20 real gaps."
+    )
+    spoiled = _shop_log().replace('"days": 7', '"days": 0.71')
+    assert lo.counts_line(spoiled, TAKEN, LATER) is None
+
+
 def test_the_note_gets_a_line_from_each_job_and_one_failing_does_not_lose_the_other(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -391,12 +419,13 @@ def test_the_note_gets_a_line_from_each_job_and_one_failing_does_not_lose_the_ot
     head = "Tests not finished yet (day counts only, as of 27 Dec): "
     gold = f"{head}narrower range 8 of 15 days, P4 forecast 7 of 20 days."
     silver = f"{head}silver forecast 7 of 20 days."
+    shop = f"{head}shop price while the laptop is off 7 of 120 days, 2 of 20 real gaps."
     gold_log = f"{STAMP}{BANDS}\n{STAMP}{P4}\n"
-    for g, s, expected in (
-        (gold_log, _silver_log(), [gold, silver]),
-        ("", _silver_log(), [silver]),
-        (gold_log, "", [gold]),
+    for g, s, m, expected in (
+        (gold_log, _silver_log(), _shop_log(), [gold, silver, shop]),
+        ("", _silver_log(), "", [silver]),
+        (gold_log, "", _shop_log(), [gold, shop]),
     ):
-        logs = {"adr082-look.yml": g, "shadow-088.yml": s}
+        logs = {"adr082-look.yml": g, "shadow-088.yml": s, "shadow-090.yml": m}
         assert lo.main(["--out", str(out), "--now", LATER.isoformat()]) == 0
         assert gd.read_looks(out) == expected
