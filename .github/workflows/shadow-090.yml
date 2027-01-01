@@ -40,7 +40,7 @@ jobs:
       - name: Install the writer's dependencies
         # Exactly the versions in ml/requirements-inference.lock (tests/test_workflow_pins_match_lock.py), without the
         # heavy model stack: the page's estimate is fitted with scikit-learn (ml/calibration.py).
-        run: pip install -q numpy==2.4.6 pandas==3.1.1 pyarrow==26.0.1 cryptography==51.0.1 requests==2.34.2 scikit-learn==1.10.0 scipy==1.17.1
+        run: pip install -q numpy==2.4.6 pandas==3.1.2 pyarrow==26.0.1 cryptography==51.0.1 requests==2.34.2 scikit-learn==1.10.0 scipy==1.17.1
 
       - name: Decrypt raw data files (ADR 060)
         uses: ./.github/actions/decrypt-data
