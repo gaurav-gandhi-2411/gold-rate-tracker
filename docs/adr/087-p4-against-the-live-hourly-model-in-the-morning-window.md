@@ -2,6 +2,8 @@
 
 Status: registered 2026-12-20, before any day it counts exists. It counts target PM fixes dated 2026-12-21 or later.
 
+**For information only since 2026-12-31 (GG's decision, before any look).** ADR 082's Interpretation 5 lets ADR 082's own P4 look decide this window alone. The result of this ADR is reported, never before that look, and cannot promote P4. Point 4 of the decision below no longer applies. The frozen rule and its hash are unchanged.
+
 ## Context
 
 GG's brief of 2026-12-20 (item A2) asks for P4 to be promoted per window, against whatever is live in that window:

@@ -77,3 +77,12 @@ def test_any_change_to_a_registered_term_changes_the_hash(path: tuple[str, ...])
         node = node[key]
     node[path[-1]] = f"{node[path[-1]]}x"
     assert ef.rule_hash(rule) != ef.RULE_SHA256
+
+
+def test_the_adr_says_it_can_no_longer_promote() -> None:
+    """GG, 2026-12-31: ADR 082's own P4 look decides this window alone; this test is for information."""
+    text = " ".join(ADR.read_text(encoding="utf-8").split())
+    assert "For information only since 2026-12-31" in text and "cannot promote P4" in text
+    # it had no look tool on that day; one that could switch P4 on must not appear
+    for path in sorted((ROOT / "scripts").glob("*.py")):
+        assert "experiment_family_087" not in path.read_text(encoding="utf-8"), path.name

@@ -2,31 +2,6 @@
 
 Open items only, most urgent first. What runs by itself and your dated duties are in `docs/MAINTENANCE_MODE.md`. Items that are done were removed on 2026-12-30; they are in this file's git history.
 
-## DECISIONS for GG, before the P4 look (~2027-01-13): one test or two after the morning rate, and the window P4 cannot be tested in
-
-**What the frozen rule allows** (ADR 082, Interpretation 2, hash `1aa9c560...`). P4 is always a forecast made in a window; "morning" below means **made after the morning rate, about the same day's afternoon rate**.
-
-| Forecast made | About | P4 against | Can it be promoted? | Wired? |
-|---|---|---|---|---|
-| After the US close | the next afternoon rate | P3 | yes | yes, off |
-| After the morning rate | the same day's afternoon rate | hourly model, beta 0.5 | yes | yes, off |
-| After the afternoon rate | the next morning rate | hourly model, beta 0.5 | **no** | no |
-| After the US close | the next morning rate | nothing: P3 forecasts the afternoon rate there | **no** | no |
-
-The frozen words for the two "no" rows (`p4_not_testable`, marked "CC's reading"): "AM-target entries are never in a window whose live model forecasts the AM fix (all AM issue slots are at or after 22:15Z, inside after_us_close, where P3 forecasts the next PM fix), and no ADR 082 issue slot falls in after_afternoon_rate (from the PM fix to 22:15Z). So P4 is tested in two windows, after_us_close and after_morning_rate, and cannot be promoted in after_afternoon_rate on this registration."
-
-Your rule of 2026-12-20 names both daytime windows. The shadow has never logged a P4 forecast between the afternoon rate and the US close, so there is nothing to score for the second one.
-
-**Decision 1. Two registered tests cover P4 after the morning rate.** ADR 087 (#4907, 2026-12-20 early) judges it by rule v7, which may look every day from day 20 to day 180. Interpretation 2, decided by you later that day, judges the same window once and calls a failing look final. If both stand, P4 could fail on ~01-13 and still be promoted later by ADR 087.
-- (a) Interpretation 2 alone decides. ADR 087 is closed unread, before any look. **CC's recommendation:** it is your later and more specific decision, and one test keeps the error rate you chose. ADR 087 has no look tool, so nothing is lost.
-- (b) Both stand, and the total error rate for this window is higher than 5%.
-
-**Decision 2. P4 after the afternoon rate.**
-- (a) Register a new forward test: new issue times between 11:30 and 22:15 UTC for the next morning rate, against the hourly model, the same statistics, at least 20 forward days from its own start. It needs its own frozen rule and writer. It does not touch ADR 082.
-- (b) Leave the hourly model there and decide after the January look. **CC's recommendation:** if P4 fails its first look, the second test is not worth building; if it passes, start (a) then.
-
-Until you answer, neither ADR changes and nothing extra is built. Reply e.g. "P4: 1a 2b".
-
 ## DECISION: which price to show when the laptop is off
 
 Built and switched off in https://github.com/gaurav-gandhi-2411/gold-rate-tracker/pull/5415. When Tanishq's price is old, the page can show Malabar's listed 22K rate, named and dated, with our estimate beside it.
