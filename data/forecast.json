@@ -1,5 +1,5 @@
 {
-  "predicted_at": "2027-01-01T17:31:01.474298+00:00",
+  "predicted_at": "2027-01-01T20:19:32.313187+00:00",
   "target_window": "5d",
   "headline": {
     "method": "hold_latest_fix_pm_to_am",
@@ -26,7 +26,7 @@
     }
   },
   "driver_context": {
-    "computed_at": "2027-01-01T17:31:02.229320+00:00",
+    "computed_at": "2027-01-01T20:19:33.342350+00:00",
     "macro_staleness_days": 0.0,
     "macro_fresh": true,
     "premium_threshold_pct": 15.0,
@@ -37,14 +37,14 @@
         "t0_date": "2026-12-28",
         "t1_date": "2027-01-01",
         "delta_pct_ibja": -0.727,
-        "delta_pct_gold_usd": -0.697,
+        "delta_pct_gold_usd": -0.689,
         "delta_pct_usdinr": 0.064,
-        "delta_pct_premium": -0.094,
+        "delta_pct_premium": -0.103,
         "total_move_rs_per_g": -130.0,
-        "gold_usd_contrib_rs_per_g": -124.6,
+        "gold_usd_contrib_rs_per_g": -123.1,
         "usdinr_contrib_rs_per_g": 11.5,
-        "premium_contrib_rs_per_g": -16.9,
-        "premium_share_pct": 13.0,
+        "premium_contrib_rs_per_g": -18.4,
+        "premium_share_pct": 14.1,
         "attribution_valid": true,
         "attribution_valid_reason": "clean \u2014 premium share within threshold"
       },
@@ -53,16 +53,16 @@
         "t0_date": "2026-12-02",
         "t1_date": "2027-01-01",
         "delta_pct_ibja": -0.879,
-        "delta_pct_gold_usd": -1.877,
+        "delta_pct_gold_usd": -1.88,
         "delta_pct_usdinr": 0.617,
-        "delta_pct_premium": 0.382,
+        "delta_pct_premium": 0.385,
         "total_move_rs_per_g": -220.0,
-        "gold_usd_contrib_rs_per_g": -470.0,
+        "gold_usd_contrib_rs_per_g": -470.7,
         "usdinr_contrib_rs_per_g": 154.4,
-        "premium_contrib_rs_per_g": 95.6,
-        "premium_share_pct": 43.5,
+        "premium_contrib_rs_per_g": 96.3,
+        "premium_share_pct": 43.8,
         "attribution_valid": false,
-        "attribution_valid_reason": "premium share 43.5% exceeds 15% threshold"
+        "attribution_valid_reason": "premium share 43.8% exceeds 15% threshold"
       }
     },
     "driver_state": {
@@ -73,9 +73,9 @@
     },
     "alignment": "intraday_at_fix"
   },
-  "real_readings_count": 1138,
+  "real_readings_count": 1139,
   "current_22k": 11585,
-  "scraped_at": "2027-01-01T14:21:48.124Z",
+  "scraped_at": "2027-01-01T20:11:30.894Z",
   "price_source": "tanishq_scrape",
   "est_low": null,
   "est_high": null,
