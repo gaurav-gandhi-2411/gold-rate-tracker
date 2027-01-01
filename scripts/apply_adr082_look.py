@@ -64,6 +64,8 @@ def winner(look: str, res: dict[str, Any]) -> list[str]:
         if won != res["promoted"]:
             raise ValueError(f"the result says {res['promoted']}, its numbers say {won}")
         return [won] if won else []
+    if res["interpretation_6_sha256"] != lk.INTERPRETATION_6_SHA256:
+        raise ValueError("the result was made under another rule")
     if set(res["windows"]) != set(lk.P4_WINDOWS) or any(
         r["paired_days"] < lk.P4_DAYS_NEEDED for r in res["windows"].values()
     ):

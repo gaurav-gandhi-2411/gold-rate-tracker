@@ -180,6 +180,45 @@ Nobody had read or scored a shadow entry when this was recorded; only the day co
 
 SHA-256 of `INTERPRETATION_5` (sorted-key compact JSON): `f1d6b0f41679c1f9930b6e4ee7a519fd7d73aef0ceed76e6dedc68c4c3037ce2`.
 
+## Interpretation 6 (2027-01-01, GG's decision on the number of days, made before any P4 entry was read)
+
+P4's one look was due at 20 paired days per window. The diagnosis of 2027-01-01 estimated that a P4 as good as its backtest would pass about 23% of the time, and a fail is final. GG decided:
+
+> P4's LOOK IS UNDERPOWERED (about 23% chance of passing at 20 days even if P4 is as good as its backtest, and a fail is final). No P4 shadow data has been read - confirm that with a cited enumeration. Then record a dated interpretation in ADR 082, with its own hash, BEFORE any P4 data is read: raise the minimum forward days per window to the number that gives about 80% power at the backtest effect size (report power at 20, 30, 40, 60 days from a simulation on pre-registration data only), capped at 60 days. Alpha, the test (HLN-corrected DM, one-sided), BH across windows and the demotion protections do not change. State the new projected look date. This makes the test fairer, not easier: a model with no real edge is no more likely to pass.
+
+1. **P4's look needs 60 paired target fixes in each tested window**, not 20. It is still one look, on the first day both windows have them, and a failing look is final.
+2. **How 60 was found.** Rule, committed before the simulation ran: the smallest multiple of 5 from 20 that gives 80% power after the US close at the backtest's effect, at most 60. The cap binds: **80% is not reached at 60 days.**
+
+| Paired days | P4 as good as its backtest, after the US close | P4 half as good | P4 with no edge (after the US close / either window) |
+|---|---|---|---|
+| 20 | 19.7% | 7.8% | 2.4% / 2.8% |
+| 30 | 27.8% | 10.7% | 2.9% / 3.5% |
+| 40 | 33.4% | 12.0% | 2.4% / 2.9% |
+| 60 | 46.1% | 14.3% | 2.2% / 3.0% |
+
+   Beyond the cap: 57.2% at 80, 67.1% at 100, 74.9% at 120, 83.7% at 150.
+
+3. **After the morning rate there is nothing to detect in the backtest.** P4 and the hourly model miss by the same amount there (mean difference 0.0 basis points, 231 days, p 0.50), so P4 passes that window in 0.6% to 1.8% of paths at any length. The same 60 days apply because both windows are judged together on one day.
+4. **Nothing else changes:** the one-sided HLN-corrected Diebold-Mariano test, Benjamini-Hochberg at 0.05 over the two windows, the comparators, the band look at 15 days, and every demotion protection.
+5. **New look date.** After the US close 9 days were paired on 2026-12-31. If every later weekday adds one, the 60th is **2027-03-12**. So far 9 of 13 weekdays did; at that rate it is about 2027-04-14 (**INFERRED**).
+6. **What this gives up.** A P4 as good as its backtest is still more likely to fail than to pass. The choice was made knowing that; a longer test would be a new decision, and after any P4 entry is read it can no longer be made.
+
+Source: [run 53166083059](https://github.com/gaurav-gandhi-2411/gold-rate-tracker/actions/runs/53166083059) at `f089f346`, `reports/adr082_p4_power/run_53166083059.json`. Afternoon rates published before 2026-12-14 only: 149 days after the US close (effect 13.4 basis points, standard deviation 54.8, p 0.003), 231 after the morning rate. Days were drawn in blocks of 4, 10,000 paths, seed 42. Blocks of 1, 2 and 8 days give 49%, 46% and 45% at 60 days. P3's side uses its stored record, re-run days included, so the backtest effect carries any advantage from ideas that were chosen on these same days.
+
+**No P4 entry had been read or scored.** What was checked on 2027-01-01:
+
+| What could have read it | What it did |
+|---|---|
+| The look tool, all 8 runs of `adr082-look.yml`: 52149084774, 52378781368, 52421929831, 52629621929, 52824382543, 52855800121, 53033349496, 53049741503 | Each log was opened. Each says "counts only" for both looks, and none has an `ADR082-RESULT` line. The tool counts days before it reads a price |
+| The writer, `ml/shadow_082.py` in `check-price.yml` | Logs counts and dates, by its code |
+| Other code: a search of every branch for the record's name | Only `check-price.yml`, `adr082-look.yml`, the writer, the look tool, the encryption script and tests. The effect guard fails on any other file |
+| The 31 `analysis.yml` runs from 2026-12-14 to this decision, searched at each run's own commit | No analysis script names the record. The ones that compute P4 stop at 2026-12-14 (ADR 089, the band monitor), or ran before the first entry (the R4c scale, the unexplained misses) |
+| Anyone outside GitHub | The record is encrypted; the key exists only as a repository secret |
+
+**Known when this was decided:** the day counts, and P3's own errors on these same evenings, which the public accuracy table and the diagnosis of 2027-01-01 show. P3 is P4's comparator after the US close, and it has done worse since late November. So one side of the comparison had been seen. That gives no one the result, and it does not favour P4: a longer test passes a P4 with no edge no more often.
+
+SHA-256 of `INTERPRETATION_6` (sorted-key compact JSON): `36ea73316f2545939e0684514ae14d77c034b24b7a6d2379ff28768369fbac8e`.
+
 ## Notes of 2026-12-27 (made before any look; no rule changes)
 
 **1. The middle of the card's range (GG's decision).** The range is symmetric in ln price around P4, so anyone can work out P4's value from its two ends to within about a rupee. GG accepts this: the band is what is tested and shown, and the site never presents the midpoint as its forecast. Nothing changes in the card.
@@ -187,7 +226,7 @@ SHA-256 of `INTERPRETATION_5` (sorted-key compact JSON): `f1d6b0f41679c1f9930b6e
 **2. How the looks are taken.** The dry run of the promotion path found that nobody could have taken the look: the record is readable only on the runner, and a test forbade any workflow from running the look tool. So:
 
 - `adr082-look.yml` runs `scripts/adr082_look_run.py` daily at 17:10 UTC, and `check-price.yml` starts it when GitHub skipped it. Before a look's day it prints counts only. A taken look writes one ops-log line, then prints aggregates, and appears once, with its numbers, in the next daily summary. If the ops log cannot be read or written the run fails and prints no result.
-- **One look, whatever day the run happens (CC's reading of "one look, on the first day", Interpretation 2, point 5).** The look day is the first target day by which every tested group has its registered number of distinct paired fixes: 15 for the bands, 20 in both windows for P4. Entries for later targets are left out. On the day itself this changes nothing. If a run is missed, a later run gives the same answer as one on time, provided every earlier target was already resolved when the first run would have looked. A target resolved late can move the look day. The first run that finds enough days is the look, and it is not repeated.
+- **One look, whatever day the run happens (CC's reading of "one look, on the first day", Interpretation 2, point 5).** The look day is the first target day by which every tested group has its registered number of distinct paired fixes: 15 for the bands, 20 in both windows for P4 (60 since Interpretation 6). Entries for later targets are left out. On the day itself this changes nothing. If a run is missed, a later run gives the same answer as one on time, provided every earlier target was already resolved when the first run would have looked. A target resolved late can move the look day. The first run that finds enough days is the look, and it is not repeated.
 - `scripts/apply_adr082_look.py` turns the result into the change: the switches for a winner, or only the result file under `reports/` when nothing passed. It works out the winner again from the numbers and refuses a result that disagrees.
 - The effect guard used to require the switches to be off. It now lets a switch be on only when the committed result of its look promotes exactly that band or window.
 
@@ -206,7 +245,7 @@ SHA-256 of `INTERPRETATION_5` (sorted-key compact JSON): `f1d6b0f41679c1f9930b6e
 
 ## Consequences
 
-- Earliest look: about 15 paired forward days for a band and 20 real days for P4, counting weekdays with a published PM fix from 2026-12-15:
+- Earliest look (as registered; P4 needs 60 since Interpretation 6): about 15 paired forward days for a band and 20 real days for P4, counting weekdays with a published PM fix from 2026-12-15:
   15 days is 2027-01-04 and 20 days is 2027-01-11 with no IBJA holidays; each holiday (Dec 25, Jan 1 are candidates) moves them one day later.
 - The backtest wins are not live evidence; E3c is expected to need no change but may over-cover again (it did in the backtest) and then fail the Wilson
   gate; that result would be final for this registration.

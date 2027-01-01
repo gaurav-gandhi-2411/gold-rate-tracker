@@ -468,7 +468,8 @@ def update(
     return rec
 
 
-BAND_DAYS_NEEDED, P4_DAYS_NEEDED = 15, 20  # RULE["promotion"] and RULE["look"]["earliest"]
+# RULE["promotion"] for the bands; Interpretation 6 for P4 (60; RULE had 20)
+BAND_DAYS_NEEDED, P4_DAYS_NEEDED = 15, 60
 
 
 def paired_day_counts(rec: dict[str, Any], p3_folds: list[dict[str, Any]]) -> dict[str, Any]:

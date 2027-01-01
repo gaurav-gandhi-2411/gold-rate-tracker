@@ -470,7 +470,7 @@ def test_an_error_in_a_look_is_reported_without_its_text(tmp_path, ops, monkeypa
 def test_p4s_outcome_switches_only_the_windows_that_passed(tmp_path, ops) -> None:
     from tests.test_look_adr082 import p4_world
 
-    rec, folds = p4_world(n_days=20)
+    rec, folds = p4_world(n_days=60)
     res = lk.p4_look(rec, folds)
     assert res["promoted_in"] == list(lk.P4_WINDOWS)
     sentence = run.p4_sentence(res)
@@ -486,7 +486,7 @@ def test_p4s_outcome_switches_only_the_windows_that_passed(tmp_path, ops) -> Non
         sorted(lk.P4_WINDOWS),
         False,
     )  # the page flag is the band's
-    worse = lk.p4_look(*p4_world(n_days=20, p4_better=False))
+    worse = lk.p4_look(*p4_world(n_days=60, p4_better=False))
     assert run.p4_sentence(worse).startswith("P4 did not pass and nothing changes: ")
     assert ap.winner("p4", worse) == []
 
@@ -553,7 +553,7 @@ def test_the_winner_needs_the_wilson_interval_and_the_joint_p_value_rule() -> No
     assert ap.winner("bands", {**many, "promoted": None}) == []
     from tests.test_look_adr082 import p4_world
 
-    p4 = json.loads(json.dumps(lk.p4_look(*p4_world(n_days=20)), default=float))
+    p4 = json.loads(json.dumps(lk.p4_look(*p4_world(n_days=60)), default=float))
     a, b = lk.P4_WINDOWS
     for pa, pb, wins in ((0.03, 0.2, []), (0.03, 0.04, [a, b]), (0.02, 0.2, [a])):
         p4["windows"][a]["dm"]["p"], p4["windows"][b]["dm"]["p"] = pa, pb

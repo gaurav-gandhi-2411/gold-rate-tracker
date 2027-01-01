@@ -29,7 +29,8 @@ The P4 look (ADR 082 "Interpretation 2"): P4 replaces only the point forecast, p
   with P3's live fold for the same PM fix; after_morning_rate with the hourly model (beta 0.5).
   AM-target entries and after_afternoon_rate have no comparable live model on this registration.
 - Loss: absolute ln-price error, averaged within each target fix. The same one-sided HLN DM per
-  window, Benjamini-Hochberg at q 0.05 across the tested windows, at least 20 paired fixes in each.
+  window, Benjamini-Hochberg at q 0.05 across the tested windows, at least 60 paired fixes in each
+  (Interpretation 6; it was 20).
 """
 
 from __future__ import annotations
@@ -60,7 +61,8 @@ DM_P_MAX = 0.025  # 0.05 one-sided, Bonferroni over the 2 bands
 BANDS = {"E3c": "half_e3c", "R4c": "half_r4c"}
 
 INTERPRETATION_2_SHA256 = "1aa9c560ad475251c6641b9de9485aec80b0e355b79b35af37a260c3de4e1c5a"
-P4_DAYS_NEEDED = 20  # per tested window (Interpretation 2)
+INTERPRETATION_6_SHA256 = "36ea73316f2545939e0684514ae14d77c034b24b7a6d2379ff28768369fbac8e"
+P4_DAYS_NEEDED = 60  # per tested window (Interpretation 6, GG 2027-01-01; Interpretation 2 had 20)
 BH_Q = 0.05  # Benjamini-Hochberg level across the windows (ADR 081's level)
 HOURLY_BETA = 0.5  # ADR 083's live hourly model
 US_CLOSE_UTC = (22, 15)  # ml.nextfix.US_CLOSE_UTC; a test pins the copies
@@ -350,6 +352,7 @@ def p4_look(rec: dict[str, Any], folds: list[dict[str, Any]]) -> dict[str, Any]:
     out: dict[str, Any] = {
         "rule_sha256": RULE_SHA256,
         "interpretation_2_sha256": INTERPRETATION_2_SHA256,
+        "interpretation_6_sha256": INTERPRETATION_6_SHA256,
         "look_day": last,
         "windows": {},
         "not_testable": ["after_afternoon_rate", "AM-target entries"],

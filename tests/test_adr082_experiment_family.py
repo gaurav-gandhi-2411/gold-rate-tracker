@@ -136,7 +136,7 @@ def test_interpretation_2_quotes_gg_and_leaves_earlier_hashes_unchanged() -> Non
 
 
 def test_the_look_tool_applies_interpretation_2_numbers() -> None:
-    assert lk.DM_P_MAX == 0.025 and lk.P4_DAYS_NEEDED == 20 and lk.BH_Q == 0.05
+    assert lk.DM_P_MAX == 0.025 and lk.BH_Q == 0.05  # its 20 days: Interpretation 6
     assert lk.P4_WINDOWS == ("after_us_close", "after_morning_rate")
 
 
@@ -180,3 +180,39 @@ def test_any_change_to_interpretation_5_changes_its_hash(key: str) -> None:
     interp = copy.deepcopy(ef.INTERPRETATION_5)
     interp[key] = "changed"
     assert ef.interpretation_hash(interp) != ef.INTERPRETATION_5_SHA256
+
+
+# --- Interpretation 6 (GG, 2027-01-01) --------------------------------------------------------------------
+
+
+def test_interpretation_6_is_frozen_by_its_own_hash_and_quotes_gg() -> None:
+    i = ef.INTERPRETATION_6
+    assert ef.interpretation_hash(i) == ef.INTERPRETATION_6_SHA256 == lk.INTERPRETATION_6_SHA256
+    text = ADR.read_text(encoding="utf-8")
+    assert ef.INTERPRETATION_6_SHA256 in text and "## Interpretation 6 (2027-01-01" in text
+    assert i["decided_by"] == "GG" and i["made_before_any_look"] is True
+    assert i["gg"] in text  # GG's words, verbatim
+
+
+def test_every_count_of_p4_days_is_interpretation_6s_and_the_test_itself_is_not_changed() -> None:
+    from ml import shadow_082
+
+    need = ef.INTERPRETATION_6["p4_days_needed"]
+    assert need == lk.P4_DAYS_NEEDED == shadow_082.P4_DAYS_NEEDED == 60
+    assert lk.BAND_DAYS_NEEDED == shadow_082.BAND_DAYS_NEEDED == 15
+    assert ef.interpretation_hash(ef.INTERPRETATION_2) == ef.INTERPRETATION_2_SHA256
+    assert ef.interpretation_hash(ef.INTERPRETATION_5) == ef.INTERPRETATION_5_SHA256
+
+
+def test_interpretation_6_gives_the_numbers_of_the_committed_power_run() -> None:
+    import json
+
+    rep = json.loads((ROOT / "reports/adr082_p4_power/run_53166083059.json").read_text("utf-8"))
+    power = {int(n): r["after_us_close"] for n, r in rep["power"].items()}
+    assert rep["chosen_days"] == ef.INTERPRETATION_6["p4_days_needed"]
+    assert rep["target_met_within_cap"] is False
+    for n in (20, 30, 40, 60):
+        assert f"{100 * power[n]:.1f}% at {n}" in ef.INTERPRETATION_6["why_60"]
+    # no easier without an edge: at 60 days a model with none passes no more often than at 20 (+ noise)
+    none = {int(n): r["after_us_close"] for n, r in rep["no_edge_passes"].items()}
+    assert none[60] <= none[20] + 0.005

@@ -224,3 +224,26 @@ INTERPRETATION_5: dict[str, Any] = {
 }
 
 INTERPRETATION_5_SHA256 = "f1d6b0f41679c1f9930b6e4ee7a519fd7d73aef0ceed76e6dedc68c4c3037ce2"
+
+
+# ── Interpretation 6 (GG's decision of 2027-01-01, before any P4 entry was read) ──────────────────────
+INTERPRETATION_6: dict[str, Any] = {
+    "adr": "082",
+    "interpretation": 6,
+    "decided": "2027-01-01",
+    "decided_by": "GG",
+    "made_before_any_look": True,
+    "applies_to": "the number of paired target fixes P4's one look needs in each tested window; it replaces the 20 of "
+    "Interpretation 2. RULE (hash ebe26ed3...) and Interpretations 1 to 5 are otherwise unchanged",
+    "gg": "P4's LOOK IS UNDERPOWERED (about 23% chance of passing at 20 days even if P4 is as good as its backtest, and a fail is final). No P4 shadow data has been read - confirm that with a cited enumeration. Then record a dated interpretation in ADR 082, with its own hash, BEFORE any P4 data is read: raise the minimum forward days per window to the number that gives about 80% power at the backtest effect size (report power at 20, 30, 40, 60 days from a simulation on pre-registration data only), capped at 60 days. Alpha, the test (HLN-corrected DM, one-sided), BH across windows and the demotion protections do not change. State the new projected look date. This makes the test fairer, not easier: a model with no real edge is no more likely to pass.",
+    "p4_days_needed": 60,
+    "why_60": "the smallest multiple of 5 from 20 that gives 80% power after the US close, capped at 60. Power there "
+    "is 19.7% at 20 days, 27.8% at 30, 33.4% at 40 and 46.1% at 60, so the cap binds and 80% is not reached",
+    "power_run": "analysis.yml run 53166083059 at f089f346 (scripts/analysis_p4_power.py), rates published before "
+    "2026-12-14 only; the rule for choosing was committed before the run",
+    "unchanged": "one look on the first day both windows have the number, a failing look is final, the one-sided "
+    "HLN-corrected Diebold-Mariano test, Benjamini-Hochberg at 0.05 over the two windows, the comparators, the "
+    "band look (15 days) and every demotion protection",
+}
+
+INTERPRETATION_6_SHA256 = "36ea73316f2545939e0684514ae14d77c034b24b7a6d2379ff28768369fbac8e"

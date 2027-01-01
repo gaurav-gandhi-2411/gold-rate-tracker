@@ -193,7 +193,7 @@ def test_a_later_run_scores_the_same_days_and_gives_the_same_answer() -> None:
 def test_the_p4_look_day_waits_for_both_windows_and_ignores_later_days() -> None:
     assert lk.cutoff_day([{"1", "2", "3"}, {"2", "4", "5"}], 2) == "4"
     assert lk.cutoff_day([{"1", "2"}, {"2"}], 2) is None
-    rec, folds = p4_world(n_days=30)
+    rec, folds = p4_world(n_days=70)
     out = lk.p4_look(rec, folds)
     kept = {**rec, "entries": [e for e in rec["entries"] if e["target_date"] <= out["look_day"]]}
     assert lk.p4_look(kept, folds) == out
@@ -221,7 +221,7 @@ def _pm_entry(
     }  # fmt: skip
 
 
-def p4_world(n_days: int = 22, p4_better: bool = True, seed: int = 42) -> tuple[dict, list[dict]]:
+def p4_world(n_days: int = 62, p4_better: bool = True, seed: int = 42) -> tuple[dict, list[dict]]:
     """Live P3 folds and PM-target entries in both tested windows: slot 0 at 22:15Z the day before
     (last fix = the previous PM, after_us_close) and slots 1-3 on the target day (last fix = that
     day's AM fix at 06:30Z, after_morning_rate). In each window one forecast is `small` away from
@@ -271,11 +271,11 @@ def test_an_entry_belongs_to_the_window_live_at_its_slot(
     assert lk.window_of({"last_fix_at": last_fix_at, "issued_for": issued_for}) == want
 
 
-def test_p4_refuses_before_20_days_in_every_window_without_reading_a_price() -> None:
-    rec, folds = p4_world(n_days=19)
+def test_p4_refuses_before_60_days_in_every_window_without_reading_a_price() -> None:
+    rec, folds = p4_world(n_days=59)
     for e in rec["entries"]:
         del e["last_fix"]  # any scoring would raise KeyError, not TooEarlyError
-    with pytest.raises(lk.TooEarlyError, match="after_us_close: 19 paired days"):
+    with pytest.raises(lk.TooEarlyError, match="after_us_close: 59 paired days"):
         lk.p4_look(rec, folds)
 
 
@@ -293,7 +293,7 @@ def test_p4_pairs_only_pm_targets_and_live_p3_folds_in_the_close_window() -> Non
     assert set(by) == set(lk.P4_WINDOWS)
     assert all(e["kind"] == "PM" for w in by for e in by[w])
     assert {e["target_date"] for e in by["after_us_close"]} == {f["d1"] for f in folds[1:]}
-    assert len(by["after_morning_rate"]) == 22 * 3
+    assert len(by["after_morning_rate"]) == 62 * 3
 
 
 def test_band_dm_n_is_distinct_target_fixes_not_entries() -> None:
@@ -314,9 +314,9 @@ def test_a_morning_entry_off_an_earlier_days_am_fix_has_no_comparator() -> None:
 def test_p4_n_is_distinct_target_fixes_per_window() -> None:
     out = lk.p4_look(*p4_world())
     for w in lk.P4_WINDOWS:
-        assert out["windows"][w]["paired_days"] == 20  # the look day, not the 22 on record
-        assert out["windows"][w]["dm"]["n"] == 20  # the 3 morning entries of a fix count once
-    assert out["windows"]["after_morning_rate"]["paired_entries"] == 60
+        assert out["windows"][w]["paired_days"] == 60  # the look day, not the 62 on record
+        assert out["windows"][w]["dm"]["n"] == 60  # the 3 morning entries of a fix count once
+    assert out["windows"]["after_morning_rate"]["paired_entries"] == 180
 
 
 def test_p4_comparators_are_p3_after_the_close_and_the_hourly_model_in_the_morning() -> None:
