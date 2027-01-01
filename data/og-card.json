@@ -1,12 +1,12 @@
 {
   "kind": "tanishq",
-  "price": 11600,
-  "price_text": "11,600",
+  "price": 11585,
+  "price_text": "11,585",
   "approx": false,
   "label": "Tanishq's listed 22K rate",
-  "as_of": "2027-01-01T05:11:36.681Z",
+  "as_of": "2027-01-01T05:41:12.543Z",
   "verdict": "down",
   "verdict_text": "Getting cheaper this week",
-  "card_text": "Gold Tracker gaurav-gandhi-2411.github.io/gold-rate-tracker TODAY'S RATE AND THIS WEEK'S TREND ₹11,600 Tanishq's listed 22K rate · per gram ↓ Getting cheaper this week 7-DAY TREND (ESTIMATE) ₹11,486 ₹11,729 Price as of 1 Jan, 10:41 IST 1134 readings since Apr 2026 Not financial advice · Rates indicative",
-  "built_at": "2027-01-01T05:28:00.646Z"
+  "card_text": "Gold Tracker gaurav-gandhi-2411.github.io/gold-rate-tracker TODAY'S RATE AND THIS WEEK'S TREND ₹11,585 Tanishq's listed 22K rate · per gram ↓ Getting cheaper this week 7-DAY TREND (ESTIMATE) ₹11,486 ₹11,729 Price as of 1 Jan, 11:11 IST 1135 readings since Apr 2026 Not financial advice · Rates indicative",
+  "built_at": "2027-01-01T05:56:21.139Z"
 }
