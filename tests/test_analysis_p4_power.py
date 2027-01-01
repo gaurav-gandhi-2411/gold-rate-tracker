@@ -81,3 +81,28 @@ def test_only_rates_before_the_registration_count_and_each_goes_to_its_window() 
     assert list(got["after_us_close"]) == list(got["after_morning_rate"]) == ["2026-12-11"]
     assert got["after_us_close"]["2026-12-11"] == pytest.approx(0.01)
     assert got["after_morning_rate"]["2026-12-11"] == pytest.approx(0.005)
+
+
+def test_the_stress_cases_show_the_size_problem_and_the_calibrated_boundaries_fix_it(monkeypatch):
+    monkeypatch.setattr(pw, "STRESS_PATHS", 20_000)
+    d = np.random.default_rng(1).standard_normal((147, 2))
+    rho = {"strong": (0.5, 0.5)}
+    look = pw.stress(d, rho, pw.P4_BOUNDS)
+    cal = pw.stress(d, rho, pw.CALIBRATED)
+    assert look["normal days, windows independent"] > 0.053
+    assert cal["normal days, windows independent"] < 0.054
+    assert all(cal[k] <= look[k] for k in look)
+    assert look["normal days, dependence strong"] > look["normal days"]
+    assert all(
+        c <= o for m in pw.P4_LOOKS for c, o in zip(pw.CALIBRATED[m], pw.P4_BOUNDS[m], strict=True)
+    )
+
+
+def test_shape_measures_skew_and_dependence():
+    rng = np.random.default_rng(2)
+    z = rng.standard_normal(4000)
+    y = z.copy()
+    for t in range(1, len(y)):
+        y[t] += 0.5 * y[t - 1]
+    assert pw.shape(y)["autocorrelation_days_1_to_5"][0] == pytest.approx(0.5, abs=0.05)
+    assert pw.shape(np.exp(z))["skew"] > 2 and abs(pw.shape(z)["skew"]) < 0.2

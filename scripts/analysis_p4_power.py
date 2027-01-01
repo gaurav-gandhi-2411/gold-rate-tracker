@@ -15,6 +15,14 @@ Fixed before the first run of this design:
   window has EXTRA more days at each look (it has had more so far). One case above 5%: nothing merges (GG);
 - also reported, never used to decide: power at the effect and at half of it, per look, and one look at 150 days.
 
+Stress cases, added on 2027-01-01 after the independent check and fixed before their first run. The resampled days carry
+the backtest's own skew; the check found that the test passes too often on plain normal days. So the same looks are also
+run with no edge on: the real days with random signs; normal days, the two windows independent or correlated as in the
+sample; normal days where a day depends on the one before, as strongly as measured and at the upper end of its 95%
+interval (never below zero). Each case is run with the boundaries of the look and with CALIBRATED: the same spending
+function, but solved for the law the test statistic really has on 60, 100 and 150 independent normal days.
+- SUPPORTED means every case of ``may_merge`` AND every stress case is at most NOMINAL plus two simulation errors (STRESS_TOL).
+
 CI only (analysis.yml option p4_power). Output: means, counts and shares; no price.
 """
 
@@ -51,6 +59,9 @@ EXTRA = 10
 NOMINAL = 0.05
 HUGE = 0.05  # ln price: passes at the first look
 HOURLY_BETA = 0.5
+CALIBRATED = {60: (0.0001, 0.00082), 100: (0.00364, 0.01143), 150: (0.01921, 0.03955)}
+STRESS_PATHS = 100_000
+STRESS_TOL = 0.0014  # 2 * sqrt(0.05 * 0.95 / STRESS_PATHS)
 
 
 def p_values(d: np.ndarray) -> np.ndarray:
@@ -110,6 +121,83 @@ def simulate(
         k: {str(m): round(float(((v > 0) & (v <= i)).mean()), 4) for i, m in enumerate(looks, 1)}
         for k, v in share.items()
     }
+
+
+def shape(x: np.ndarray) -> dict[str, Any]:
+    """Skew and day-to-day dependence of one window's differences. No price."""
+    c = (x - x.mean()) / x.std()
+    acf = [float((c[j:] * c[:-j]).sum() / len(c)) for j in range(1, 6)]
+    return {
+        "skew": round(float((c**3).mean()), 2),
+        "excess_kurtosis": round(float((c**4).mean() - 3), 2),
+        "autocorrelation_days_1_to_5": [round(a, 3) for a in acf],
+        "autocorrelation_95_margin": round(1.96 / math.sqrt(len(c)), 3),
+    }
+
+
+def stress(d: np.ndarray, rho: dict[str, tuple[float, float]], bounds: dict) -> dict[str, float]:
+    """No edge in either window: the share of paths in which any window passes, per case. ``rho``: name -> the
+    day-to-day dependence of each window."""
+    n, r = P4_LOOKS[-1], float(np.corrcoef(d.T)[0, 1])
+    x = d - d.mean(0)
+
+    def signs(rng: np.random.Generator, size: int) -> np.ndarray:
+        return x[rng.integers(0, len(x), (size, n))] * rng.choice([-1.0, 1.0], (size, n, 1))
+
+    def normal(corr: float, phi: tuple[float, float]) -> Any:
+        def draw(rng: np.random.Generator, size: int) -> np.ndarray:
+            z = rng.standard_normal((size, n + 50, 2))
+            z[:, :, 1] = corr * z[:, :, 0] + math.sqrt(1 - corr**2) * z[:, :, 1]
+            for t in range(1, n + 50):
+                z[:, t] += np.array(phi) * z[:, t - 1]
+            return z[:, 50:]
+
+        return draw
+
+    cases = {"real days, random signs": signs, "normal days": normal(r, (0.0, 0.0))}
+    cases["normal days, windows independent"] = normal(0.0, (0.0, 0.0))
+    cases |= {f"normal days, dependence {k}": normal(r, v) for k, v in rho.items()}
+    out = {}
+    for name, draw in cases.items():
+        rng, hit = np.random.default_rng(SEED), 0
+        for _ in range(STRESS_PATHS // 5000):
+            y = draw(rng, 5000)
+            p1, p2 = ([p_values(y[:, :m, i]) for m in P4_LOOKS] for i in (0, 1))
+            hit += int((sequential(p1, p2, [bounds[m] for m in P4_LOOKS]) > 0).any(1).sum())
+        out[name] = round(hit / (STRESS_PATHS // 5000 * 5000), 4)
+    return out
+
+
+def compare(
+    d: np.ndarray, full: dict[str, np.ndarray], means: tuple[float, float]
+) -> dict[str, Any]:
+    """The look's boundaries against the calibrated ones: stress cases, the registered cases and power."""
+    shapes = {w: shape(x) for w, x in full.items()}
+    first = [s["autocorrelation_days_1_to_5"][0] for s in shapes.values()]
+    top = [a + s["autocorrelation_95_margin"] for a, s in zip(first, shapes.values(), strict=True)]
+    rho = {
+        "as measured": (max(0.0, first[0]), max(0.0, first[1])),
+        "at its upper end": (max(0.0, top[0]), max(0.0, top[1])),
+    }
+    out: dict[str, Any] = {"shape": shapes, "dependence_used": rho}
+    for name, b in (("look", P4_BOUNDS), ("calibrated", CALIBRATED)):
+        bounds = [b[m] for m in P4_LOOKS]
+        s = stress(d, rho, b)
+        reg = {
+            f"blocks of {k}": simulate(d, (0.0, 0.0), k, bounds=bounds)["either"][str(P4_LOOKS[-1])]
+            for k in BLOCKS
+        }
+        out[name] = {
+            "boundaries": {str(m): list(b[m]) for m in P4_LOOKS},
+            "stress_false_passes": s,
+            "resampled_false_passes": reg,
+            "supported": max(s.values()) <= NOMINAL + STRESS_TOL and may_merge(reg),
+            "power_by_look": simulate(d, means, bounds=bounds),
+            "power_by_look_half_the_effect": simulate(
+                d, (means[0] / 2, means[1] / 2), bounds=bounds
+            ),
+        }
+    return out
 
 
 def may_merge(false_passes: dict[str, float]) -> bool:
@@ -172,6 +260,7 @@ def report(by: dict[str, dict[str, float]]) -> dict[str, Any]:
         "false_passes_by_the_last_look": false,
         "highest_false_pass_rate": max(false.values()),
         "may_merge": may_merge(false),
+        "stress": compare(d, full, means),
         "no_edge_by_look": none,
         "power_by_look": {f"blocks of {b}": simulate(d, means, b) for b in BLOCKS},
         "power_by_look_half_the_effect": simulate(d, (means[0] / 2, means[1] / 2)),
