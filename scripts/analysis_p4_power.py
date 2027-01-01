@@ -60,6 +60,9 @@ NOMINAL = 0.05
 HUGE = 0.05  # ln price: passes at the first look
 HOURLY_BETA = 0.5
 CALIBRATED = {60: (0.0001, 0.00082), 100: (0.00364, 0.01143), 150: (0.01921, 0.03955)}
+# As CALIBRATED, but solved for normal days that depend on the day before by 0.302: the upper end of the 95% interval
+# measured after the US close in run 53181666109. Added after that run; the cases and the rule did not change.
+STRICT = {60: (0.00001, 0.00022), 100: (0.00174, 0.00673), 150: (0.01256, 0.02901)}
 STRESS_PATHS = 100_000
 STRESS_TOL = 0.0014  # 2 * sqrt(0.05 * 0.95 / STRESS_PATHS)
 
@@ -180,7 +183,7 @@ def compare(
         "at its upper end": (max(0.0, top[0]), max(0.0, top[1])),
     }
     out: dict[str, Any] = {"shape": shapes, "dependence_used": rho}
-    for name, b in (("look", P4_BOUNDS), ("calibrated", CALIBRATED)):
+    for name, b in (("look", P4_BOUNDS), ("calibrated", CALIBRATED), ("strict", STRICT)):
         bounds = [b[m] for m in P4_LOOKS]
         s = stress(d, rho, b)
         reg = {
