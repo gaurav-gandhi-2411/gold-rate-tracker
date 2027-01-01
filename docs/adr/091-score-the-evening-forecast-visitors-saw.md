@@ -22,7 +22,7 @@ On the 49 evenings to 2026-12-31 with a published forecast (run 53145548667, `do
 2. **It is stored only if it was shown.** The run first proposes the forecast. It becomes an entry when `data/forecast.json`, the page's file, carries the same forecast; otherwise it is dropped. Both files are in one commit, so if that commit never reaches master, neither does the entry.
 3. **Not shown = not live.** An evening from the start date without an entry is not a live day. The run log names it. A day listed in `data/unpublished_decision_days.json` is not live either, even if an entry exists.
 4. **Who reads it, from the start date:** the live-only check (ADR 075), the three demotion windows (ADR 068), "How accurate is it?", and the past-days chart. Evenings before that keep the re-computed figures, so for a while both kinds are in one average.
-5. **The range** is judged on the one that was shown, not on one worked out later.
+5. **The range** is judged on the one that was shown, not on one worked out later. The miss is the shown forecast against the official rate that followed. If the official rate it started from is corrected afterwards, the direction is judged from the corrected rate.
 6. **The old series stays.** The re-computed forecasts are still made and stored every day, unchanged. They appear as `recomputed_series` beside the accuracy figures in `data/forecast.json` and in the scorecard's P3 row, both labelled.
 7. **Who does not read it:** the forecast and its range, the promotion rule (ADR 072), W2 (ADR 074) and the looks of ADR 082. Each compares two models on the same inputs, and their rules are frozen.
 8. **No rule changes.** ADR 075's rule keeps its hash, and ADR 068 its windows and limits.

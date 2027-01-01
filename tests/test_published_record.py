@@ -147,6 +147,18 @@ def test_a_malformed_record_raises(tmp_path: Path, bad) -> None:
         pr.load(p)
 
 
+@pytest.mark.parametrize("p_up", [float("nan"), 2, -0.1, None])
+def test_an_impossible_chance_of_a_rise_raises(tmp_path: Path, p_up) -> None:
+    e = {"d0": "2027-01-04", "base": 13000.0, "pred": 13100.0, "half_width": 15.0, "p_up": p_up}
+    p = tmp_path / "r.json"
+    good = {"from": "2027-01-04", "entries": [{**e, "p_up": 0.6}]}
+    p.write_text(json.dumps({"folds": [], "published": good}), encoding="utf-8")
+    assert pr.load(p) == good
+    p.write_text(json.dumps({"folds": [], "published": {**good, "entries": [e]}}), encoding="utf-8")
+    with pytest.raises((KeyError, TypeError, ValueError)):
+        pr.load(p)
+
+
 def test_other_writers_of_the_file_keep_the_published_block(tmp_path: Path) -> None:
     p = tmp_path / "r.json"
     pub = {"from": "2027-01-04", "entries": []}
