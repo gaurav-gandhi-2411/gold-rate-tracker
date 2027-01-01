@@ -201,14 +201,32 @@ P4's one look was due at 20 paired days per window, where a P4 as good as its ba
 6. **Nothing merges if the simulation breaks the limit.** Fixed before it ran: with no edge in either window, at most 5% of paths may pass anything over the three looks; with a huge edge in one window, the other, with none, may pass in at most 5%. Both for every block length tried.
 7. **Nothing else changes:** the one-sided HLN-corrected Diebold-Mariano test, the overall 0.05, the comparators, the band look at 15 days, and every demotion protection.
 
-**No P4 entry had been read or scored.** What was checked on 2027-01-01:
+### What the simulation found
+
+[Run 53176702969](https://github.com/gaurav-gandhi-2411/gold-rate-tracker/actions/runs/53176702969) at `ff06c934`, `reports/adr082_p4_power/run_53176702969.json`. The design and point 6 were committed before it ran. Rates published before 2026-12-14 only; 40,000 paths, seed 42.
+
+**False passes stay under the limit in all 24 cases.** With no edge in either window at most 4.7% of paths passed anything over the three looks. With a huge edge in one window the other passed at most 2.5%. The limit is 5%.
+
+| Look (days) | Passes at this look, P4 as good as its backtest, after the US close | Has passed by then | Has passed by then, P4 half as good | Has passed by then, no edge in either window (blocks of 1 day) | Earliest date | At the pace so far |
+|---|---|---|---|---|---|---|
+| 60 | 6.7% | **6.7%** | 0.6% | 0.06% | 2027-03-12 | 2027-04-14 |
+| 100 | 42.0% | **48.8%** | 9.3% | 1.11% | 2027-05-07 | 2027-07-05 |
+| 150 | 37.8% | **86.6%** | 31.6% | 4.68% | 2027-07-16 | 2027-10-13 |
+
+- **The cost of looking early is small:** one look at 150 days would pass 86.9% of the time. Other block lengths give 85.3% to 88.9%.
+- **After the morning rate there is nothing to detect in the backtest.** P4 and the hourly model miss by the same amount there (mean difference 0.0 basis points, 228 days), so P4 passes that window in 2.2% of paths.
+- **The power figures are optimistic.** The effect after the US close (14.0 basis points, 147 days) comes from the days P4 was designed on, and P3's side uses its stored record, re-run days included.
+- **The dates are projections (INFERRED).** After the US close 9 days were paired on 2026-12-31. The earliest date assumes every later weekday adds one, with no holidays; the last column uses the 9 of 13 weekdays that did so far.
+- **The sample moved by two days** from the earlier run (149 to 147). Nothing in the repository's data changed between them. The script downloads the hourly world prices again each time, which is the likely cause (INFERRED).
+
+**No P4 entry had been read or scored.** Checked again on 2027-01-01 at 18:00 UTC, after the simulation:
 
 | What could have read it | What it did |
 |---|---|
 | The look tool, all 8 runs of `adr082-look.yml`: 52149084774, 52378781368, 52421929831, 52629621929, 52824382543, 52855800121, 53033349496, 53049741503 | Each log was opened. Each says "counts only" for both looks, and none has an `ADR082-RESULT` line. The tool counts days before it reads a price |
 | The writer, `ml/shadow_082.py` in `check-price.yml` | Logs counts and dates, by its code |
 | Other code: a search of every branch for the record's name | Only `check-price.yml`, `adr082-look.yml`, the writer, the look tool, the encryption script and tests. The effect guard fails on any other file |
-| The 31 `analysis.yml` runs from 2026-12-14 to this decision, searched at each run's own commit | No analysis script names the record. The ones that compute P4 stop at 2026-12-14 (ADR 089, the band monitor), or ran before the first entry (the R4c scale, the unexplained misses) |
+| All 35 `analysis.yml` runs from 2026-12-14 on, 49213612329 to 53176702969, searched at each run's own commit | No analysis script names the record. The ones that compute P4 stop at 2026-12-14 (ADR 089, the band monitor, this simulation), or ran before the first entry (the R4c scale, the unexplained misses). This simulation takes its boundaries from the look tool and opens no record |
 | Anyone outside GitHub | The record is encrypted; the key exists only as a repository secret |
 
 **Known when this was decided:** the day counts, and P3's own errors on these same evenings, which the public accuracy table and the diagnosis of 2027-01-01 show. P3 is P4's comparator after the US close, and it has done worse since late November. So one side of the comparison had been seen. That gives no one the result, and it does not favour P4: a longer test passes a P4 with no edge no more often.

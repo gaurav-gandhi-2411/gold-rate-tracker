@@ -195,8 +195,8 @@ def test_interpretation_6_is_frozen_by_its_own_hash_and_quotes_gg() -> None:
 
 
 def test_the_looks_and_boundaries_are_interpretation_6s_everywhere() -> None:
-    import adr082_look_run as run
     from ml import shadow_082
+    from scripts import adr082_look_run as run
 
     i = ef.INTERPRETATION_6
     assert tuple(i["looks"]) == lk.P4_LOOKS == shadow_082.P4_LOOKS == run.P4_LOOKS
@@ -214,3 +214,19 @@ def test_any_change_to_interpretation_6_changes_its_hash(key: str) -> None:
     interp = copy.deepcopy(ef.INTERPRETATION_6)
     interp[key] = "changed"
     assert ef.interpretation_hash(interp) != ef.INTERPRETATION_6_SHA256
+
+
+def test_the_committed_simulation_allowed_the_merge_and_the_adr_gives_its_numbers() -> None:
+    import json
+
+    path = ROOT / "reports/adr082_p4_power/run_53176702969.json"
+    rep = json.loads(path.read_text(encoding="utf-8"))
+    false = rep["false_passes_by_the_last_look"]
+    assert rep["may_merge"] is True and len(false) == 24 and max(false.values()) <= 0.05
+    used = {int(n): tuple(b) for n, b in rep["settings"]["looks_and_boundaries"].items()}
+    assert used == lk.P4_BOUNDS
+    text = ADR.read_text(encoding="utf-8")
+    assert f"at most {100 * rep['highest_false_pass_rate']:.1f}% of paths" in text
+    power = rep["power_by_look"]["blocks of 4"]["after_us_close"]
+    for n in lk.P4_LOOKS:
+        assert f"| **{100 * power[str(n)]:.1f}%** |" in text
