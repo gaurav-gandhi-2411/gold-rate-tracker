@@ -9,7 +9,7 @@ For GG. What runs by itself, what reaches you, what you must do and when, and wh
 | Prices and forecast (`check-price.yml`) | Every 3 hours by GitHub (often late), plus the Worker's windows below | GitHub | The page goes stale. You get one push after 9 hours |
 | The Worker starts a price run if none has started | Daily 22:45, 06:40, 11:40, 17:15. Mon-Fri 05:30, 08:30, 10:30 | Cloudflare | GitHub's own schedule remains, hours late on some days |
 | Tanishq's price (`scrape-tanishq-selfhosted.yml`) | 20:10, 02:00, 05:10, 05:40, 10:05, 14:20 | **Your laptop** | The top price ages, then the page shows the estimate from IBJA's rate |
-| Background tests | Hourly model with each price run; ADR 082, 085, 086 and 088 on their own schedules | GitHub | A test needs more days. Nothing a visitor sees changes |
+| Background tests | Hourly model with each price run; ADR 082, 085, 086, 088 and 090 on their own schedules | GitHub | A test needs more days. Nothing a visitor sees changes |
 | Dated looks (`adr076-look`, `adr077-look`, `adr082-look`, `w2-read`) | Daily; each prints counts until its day comes | GitHub | The look is later, never lost |
 | Model scoring and the weekly tables | Sunday and Monday | GitHub | `docs/MODEL_STATUS.md` keeps its old date |
 | Checks of the live site (`ci-health.yml`, `render-smoke.yml`) | Hourly, and every 6 hours | GitHub | The Worker still checks the forecast's age |
@@ -48,6 +48,7 @@ A look reads a background test once, exactly as its frozen rule says. Dates move
 | Silver forecast (ADR 088) | About 2027-01-27 to 29 | The silver page shows it (you approved this) |
 | ADR 085 | Early February | A result to read |
 | Shop price estimate (ADR 086) | At 30 cases, at the latest 2027-04-30 | The estimate appears when Tanishq's price is old |
+| Tanishq's last price moved by Malabar's change (ADR 090) | About the middle of May 2027, at the latest 2027-07-31 | It becomes the estimate shown when Tanishq's price is old (you approved this) |
 
 A look that is due is announced in the daily summary. A Claude session then applies it with `scripts/apply_adr082_look.py` (ADR 082); the steps are in `docs/WEEKLY_ROUTINE.md`, section 8.
 
