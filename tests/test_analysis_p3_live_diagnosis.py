@@ -77,6 +77,15 @@ def test_p4s_input_is_never_read_on_p4s_evenings(made) -> None:
     assert max(at_issue) < P4_FROM
 
 
+def test_the_monitors_act_on_a_steady_loss_and_not_on_a_steady_gain() -> None:
+    rng = np.random.default_rng(42)
+    half = np.array(["A"] * 28 + ["B"] * 27)
+    bad = pd.DataFrame({"gain": rng.normal(-40, 5, 55), "half": half})
+    good = pd.DataFrame({"gain": rng.normal(40, 5, 55), "half": half})
+    assert dg.time_to_act([], bad, 20)["either"]["within_20_more_days"] == 1.0
+    assert dg.time_to_act([], good, 20)["either"]["within_120_more_days"] == 0.0
+
+
 def test_mix_and_inside_add_up_to_the_difference(made) -> None:
     rep, _, _ = made
     for name in ("volatility", "size_forecast", "weekday", "to_next"):

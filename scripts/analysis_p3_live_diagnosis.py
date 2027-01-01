@@ -18,6 +18,12 @@ Gain of a day = |no-change miss| - |P3's miss|, Rs/g of 22K, positive when P3 is
 6. Chance: how often a model with P3's backtest edge, or with no edge, shows such a record.
 7. The demotion monitor, replayed day by day with its own frozen code.
 
+Added after the first run (53144896588) had been read, to explain what it showed; kept apart as `follow_up`:
+a. the scorecard's 28 days of 2026-11-29 rebuilt, and the halves without the evenings that were never published;
+b. which part of the day's world move P3's forecast follows: the part before the last rate (already in that rate) or
+   the part after it. Only decision days before P4's first evening;
+c. how soon the monitors would act if the later half went on unchanged.
+
 Reserved records: no shadow record is opened. P4 (ADR 082) is being tested on the same evenings from REGISTERED_FROM
 on, and it is built from the world move between the last rate and the forecast. So that move, and anything from which
 a score of it could be read, is used only for decision days before P4's first evening.
@@ -54,6 +60,10 @@ N_LIVE, N_FIRST = 55, 28
 MIN_CELL = 3
 BLOCK, N_BOOT, SEED = 4, 10_000, 42
 WORKER_LIVE = "2026-12-07"  # the first evening started by the Worker (#4400)
+# P4's registration time (ADR 082). Written out, not imported: only registered files may use that module.
+P4_FROM = datetime(2026, 12, 14, 18, tzinfo=UTC)
+# Live days that the record gained after 2026-11-29, when missing official rates were filled in
+ADDED_LATER = ("2026-10-29", "2026-11-20", "2026-11-23")
 ISSUE_FILE = ROOT / "reports" / "p3_live_diagnosis" / "issue_times.json"
 WEEKDAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 
@@ -465,6 +475,109 @@ def monitor(folds: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
+def followed_part(
+    folds: list[dict[str, Any]], at: Callable[[datetime], float | None], p4_from: datetime
+) -> dict[str, Any]:
+    """Does P3's forecast point the way the world moved after the last rate (still to come through) or before it?"""
+    from ml.live_monitor import live_days
+
+    live = [f["d0"] for f in live_days(folds)[:N_LIVE]]
+    groups: dict[str, list[tuple[float, float, float]]] = {
+        "past days": [],
+        "A": [],
+        "B, to P4's first evening": [],
+    }
+    for f in folds:
+        d = pd.Timestamp(f["d0"])
+        issue = datetime(d.year, d.month, d.day, 22, 15, tzinfo=UTC)
+        if issue >= p4_from:
+            continue
+        day_before = d - pd.Timedelta(days=3 if d.dayofweek == 0 else 1)
+        prev = datetime(day_before.year, day_before.month, day_before.day, 18, 30, tzinfo=UTC)
+        v = [at(prev), at(issue.replace(hour=11, minute=30)), at(issue)]
+        if any(x is None for x in v):
+            continue
+        row = (float(f["ret"]), math.log(v[1] / v[0]), math.log(v[2] / v[1]))
+        if f["d0"] in live:
+            groups["A" if live.index(f["d0"]) < N_FIRST else "B, to P4's first evening"].append(row)
+        elif f["d0"] < live[0]:
+            groups["past days"].append(row)
+    out: dict[str, Any] = {}
+    for name, rows in groups.items():
+        if len(rows) < MIN_CELL:
+            out[name] = {"n": len(rows)}
+            continue
+        ret, before, after = np.array(rows).T
+        out[name] = {
+            "n": len(rows),
+            "forecast_points_with_the_move_after_the_rate": int((ret * after > 0).sum()),
+            "forecast_points_with_the_move_before_the_rate": int((ret * before > 0).sum()),
+            "the_two_parts_point_opposite_ways": int((before * after < 0).sum()),
+            "mean_abs_move_before_bp": round(float(np.abs(before).mean()) * 1e4, 1),
+            "mean_abs_move_after_bp": round(float(np.abs(after).mean()) * 1e4, 1),
+        }
+    return out
+
+
+def time_to_act(folds: list[dict[str, Any]], df: pd.DataFrame, reps: int = 1000) -> dict[str, Any]:
+    """If days like the later half went on: when would the two frozen error checks demote? Counted from day 55."""
+    from ml import demotion as dm
+    from ml import live_monitor as lm
+    from ml.promotion import cs_lower_bounds
+
+    ahead = 120
+    d = -df["gain"].to_numpy(float)  # the monitor's sign: positive = P3 is worse
+    b = d[df["half"].to_numpy() == "B"]
+    draws = b[block_paths(len(b), ahead, np.random.default_rng(SEED), reps)]
+    p, rule = dm.DemotionParams(), lm.cs_rule()
+    first: dict[str, list[float]] = {"live_only_check": [], "last_40_days_check": []}
+    for row in draws:
+        x = np.concatenate([d, row])
+        hit = np.flatnonzero(np.nan_to_num(cs_lower_bounds(x, rule), nan=-1.0)[N_LIVE:] > 0)
+        first["live_only_check"].append(hit[0] + 1 if len(hit) else math.inf)
+        run, at = 0, math.inf
+        for n in range(N_LIVE + 1, len(x) + 1):
+            w = x[n - p.err_window : n]
+            bad = w.mean() > 0 and dm.hac_one_sided_p_worse(w, p.hac_lags) < p.err_alpha
+            run = run + 1 if bad else 0
+            if run >= p.persist:
+                at = n - N_LIVE
+                break
+        first["last_40_days_check"].append(at)
+    a = {k: np.array(v) for k, v in first.items()}
+    a["either"] = np.minimum(a["live_only_check"], a["last_40_days_check"])
+    return {
+        "assumed_mean_loss_rs": round(float(b.mean()), 1),
+        "paths": reps,
+        **{
+            k: {
+                f"within_{m}_more_days": round(float((v <= m).mean()), 2) for m in (20, 40, 60, 120)
+            }
+            for k, v in a.items()
+        },
+    }
+
+
+def follow_up(
+    folds: list[dict[str, Any]],
+    df: pd.DataFrame,
+    at: Callable[[datetime], float | None] | None,
+    p4_from: datetime,
+) -> dict[str, Any]:
+    then = df[(df["d0"] <= "2026-11-26") & ~df["d0"].isin(ADDED_LATER)]
+    seen = df[df["late_h"].notna()]
+    a, b = seen[seen["half"] == "A"]["gain"], seen[seen["half"] == "B"]["gain"]
+    return {
+        "scorecard_of_2026_11_29_rebuilt": score(then),
+        "published_evenings_only": {
+            **{h: score(s) for h, s in _halves(seen)},
+            "difference": halves_difference(a.to_numpy(float), b.to_numpy(float)),
+        },
+        "followed_part": followed_part(folds, at, p4_from) if at else None,
+        "time_to_act": time_to_act(folds, df),
+    }
+
+
 def p4_power(stat: float, n_then: int, n_look: int = 20) -> dict[str, Any]:
     """Chance that the frozen P4 look passes after the US close if the backtest effect is exactly true.
 
@@ -536,13 +649,13 @@ def report(
         "as_published": as_published(df),
         "chance": chance(df, retro),
         "monitor": monitor(folds),
+        "follow_up": follow_up(folds, df, at, p4_from),
         "p4_power_after_us_close": p4_power(2.1754892301707796, 110),
     }
 
 
 def shard_main() -> dict[str, Any]:  # pragma: no cover - needs decrypted data
     from ml import nextfix as nf
-    from ml.experiment_family_082 import REGISTERED_FROM
     from scripts.analysis_premium_decomposition import _at, yahoo_hourly_bars
 
     bars = yahoo_hourly_bars()
@@ -556,7 +669,7 @@ def shard_main() -> dict[str, Any]:  # pragma: no cover - needs decrypted data
         nf.load_oos(nf.P3_OOS_PATH),
         issues,
         at,
-        datetime.fromisoformat(REGISTERED_FROM.replace("Z", "+00:00")),
+        P4_FROM,
         nf.load_oos(nf.OOS_PATH),
     )
 
