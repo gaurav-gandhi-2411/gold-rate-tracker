@@ -38,7 +38,7 @@ test("exactly ten days is enough", () => {
 
 test("nothing while the flag is off, before ten days, or on a figure that is not sane", () => {
   assert.equal(html({ after_us_close: row() }, { on: false }), "");
-  assert.equal(html({ after_us_close: row() }, { min: 3 }), "");
+  for (const min of [3, 9]) assert.equal(html({ after_us_close: row() }, { min }), "");
   assert.equal(html({}), "");
   for (const bad of [{ days: 9 }, { range_days: 9 }, { range_held: 12 }, { miss: null }, { miss: "41" }, { miss: 4.5 }, { miss_no_change: -1 }]) {
     assert.equal(html({ after_us_close: row(bad) }), "", JSON.stringify(bad));
