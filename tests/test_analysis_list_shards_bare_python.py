@@ -17,7 +17,6 @@ SCRIPTS = [
     "analysis_premium_decomposition.py",
     "analysis_anchored_p4_r4.py",
     "analysis_unexplained_misses.py",
-    "analysis_p4_power.py",
     "analysis_r4c_scale.py",
     "analysis_band_monitor.py",
 ]
