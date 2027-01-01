@@ -62,7 +62,8 @@ BLOCK, N_BOOT, SEED = 4, 10_000, 42
 WORKER_LIVE = "2026-12-07"  # the first evening started by the Worker (#4400)
 # P4's registration time (ADR 082). Written out, not imported: only registered files may use that module.
 P4_FROM = datetime(2026, 12, 14, 18, tzinfo=UTC)
-# Live days that the record gained after 2026-11-29, when missing official rates were filled in
+# Best guess at the live days the record gained after 2026-11-29, when missing official rates were filled in: no
+# evening forecast was published on them, and the count fits (28 that day, 31 the next)
 ADDED_LATER = ("2026-10-29", "2026-11-20", "2026-11-23")
 ISSUE_FILE = ROOT / "reports" / "p3_live_diagnosis" / "issue_times.json"
 WEEKDAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")

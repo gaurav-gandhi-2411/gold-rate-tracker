@@ -12,6 +12,8 @@ Provenance (every number below is VERIFIED from these artifacts, except where ma
 
 Data: hourly world-price bars 2024-07-23 to 2026-12-11 (world-price parity only, no Indian premium in the bars), 319 IBJA days, 197 live folds. The ADR 080 data and this data overlap, so Q1-Q4 are not independent of ADR 080's sample.
 
+**Correction (2027-01-01).** Wherever this document says "live folds" or gives P3's calibration slope (1.21, 1.26, 2.17) and the "current range" of Q3, the scripts read the shadow ensemble's record (`load_oos()` without a path), not P3's. Q1 and Q2 do not use that record. On P3's own past days the slope is 1.60 [0.95, 2.21] (n = 155, run 53145548667). See `P3_LIVE_DIAGNOSIS_2027-01.md`.
+
 ## In plain words
 
 1. **Most misses of the live range are world moves after the forecast was made, not the Indian premium.** Of the 37 live folds (out of 160) whose real price fell outside the stated range, 21 were explained by the world price moving after the forecast, 1 by the premium alone, 1 by both, and 14 by neither of the two pieces (the report's own classification; its threshold is in `scripts/analysis_premium_decomposition.py`, not re-derived here). (Run 49161541870, `live_folds`.)
