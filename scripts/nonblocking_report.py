@@ -8,7 +8,8 @@ opened a log. Two halves:
    One warning and one job-summary block per failed step (scripts/ops_log.py), and one ops-log line
    where the job may write (pass --file; pull-request jobs may not).
 2. ci-health.yml, hourly: `python scripts/nonblocking_report.py --copy-from lint.yml` copies those
-   warnings from the last hours' runs to the ops log, once per run.
+   warnings from the last hours' runs to the ops log, one line per step and day (its first copy wrote
+   20 lines for two broken audits, 2026-12-30 20:13Z).
 
 Only steps with an `id` are in the `steps` context: tests/test_nonblocking_visible.py fails when a
 non-blocking step has none or its job does not end with this script.
@@ -28,7 +29,7 @@ import read_ops_log
 
 SOURCE = "non-blocking"
 SELF = "nonblocking_report"
-COPY_HOURS = 6  # ci-health runs hourly but GitHub can skip hours; copies are made once per run
+COPY_HOURS = 6  # ci-health runs hourly but GitHub can skip hours; a step is copied once per day
 
 
 def hidden_failures(steps: Mapping[str, Mapping[str, object]]) -> list[str]:
@@ -63,16 +64,20 @@ def copy(repo: str, workflow: str, now: datetime, env: Mapping[str, str]) -> int
     since = now - timedelta(hours=COPY_HOURS)
     found = read_ops_log.collect(repo, since, [workflow])
     got = ops_log.read_remote(repo)
-    already = got[1] if got else ""
+    log = got[1] if got else ""
     new = 0
     for when, wf, message in found:
         if not message.startswith(f"{SOURCE}: "):
             continue
         title = message[len(SOURCE) + 2 :].split(" -- ", 1)[0]
-        stamp = f"{wf} run of {when}Z"
-        if f"{title} ({stamp})" in already:
+        key = f"{title} ({wf} run of {when[:10]}"  # the day, not the run
+        if key in log:
             continue
-        ops_log.record(SOURCE, f"{title} ({stamp})", "Copied from the run's warnings.", environ=env)
+        line = f"{key}{when[10:]}Z)"
+        ops_log.record(
+            SOURCE, line, "The first of the day; copied from the run's warnings.", environ=env
+        )
+        log += "\n" + line
         new += 1
     print(f"copied {new} new line(s) from {workflow}")
     return new

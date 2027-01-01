@@ -18,19 +18,7 @@ import nonblocking_report as nb
 WORKFLOWS = ROOT / ".github" / "workflows"
 # Not wired yet. This list may only shrink.
 NOT_YET = {
-    "adr076-look.yml",
-    "adr077-look.yml",
-    "check-price.yml",
-    "daily-digest.yml",
-    "docs-refresh.yml",
-    "ibja-store-counts.yml",
-    "monthly-ibja-backfill.yml",
-    "render-smoke.yml",
-    "scrape-tanishq-selfhosted.yml",
-    "scraper-canary.yml",
-    "shadow-086.yml",
-    "shadow-fusion.yml",
-    "weekly-backtest.yml",
+    "scrape-tanishq-selfhosted.yml",  # a change to it needs a proof run on the laptop
 }
 
 # The required job's two soft steps check nothing: `scope` fails closed to the full suite, and the
@@ -64,14 +52,23 @@ def test_every_non_blocking_step_is_reported() -> None:
             f"{where}: no last report"
         )
         assert last["env"]["STEPS"] == "${{ toJSON(steps) }}", where
+        assert last.get("continue-on-error") is True, f"{where}: the report itself can fail the run"
         assert last["run"].startswith("python3 scripts/nonblocking_report.py"), where
+
+
+def test_no_job_uses_a_step_id_twice() -> None:
+    """GitHub refuses the whole workflow then: check-price would stop running."""
+    for f in sorted(WORKFLOWS.glob("*.y*ml")):
+        for name, job in (yaml.safe_load(f.read_text(encoding="utf-8")).get("jobs") or {}).items():
+            ids = [s["id"] for s in job.get("steps", []) if s.get("id")]
+            assert len(ids) == len(set(ids)), f"{f.name} / {name}: {sorted(ids)}"
 
 
 def test_the_list_of_unwired_workflows_only_shrinks() -> None:
     soft = {f for f, _, _ in _soft_jobs()}
     done = {f for f, _, steps in _soft_jobs() if steps and steps[-1].get("id") == nb.SELF}
     assert soft - done >= NOT_YET, f"remove from NOT_YET: {sorted(NOT_YET - (soft - done))}"
-    assert len(NOT_YET) <= 13
+    assert len(NOT_YET) <= 1
 
 
 def _env(tmp_path: Path, steps: dict) -> dict[str, str]:
@@ -106,20 +103,25 @@ def test_nothing_failed_writes_no_warning(tmp_path) -> None:
     assert not (tmp_path / "summary.md").exists()
 
 
-def test_a_run_is_copied_to_the_ops_log_once(monkeypatch, tmp_path) -> None:
+def test_a_step_is_copied_to_the_ops_log_once_a_day(monkeypatch, tmp_path) -> None:
     log: list[str] = []
     rows = [
         ("2026-12-30 16:17", "lint.yml", "non-blocking: pwa-headless / silver_headless failed; the job did not -- x"),
         ("2026-12-30 16:20", "lint.yml", "ci-health: something else -- y"),
+        ("2026-12-30 16:40", "lint.yml", "non-blocking: pwa-headless / silver_headless failed; the job did not -- x"),
+        ("2026-12-30 16:40", "lint.yml", "non-blocking: pwa-js / other failed; the job did not -- x"),
+        ("2026-12-31 00:10", "lint.yml", "non-blocking: pwa-headless / silver_headless failed; the job did not -- x"),
     ]  # fmt: skip
     monkeypatch.setattr(nb.read_ops_log, "collect", lambda *_a, **_k: rows)
     monkeypatch.setattr(nb.ops_log, "read_remote", lambda _repo: ("sha", "\n".join(log)))
     monkeypatch.setattr(nb.ops_log, "record", lambda _s, title, _b, environ: log.append(title))
     now = datetime(2026, 12, 30, 17, tzinfo=UTC)
-    assert nb.copy("o/r", "lint.yml", now, {}) == 1
+    assert nb.copy("o/r", "lint.yml", now, {}) == 3
     assert nb.copy("o/r", "lint.yml", now, {}) == 0
     assert log == [
-        "pwa-headless / silver_headless failed; the job did not (lint.yml run of 2026-12-30 16:17Z)"
+        "pwa-headless / silver_headless failed; the job did not (lint.yml run of 2026-12-30 16:17Z)",
+        "pwa-js / other failed; the job did not (lint.yml run of 2026-12-30 16:40Z)",
+        "pwa-headless / silver_headless failed; the job did not (lint.yml run of 2026-12-31 00:10Z)",
     ]
 
 

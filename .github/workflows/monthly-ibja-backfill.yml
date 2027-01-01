@@ -48,6 +48,7 @@ jobs:
           key: ${{ secrets.DATA_ENC_KEY }}
 
       - name: Run IBJA PDF backfill
+        id: run_ibja_pdf_backfill
         continue-on-error: true
         run: python -m ml.ibja backfill
 
@@ -88,3 +89,11 @@ jobs:
           token: ${{ secrets.CI_MERGE_PAT }}
           wait-minutes: "30" # 30 min: a contended lint took 13 min on 2026-11-01 (#3424 stuck a week); a miss here waits for the next weekly/monthly run
           ntfy-topic: ${{ secrets.NTFY_TOPIC }}
+      - name: Say which non-blocking steps failed
+        id: nonblocking_report
+        if: always()
+        continue-on-error: true
+        env:
+          STEPS: ${{ toJSON(steps) }}
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/nonblocking_report.py --file

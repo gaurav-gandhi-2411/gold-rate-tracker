@@ -49,6 +49,7 @@ jobs:
         run: node tests/smoke_render_live.js
 
       - name: Alert on render failure
+        id: alert_on_render_failure
         if: failure()
         continue-on-error: true
         env:
@@ -64,3 +65,10 @@ jobs:
             -H "Tags: rotating_light" \
             -d "Post-deploy render smoke test failed -- the live site may be stuck on Loading for real visitors. https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}" \
             "https://ntfy.sh/${NTFY_TOPIC}" || true
+      - name: Say which non-blocking steps failed
+        id: nonblocking_report
+        if: always()
+        continue-on-error: true
+        env:
+          STEPS: ${{ toJSON(steps) }}
+        run: python3 scripts/nonblocking_report.py
