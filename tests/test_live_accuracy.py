@@ -111,6 +111,7 @@ def test_nothing_is_published_while_the_flag_is_off_or_a_record_is_bad(
     assert la.public_block([], ctx, tmp_path / "none.js") is None
     assert la.public_block([], None, on) is None
     assert la.public_block([], {**ctx, "failed": True}, on) is None
+    assert la.public_block([], ["not", "a", "dict"], on) is None  # type: ignore[arg-type]
     bad = [
         {"d0": f"2026-09-{d:02d}", "pm0": 1.0, "pm1": math.nan, "ret": 0.0, "retro": False}
         for d in range(1, 13)
