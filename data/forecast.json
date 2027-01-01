@@ -1,5 +1,5 @@
 {
-  "predicted_at": "2027-01-01T00:04:04.882906+00:00",
+  "predicted_at": "2027-01-01T02:11:16.323176+00:00",
   "target_window": "5d",
   "headline": {
     "method": "nextfix_p3_v1",
@@ -13,20 +13,20 @@
       "half_width_raw": 754.2,
       "method": "degraded_static",
       "window_days": 20,
-      "contiguous_days": 6,
+      "contiguous_days": 7,
       "is_floored": false,
       "is_degraded": true,
       "floor_fraction": 0.5,
       "static_pi_half": 754.2,
       "baseline_half_width": 754,
       "regime": "normal",
-      "typical_move_5d": 150,
+      "typical_move_5d": 138,
       "typical_move_pairs": 22,
       "typical_move_window_days": 30
     }
   },
   "driver_context": {
-    "computed_at": "2027-01-01T00:04:10.659082+00:00",
+    "computed_at": "2027-01-01T02:11:25.653016+00:00",
     "macro_staleness_days": 0.0,
     "macro_fresh": true,
     "premium_threshold_pct": 15.0,
@@ -73,9 +73,9 @@
     },
     "alignment": "intraday_at_fix"
   },
-  "real_readings_count": 1132,
+  "real_readings_count": 1133,
   "current_22k": 11600,
-  "scraped_at": "2026-12-31T20:11:53.067Z",
+  "scraped_at": "2027-01-01T02:01:38.759Z",
   "price_source": "tanishq_scrape",
   "est_low": null,
   "est_high": null,
