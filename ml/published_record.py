@@ -6,9 +6,10 @@ gold price. Over the 49 evenings to 2026-12-31 the first forecast shown missed b
 one by Rs.112.2 (docs/analysis/P3_LIVE_DIAGNOSIS_2027-01.md). From ``PUBLISHED_FROM`` on, the live record scores the FIRST
 forecast the page showed for the evening; the re-computed series stays in the same file, unchanged.
 
-``published`` in that file: {"from": day, "entries": [{d0, logged_at, base, pred, half_width, p_up}]}. An entry is
-written in the run that makes the forecast and committed with data/forecast.json, so a run whose data never
-reaches master leaves no entry. Kept as first written: a later forecast of the same evening never replaces it.
+``published`` in that file: {"from": day, "entries": [{d0, logged_at, base, pred, half_width, p_up}], "pending": entry}.
+The run that makes a forecast only proposes it (``pending``). It becomes an entry when data/forecast.json, the page's
+file, carries that same forecast (``confirm``, after the file is written and again at the next run). Both files are in
+one commit, so a run whose data never reaches master leaves no entry. The first entry of an evening is never replaced.
 
 Read by: the demotion monitors, the "How accurate is it?" section and the past-days chart. NOT read by: the
 forecast and its range, rule v7 (ADR 072), W2 (ADR 074) and the looks of ADR 082, which keep the re-computed series.
@@ -42,7 +43,8 @@ def load(path: Path) -> dict[str, Any]:
     date.fromisoformat(pub["from"])
     for e in pub["entries"]:
         date.fromisoformat(e["d0"])
-        if not all(math.isfinite(e[k]) and e[k] > 0 for k in ("base", "pred", "half_width")):
+        sane = all(math.isfinite(e[k]) and e[k] > 0 for k in ("base", "pred", "half_width"))
+        if not sane or not 0 <= e["p_up"] <= 1:
             raise ValueError("malformed published entry")
     return pub
 
@@ -58,8 +60,9 @@ def start(pub: dict[str, Any], now: datetime) -> dict[str, Any]:
     return {**pub, "from": max(PUBLISHED_FROM, first)}
 
 
-def record(pub: dict[str, Any], fc: dict[str, Any], version: str, now: datetime) -> dict[str, Any]:
-    """Add this run's forecast if it is the first one P3 shows for its evening."""
+def propose(pub: dict[str, Any], fc: dict[str, Any], version: str, now: datetime) -> dict[str, Any]:
+    """Put this run's forecast forward if it can be the first one P3 shows for its evening."""
+    pub = {k: v for k, v in pub.items() if k != "pending"}
     p4 = fc.get("p4")
     if (
         fc.get("active") is not True
@@ -79,13 +82,32 @@ def record(pub: dict[str, Any], fc: dict[str, Any], version: str, now: datetime)
         "half_width": float(fc["half_width"]),
         "p_up": float(fc["p_up"]),
     }
-    return {**pub, "entries": sorted([*pub["entries"], entry], key=lambda e: e["d0"])}
+    return {**pub, "pending": entry}
+
+
+def confirm(pub: dict[str, Any], page: Any) -> dict[str, Any]:
+    """Turn the proposed forecast into an entry if ``page`` (data/forecast.json) shows it, else drop it."""
+    e = pub.get("pending")
+    if e is None:
+        return pub
+    pub = {k: v for k, v in pub.items() if k != "pending"}
+    nf = page.get("next_fix") if isinstance(page, dict) else None
+    if (
+        not isinstance(nf, dict)
+        or nf.get("active") is not True
+        or nf.get("mode") != MODE
+        or (nf.get("base_date"), nf.get("predicted_ibja")) != (e["d0"], e["pred"])
+        or any(x["d0"] == e["d0"] for x in pub["entries"])
+    ):
+        return pub
+    return {**pub, "entries": sorted([*pub["entries"], e], key=lambda x: x["d0"])}
 
 
 def live_series(folds: list[dict], pub: dict[str, Any]) -> list[dict]:
     """The record as visitors saw it. Before ``from``: each fold as it is. From then on: the first published
     forecast and range; an evening without one keeps its re-computed fold, marked as a re-run (not shown = not
-    live). The official rates are always the fold's own."""
+    live). A day already marked as a re-run stays one: the unpublished-days file wins over an entry. The official
+    rates are always the fold's own."""
     if pub["from"] is None:
         return folds
     shown = {e["d0"]: e for e in pub["entries"]}
@@ -97,7 +119,8 @@ def live_series(folds: list[dict], pub: dict[str, Any]) -> list[dict]:
         elif e is None:
             out.append({**f, "retro": True})
         else:
-            new = {"ret": math.log(e["pred"] / f["pm0"]), "p_up": e["p_up"], "retro": False}
+            new = {"ret": math.log(e["pred"] / f["pm0"]), "p_up": e["p_up"]}
+            new["retro"] = f.get("retro") is not False
             out.append({**f, **new, "pred": e["pred"], "half_width": e["half_width"]})
     return out
 

@@ -872,6 +872,9 @@ def main(now: datetime | None = None) -> None:
     )
     DATA_DIR.mkdir(exist_ok=True)
     (DATA_DIR / "forecast.json").write_text(json.dumps(result, indent=2) + "\n")
+    from ml import nextfix
+
+    nextfix.confirm_published(DATA_DIR)  # ADR 091: only what the page carries counts
     logger.info(
         "Forecast written: Rs.%d [%d-%d]  method=%s",
         predicted_22k,

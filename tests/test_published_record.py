@@ -16,6 +16,16 @@ from ml import published_record as pr
 V = nextfix.MODEL_VERSION
 
 
+def _page(fc: dict) -> dict:
+    """forecast.json as ml.inference writes it from this forecast."""
+    nf = {k: fc.get(k) for k in ("active", "mode", "base_date")}
+    return {"next_fix": {**nf, "predicted_ibja": fc.get("pred")}}
+
+
+def _shown(pub: dict, fc: dict, now: datetime) -> dict:
+    return pr.confirm(pr.propose(pub, fc, V, now), _page(fc))
+
+
 def _at(s: str) -> datetime:
     return datetime.fromisoformat(s).replace(tzinfo=UTC)
 
@@ -53,8 +63,8 @@ def test_the_first_day_is_fixed_once_and_never_covers_an_evening_already_begun(n
 
 def test_only_the_first_forecast_of_an_evening_is_kept() -> None:
     pub: dict = {"from": "2027-01-04", "entries": []}
-    pub = pr.record(pub, _fc("2027-01-04", 13100.0), V, _at("2027-01-04T22:40"))
-    again = pr.record(pub, _fc("2027-01-04", 12900.0), V, _at("2027-01-05T02:00"))
+    pub = _shown(pub, _fc("2027-01-04", 13100.0), _at("2027-01-04T22:40"))
+    again = _shown(pub, _fc("2027-01-04", 12900.0), _at("2027-01-05T02:00"))
     assert again == pub and [e["pred"] for e in pub["entries"]] == [13100.0]
 
 
@@ -70,7 +80,30 @@ def test_only_the_first_forecast_of_an_evening_is_kept() -> None:
 )
 def test_what_visitors_did_not_see_from_p3_is_not_recorded(fc) -> None:
     pub = {"from": "2027-01-04", "entries": []}
-    assert pr.record(pub, fc, V, _at("2027-01-04T22:40")) == pub
+    assert pr.propose(pub, fc, V, _at("2027-01-04T22:40")) == pub
+
+
+@pytest.mark.parametrize(
+    "page",
+    [
+        None,
+        {"next_fix": {"active": False, "reason": "error: ValueError"}},
+        _page(_fc("2027-01-04", 13100.01)),
+        _page(_fc("2027-01-05", 13100.0)),
+        _page(_fc("2027-01-04", 13100.0, mode="after_afternoon_rate")),
+    ],
+)
+def test_a_forecast_the_page_does_not_carry_is_dropped(page) -> None:
+    pub = {"from": "2027-01-04", "entries": []}
+    waiting = pr.propose(pub, _fc("2027-01-04", 13100.0), V, _at("2027-01-04T22:40"))
+    assert waiting["pending"]["pred"] == 13100.0 and waiting["entries"] == []
+    assert pr.confirm(waiting, page) == pub
+
+
+def test_a_day_listed_as_never_published_wins_over_an_entry() -> None:
+    f = _fold("2027-01-04", 0.01, 13120.0, retro=True)
+    e = {"d0": "2027-01-04", "base": 13000.0, "pred": 13100.0, "half_width": 15.0, "p_up": 0.6}
+    assert pr.live_series([f], {"from": "2027-01-04", "entries": [e]})[0]["retro"] is True
 
 
 def test_the_live_series_changes_only_days_from_the_start() -> None:
@@ -125,13 +158,28 @@ def test_other_writers_of_the_file_keep_the_published_block(tmp_path: Path) -> N
 def test_the_past_days_chart_scores_what_was_shown() -> None:
     days = [d.strftime("%Y-%m-%d") for d in pd.bdate_range("2026-10-07", periods=45)]
     folds = [_fold(d, 0.002, 13000.0 + (i % 7) * 20) for i, d in enumerate(days)]
-    e = {"d0": days[-1], "base": 13000.0, "pred": 13500.0, "half_width": 1.0, "p_up": 0.6}
+    e = {"d0": days[-1], "base": 13000.0, "pred": 13500.0, "half_width": 1e4, "p_up": 0.6}
     seen = pr.live_series(folds, {"from": days[-1], "entries": [e]})
     a = nextfix.past_error_series(folds, 1.0)
     b = nextfix.past_error_series(folds, 1.0, seen=seen)
     assert a and b and a["rows"][:-1] == b["rows"][:-1]
     assert b["rows"][-1]["err"] == pytest.approx(13500.0 - folds[-1]["pm1"], abs=0.1)
-    assert b["rows"][-1]["in_range"] is False
+    assert b["rows"][-1]["in_range"] is True  # 500 off, far outside the re-computed range
+
+
+def test_the_chart_file_is_built_from_what_was_shown(tmp_path: Path, monkeypatch) -> None:
+    from ml import backtest
+
+    days = [d.strftime("%Y-%m-%d") for d in pd.bdate_range("2026-10-07", periods=45)]
+    folds = [_fold(d, 0.002, 13000.0 + (i % 7) * 20) for i, d in enumerate(days)]
+    e = {"d0": days[-1], "base": 13000.0, "pred": 13500.0, "half_width": 1e4, "p_up": 0.6}
+    p = tmp_path / nextfix.P3_OOS_PATH.name
+    nextfix.save_oos(folds, p, V, {"from": days[-1], "entries": [e]})
+    (tmp_path / "calibration.json").write_text('{"slope": 1.0}')
+    monkeypatch.setattr(nextfix, "P3_OOS_PATH", p)
+    monkeypatch.setattr(backtest, "DATA_DIR", tmp_path)
+    out = backtest.p3_past_errors()
+    assert out and out["rows"][-1]["err"] == pytest.approx(13500.0 - folds[-1]["pm1"], abs=0.1)
 
 
 # -- the whole run -----------------------------------------------------------------------------------------
@@ -153,7 +201,7 @@ def world(monkeypatch, tmp_path):
     monkeypatch.setattr(live_accuracy, "flag_on", lambda path=None: True)
     (tmp_path / nextfix.IBJA_PATH.name).write_bytes(b"x")
 
-    def run(now: str, bump: float = 1.0) -> dict:
+    def run(now: str, bump: float = 1.0, page: bool = True) -> dict:
         upto = pd.Timestamp(now[:10])
         g = glob[glob.index <= upto].copy()
         g.iloc[-1] *= (
@@ -162,7 +210,11 @@ def world(monkeypatch, tmp_path):
         seen = full[full["date"] <= upto].reset_index(drop=True)
         monkeypatch.setattr(nextfix, "load_ibja_full", lambda path=None: seen)
         monkeypatch.setattr(nextfix, "global_series", lambda *a, **k: g)
-        return nextfix.run(now=_at(now), data_dir=tmp_path)
+        out = nextfix.run(now=_at(now), data_dir=tmp_path)
+        shown = _page(out["forecast"]) if page else {"next_fix": {"active": False}}
+        (tmp_path / "forecast.json").write_text(json.dumps(shown))
+        nextfix.confirm_published(tmp_path)
+        return out
 
     return run, tmp_path / nextfix.P3_OOS_PATH.name
 
@@ -191,6 +243,36 @@ def test_the_run_records_the_first_forecast_and_the_monitors_read_it(world) -> N
     acc = out["accuracy"]
     assert acc["windows"]["after_us_close"]["miss"] == round(np.mean(misses))
     assert acc["recomputed_series"]["miss"] == round(np.mean([*misses[:-1], redone]))
+
+
+def test_a_forecast_that_failed_before_the_page_is_never_an_entry(world, monkeypatch) -> None:
+    run, path = world
+    run("2027-01-01T23:00")
+    run("2027-01-04T22:40", bump=1.02, page=False)  # the page fell back to the hold figure
+    assert pr.load(path)["entries"] == []
+    second = run("2027-01-04T23:50")
+    assert [e["pred"] for e in pr.load(path)["entries"]] == [second["forecast"]["pred"]]
+
+
+@pytest.mark.parametrize("shown", [True, False])
+def test_a_run_that_died_before_confirming_is_settled_by_the_next(
+    world, monkeypatch, shown
+) -> None:
+    run, path = world
+    run("2027-01-01T23:00")
+    with monkeypatch.context() as m:
+        m.setattr(nextfix, "confirm_published", lambda data_dir: None)
+        first = run("2027-01-04T22:40", bump=1.02, page=shown)
+    assert pr.load(path)["entries"] == [] and "pending" in pr.load(path)
+    second = run("2027-01-04T23:50")
+    want = first if shown else second
+    assert [e["pred"] for e in pr.load(path)["entries"]] == [want["forecast"]["pred"]]
+    assert "pending" not in pr.load(path)
+
+
+def test_inference_confirms_after_it_has_written_the_page() -> None:
+    src = (Path(nextfix.__file__).parent / "inference.py").read_text(encoding="utf-8")
+    assert src.rindex('"forecast.json").write_text') < src.index("nextfix.confirm_published(")
 
 
 def test_the_forecast_and_the_other_rules_do_not_read_the_published_series(world) -> None:

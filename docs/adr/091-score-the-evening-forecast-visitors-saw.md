@@ -19,8 +19,8 @@ On the 49 evenings to 2026-12-31 with a published forecast (run 53145548667, `do
 ## Decision
 
 1. **What is stored.** The first P3 forecast of each evening: the official rate it starts from, the forecast, the range and the chance of a rise. Later forecasts of the same evening do not replace it. It goes in the `published` block of `data/nextfix_p3_oos.json`, encrypted like the rest of that file.
-2. **It is stored only if it was shown.** The entry and `data/forecast.json` are in one commit. If that commit never reaches master, neither does the entry.
-3. **Not shown = not live.** An evening from the start date without an entry is not a live day. The run log names it.
+2. **It is stored only if it was shown.** The run first proposes the forecast. It becomes an entry when `data/forecast.json`, the page's file, carries the same forecast; otherwise it is dropped. Both files are in one commit, so if that commit never reaches master, neither does the entry.
+3. **Not shown = not live.** An evening from the start date without an entry is not a live day. The run log names it. A day listed in `data/unpublished_decision_days.json` is not live either, even if an entry exists.
 4. **Who reads it, from the start date:** the live-only check (ADR 075), the three demotion windows (ADR 068), "How accurate is it?", and the past-days chart. Evenings before that keep the re-computed figures, so for a while both kinds are in one average.
 5. **The range** is judged on the one that was shown, not on one worked out later.
 6. **The old series stays.** The re-computed forecasts are still made and stored every day, unchanged. They appear as `recomputed_series` beside the accuracy figures in `data/forecast.json` and in the scorecard's P3 row, both labelled.
@@ -34,6 +34,8 @@ On the 49 evenings to 2026-12-31 with a published forecast (run 53145548667, `do
 - ADR 075's allowance for chance was set on the re-computed series. The shown one has not been simulated.
 - The two daytime forecasts are not affected. Their record already scores what was shown, but the **last** forecast of the window, not the first.
 - If P4 takes over the evening (ADR 082), its own record scores it, and P3 then has no live evenings.
+- The two daytime records (ADR 083) save a forecast before the page's file is written, so they could still hold one nobody saw. Not changed here.
+- If the whole file is ever lost and rebuilt, the block starts again from that day and the evenings before it fall back to the re-computed figures. The encrypted history in git is the way back.
 - The stored live flag of the re-computed series still follows `data/unpublished_decision_days.json`, which a person fills in.
 
 ## Alternatives

@@ -1345,7 +1345,7 @@ def run(
 
     fc = adr082_live.apply(fc, hl_ctx, now, lg, data_dir)
     if pub is not None:
-        _record_published(p3_path, folds, pub, fc, now)
+        _propose_published(p3_path, folds, pub, fc, now)
     hourly_live.record_decision(data_dir, hl_ctx, fc, now)
     adr082_live.record_decision(data_dir, hl_ctx, fc, now)
     champion = _promotion_step(data_dir, cstate, records, now)
@@ -1372,7 +1372,7 @@ def _published(
     from ml import published_record as pr
 
     try:
-        pub = pr.start(pr.load(path), now)
+        pub = pr.confirm(pr.start(pr.load(path), now), _page(path.parent))
         seen = pr.live_series(folds, pub)
         gaps = pr.missing(folds, pub)
         logger.info("published record: from %s, %d evenings", pub["from"], len(pub["entries"]))
@@ -1386,13 +1386,37 @@ def _published(
         return None, None
 
 
-def _record_published(path: Path, folds: list[dict], pub: dict, fc: dict, now: datetime) -> None:
-    """Keep the evening's first published forecast. Never raises: a failed write loses one evening's live
-    score, never the forecast."""
+def _page(data_dir: Path) -> Any:
+    """data/forecast.json as it stands, or None: what the page shows."""
+    try:
+        return json.loads((data_dir / "forecast.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def confirm_published(data_dir: Path) -> None:
+    """After forecast.json is written: the proposed forecast counts as shown only if the page carries it (ADR
+    091). Never raises; what is missed here is settled by the next run."""
+    from ml import published_record as pr
+
+    path = data_dir / P3_OOS_PATH.name
+    try:
+        pub = pr.load(path)
+        if "pending" in pub:
+            save_oos(load_oos(path), path, MODEL_VERSION, pr.confirm(pub, _page(data_dir)))
+    except Exception as exc:
+        logger.error(
+            "published forecast not confirmed (%s); the next run settles it", type(exc).__name__
+        )
+
+
+def _propose_published(path: Path, folds: list[dict], pub: dict, fc: dict, now: datetime) -> None:
+    """Put the evening's first forecast forward. Never raises: a failed write loses one evening's live score,
+    never the forecast."""
     from ml import published_record as pr
 
     try:
-        save_oos(folds, path, MODEL_VERSION, pr.record(pub, fc, MODEL_VERSION, now))
+        save_oos(folds, path, MODEL_VERSION, pr.propose(pub, fc, MODEL_VERSION, now))
     except Exception as exc:
         logger.error("published forecast not recorded (%s); the forecast is unaffected", exc)
 
