@@ -15,7 +15,7 @@ Before ADR 082's looks it also adds one line of COUNTS (GG, 2026-12-27): how man
 needs have been logged. The record is encrypted and this job cannot read it, so the counts come from the
 public log of the last finished ``adr082-look.yml`` run, which prints nothing else before a look. A test whose look
 is taken drops out of the line. ADR 088's silver forecast gets the same line, from the last ``shadow-088.yml`` run
-(GG, 2026-12-29): that job logs counts and nothing else.
+(GG, 2026-12-29): that job logs counts and nothing else. So does ADR 090's ``shadow-090.yml`` (GG, 2026-12-31).
 Stdlib plus two modules of scripts/.
 """
 
@@ -49,7 +49,7 @@ READS = ("w2_range", "bands", "p4")  # a read of its own, not one window of a mo
 MAX_VERDICT = 140
 MAX_VERDICT_082 = 240  # ADR 082's sentence carries its measured numbers (GG, 2026-12-27)
 LOOK_RUNS = "actions/workflows/{}/runs?status=completed&branch=master&per_page=1"
-COUNT_WORKFLOWS = ("adr082-look.yml", "shadow-088.yml")
+COUNT_WORKFLOWS = ("adr082-look.yml", "shadow-088.yml", "shadow-090.yml")
 COUNTS_CALL_TIMEOUT_S = 15.0  # three calls a workflow; the digest job has 8 minutes in all
 # exactly what scripts/adr082_look_run.py prints before a look; anything else gives no line
 BANDS_COUNT = re.compile(
@@ -64,6 +64,11 @@ P4_COUNT = re.compile(
 # exactly what the ADR 088 writer logs (its count_summary, as JSON)
 SILVER_COUNT = re.compile(
     r'ADR 088 shadow: \{"entries": [0-9]{1,4}, "dates": ([0-9]{1,3}), "needed": ([0-9]{1,3}), "skipped": '
+)
+# exactly what the ADR 090 writer logs (its count_summary, as JSON)
+SHOP_COUNT = re.compile(
+    r'ADR 090 shadow: \{"targets": [0-9]{1,5}, "days": ([0-9]{1,3}), "needed": ([0-9]{1,3}), '
+    r'"episodes": ([0-9]{1,3}), "episodes_needed": ([0-9]{1,3}), "skipped": '
 )
 IST = timezone(timedelta(hours=5, minutes=30))
 COUNTS_MAX_AGE = timedelta(days=4)  # older counts would mislead more than no line
@@ -124,6 +129,10 @@ def counts_line(log: str, taken: datetime, now: datetime) -> str | None:
         parts.append(f"P4 forecast {low} of {m[2]} days")
     if m := SILVER_COUNT.search(log):
         parts.append(f"silver forecast {m[1]} of {m[2]} days")
+    if m := SHOP_COUNT.search(log):
+        parts.append(
+            f"shop price while the laptop is off {m[1]} of {m[2]} days, {m[3]} of {m[4]} real gaps"
+        )
     if not parts:
         return None
     ist = taken.astimezone(IST)
