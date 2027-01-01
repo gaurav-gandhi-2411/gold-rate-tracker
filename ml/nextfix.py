@@ -536,12 +536,13 @@ def update_variants(
     out: dict[str, list[dict]] = {}
     for name, fn_name in VARIANT_PREDICTORS.items():
         try:
-            out[name] = update_oos(
+            new = update_oos(
                 pairs,
                 list(old.get(name, [])),
                 globals()[fn_name],
                 forward_from=P3_FORWARD_FROM,
             )
+            out[name] = mark_unpublished(new, unpublished_days())
         except Exception as exc:
             logger.warning("variant %s failed: %s", name, exc)
             out[name] = list(old.get(name, []))
@@ -701,6 +702,21 @@ def flag_unflagged(
                 f = {**f, "retro": d0 < forward_from or d0 in unpublished}
         out.append(f)
     return out
+
+
+def mark_unpublished(folds: list[dict], unpublished: set[str] | None) -> list[dict]:
+    """Days whose forecast never reached users stop counting as live: not shown = not live (GG, 2027-01-01).
+
+    ``update_oos`` reads the unpublished-days file only when it adds a day, so a day listed later kept its
+    live flag. This follows the file on every run. One way only: a day is never turned live here, and
+    an unreadable file (``None``) changes nothing. Only the flag changes; the day stays in the record
+    and in every window that counts all days."""
+    if not unpublished:
+        return folds
+    return [
+        {**f, "retro": True} if f.get("retro") is False and str(f.get("d0")) in unpublished else f
+        for f in folds
+    ]
 
 
 def report_unflagged(records: dict[str, list[dict]]) -> dict[str, int]:
@@ -1226,6 +1242,8 @@ def run(
         if not pairs.empty
         else p3_old
     )
+    unpublished = unpublished_days()
+    folds = mark_unpublished(folds, unpublished)
     save_oos(folds, p3_path, MODEL_VERSION)
     p3_ev = evaluate(folds, MODEL_VERSION)
     if not pairs.empty:
@@ -1245,7 +1263,6 @@ def run(
         # Explicit retro flags, copied from P3's record (FOR_GG item 10): rule v7 reads a missing
         # flag as live, every other reader as not live. Copying P3's stored flag per day keeps the
         # days both records count live (all rule v7 compares) unchanged while P3 is champion.
-        unpublished = unpublished_days()
         shadow_old = flag_unflagged(load_oos(oos_path), folds, P3_FORWARD_FROM, unpublished)
         shadow_new = (
             update_oos(pairs, shadow_old, forward_from=P3_FORWARD_FROM)
@@ -1254,6 +1271,7 @@ def run(
         )
         added = {f["d0"] for f in shadow_new} - {f["d0"] for f in shadow_old}
         shadow_folds = flag_unflagged(shadow_new, folds, P3_FORWARD_FROM, unpublished, added)
+        shadow_folds = mark_unpublished(shadow_folds, unpublished)
         save_oos(shadow_folds, oos_path, ENSEMBLE_VERSION)
         shadow_ev = evaluate(shadow_folds, ENSEMBLE_VERSION)
     except Exception as exc:
