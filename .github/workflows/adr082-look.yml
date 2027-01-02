@@ -1,11 +1,11 @@
-# Takes ADR 082's two looks (scripts/adr082_look_run.py) on the runner, where DATA_ENC_KEY is available,
+# Takes ADR 082's looks (scripts/adr082_look_run.py) on the runner, where DATA_ENC_KEY is available,
 # because the shadow record is encrypted (ADR 060).
 #
-# The rules are frozen (docs/adr/082-..., Interpretations 1-3): the band look at 15 paired days, the P4 look at
-# 20 in both windows. Before that this prints COUNTS ONLY. The look day depends on counts alone and later
-# entries are left out. Each look is saved once, as one ops-log line that the next daily summary repeats
+# The rules are frozen (docs/adr/082-..., Interpretations 1-6): the band look at 15 paired days, P4's looks
+# at 60, 100 and 150, after the US close only. Before that this prints COUNTS ONLY. The look day depends on
+# counts alone and later entries are left out. Each look is saved once, as one ops-log line that the next daily summary repeats
 # (scripts/look_outcomes.py), and only then printed; if it cannot be saved the run fails. A scheduled run stops before it decrypts
-# anything once both looks are taken.
+# anything once no look is left.
 #
 # What it publishes: aggregates only (coverage, width ratio, scores, p-values, day counts), never an entry or a
 # price. No artifact, no commit to master, no push to a phone.
@@ -40,7 +40,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Both looks taken already? (a scheduled run then stops here)
+      - name: No look left to take? (a scheduled run then stops here)
         id: done
         env:
           GH_TOKEN: ${{ github.token }}

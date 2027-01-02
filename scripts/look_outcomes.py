@@ -36,16 +36,22 @@ SOURCE = "dated-looks"  # = scripts/dated_look_record.py SOURCE
 DEFAULT_WINDOW_H = 36
 MAX_LINES = 3
 TITLE = re.compile(
-    r"^look taken: adr(\d{3}):(after_morning_rate|after_afternoon_rate|w2_range|bands|p4)$"
+    r"^look taken: adr(\d{3}):(after_morning_rate|after_afternoon_rate|w2_range|bands|p4-(?:60|100|150))$"
 )
 WORD = {
     "after_morning_rate": "morning",
     "after_afternoon_rate": "afternoon",
     "w2_range": "W2 range",
     "bands": "narrower range",
-    "p4": "P4 forecast",
+    **{f"p4-{n}": f"P4 forecast, {n} days" for n in (60, 100, 150)},
 }
-READS = ("w2_range", "bands", "p4")  # a read of its own, not one window of a model
+READS = (
+    "w2_range",
+    "bands",
+    "p4-60",
+    "p4-100",
+    "p4-150",
+)  # a read of its own, not one window of a model
 MAX_VERDICT = 140
 MAX_VERDICT_082 = 240  # ADR 082's sentence carries its measured numbers (GG, 2026-12-27)
 LOOK_RUNS = "actions/workflows/{}/runs?status=completed&branch=master&per_page=1"
@@ -57,8 +63,7 @@ BANDS_COUNT = re.compile(
     re.M,
 )
 P4_COUNT = re.compile(
-    r"adr082-look: p4: counts only, ((?:after_(?:us_close|morning_rate): [0-9]{1,3} paired days(?:, )?){1,2})"
-    r"; the P4 look needs ([0-9]{1,3}) in every tested window\s*$",
+    r"adr082-look: p4: counts only, after_us_close: ([0-9]{1,3}) paired days; the P4 look needs ([0-9]{1,3})\s*$",
     re.M,
 )
 # exactly what the ADR 088 writer logs (its count_summary, as JSON)
@@ -124,9 +129,8 @@ def counts_line(log: str, taken: datetime, now: datetime) -> str | None:
     parts = []
     if m := BANDS_COUNT.search(log):
         parts.append(f"narrower range {m[1]} of {m[2]} days")
-    if m := P4_COUNT.search(log):  # it lists the windows still short; the lower one counts
-        low = min(int(n) for n in re.findall(r": ([0-9]{1,3}) paired", m[1]))
-        parts.append(f"P4 forecast {low} of {m[2]} days")
+    if m := P4_COUNT.search(log):
+        parts.append(f"P4 forecast {m[1]} of {m[2]} days")
     if m := SILVER_COUNT.search(log):
         parts.append(f"silver forecast {m[1]} of {m[2]} days")
     if m := SHOP_COUNT.search(log):

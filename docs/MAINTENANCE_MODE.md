@@ -43,7 +43,7 @@ A look reads a background test once, exactly as its frozen rule says. Dates move
 |---|---|---|
 | Hourly model after the afternoon rate, first live check | At 10 live days (8 on 2026-12-30) | It stays. If it fails its limit, the model before it returns by itself |
 | Narrower ranges (ADR 082) | About 2027-01-06 | Live, and the narrowing card turns on (you approved this) |
-| Forecast P4 (ADR 082) | Three looks, at 60, 100 and 150 days (GG, 2027-01-01). Earliest 2027-03-12, 2027-05-07 and 2027-07-16. Not in force until GG chooses the boundaries and #5513 merges: until then the old look at 20 days still stands | It replaces the live forecast in the window where it passed. A fail is final only at 150 days. For the forecast made after the morning rate these looks decide alone (GG, 2026-12-31); ADR 087's test is only reported |
+| Forecast P4 (ADR 082) | Three looks, at 60, 100 and 150 days, after the US close only (ADR 082 Interpretation 6). Earliest 2027-03-12, 2027-05-07 and 2027-07-16 | It replaces the evening forecast. A look that does not pass changes nothing, and after 150 days it is final. After the morning rate P4 is only recorded; no test can switch it on there |
 | Silver forecast (ADR 088) | About 2027-01-27 to 29 | The silver page shows it (you approved this) |
 | ADR 085 | Early February | A result to read |
 | Shop price estimate (ADR 086) | At 30 cases, at the latest 2027-04-30 | The estimate appears when Tanishq's price is old |

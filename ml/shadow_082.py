@@ -468,7 +468,8 @@ def update(
     return rec
 
 
-BAND_DAYS_NEEDED, P4_DAYS_NEEDED = 15, 20  # RULE["promotion"] and RULE["look"]["earliest"]
+BAND_DAYS_NEEDED = 15  # RULE["promotion"]
+P4_LOOKS = (60, 100, 150)  # Interpretation 6 (RULE had one look at 20)
 
 
 def paired_day_counts(rec: dict[str, Any], p3_folds: list[dict[str, Any]]) -> dict[str, Any]:
@@ -552,17 +553,18 @@ def run(now: datetime | None = None, data_dir: Path = DATA_DIR) -> int:
     )
     c = paired_day_counts(rec, nextfix.load_oos(data_dir / nextfix.P3_OOS_PATH.name))
     nb, np4 = len(c["band_days"]), len(c["p4_days"])
+    p4_need = next((n for n in P4_LOOKS if n > np4), P4_LOOKS[-1])
     logger.info(
         "ADR 082 paired forward days: bands %d/%d, P4 %d/%d; entries AM %d, PM %d; "
         "projected look (every later weekday paired): bands %s, P4 %s; band days %s",
         nb,
         BAND_DAYS_NEEDED,
         np4,
-        P4_DAYS_NEEDED,
+        p4_need,
         c["entries_by_kind"]["AM"],
         c["entries_by_kind"]["PM"],
         projected_look_day(nb, BAND_DAYS_NEEDED, now),
-        projected_look_day(np4, P4_DAYS_NEEDED, now),
+        projected_look_day(np4, p4_need, now),
         ",".join(c["band_days"]) or "none",
     )
     return len(rec["entries"])

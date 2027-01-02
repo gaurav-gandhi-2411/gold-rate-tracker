@@ -1,16 +1,16 @@
-"""Turn a taken ADR 082 look into the change that carries out its outcome (ADR 082, Interpretations 1-4).
+"""Turn a taken ADR 082 look into the change that carries out its outcome (ADR 082, Interpretations 1-6).
 
     python scripts/apply_adr082_look.py --look bands --result RESULT.json --merge-day 2027-01-05 \\
         --sw-version v130-20270105-narrower-range
-    python scripts/apply_adr082_look.py --look p4 --result RESULT.json
+    python scripts/apply_adr082_look.py --look p4-60 --result RESULT.json      # or p4-100, p4-150
 
 RESULT.json is the ``ADR082-RESULT`` line of the look's run (scripts/adr082_look_run.py). Both outcomes commit
-it as ``reports/adr082_band_look.json`` or ``reports/adr082_p4_look.json``.
+it as ``reports/adr082_band_look.json`` or ``reports/adr082_p4_look_<days>.json``.
 
   * a band passed: ``PROMOTED_BAND`` and ``PROMOTED_BAND_ON`` (the first target day after the merge day) in
     ``ml/adr082_live.py``, and ``narrowing_range`` on in ``flags.js`` with a new page version. That is the
     narrowing card, a range only (GG pre-approved, 2026-12-27);
-  * P4 passed in a window: ``PROMOTED_P4`` names it;
+  * P4 passed: ``PROMOTED_P4`` names the window it was tested in, after the US close;
   * nothing passed: only the result file is written.
 
 It decides nothing: the winner is worked out again from the result's own numbers and must agree with what the
@@ -64,12 +64,16 @@ def winner(look: str, res: dict[str, Any]) -> list[str]:
         if won != res["promoted"]:
             raise ValueError(f"the result says {res['promoted']}, its numbers say {won}")
         return [won] if won else []
-    if set(res["windows"]) != set(lk.P4_WINDOWS) or any(
-        r["paired_days"] < lk.P4_DAYS_NEEDED for r in res["windows"].values()
+    if res.get("interpretation_6_sha256") != lk.INTERPRETATION_6_SHA256:
+        raise ValueError("the result was made under another rule")
+    need = res["look"]
+    if (
+        look != f"p4-{need}"
+        or tuple(res["windows"]) != lk.P4_WINDOWS
+        or any(min(r["paired_days"], r["dm"]["n"]) < need for r in res["windows"].values())
     ):
         raise ValueError("not a complete P4 look")
-    reject = lk.bh_reject({w: r["dm"]["p"] for w, r in res["windows"].items()})
-    wins = [w for w in lk.P4_WINDOWS if reject[w]]
+    wins = [w for w, r in res["windows"].items() if lk.p4_passes(r["dm"]["p"], need)]
     if wins != res["promoted_in"]:
         raise ValueError(f"the result says {res['promoted_in']}, its numbers say {wins}")
     return wins
