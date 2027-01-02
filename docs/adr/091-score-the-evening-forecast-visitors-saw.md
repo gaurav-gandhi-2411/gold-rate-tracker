@@ -1,0 +1,45 @@
+# ADR 091: score the evening forecast that visitors saw
+
+**Status:** Accepted 2027-01-01 (GG's decision 2 on the P3 diagnosis). In force for decision days from **2027-01-04** (a Monday). If this code first runs after 22:15 UTC that day, the first counted day is the next evening not yet begun. The day is written into the record once and does not move.
+
+> From a stated date forward, the live record scores the forecast visitors actually saw (the first published forecast of the window), not a re-computation on an earlier gold price. Keep the old series alongside, labelled, for continuity. The accuracy section and the demotion monitor read the published series from that date. Document the change in an ADR note; no retroactive rewriting beyond item 1.
+
+## Context
+
+P3's record is built when the official rate arrives. It computes the forecast again from that day's gold price, which Yahoo has by then replaced with the 13:30 New York settlement (ADR 058). The page's forecast is made after 22:15 UTC from a later price. So the record scored a forecast nobody saw.
+
+On the 49 evenings to 2026-12-31 with a published forecast (run 53145548667, `docs/analysis/P3_LIVE_DIAGNOSIS_2027-01.md`):
+
+| | Average miss, Rs per gram |
+|---|---|
+| No change | 114.7 |
+| The re-computed series | 112.2 |
+| The first forecast shown | 103.4 |
+
+## Decision
+
+1. **What is stored.** The first P3 forecast of each evening: the official rate it starts from, the forecast, the range and the chance of a rise. Later forecasts of the same evening do not replace it. It goes in the `published` block of `data/nextfix_p3_oos.json`, encrypted like the rest of that file.
+2. **It is stored only if it was shown.** The run first proposes the forecast. It becomes an entry when `data/forecast.json`, the page's file, carries the same forecast; otherwise it is dropped. Both files are in one commit, so if that commit never reaches master, neither does the entry.
+3. **Not shown = not live.** An evening from the start date without an entry is not a live day. The run log names it. A day listed in `data/unpublished_decision_days.json` is not live either, even if an entry exists.
+4. **Who reads it, from the start date:** the live-only check (ADR 075), the three demotion windows (ADR 068), "How accurate is it?", and the past-days chart. Evenings before that keep the re-computed figures, so for a while both kinds are in one average.
+5. **The range** is judged on the one that was shown, not on one worked out later. The miss is the shown forecast against the official rate that followed. If the official rate it started from is corrected afterwards, the direction is judged from the corrected rate.
+6. **The old series stays.** The re-computed forecasts are still made and stored every day, unchanged. They appear as `recomputed_series` beside the accuracy figures in `data/forecast.json` and in the scorecard's P3 row, both labelled.
+7. **Who does not read it:** the forecast and its range, the promotion rule (ADR 072), W2 (ADR 074) and the looks of ADR 082. Each compares two models on the same inputs, and their rules are frozen.
+8. **No rule changes.** ADR 075's rule keeps its hash, and ADR 068 its windows and limits.
+9. **If the block cannot be read,** the monitor cannot check the model. The page then shows the official rate itself, as it does for any monitor failure, and the alert goes out.
+
+## Consequences
+
+- The monitors judge the thing they protect. On the 49 evenings the shown forecast did better, so the same rules are a little less likely to switch it off. If it does worse, they are more likely to.
+- ADR 075's allowance for chance was set on the re-computed series. The shown one has not been simulated.
+- The two daytime forecasts are not affected. Their record already scores what was shown, but the **last** forecast of the window, not the first.
+- If P4 takes over the evening (ADR 082), its own record scores it, and P3 then has no live evenings.
+- The two daytime records (ADR 083) save a forecast before the page's file is written, so they could still hold one nobody saw. Not changed here.
+- If the whole file is ever lost and rebuilt, the block starts again from that day and the evenings before it fall back to the re-computed figures. The encrypted history in git is the way back.
+- The stored live flag of the re-computed series still follows `data/unpublished_decision_days.json`, which a person fills in.
+
+## Alternatives
+
+- **The last forecast of the evening.** Rejected by GG's wording. It missed by 110.7 on the same evenings.
+- **Rewrite the past** from the commits of `data/forecast.json`. Rejected by GG: no retroactive rewriting.
+- **A separate file.** Rejected: one more encrypted file to register and sync, which could reach master without the other.

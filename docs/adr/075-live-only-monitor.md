@@ -122,3 +122,13 @@ records them but flags them `retro`, so the promotion rule, the demotion windows
 count them. An unreadable file fails closed (no new fold counts as live). Decision day 2026-10-13, whose
 forecast was published at 06:57 IST on 2026-10-14, resolves late (its PM fix of 2026-10-14 was stored only
 on 2026-10-15) and counts as live. The rule's numbers and hash are unchanged.
+
+## 2027-01-01 note: the live days score what visitors saw (ADR 091)
+
+For P3, decision days from 2027-01-04 are scored on the first forecast and range the page showed that evening, not
+on the one computed again from the settlement price. An evening without a published forecast is not a live day. The
+rule's numbers and hash are unchanged.
+
+Also on 2027-01-01: the run now applies `data/unpublished_decision_days.json` to days already stored, not only to
+new ones, and the file gained four days. Six evenings stopped being live (55 to 49). Correction to the 2026-10-15
+note: ADR 068's demotion windows do count such days, because they count every stored day.
