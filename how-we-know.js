@@ -26,7 +26,9 @@ const fmtINR = (n) =>
 // {k, n} = days it was issued live and days the real rate stayed inside; null below 10 live days.
 function liveRangeRecord(nf) {
   // ADR 083: while the hourly model sets the range (next_fix.hourly_live.live), quote its own record.
-  const lm = nf?.hourly_live?.live === true ? nf.hourly_live : nf?.demotion?.live_monitor;
+  // P3's record belongs to P3's own range: only after the US close, and not while another range is shown.
+  const lm = nf?.hourly_live?.live === true ? nf.hourly_live
+    : nf?.mode === "after_us_close" && nf.p4?.live !== true ? nf.demotion?.live_monitor : null;
   if (!lm || lm.checked !== true) return null;
   const n = lm.coverage_n_live;
   const c = lm.coverage_live;
@@ -175,7 +177,7 @@ function renderFullMethodology(fc, bt, drift, coverage, bandCoverage) {
           <div class="meth-stat">
             <div class="meth-stat-label">${tHwk("methMethodLabel")}</div>
             <div class="meth-stat-value">${tHwk(fc.next_fix?.active !== true ? "methAssumeNoChange" : (fc.next_fix.mode === "after_us_close" || fc.next_fix.hourly_live?.live === true) ? "methNextFixModel" : "methNextFixHold")}</div>
-            ${fc.next_fix?.active !== true ? "" : `<div class="meth-stat-sub">${tHwk(fc.next_fix.mode === "after_us_close" ? "methNextFixModelSub" : fc.next_fix.hourly_live?.live === true ? "methNextFixHourlySub" : "methNextFixHoldSub")}</div>`}
+            ${fc.next_fix?.active !== true ? "" : `<div class="meth-stat-sub">${eveningForecastOff(fc.next_fix) ? t("eveningForecastOff") : tHwk(fc.next_fix.mode === "after_us_close" ? "methNextFixModelSub" : fc.next_fix.hourly_live?.live === true ? "methNextFixHourlySub" : "methNextFixHoldSub")}</div>`}
           </div>
         </div>
         ${fc.target_time ? `<p class="meth-text" style="margin-top:8px">${tHwk("methTargetLine", { date: fmtISTDate(fc.target_time) })}</p>` : ""}
@@ -262,7 +264,7 @@ function renderFullMethodology(fc, bt, drift, coverage, bandCoverage) {
         ${tHwk("methNextFixP", {
           n: nfTr.n, modelMae: fmtINR(Math.round(nfTr.mae_model)), flatMae: fmtINR(Math.round(nfTr.mae_flat)),
           pct: Math.round(Math.abs(nfTr.mae_change_pct)),
-        })}</p>` : "";
+        })}${fc.next_fix.demotion?.demoted === true ? ` <strong>${t("forecastOffShort")}</strong>` : ""}</p>` : "";
     // GG 2026-12-18: the 5-day AI model is retired. Its three paragraphs (5-day error against "no
     // change" with a p-value, its direction accuracy, and what would change that) are replaced by one
     // dated sentence with no live numbers, so nothing here depends on a model that no longer runs.

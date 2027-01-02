@@ -521,7 +521,7 @@ test("direction line: says what it is about (the next official rate) and why, an
 });
 
 const LIVE = { checked: true, coverage_n_live: 36, coverage_live: 0.667 };
-const nfLive = (lm) => ({ active: true, direction: { show: false, side: "unclear", probability: null },
+const nfLive = (lm) => ({ active: true, mode: "after_us_close", direction: { show: false, side: "unclear", probability: null },
   track_record: TRACK, range_record: RANGE, demotion: { live_monitor: lm } });
 
 test("range hit rate: the MEASURED live count (k of n days), in English and Hindi, never an implied rate", () => {
@@ -543,8 +543,10 @@ test("range hit rate: dropped below 10 live days or without a checked monitor", 
     assert.ok(!/shown live on/.test(html), JSON.stringify(lm));
   }
   const rec = loadApp().pure("liveRangeRecord");
-  assert.deepEqual(rec({ demotion: { live_monitor: LIVE } }), { k: 24, n: 36 });
-  assert.equal(rec({ demotion: { live_monitor: { ...LIVE, coverage_n_live: 10, coverage_live: 0.6 } } }).k, 6);
+  const mode = "after_us_close";
+  assert.deepEqual(rec({ mode, demotion: { live_monitor: LIVE } }), { k: 24, n: 36 });
+  assert.equal(rec({ mode, demotion: { live_monitor: { ...LIVE, coverage_n_live: 10, coverage_live: 0.6 } } }).k, 6);
+  assert.equal(rec({ mode, p4: { live: true }, demotion: { live_monitor: LIVE } }), null); // P4's range
   assert.equal(rec(undefined), null);
 });
 
@@ -556,8 +558,8 @@ test("ADR 083: while the hourly model is live the quoted record is ITS OWN, neve
   // too few live days of its own: nothing is quoted, P3's 36 days are NOT borrowed
   assert.equal(rec({ hourly_live: { ...hourly, coverage_n_live: 9 }, demotion: { live_monitor: LIVE } }), null);
   assert.equal(rec({ hourly_live: { ...hourly, checked: false }, demotion: { live_monitor: LIVE } }), null);
-  // fell back to hold (live false): the old source, unchanged
-  assert.deepEqual(rec({ hourly_live: { ...hourly, live: false }, demotion: { live_monitor: LIVE } }), { k: 24, n: 36 });
+  // fell back to hold (live false): neither model made this range, so neither record is quoted
+  assert.equal(rec({ mode: "after_morning_rate", hourly_live: { ...hourly, live: false }, demotion: { live_monitor: LIVE } }), null);
 });
 
 test("direction line: hidden once forecast.json is older than 14 days (claims older than 14 days hidden)", () => {

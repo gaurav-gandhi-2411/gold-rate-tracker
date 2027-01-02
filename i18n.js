@@ -128,6 +128,13 @@ function directionSignalState(fc, nowMs = Date.now()) {
   return { on, hold, record };
 }
 
+// True while the evening model is switched off (ADR 068) and the range shown is the latest rate held instead.
+// next_fix.hourly_live is there only in the two daytime windows, whose forecast is another one and stays on.
+function eveningForecastOff(nf) {
+  return nf?.active === true && nf.demotion?.demoted === true && nf.mode === "after_afternoon_rate"
+    && !nf.hourly_live;
+}
+
 const STRINGS = {
   en: {
     // ── Static shell (index.html) ──────────────────────────────────────────────
@@ -527,6 +534,8 @@ const STRINGS = {
     // coverage_n_live days, coverage_live held): a count, never an implied 80% and never a re-run's rate.
     reliabilityCoverageLive: ({ k, n }) => `This range was shown live on ${n} days; the real price stayed inside it on ${k} of them.`,
     reliabilityUnknown: "Still building a track record for this — check back later.",
+    eveningForecastOff: "Our evening forecast is switched off for now, because it did not pass our regular checks. Until it is back on, this range starts from India's latest official rate.",
+    forecastOffShort: "This forecast is switched off for now.",
     reliabilityDriftOnTrack: "Recent accuracy has stayed in line with the historical average.",
     reliabilityDriftWatch: "Recent accuracy has drifted a bit from the historical average — we're keeping an eye on it.",
     reliabilityDriftRetrain: "Our recent estimates have been further off than usual — we're adjusting them.",
@@ -1115,6 +1124,8 @@ const STRINGS = {
     // reliabilityCoverageLive has one (GG 2026-12-06: the range claim must read in Hindi): plain counts, no jargon.
     reliabilityCoverageLive: ({ k, n }) => `यह रेंज ${n} दिन लाइव दिखाई गई; इनमें से ${k} दिन असली भाव रेंज के अंदर रहा।`,
     reliabilityUnknown: "अभी इसका रिकॉर्ड बन रहा है — कुछ समय बाद फिर देखें।",
+    eveningForecastOff: "हमारा देर शाम का अनुमान फ़िलहाल बंद है, क्योंकि वह हमारी नियमित जाँच में खरा नहीं उतरा। उसके दोबारा चालू होने तक यह रेंज भारत के सबसे ताज़ा आधिकारिक भाव से बनती है।",
+    forecastOffShort: "यह अनुमान फ़िलहाल बंद है।",
     reliabilityDriftRetrain: "हाल के हमारे अनुमान आम से ज़्यादा ग़लत रहे हैं — हम उन्हें सुधार रहे हैं।",
 
     // ── 90-day band position ────────────────────────────────────────────────────

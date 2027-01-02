@@ -398,7 +398,9 @@ const LIVE_RANGE_MIN_DAYS = 10;
 function liveRangeRecord(nf) {
   // ADR 083: while the hourly model sets the range (next_fix.hourly_live.live), the record quoted is
   // that model's own, never P3's; the keys are the same ones ml/hourly_live.py publishes.
-  const lm = nf?.hourly_live?.live === true ? nf.hourly_live : nf?.demotion?.live_monitor;
+  // P3's record belongs to P3's own range: only after the US close, and not while another range is shown.
+  const lm = nf?.hourly_live?.live === true ? nf.hourly_live
+    : nf?.mode === "after_us_close" && nf.p4?.live !== true ? nf.demotion?.live_monitor : null;
   if (!lm || lm.checked !== true) return null;
   const n = lm.coverage_n_live;
   const c = lm.coverage_live;
@@ -1748,7 +1750,8 @@ function renderModelSignal(fc, readings, bt, coverage, drift) {
     // rate, never the old flat-hold band's history (a different range).
     const live = nfOn ? liveRangeRecord(nf) : null;
     const coverageNote = nfOn
-      ? (live ? t("reliabilityCoverageLive", live) : t("reliabilityUnknown"))
+      ? eveningForecastOff(nf) ? t("eveningForecastOff")
+      : (live ? t("reliabilityCoverageLive", live) : t("reliabilityUnknown"))
       : hasCoverage
       ? t("reliabilityCoverage", { pct: Math.round(coverage.coverage * 100), n: coverage.n })
       : t("reliabilityUnknown");
@@ -2605,7 +2608,7 @@ function accuracyByWindowHtml(fc) {
     if (w.days < acc.min_days || w.range_days < acc.min_days || w.range_held > w.range_days) return [];
     return `<li><strong>${t(key)}</strong> ${t("accRow", {
       days: w.days, miss: fmtINR(w.miss), same: fmtINR(w.miss_no_change), held: w.range_held, of: w.range_days,
-    })}</li>`;
+    })}${name === "after_us_close" && fc.next_fix.demotion?.demoted === true ? ` ${t("forecastOffShort")}` : ""}</li>`;
   });
   if (!rows.length) return "";
   return `<div class="meth-section" id="accuracy-by-window"><h3 class="meth-heading">${t("accTitle")}</h3>

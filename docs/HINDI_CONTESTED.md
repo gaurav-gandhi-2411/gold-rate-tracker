@@ -143,3 +143,10 @@ Round 5 (2026-12-20): the narrowing-range card's final build strings. The card i
 | `nrEmpty` | No estimate for the next official rate yet. | अगले आधिकारिक भाव का अनुमान अभी नहीं है। | qwen2.5:14b (natural 3) | No alternative. Claude passed it and suggested "अभी तक कोई अनुमान नहीं" as slightly more idiomatic. |
 | `nrError` | We could not load the estimate just now. The price above is unaffected. | अनुमान अभी लोड नहीं हो सका। ऊपर का भाव प्रभावित नहीं है। | qwen2.5:14b (natural 3) | No alternative. Claude passed it and suggested "इस पर कोई असर नहीं पड़ा है". |
 | `nrRowsAria` | Estimated range at each update time | अपडेट के समय के हिसाब से अनुमानित रेंज | qwen2.5:14b (natural 3) | Screen-reader label only. Claude passed it and suggested "हर अपडेट के समय की अनुमानित रेंज". |
+
+Round for the switched-off evening forecast (2027-01-02, branch `fix/demoted-evening-wording`): `eveningForecastOff` and `forecastOffShort`. Blind check by three kept local judges of different families (gemma2:9b, llama3.1:8b, qwen3:30b-a3b); LLM consensus, not native review. Neither string is contested.
+
+| Key | Flagged by | Note |
+|---|---|---|
+| `eveningForecastOff` | qwen3:30b-a3b (natural 3, glossary 3) | No alternative given; it points at क्योंकि वह हमारी नियमित जाँच में खरा नहीं उतरा। The other two gave 4 or 5 on every scale |
+| `forecastOffShort` | none | all 5 |
