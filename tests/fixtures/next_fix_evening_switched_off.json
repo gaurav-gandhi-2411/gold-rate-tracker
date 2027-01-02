@@ -1,0 +1,10 @@
+{
+  "active": true,
+  "mode": "after_afternoon_rate",
+  "model_version": "hold_latest_fix_pm_to_am",
+  "base_kind": "pm",
+  "target_kind": "am",
+  "direction": { "show": false, "side": "unclear", "probability": null },
+  "demotion": { "demoted": true },
+  "has_hourly_live": false
+}

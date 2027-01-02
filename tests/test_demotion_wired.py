@@ -357,3 +357,22 @@ def test_an_unreadable_state_file_is_held_but_never_overwritten(tmp_path: Path):
     r2 = nextfix.run(now=now, macro=macro, data_dir=tmp_path)["demotion"]
     assert r1["demoted"] is r2["demoted"] is True and r1["since"] == r2["since"]
     assert bad.read_text(encoding="utf-8") == '{"demoted": false}'
+
+
+def test_what_the_page_gets_in_the_evening_while_the_model_is_switched_off(tmp_path, monkeypatch):
+    """tests/test_evening_forecast_off.js renders both pages from this fixture, so it has to be what the code writes."""
+    from ml import inference
+
+    _, macro, evening = _setup(tmp_path)
+    state = {"demoted": True, "since": evening.isoformat(), "reasons": [{"rule": "error"}]}
+    (tmp_path / nextfix.STATE_FILE).write_text(json.dumps(state))
+    monkeypatch.setattr(inference, "DATA_DIR", tmp_path)
+    monkeypatch.setattr("ml.macro.load_macro_features", lambda: macro)
+    block = inference._next_fix_block(evening, 14000, {"slope": 1.0, "valid": True})
+    fixture = json.loads(
+        (Path(__file__).parent / "fixtures/next_fix_evening_switched_off.json").read_text("utf-8")
+    )
+    got = {k: block.get(k) for k in fixture if k not in ("demotion", "has_hourly_live")}
+    got["demotion"] = {"demoted": block["demotion"]["demoted"]}
+    got["has_hourly_live"] = "hourly_live" in block
+    assert got == fixture
