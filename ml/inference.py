@@ -716,6 +716,11 @@ def main(now: datetime | None = None) -> None:
         }
         _assert_positive_forecast(current_22k=current_22k, predicted_22k=current_22k)
         DATA_DIR.mkdir(exist_ok=True)
+        from ml import hourly_live, nextfix
+
+        # This page carries no forecast: settle what the last one showed before it is replaced (ADR 091).
+        nextfix.confirm_published(DATA_DIR)
+        hourly_live.confirm_shown(DATA_DIR)
         (DATA_DIR / "forecast.json").write_text(json.dumps(result, indent=2) + "\n")
         return
     conformal_pi_half, naive_mae_recent_30 = pi_result
@@ -872,9 +877,10 @@ def main(now: datetime | None = None) -> None:
     )
     DATA_DIR.mkdir(exist_ok=True)
     (DATA_DIR / "forecast.json").write_text(json.dumps(result, indent=2) + "\n")
-    from ml import nextfix
+    from ml import hourly_live, nextfix
 
     nextfix.confirm_published(DATA_DIR)  # ADR 091: only what the page carries counts
+    hourly_live.confirm_shown(DATA_DIR)
     logger.info(
         "Forecast written: Rs.%d [%d-%d]  method=%s",
         predicted_22k,

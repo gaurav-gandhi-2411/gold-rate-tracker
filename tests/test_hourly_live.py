@@ -451,3 +451,118 @@ def test_an_entry_missing_keys_is_ignored_not_fatal(world):
     ctx = hl.prepare(tmp, full, g, NOW)
     assert ctx["failed"] is False
     assert len(hl.build_folds([good, broken], "after_morning_rate")) == 1
+
+
+# -- only what the page carried counts (ADR 091, addition) --------------------------------------------
+
+
+def _carried(e: dict, **kw) -> dict:
+    nf = {"active": True, "mode": e["window"], "base_date": e["base_date"]}
+    return {"next_fix": {**nf, "predicted_ibja": e["pred"], **kw}}
+
+
+def test_a_waiting_forecast_counts_only_when_the_page_carries_it():
+    e = {**_entry(0), "shown": None}
+    w = "after_morning_rate"
+    assert hl.build_folds([e], w) == [] and len(hl.build_folds([e], w, saved=True)) == 1
+    (ok,) = hl.settle_shown([e], _carried(e))
+    assert ok["shown"] is True and len(hl.build_folds([ok], w)) == 1
+    assert hl.settle_shown([e], None) == [e]  # an unreadable page decides nothing
+    for page in (
+        [],
+        {"next_fix": None},
+        _carried(e, active=False),
+        _carried(e, mode="after_afternoon_rate"),
+        _carried(e, base_date="2026-09-02"),
+        _carried(e, predicted_ibja=e["pred"] + 0.01),
+    ):
+        (no,) = hl.settle_shown([e], page)
+        assert no["shown"] is False and hl.build_folds([no], w) == []
+        assert hl.settle_shown([no], _carried(e)) == [no]  # settled once
+    old = _entry(1)  # from before the start: no key, never touched, counts as before
+    assert hl.settle_shown([old], None) == [old] and len(hl.build_folds([old], w)) == 1
+
+
+def test_the_last_forecast_shown_is_scored_when_a_later_one_never_reached_the_page():
+    a = {**_entry(0), "shown": True}
+    b = {**_entry(0, x=0.02), "shown": False}
+    b["logged_at"] = hl._iso(hl._parse(a["logged_at"]) + timedelta(hours=1))
+    assert hl.build_folds([a, b], "after_morning_rate")[0]["ret"] == pytest.approx(0.002)
+    assert hl.build_folds([a, b], "after_morning_rate", saved=True)[0]["ret"] == pytest.approx(0.01)
+
+
+def test_the_accuracy_section_drops_an_unseen_forecast_and_keeps_the_old_series_labelled(tmp_path):
+    from ml import live_accuracy as la
+
+    good = [{**_entry(i), "shown": True} for i in range(11)]
+    assert la.saved_daytime(good) == {}
+    unseen = {**_entry(11, err=5000.0), "shown": False}
+    now_ = la.summary([], [*good, unseen])["after_morning_rate"]
+    assert now_ == la.summary([], good)["after_morning_rate"] and now_["days"] == 11
+    old = la.saved_daytime([*good, unseen])["after_morning_rate"]
+    assert old["days"] == 12 and old["miss"] > now_["miss"]
+    flags = tmp_path / "flags.js"
+    flags.write_text(f"const FLAGS = {{\n  {la.FLAG}: true,\n}};\n", encoding="utf-8")
+    got = la.public_block([], {"entries": [*good, unseen]}, flags)
+    assert got["windows"]["after_morning_rate"] == now_
+    assert (
+        got["saved_daytime_series"]["after_morning_rate"] == old
+        and got["saved_daytime_series"]["note"]
+    )
+    assert "saved_daytime_series" not in la.public_block([], {"entries": good}, flags)
+
+
+@pytest.mark.parametrize("fate", ["shown", "failed", "died_shown", "died_unseen"])
+def test_the_run_settles_its_forecast_then_or_at_the_next_run(tmp_path, monkeypatch, fate):
+    monkeypatch.setattr(nextfix, "MIN_TRAIN", 40)
+    monkeypatch.setattr(hl, "SHOWN_FROM", "2026-07-27")
+    now = datetime(2026, 7, 27, 8, 15, tzinfo=UTC)
+    fc = _run_world(tmp_path, now, blank_pm_of_last=True)["forecast"]
+    assert fc["mode"] == "after_morning_rate" and hl.load_record(tmp_path)[0]["shown"] is None
+    page = {"next_fix": {"active": False, "reason": "error: ValueError"}}
+    if "shown" in fate:
+        page = {"next_fix": {k: fc[k] for k in ("active", "mode", "base_date")}}
+        page["next_fix"]["predicted_ibja"] = fc["pred"]
+    (tmp_path / "forecast.json").write_text(json.dumps(page), encoding="utf-8")
+    want = "shown" in fate
+    if fate.startswith("died"):
+        nextfix.run(now=now + timedelta(hours=1), macro=None, data_dir=tmp_path)
+    else:
+        hl.confirm_shown(tmp_path)
+    rec = hl.load_record(tmp_path)
+    assert rec[0]["shown"] is want and [e["shown"] for e in rec[1:]] == [None] * (len(rec) - 1)
+
+
+def test_before_the_start_nothing_is_marked(tmp_path, monkeypatch):
+    monkeypatch.setattr(nextfix, "MIN_TRAIN", 40)
+    assert hl.SHOWN_FROM == "2027-01-06"
+    _run_world(tmp_path, datetime(2026, 7, 27, 8, 15, tzinfo=UTC), blank_pm_of_last=True)
+    before = (tmp_path / hl.RECORD_FILE).read_bytes()
+    assert b"shown" not in before.replace(b"(never shadow", b"")
+    hl.confirm_shown(tmp_path)
+    assert (tmp_path / hl.RECORD_FILE).read_bytes() == before
+
+
+def test_an_unreadable_record_is_not_overwritten_by_the_confirmation(tmp_path):
+    (tmp_path / hl.RECORD_FILE).write_text("[]", encoding="utf-8")
+    hl.confirm_shown(tmp_path)
+    assert (tmp_path / hl.RECORD_FILE).read_text(encoding="utf-8") == "[]"
+
+
+def test_inference_confirms_the_daytime_forecast_after_it_has_written_the_page() -> None:
+    src = (Path(nextfix.__file__).parent / "inference.py").read_text(encoding="utf-8")
+    assert src.rindex('"forecast.json").write_text') < src.rindex("hourly_live.confirm_shown(")
+    # the short-history branch replaces the page with one that has no forecast: settled before that
+    assert src.index("hourly_live.confirm_shown(") < src.index('"forecast.json").write_text')
+
+
+def test_an_unseen_day_is_logged_once(world, caplog):
+    tmp, full, _events, g = world
+    hl.save_record(tmp, [{**_entry(0), "shown": None}])
+    (tmp / "forecast.json").write_text("{}", encoding="utf-8")
+    ctx = hl.prepare(tmp, full, g, NOW)
+    assert "never carried: 2026-09-01" in caplog.text
+    caplog.clear()
+    hl.save_record(tmp, ctx["entries"])
+    hl.prepare(tmp, full, g, NOW)
+    assert "never carried" not in caplog.text
