@@ -10,7 +10,7 @@ it as ``reports/adr082_band_look.json`` or ``reports/adr082_p4_look_<days>.json`
   * a band passed: ``PROMOTED_BAND`` and ``PROMOTED_BAND_ON`` (the first target day after the merge day) in
     ``ml/adr082_live.py``, and ``narrowing_range`` on in ``flags.js`` with a new page version. That is the
     narrowing card, a range only (GG pre-approved, 2026-12-27);
-  * P4 passed in a window: ``PROMOTED_P4`` names it, beside a window that passed at an earlier look;
+  * P4 passed: ``PROMOTED_P4`` names the window it was tested in, after the US close;
   * nothing passed: only the result file is written.
 
 It decides nothing: the winner is worked out again from the result's own numbers and must agree with what the
@@ -66,15 +66,14 @@ def winner(look: str, res: dict[str, Any]) -> list[str]:
         return [won] if won else []
     if res.get("interpretation_6_sha256") != lk.INTERPRETATION_6_SHA256:
         raise ValueError("the result was made under another rule")
-    need, before = res["look"], res["passed_before"]
+    need = res["look"]
     if (
         look != f"p4-{need}"
-        or not res["windows"]
-        or sorted([*before, *res["windows"]]) != sorted(lk.P4_WINDOWS)
+        or tuple(res["windows"]) != lk.P4_WINDOWS
         or any(min(r["paired_days"], r["dm"]["n"]) < need for r in res["windows"].values())
     ):
         raise ValueError("not a complete P4 look")
-    wins = lk.p4_passes({w: r["dm"]["p"] for w, r in res["windows"].items()}, need)
+    wins = [w for w, r in res["windows"].items() if lk.p4_passes(r["dm"]["p"], need)]
     if wins != res["promoted_in"]:
         raise ValueError(f"the result says {res['promoted_in']}, its numbers say {wins}")
     return wins
@@ -100,11 +99,6 @@ def _swap(root: Path, edits: list[tuple[str, str, str]]) -> None:
         (root / rel).write_bytes(text.encode("utf-8"))
 
 
-def _p4_line(windows: list[str]) -> str:
-    names = ", ".join(f'"{w}"' for w in windows)
-    return f"PROMOTED_P4: frozenset[str] = frozenset({'{' + names + '}' if names else ''})"
-
-
 def apply(look: str, res: dict[str, Any], root: Path, merge_day: date | None) -> list[str]:
     """Write the outcome into ``root`` and return the winner(s). Nothing is written on a bad result."""
     won = winner(look, res)
@@ -122,12 +116,9 @@ def apply(look: str, res: dict[str, Any], root: Path, merge_day: date | None) ->
             ],
         )
     elif won:
-        on = [w for w in lk.P4_WINDOWS if w in won or w in res["passed_before"]]
-        # the switch must name exactly the windows that passed before, or the earlier look was never applied
-        _swap(
-            root,
-            [(LIVE, "^" + re.escape(_p4_line(res["passed_before"])) + r"(?=\s|$)", _p4_line(on))],
-        )
+        names = ", ".join(f'"{w}"' for w in won)
+        off = r"^PROMOTED_P4: frozenset\[str\] = frozenset\(\)"
+        _swap(root, [(LIVE, off, f"PROMOTED_P4: frozenset[str] = frozenset({{{names}}})")])
     (root / "reports" / run.RESULT_FILES[look]).write_text(
         json.dumps(res, indent=1, sort_keys=True) + "\n", encoding="utf-8", newline="\n"
     )

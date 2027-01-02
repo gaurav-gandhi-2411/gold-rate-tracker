@@ -2,8 +2,8 @@
 # because the shadow record is encrypted (ADR 060).
 #
 # The rules are frozen (docs/adr/082-..., Interpretations 1-6): the band look at 15 paired days, P4's looks
-# at 60, 100 and 150 in every window still open. Before that this prints COUNTS ONLY. The look day depends on counts alone and later
-# entries are left out. Each look is saved once, as one ops-log line that the next daily summary repeats
+# at 60, 100 and 150, after the US close only. Before that this prints COUNTS ONLY. The look day depends on
+# counts alone and later entries are left out. Each look is saved once, as one ops-log line that the next daily summary repeats
 # (scripts/look_outcomes.py), and only then printed; if it cannot be saved the run fails. A scheduled run stops before it decrypts
 # anything once no look is left.
 #

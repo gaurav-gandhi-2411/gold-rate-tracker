@@ -226,45 +226,39 @@ INTERPRETATION_5: dict[str, Any] = {
 INTERPRETATION_5_SHA256 = "f1d6b0f41679c1f9930b6e4ee7a519fd7d73aef0ceed76e6dedc68c4c3037ce2"
 
 
-# ── Interpretation 6 (GG's decision of 2027-01-01, before any P4 entry was read) ──────────────────────
+# ── Interpretation 6 (GG's decisions of 2027-01-01 and 2027-01-02, before any P4 entry was read) ──────
 INTERPRETATION_6: dict[str, Any] = {
     "adr": "082",
     "interpretation": 6,
-    "decided": "2027-01-01",
+    "decided": "2027-01-02",
     "decided_by": "GG",
     "made_before_any_look": True,
-    "applies_to": "when P4 is tested and the p-value it needs; it replaces the one look at 20 days of "
-    "Interpretation 2. RULE (hash ebe26ed3...) and Interpretations 1 to 5 are otherwise unchanged",
-    "gg": "P4 LOOK: replace the single look with a group-sequential design, recorded as a dated interpretation in ADR 082 with its own hash BEFORE any P4 data is read (this supersedes the 60-day interpretation in #5513 - amend it there if it has not merged, otherwise a follow-up PR). Looks at 60, 100 and 150 forward days per window. Overall one-sided alpha unchanged, spent with an O'Brien-Fleming-type spending function (state the exact function and the three boundaries). A pass at any look is final. A fail is final only at the 150-day look. No futility stop. Test (HLN-corrected DM, one-sided), BH across windows and the demotion protections do not change. State exactly how BH combines with the sequential boundaries, and be conservative where there is a choice. Simulate on pre-14-December data only: overall false-pass rate (must not exceed the nominal level), power at the backtest effect size, and the chance of passing at each look. If the false-pass rate exceeds nominal, stop and report instead of merging.",
+    "applies_to": "when and where P4 is tested and the p-value it needs; it replaces the one look at 20 days of "
+    "Interpretation 2, and the morning window's part of Interpretations 2 and 5. RULE (hash ebe26ed3...) and "
+    "Interpretations 1 to 5 are otherwise unchanged",
+    "gg_2027_01_01": "P4 LOOK: replace the single look with a group-sequential design, recorded as a dated interpretation in ADR 082 with its own hash BEFORE any P4 data is read (this supersedes the 60-day interpretation in #5513 - amend it there if it has not merged, otherwise a follow-up PR). Looks at 60, 100 and 150 forward days per window. Overall one-sided alpha unchanged, spent with an O'Brien-Fleming-type spending function (state the exact function and the three boundaries). A pass at any look is final. A fail is final only at the 150-day look. No futility stop. Test (HLN-corrected DM, one-sided), BH across windows and the demotion protections do not change. State exactly how BH combines with the sequential boundaries, and be conservative where there is a choice. Simulate on pre-14-December data only: overall false-pass rate (must not exceed the nominal level), power at the backtest effect size, and the chance of passing at each look. If the false-pass rate exceeds nominal, stop and report instead of merging.",
+    "gg_2027_01_02": "P4 LOOKS - STRICT, SINGLE WINDOW IF IT HOLDS. Before any P4 data is read: a. Compute the strict boundaries (same spending function, same lag-1 treatment) for a family of ONE window: after the US close only. Run the same resampled and stress cases, 40,000 paths. b. If the worst false-pass rate is at or under 5% in every case: adopt it. The after-morning P4 shadow continues as a descriptive record only and can never be promoted by this test; say so in the ADR. c. If it exceeds 5% in any case: adopt the two-window strict set you recommended, unchanged. d. Record as Interpretation 6 with a new hash, rewrite #5513's description (it still shows the old boundaries), and merge when green. The 20-day look must be impossible from the moment this merges; confirm with the look job's own output.",
+    "window": "after_us_close, against P3: a family of one",
+    "after_morning_rate": "P4's entries go on as a descriptive record. No look tests them, and nothing registered can "
+    "promote P4 there: ADR 087's result is for information only (Interpretation 5)",
     "looks": [60, 100, 150],
-    "look_day": "the first target day by which every window still open has that many distinct paired target fixes; "
-    "later entries are left out",
+    "look_day": "the first target day by which the window has that many distinct paired target fixes; later entries are "
+    "left out",
     "spending": "one-sided, Lan-DeMets O'Brien-Fleming type: alpha(t) = 2 (1 - Phi(z(1 - alpha/2) / sqrt(t))), "
-    "t = paired days / 150",
-    "boundaries": {
-        "a window alone (alpha 0.025)": {"60": 0.00039, "100": 0.00591, "150": 0.0231},
-        "both windows at the same look (alpha 0.05)": {
-            "60": 0.00194,
-            "100": 0.01574,
-            "150": 0.04497,
-        },
-    },
-    "benjamini_hochberg": "the two levels of Benjamini-Hochberg at 0.05 over two windows, 0.025 and 0.05, each get "
-    "their own boundary. At a look a window passes if its own p-value is at or below the first, or if both windows' "
-    "p-values at that look are at or below the second",
-    "conservative_choices": [
-        "two windows never combine across different looks",
-        "after one window has passed, the other must pass alone; Benjamini-Hochberg would allow it 0.05",
-        "boundaries are rounded down",
-        "an undefined p-value does not pass",
-    ],
-    "final": "a pass at any look is final; a window that has not passed by the 150-day look has failed, finally; "
-    "no stop for futility, and a look that does not pass changes nothing",
-    "merge_condition": "fixed before the simulation ran: with no edge in either window, at most 5% of paths may pass "
-    "anything over all three looks, and with a huge edge in one window the other, with none, may pass in at most 5%. "
-    "Both must hold for every block length tried. Otherwise nothing is merged",
-    "unchanged": "the one-sided HLN-corrected Diebold-Mariano test, the overall 0.05 over the two windows, the "
-    "comparators, the band look (15 days) and every demotion protection",
+    "t = paired days / 150, alpha = 0.05",
+    "boundaries": {"60": 0.00022, "100": 0.00673, "150": 0.02901},
+    "boundaries_solved_for": "the law the test statistic has on 60, 100 and 150 normal days that depend on the day "
+    "before by 0.302, the upper end of the 95% interval measured after the US close (run 53181666109); rounded down",
+    "benjamini_hochberg": "over one window it has one level, 0.05: P4 passes if its p-value is at or below the look's "
+    "boundary",
+    "undefined": "an undefined p-value does not pass",
+    "final": "a pass at any look is final and there is no later look; without a pass by the 150-day look P4 has failed, "
+    "finally; no stop for futility, and a look that does not pass changes nothing",
+    "adopt_condition": "fixed before the simulation ran: with no edge, at most 5% of 40,000 paths may pass over the "
+    "three looks in every case, with no tolerance. Cases: resampled days in blocks of 1, 2, 4 and 8, real days with "
+    "random signs, normal days, and normal days that depend on the day before, as measured and at the upper end",
+    "unchanged": "the one-sided HLN-corrected Diebold-Mariano test, the overall 0.05, the comparator P3, the band look "
+    "(15 days) and every demotion protection",
 }
 
-INTERPRETATION_6_SHA256 = "29ffc915742089d76aa3dedfc03f9651bca52e2cc27c0435ecd1150c9788a139"
+INTERPRETATION_6_SHA256 = "a2dcef2d37dd37d39809845a7af19291812432e48d825dc89dd99803b42945ec"

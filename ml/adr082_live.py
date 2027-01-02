@@ -53,7 +53,7 @@ PROMOTED_BAND: str | None = None  # changed only after the band look, by GG's de
 # PROMOTED_BAND, to the day it goes live: it does not delay the card, the `narrowing_range` flag does that.
 PROMOTED_BAND_ON: str | None = None
 
-P4_WINDOWS = ("after_us_close", "after_morning_rate")  # the two the look can test
+P4_WINDOWS = ("after_us_close", "after_morning_rate")  # Interp. 6 tests only the first
 BAND_FIELD = {"E3c": "half_e3c", "R4c": "half_r4c"}
 BAND_DAYS = 30  # RULE["promotion"]["demotion"]: a rolling 30-day window
 BAND_COVERAGE = (0.60, 0.95)

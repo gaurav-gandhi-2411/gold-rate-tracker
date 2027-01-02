@@ -47,6 +47,342 @@
  },
  "highest_false_pass_rate": 0.047,
  "may_merge": true,
+ "stress": {
+  "shape": {
+   "after_us_close": {
+    "skew": 1.02,
+    "excess_kurtosis": 3.2,
+    "autocorrelation_days_1_to_5": [
+     0.14,
+     -0.137,
+     -0.032,
+     0.11,
+     0.021
+    ],
+    "autocorrelation_95_margin": 0.162
+   },
+   "after_morning_rate": {
+    "skew": 0.7,
+    "excess_kurtosis": 6.66,
+    "autocorrelation_days_1_to_5": [
+     0.017,
+     0.017,
+     -0.115,
+     -0.121,
+     -0.022
+    ],
+    "autocorrelation_95_margin": 0.13
+   }
+  },
+  "dependence_used": {
+   "as measured": [
+    0.14,
+    0.017
+   ],
+   "at its upper end": [
+    0.30200000000000005,
+    0.14700000000000002
+   ]
+  },
+  "look": {
+   "boundaries": {
+    "60": [
+     0.00039,
+     0.00194
+    ],
+    "100": [
+     0.00591,
+     0.01574
+    ],
+    "150": [
+     0.0231,
+     0.04497
+    ]
+   },
+   "stress_false_passes": {
+    "real days, random signs": 0.0604,
+    "normal days": 0.0613,
+    "normal days, windows independent": 0.061,
+    "normal days, dependence as measured": 0.0668,
+    "normal days, dependence at its upper end": 0.0795
+   },
+   "resampled_false_passes": {
+    "blocks of 1": 0.0468,
+    "blocks of 2": 0.0408,
+    "blocks of 4": 0.0331,
+    "blocks of 8": 0.0379
+   },
+   "supported": false,
+   "power_by_look": {
+    "after_us_close": {
+     "60": 0.0674,
+     "100": 0.4878,
+     "150": 0.866
+    },
+    "after_morning_rate": {
+     "60": 0.0,
+     "100": 0.0045,
+     "150": 0.0217
+    },
+    "either": {
+     "60": 0.0674,
+     "100": 0.4884,
+     "150": 0.8669
+    }
+   },
+   "power_by_look_half_the_effect": {
+    "after_us_close": {
+     "60": 0.0063,
+     "100": 0.0931,
+     "150": 0.3158
+    },
+    "after_morning_rate": {
+     "60": 0.0,
+     "100": 0.0023,
+     "150": 0.0195
+    },
+    "either": {
+     "60": 0.0063,
+     "100": 0.0943,
+     "150": 0.3232
+    }
+   }
+  },
+  "calibrated": {
+   "boundaries": {
+    "60": [
+     0.0001,
+     0.00082
+    ],
+    "100": [
+     0.00364,
+     0.01143
+    ],
+    "150": [
+     0.01921,
+     0.03955
+    ]
+   },
+   "stress_false_passes": {
+    "real days, random signs": 0.0491,
+    "normal days": 0.0499,
+    "normal days, windows independent": 0.05,
+    "normal days, dependence as measured": 0.0545,
+    "normal days, dependence at its upper end": 0.0651
+   },
+   "resampled_false_passes": {
+    "blocks of 1": 0.0379,
+    "blocks of 2": 0.0325,
+    "blocks of 4": 0.0261,
+    "blocks of 8": 0.0302
+   },
+   "supported": false,
+   "power_by_look": {
+    "after_us_close": {
+     "60": 0.0314,
+     "100": 0.4137,
+     "150": 0.8466
+    },
+    "after_morning_rate": {
+     "60": 0.0,
+     "100": 0.0028,
+     "150": 0.018
+    },
+    "either": {
+     "60": 0.0314,
+     "100": 0.414,
+     "150": 0.8473
+    }
+   },
+   "power_by_look_half_the_effect": {
+    "after_us_close": {
+     "60": 0.0019,
+     "100": 0.0663,
+     "150": 0.2838
+    },
+    "after_morning_rate": {
+     "60": 0.0,
+     "100": 0.0013,
+     "150": 0.0159
+    },
+    "either": {
+     "60": 0.0019,
+     "100": 0.0669,
+     "150": 0.2897
+    }
+   }
+  },
+  "strict": {
+   "boundaries": {
+    "60": [
+     1e-05,
+     0.00022
+    ],
+    "100": [
+     0.00174,
+     0.00673
+    ],
+    "150": [
+     0.01256,
+     0.02901
+    ]
+   },
+   "stress_false_passes": {
+    "real days, random signs": 0.032,
+    "normal days": 0.0334,
+    "normal days, windows independent": 0.0337,
+    "normal days, dependence as measured": 0.0367,
+    "normal days, dependence at its upper end": 0.0449
+   },
+   "resampled_false_passes": {
+    "blocks of 1": 0.0243,
+    "blocks of 2": 0.0192,
+    "blocks of 4": 0.0157,
+    "blocks of 8": 0.0184
+   },
+   "supported": true,
+   "power_by_look": {
+    "after_us_close": {
+     "60": 0.0085,
+     "100": 0.3164,
+     "150": 0.7979
+    },
+    "after_morning_rate": {
+     "60": 0.0,
+     "100": 0.0011,
+     "150": 0.012
+    },
+    "either": {
+     "60": 0.0085,
+     "100": 0.3165,
+     "150": 0.7986
+    }
+   },
+   "power_by_look_half_the_effect": {
+    "after_us_close": {
+     "60": 0.0002,
+     "100": 0.0393,
+     "150": 0.223
+    },
+    "after_morning_rate": {
+     "60": 0.0,
+     "100": 0.0005,
+     "150": 0.0093
+    },
+    "either": {
+     "60": 0.0002,
+     "100": 0.0395,
+     "150": 0.2266
+    }
+   }
+  }
+ },
+ "single_window": {
+  "boundaries": {
+   "60": 0.00022,
+   "100": 0.00673,
+   "150": 0.02901
+  },
+  "days": 147,
+  "dependence_used": {
+   "as measured": 0.14,
+   "at its upper end": 0.302
+  },
+  "false_passes_by_look": {
+   "resampled, blocks of 1": {
+    "60": 0.00017,
+    "100": 0.00622,
+    "150": 0.0277
+   },
+   "resampled, blocks of 2": {
+    "60": 0.00013,
+    "100": 0.00575,
+    "150": 0.02675
+   },
+   "resampled, blocks of 4": {
+    "60": 0.0001,
+    "100": 0.0052,
+    "150": 0.02515
+   },
+   "resampled, blocks of 8": {
+    "60": 0.00022,
+    "100": 0.00617,
+    "150": 0.02948
+   },
+   "real days, random signs": {
+    "60": 0.00065,
+    "100": 0.0094,
+    "150": 0.03653
+   },
+   "normal days": {
+    "60": 0.0006,
+    "100": 0.00942,
+    "150": 0.03737
+   },
+   "normal days, dependence as measured": {
+    "60": 0.0009,
+    "100": 0.01128,
+    "150": 0.04205
+   },
+   "normal days, dependence at its upper end": {
+    "60": 0.0017,
+    "100": 0.01547,
+    "150": 0.04988
+   }
+  },
+  "highest_false_pass_rate": 0.04988,
+  "adopt": true,
+  "upper_end_with_more_paths": {
+   "paths": 1000000,
+   "60": 0.00191,
+   "100": 0.01629,
+   "150": 0.04964
+  },
+  "power_by_look": {
+   "blocks of 1": {
+    "60": 0.05332,
+    "100": 0.53335,
+    "150": 0.90528
+   },
+   "blocks of 2": {
+    "60": 0.0489,
+    "100": 0.49007,
+    "150": 0.87252
+   },
+   "blocks of 4": {
+    "60": 0.04908,
+    "100": 0.50382,
+    "150": 0.88533
+   },
+   "blocks of 8": {
+    "60": 0.0471,
+    "100": 0.4976,
+    "150": 0.8883
+   }
+  },
+  "power_by_look_half_the_effect": {
+   "blocks of 1": {
+    "60": 0.00485,
+    "100": 0.10762,
+    "150": 0.36823
+   },
+   "blocks of 2": {
+    "60": 0.0039,
+    "100": 0.09857,
+    "150": 0.34535
+   },
+   "blocks of 4": {
+    "60": 0.00395,
+    "100": 0.09995,
+    "150": 0.35025
+   },
+   "blocks of 8": {
+    "60": 0.004,
+    "100": 0.09855,
+    "150": 0.34592
+   }
+  }
+ },
  "no_edge_by_look": {
   "blocks of 1, 0 more morning days": {
    "after_us_close": {
@@ -299,8 +635,8 @@
   "nominal": 0.05
  },
  "provenance": {
-  "run_id": "53176702969",
-  "sha": "ff06c934033a79b63d9e0f90e4306c2b3741be8f",
+  "run_id": "53260812759",
+  "sha": "f4421e27051d9ff8a060f4ab13b0d0769b2b3419",
   "script": "scripts/analysis_p4_power.py"
  }
 }

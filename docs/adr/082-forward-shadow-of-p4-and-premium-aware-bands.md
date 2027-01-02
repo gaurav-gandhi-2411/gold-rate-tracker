@@ -180,58 +180,68 @@ Nobody had read or scored a shadow entry when this was recorded; only the day co
 
 SHA-256 of `INTERPRETATION_5` (sorted-key compact JSON): `f1d6b0f41679c1f9930b6e4ee7a519fd7d73aef0ceed76e6dedc68c4c3037ce2`.
 
-## Interpretation 6 (2027-01-01, GG's decision on P4's looks, made before any P4 entry was read)
+## Interpretation 6 (2027-01-02, GG's decisions on P4's looks, made before any P4 entry was read)
 
-P4's one look was due at 20 paired days per window, where a P4 as good as its backtest would pass about one time in five, and a fail was final. GG first asked for one look at up to 60 days. That was written, simulated (46% at 60 days) and never merged (PR #5513). GG then decided:
+P4's one look was due at 20 paired days per window, where a P4 as good as its backtest would pass about one time in five, and a fail was final. GG decided on 2027-01-01:
 
 > P4 LOOK: replace the single look with a group-sequential design, recorded as a dated interpretation in ADR 082 with its own hash BEFORE any P4 data is read (this supersedes the 60-day interpretation in #5513 - amend it there if it has not merged, otherwise a follow-up PR). Looks at 60, 100 and 150 forward days per window. Overall one-sided alpha unchanged, spent with an O'Brien-Fleming-type spending function (state the exact function and the three boundaries). A pass at any look is final. A fail is final only at the 150-day look. No futility stop. Test (HLN-corrected DM, one-sided), BH across windows and the demotion protections do not change. State exactly how BH combines with the sequential boundaries, and be conservative where there is a choice. Simulate on pre-14-December data only: overall false-pass rate (must not exceed the nominal level), power at the backtest effect size, and the chance of passing at each look. If the false-pass rate exceeds nominal, stop and report instead of merging.
 
-1. **Three looks**, on the first day every window still open has 60, 100 and 150 paired target fixes. A pass at any look is final. A window that has not passed by the 150-day look has failed, finally. There is no stop for futility, and a look that does not pass changes nothing.
-2. **The spending function** (one-sided, Lan-DeMets, O'Brien-Fleming type): `alpha(t) = 2 (1 - Phi(z(1 - alpha/2) / sqrt(t)))`, with `t` = paired days / 150.
-3. **The boundaries**, as the p-value a look needs, rounded down:
+The boundaries first written for two windows broke that limit: 6.0% to 8.0% false passes in the stress cases (run 53182251306), so nothing was merged. GG decided on 2027-01-02:
 
-| Paired days | One window alone (overall 0.025) | Both windows at the same look (overall 0.05) |
-|---|---|---|
-| 60 | 0.00039 | 0.00194 |
-| 100 | 0.00591 | 0.01574 |
-| 150 | 0.02310 | 0.04497 |
+> P4 LOOKS - STRICT, SINGLE WINDOW IF IT HOLDS. Before any P4 data is read: a. Compute the strict boundaries (same spending function, same lag-1 treatment) for a family of ONE window: after the US close only. Run the same resampled and stress cases, 40,000 paths. b. If the worst false-pass rate is at or under 5% in every case: adopt it. The after-morning P4 shadow continues as a descriptive record only and can never be promoted by this test; say so in the ADR. c. If it exceeds 5% in any case: adopt the two-window strict set you recommended, unchanged. d. Record as Interpretation 6 with a new hash, rewrite #5513's description (it still shows the old boundaries), and merge when green. The 20-day look must be impossible from the moment this merges; confirm with the look job's own output.
 
-4. **How Benjamini-Hochberg combines with them.** At 0.05 over two windows it has two levels: 0.025 for the smaller p-value, 0.05 if both are below it. Each level gets its own three boundaries. At a look, a window passes if its own p-value is at or below the first column, or if both windows' p-values at that look are at or below the second.
-5. **Where there was a choice, the stricter one:** the windows never combine across different looks; after one window has passed, the other must pass alone (Benjamini-Hochberg would allow it 0.05); boundaries are rounded down; an undefined p-value does not pass.
-6. **Nothing merges if the simulation breaks the limit.** Fixed before it ran: with no edge in either window, at most 5% of paths may pass anything over the three looks; with a huge edge in one window, the other, with none, may pass in at most 5%. Both for every block length tried.
-7. **Nothing else changes:** the one-sided HLN-corrected Diebold-Mariano test, the overall 0.05, the comparators, the band look at 15 days, and every demotion protection.
+The one-window set held in every case (below), so point b applies:
+
+1. **P4 is tested in one window: after the US close, against P3.**
+2. **After the morning rate P4 is a descriptive record only.** Its entries go on, no look tests them, and this test can never promote P4 there. This replaces that window's part of Interpretations 2 and 5. ADR 087's result stays for information only, so nothing registered can promote P4 after the morning rate.
+3. **Three looks**, on the first day with 60, 100 and 150 paired target fixes. A pass at any look is final and ends the looks. Without a pass by the 150-day look P4 has failed, finally. There is no stop for futility, and a look that does not pass changes nothing.
+4. **The spending function** (one-sided, Lan-DeMets, O'Brien-Fleming type): `alpha(t) = 2 (1 - Phi(z(1 - alpha/2) / sqrt(t)))`, with `t` = paired days / 150 and alpha = 0.05.
+5. **The boundaries:** the p-value must be at or below **0.00022** at 60 days, **0.00673** at 100 and **0.02901** at 150. They are solved for normal days that each depend on the day before by 0.302, the upper end of the 95% interval measured after the US close (run 53181666109), and rounded down. An undefined p-value does not pass.
+6. **Benjamini-Hochberg over one window** has a single level, 0.05, which the three boundaries spend.
+7. **Nothing else changes:** the one-sided HLN-corrected Diebold-Mariano test, the overall 0.05, the comparator, the band look at 15 days, and every demotion protection.
 
 ### What the simulation found
 
-[Run 53176702969](https://github.com/gaurav-gandhi-2411/gold-rate-tracker/actions/runs/53176702969) at `ff06c934`, `reports/adr082_p4_power/run_53176702969.json`. The design and point 6 were committed before it ran. Rates published before 2026-12-14 only; 40,000 paths, seed 42.
+[Run 53260812759](https://github.com/gaurav-gandhi-2411/gold-rate-tracker/actions/runs/53260812759) at `f4421e27`, `reports/adr082_p4_power/run_53260812759.json`. The condition for adopting (at most 5% in every case, no tolerance) was committed before it ran. Rates published before 2026-12-14 only; 40,000 paths, seed 42.
 
-**False passes stay under the limit in all 24 cases.** With no edge in either window at most 4.7% of paths passed anything over the three looks. With a huge edge in one window the other passed at most 2.5%. The limit is 5%.
+| No edge: P4 and P3 equally good | Passed by 60 | by 100 | by 150 |
+|---|---|---|---|
+| Resampled days, blocks of 1 | 0.02% | 0.62% | 2.77% |
+| Resampled days, blocks of 2 | 0.01% | 0.57% | 2.67% |
+| Resampled days, blocks of 4 | 0.01% | 0.52% | 2.51% |
+| Resampled days, blocks of 8 | 0.02% | 0.62% | 2.95% |
+| Real days, random signs | 0.07% | 0.94% | 3.65% |
+| Normal days | 0.06% | 0.94% | 3.74% |
+| Normal days, dependence as measured (0.14) | 0.09% | 1.13% | 4.21% |
+| Normal days, dependence at its upper end (0.302) | 0.17% | 1.55% | 4.99% |
 
-| Look (days) | Passes at this look, P4 as good as its backtest, after the US close | Has passed by then | Has passed by then, P4 half as good | Has passed by then, no edge in either window (blocks of 1 day) | Earliest date | At the pace so far |
-|---|---|---|---|---|---|---|
-| 60 | 6.7% | **6.7%** | 0.6% | 0.06% | 2027-03-12 | 2027-04-14 |
-| 100 | 42.0% | **48.8%** | 9.3% | 1.11% | 2027-05-07 | 2027-07-05 |
-| 150 | 37.8% | **86.6%** | 31.6% | 4.68% | 2027-07-16 | 2027-10-13 |
+The last case is the one the boundaries were solved for, so it lies at the limit by design; with 1,000,000 paths it is 4.96%.
 
-- **The cost of looking early is small:** one look at 150 days would pass 86.9% of the time. Other block lengths give 85.3% to 88.9%.
-- **After the morning rate there is nothing to detect in the backtest.** P4 and the hourly model miss by the same amount there (mean difference 0.0 basis points, 228 days), so P4 passes that window in 2.2% of paths.
-- **The power figures are optimistic.** The effect after the US close (14.0 basis points, 147 days) comes from the days P4 was designed on, and P3's side uses its stored record, re-run days included.
+| Look (days) | Has passed by then, P4 as good as its backtest | Has passed by then, P4 half as good | Earliest date | At the pace so far |
+|---|---|---|---|---|
+| 60 | 4.9% | 0.4% | 2027-03-12 | 2027-04-14 |
+| 100 | 50.4% | 10.0% | 2027-05-07 | 2027-07-05 |
+| 150 | 88.5% | 35.0% | 2027-07-16 | 2027-10-13 |
+
+- **Other block lengths** give 87.3% to 90.5% by day 150, and 34.5% to 36.8% at half the effect.
+- **The price of the strict boundaries is in the weak case.** A P4 half as good as its backtest fails about two times in three.
+- **The power figures are optimistic.** The effect (14.0 basis points, 147 days) comes from the days P4 was designed on, and P3's side uses its stored record, re-run days included.
+- **After the morning rate there was nothing to detect in the backtest:** P4 and the hourly model miss by the same amount there (0.0 basis points, 228 days). Dropping that window costs little and lets the evening keep the whole 5%.
 - **The dates are projections (INFERRED).** After the US close 9 days were paired on 2026-12-31. The earliest date assumes every later weekday adds one, with no holidays; the last column uses the 9 of 13 weekdays that did so far.
-- **The sample moved by two days** from the earlier run (149 to 147). Nothing in the repository's data changed between them. The script downloads the hourly world prices again each time, which is the likely cause (INFERRED).
 
-**No P4 entry had been read or scored.** Checked again on 2027-01-01 at 18:00 UTC, after the simulation:
+**No P4 entry had been read or scored.** Checked again on 2027-01-02:
 
 | What could have read it | What it did |
 |---|---|
-| The look tool, all 8 runs of `adr082-look.yml`: 52149084774, 52378781368, 52421929831, 52629621929, 52824382543, 52855800121, 53033349496, 53049741503 | Each log was opened. Each says "counts only" for both looks, and none has an `ADR082-RESULT` line. The tool counts days before it reads a price |
+| The look tool, all 10 runs of `adr082-look.yml`: 52149084774, 52378781368, 52421929831, 52629621929, 52824382543, 52855800121, 53033349496, 53049741503, 53194790691, 53211004929 | Each log was opened. Each says "counts only" for both looks, and none has an `ADR082-RESULT` line. The tool counts days before it reads a price |
 | The writer, `ml/shadow_082.py` in `check-price.yml` | Logs counts and dates, by its code |
 | Other code: a search of every branch for the record's name | Only `check-price.yml`, `adr082-look.yml`, the writer, the look tool, the encryption script and tests. The effect guard fails on any other file |
-| All 35 `analysis.yml` runs from 2026-12-14 on, 49213612329 to 53176702969, searched at each run's own commit | No analysis script names the record. The ones that compute P4 stop at 2026-12-14 (ADR 089, the band monitor, this simulation), or ran before the first entry (the R4c scale, the unexplained misses). This simulation takes its boundaries from the look tool and opens no record |
+| All 38 `analysis.yml` runs from 2026-12-14 on, 49213612329 to 53260812759, searched at each run's own commit | No analysis script names the record. The ones that compute P4 stop at 2026-12-14 (ADR 089, the band monitor, this simulation), or ran before the first entry (the R4c scale, the unexplained misses) |
 | Anyone outside GitHub | The record is encrypted; the key exists only as a repository secret |
 
-**Known when this was decided:** the day counts, and P3's own errors on these same evenings, which the public accuracy table and the diagnosis of 2027-01-01 show. P3 is P4's comparator after the US close, and it has done worse since late November. So one side of the comparison had been seen. That gives no one the result, and it does not favour P4: a longer test passes a P4 with no edge no more often.
+**Known when this was decided:** the day counts, and P3's own errors on these same evenings, which the public accuracy table and the diagnosis of 2027-01-01 show. P3 is P4's comparator, and it has done worse since late November. So one side of the comparison had been seen. That gives no one the result, and it does not favour P4: a longer test passes a P4 with no edge no more often.
 
-SHA-256 of `INTERPRETATION_6` (sorted-key compact JSON): `29ffc915742089d76aa3dedfc03f9651bca52e2cc27c0435ecd1150c9788a139`.
+SHA-256 of `INTERPRETATION_6` (sorted-key compact JSON): `a2dcef2d37dd37d39809845a7af19291812432e48d825dc89dd99803b42945ec`.
 
 ## Notes of 2026-12-27 (made before any look; no rule changes)
 
@@ -240,7 +250,7 @@ SHA-256 of `INTERPRETATION_6` (sorted-key compact JSON): `29ffc915742089d76aa3de
 **2. How the looks are taken.** The dry run of the promotion path found that nobody could have taken the look: the record is readable only on the runner, and a test forbade any workflow from running the look tool. So:
 
 - `adr082-look.yml` runs `scripts/adr082_look_run.py` daily at 17:10 UTC, and `check-price.yml` starts it when GitHub skipped it. Before a look's day it prints counts only. A taken look writes one ops-log line, then prints aggregates, and appears once, with its numbers, in the next daily summary. If the ops log cannot be read or written the run fails and prints no result.
-- **One look, whatever day the run happens (CC's reading of "one look, on the first day", Interpretation 2, point 5).** The look day is the first target day by which every tested group has its registered number of distinct paired fixes: 15 for the bands, 20 in both windows for P4 (60, 100 and 150 since Interpretation 6). Entries for later targets are left out. On the day itself this changes nothing. If a run is missed, a later run gives the same answer as one on time, provided every earlier target was already resolved when the first run would have looked. A target resolved late can move the look day. The first run that finds enough days is the look, and it is not repeated.
+- **One look, whatever day the run happens (CC's reading of "one look, on the first day", Interpretation 2, point 5).** The look day is the first target day by which every tested group has its registered number of distinct paired fixes: 15 for the bands, 20 in both windows for P4 (since Interpretation 6: 60, 100 and 150, after the US close only). Entries for later targets are left out. On the day itself this changes nothing. If a run is missed, a later run gives the same answer as one on time, provided every earlier target was already resolved when the first run would have looked. A target resolved late can move the look day. The first run that finds enough days is the look, and it is not repeated.
 - `scripts/apply_adr082_look.py` turns the result into the change: the switches for a winner, or only the result file under `reports/` when nothing passed. It works out the winner again from the numbers and refuses a result that disagrees.
 - The effect guard used to require the switches to be off. It now lets a switch be on only when the committed result of its look promotes exactly that band or window.
 

@@ -178,24 +178,21 @@ STAMP = "2026-12-27T18:01:33.4071799Z "
 TAKEN = datetime(2026, 12, 27, 18, 1, tzinfo=UTC)
 LATER = datetime(2026, 12, 28, 14, 35, tzinfo=UTC)
 BANDS = "adr082-look: bands: counts only, 8 paired days; the look needs 15"
-P4 = (
-    "adr082-look: p4: counts only, after_us_close: 7 paired days, after_morning_rate: 8 paired days; "
-    "the P4 look needs 20 in every tested window"
-)
+P4 = "adr082-look: p4: counts only, after_us_close: 7 paired days; the P4 look needs 60"
 
 
 def test_the_counts_line_says_how_far_both_tests_are() -> None:
     log = f"{STAMP}{BANDS}\n{STAMP}{P4}\n"
     assert lo.counts_line(log, TAKEN, LATER) == (
         "Tests not finished yet (day counts only, as of 27 Dec): narrower range 8 of 15 days, "
-        "P4 forecast 7 of 20 days."
+        "P4 forecast 7 of 60 days."
     )
 
 
 def test_a_taken_look_leaves_the_counts_line_and_two_leave_none() -> None:
     one = f"{STAMP}adr082-look: bands: look already taken\n{STAMP}{P4}\n"
     line = lo.counts_line(one, TAKEN, LATER)
-    assert line is not None and "narrower" not in line and "P4 forecast 7 of 20" in line
+    assert line is not None and "narrower" not in line and "P4 forecast 7 of 60" in line
     new = "ADR082-RESULT bands {}\nadr082-look: bands: NEW LOOK the narrower range PASSED, over 15 days"
     assert lo.counts_line(new, TAKEN, LATER) is None
 
@@ -239,7 +236,7 @@ def test_main_writes_the_counts_line_even_when_the_ops_log_is_unreadable(
     out = tmp_path / "looks.txt"
     assert lo.main(["--out", str(out), "--now", LATER.isoformat()]) == 0
     assert gd.read_looks(out) == [
-        "Tests not finished yet (day counts only, as of 27 Dec): narrower range 8 of 15 days, P4 forecast 7 of 20 days."
+        "Tests not finished yet (day counts only, as of 27 Dec): narrower range 8 of 15 days, P4 forecast 7 of 60 days."
     ]
 
 
@@ -261,10 +258,9 @@ def test_no_answer_from_github_gives_no_counts_line(
     assert lo.read_counts("o/r", LATER) is None
 
 
-def test_the_window_that_is_still_short_is_the_one_counted() -> None:
-    one = P4.replace("after_us_close: 7 paired days, ", "").replace(": 8 ", ": 19 ")
-    line = lo.counts_line(one, TAKEN, LATER)
-    assert line is not None and "P4 forecast 19 of 20 days" in line
+def test_a_count_from_before_interpretation_6_is_not_read() -> None:
+    old = P4.replace("needs 60", "needs 20 in every tested window")
+    assert lo.counts_line(old, TAKEN, LATER) is None
 
 
 def test_the_date_is_the_indian_one() -> None:
@@ -312,7 +308,7 @@ def test_a_log_with_colour_codes_that_gh_refuses_is_asked_for_again(
 
     monkeypatch.setattr(ops_log, "run_gh", fake)
     line = lo.read_counts("o/r", LATER)
-    assert line is not None and "narrower range 8 of 15 days, P4 forecast 7 of 20 days" in line
+    assert line is not None and "narrower range 8 of 15 days, P4 forecast 7 of 60 days" in line
 
 
 def test_a_missing_counts_line_says_why_in_the_job_log(
@@ -417,7 +413,7 @@ def test_the_note_gets_a_line_from_each_job_and_one_failing_does_not_lose_the_ot
     monkeypatch.setattr(ops_log, "read_remote", lambda repo: ("sha", ""))
     out = tmp_path / "looks.txt"
     head = "Tests not finished yet (day counts only, as of 27 Dec): "
-    gold = f"{head}narrower range 8 of 15 days, P4 forecast 7 of 20 days."
+    gold = f"{head}narrower range 8 of 15 days, P4 forecast 7 of 60 days."
     silver = f"{head}silver forecast 7 of 20 days."
     shop = f"{head}shop price while the laptop is off 7 of 120 days, 2 of 20 real gaps."
     gold_log = f"{STAMP}{BANDS}\n{STAMP}{P4}\n"

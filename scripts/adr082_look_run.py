@@ -14,9 +14,8 @@ The record is encrypted (ADR 060), so only a workflow can read it: ``adr082-look
     ``ADR082-RESULT`` line (aggregates only, never an entry or a price). If the entry cannot be saved the
     run fails and prints no result. ``scripts/look_outcomes.py`` turns the entry into one plain line of the
     next daily summary;
-  * P4's looks (60, 100 and 150 days, Interpretation 6) come in order. The entry also says which windows have
-    passed so far; the next look tests the others, and there is none once both have passed. If that cannot be
-    read, nothing is computed;
+  * P4's looks (60, 100 and 150 days, Interpretation 6) come in order. The entry also says whether P4 passed;
+    after a pass there is no later look. If that cannot be read, nothing is computed;
   * a look already announced, or whose result is committed under ``reports/``, is not computed again. If the
     ops log cannot be read nothing is computed and the run fails.
 
@@ -47,8 +46,8 @@ RESULT_FILES = {"bands": "adr082_band_look.json"} | {
     f"p4-{n}": f"adr082_p4_look_{n}.json" for n in P4_LOOKS
 }
 RESULT_TAG = "ADR082-RESULT"
-WINDOW_WORDS = {"after_us_close": "after the US close", "after_morning_rate": "in the morning"}
-PASSED = re.compile(r"passed so far=(none|[a-z_]+(?:\+[a-z_]+)?)$")
+WINDOW_WORDS = {"after_us_close": "after the US close"}  # the one window P4 is tested in
+PASSED = re.compile(r", passed=(yes|no)$")
 
 
 def title(look: str) -> str:
@@ -74,9 +73,9 @@ def committed(reports: Path) -> set[str]:
     return {k for k in LOOKS if (reports / RESULT_FILES[k]).exists()}
 
 
-def passed_so_far(ops_text: str, reports: Path) -> set[str]:
-    """The windows P4 has passed in, from every look taken. Raises when a taken look does not say."""
-    said: dict[str, set[str]] = {}
+def p4_passed(ops_text: str, reports: Path) -> bool:
+    """Did P4 pass at a look already taken? Raises when a taken look does not say."""
+    said: dict[str, bool] = {}
     for line in ops_text.splitlines():
         try:
             e = json.loads(line)
@@ -87,23 +86,21 @@ def passed_so_far(ops_text: str, reports: Path) -> set[str]:
         for k in LOOKS[1:]:
             m = PASSED.search(str(e.get("body", ""))) if e.get("title") == title(k) else None
             if m:
-                said[k] = set() if m[1] == "none" else set(m[1].split("+"))
+                said[k] = m[1] == "yes"
     for k in LOOKS[1:]:
         if (reports / RESULT_FILES[k]).exists():
             r = json.loads((reports / RESULT_FILES[k]).read_text(encoding="utf-8"))
-            said[k] = set(r["passed_before"]) | set(r["promoted_in"])
-    taken = (announced(ops_text) or set()) | committed(reports)
-    won = set().union(*said.values())
-    if set(said) != taken - {"bands"} or not won <= set(WINDOW_WORDS):
-        raise ValueError("a taken P4 look does not say which windows passed")
-    return won
+            said[k] = bool(r["promoted_in"])
+    if set(said) != ((announced(ops_text) or set()) | committed(reports)) - {"bands"}:
+        raise ValueError("a taken P4 look does not say whether P4 passed")
+    return any(said.values())
 
 
 def left_to_take(ops_text: str, reports: Path) -> list[str]:
-    """The looks still to come, in order; none for P4 once it has passed in both windows."""
+    """The looks still to come, in order; none for P4 once it has passed."""
     done = (announced(ops_text) or set()) | committed(reports)
-    p4_over = passed_so_far(ops_text, reports) == set(WINDOW_WORDS)
-    return [k for k in LOOKS if k not in done and not (p4_over and k != "bands")]
+    over = p4_passed(ops_text, reports)
+    return [k for k in LOOKS if k not in done and not (over and k != "bands")]
 
 
 def _pct(x: float) -> str:
@@ -151,8 +148,7 @@ def detail(look: str, res: dict[str, Any]) -> str:
     text = ", ".join(f"{k}: DM p={r['dm']['p']:.5f} n={r['dm']['n']}" for k, r in rows.items())
     if look == "bands":
         return text
-    won = [w for w in WINDOW_WORDS if w in res["passed_before"] or w in res["promoted_in"]]
-    return f"{text}, passed so far={'+'.join(won) or 'none'}"
+    return f"{text}, passed={'yes' if res['promoted_in'] else 'no'}"
 
 
 def _summary(env: dict[str, str], text: str) -> None:
@@ -198,7 +194,7 @@ def process(
         return 1
     done = told | committed(reports)
     try:
-        passed = passed_so_far(ops_text or "", reports)
+        passed = p4_passed(ops_text or "", reports)
     except (ValueError, KeyError, TypeError) as exc:
         print(
             f"adr082-look: {type(exc).__name__}: a taken P4 look is unreadable; nothing computed",
@@ -212,13 +208,13 @@ def process(
         if look in done:
             lines.append(f"{look}: look already taken")
             continue
-        if look != "bands" and (not p4_open or len(passed) == len(WINDOW_WORDS)):
+        if look != "bands" and (passed or not p4_open):
             continue
         try:
             if look == "bands":
                 res = lk.band_look(rec, folds)
             else:
-                res = lk.p4_look(rec, folds, int(look[3:]), tuple(sorted(passed)))
+                res = lk.p4_look(rec, folds, int(look[3:]))
         except lk.TooEarlyError as exc:
             lines.append(f"{'bands' if look == 'bands' else 'p4'}: counts only, {exc}")
             p4_open = p4_open and look == "bands"
@@ -236,7 +232,7 @@ def process(
             p4_open = p4_open and look == "bands"
             continue
         if look != "bands":
-            passed |= set(res["promoted_in"])
+            passed = bool(res["promoted_in"])
         blob = json.dumps(res, sort_keys=True, separators=(",", ":"), default=float)
         print(f"{RESULT_TAG} {look} {blob}", file=out)
         lines.append(f"{look}: NEW LOOK {text}")

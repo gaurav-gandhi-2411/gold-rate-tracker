@@ -136,8 +136,7 @@ def test_interpretation_2_quotes_gg_and_leaves_earlier_hashes_unchanged() -> Non
 
 
 def test_the_look_tool_applies_interpretation_2_numbers() -> None:
-    assert lk.DM_P_MAX == 0.025 and lk.BH_Q == 0.05  # its 20 days: Interpretation 6
-    assert lk.P4_WINDOWS == ("after_us_close", "after_morning_rate")
+    assert lk.DM_P_MAX == 0.025  # its 20 days and its second window: Interpretation 6
 
 
 @pytest.mark.parametrize("key", ["gg_p4", "dm", "p4_windows", "p4_not_testable"])
@@ -182,16 +181,19 @@ def test_any_change_to_interpretation_5_changes_its_hash(key: str) -> None:
     assert ef.interpretation_hash(interp) != ef.INTERPRETATION_5_SHA256
 
 
-# --- Interpretation 6 (GG, 2027-01-01) --------------------------------------------------------------------
+# --- Interpretation 6 (GG, 2027-01-01 and 2027-01-02) -----------------------------------------------------
 
 
 def test_interpretation_6_is_frozen_by_its_own_hash_and_quotes_gg() -> None:
     i = ef.INTERPRETATION_6
     assert ef.interpretation_hash(i) == ef.INTERPRETATION_6_SHA256 == lk.INTERPRETATION_6_SHA256
     text = ADR.read_text(encoding="utf-8")
-    assert ef.INTERPRETATION_6_SHA256 in text and "## Interpretation 6 (2027-01-01" in text
+    assert ef.INTERPRETATION_6_SHA256 in text and "## Interpretation 6 (2027-01-02" in text
     assert i["decided_by"] == "GG" and i["made_before_any_look"] is True
-    assert i["gg"] in text  # GG's words, verbatim
+    assert i["gg_2027_01_01"] in text and i["gg_2027_01_02"] in text  # GG's words
+    for earlier in (2, 5):
+        interp = getattr(ef, f"INTERPRETATION_{earlier}")
+        assert ef.interpretation_hash(interp) == getattr(ef, f"INTERPRETATION_{earlier}_SHA256")
 
 
 def test_the_looks_and_boundaries_are_interpretation_6s_everywhere() -> None:
@@ -200,33 +202,30 @@ def test_the_looks_and_boundaries_are_interpretation_6s_everywhere() -> None:
 
     i = ef.INTERPRETATION_6
     assert tuple(i["looks"]) == lk.P4_LOOKS == shadow_082.P4_LOOKS == run.P4_LOOKS
-    alone, both = i["boundaries"].values()
-    assert {n: (alone[str(n)], both[str(n)]) for n in lk.P4_LOOKS} == lk.P4_BOUNDS
+    assert {int(n): p for n, p in i["boundaries"].items()} == lk.P4_BOUNDS
+    assert lk.P4_WINDOWS == ("after_us_close",) == tuple(run.WINDOW_WORDS)
     assert lk.BAND_DAYS_NEEDED == shadow_082.BAND_DAYS_NEEDED == 15
-    assert ef.interpretation_hash(ef.INTERPRETATION_2) == ef.INTERPRETATION_2_SHA256
-    assert ef.interpretation_hash(ef.INTERPRETATION_5) == ef.INTERPRETATION_5_SHA256
 
 
-@pytest.mark.parametrize(
-    "key", ["looks", "boundaries", "benjamini_hochberg", "final", "merge_condition"]
-)
+@pytest.mark.parametrize("key", list(ef.INTERPRETATION_6))
 def test_any_change_to_interpretation_6_changes_its_hash(key: str) -> None:
-    interp = copy.deepcopy(ef.INTERPRETATION_6)
-    interp[key] = "changed"
+    interp = {**ef.INTERPRETATION_6, key: "changed"}
     assert ef.interpretation_hash(interp) != ef.INTERPRETATION_6_SHA256
 
 
-def test_the_committed_simulation_allowed_the_merge_and_the_adr_gives_its_numbers() -> None:
+def test_the_committed_simulation_allowed_this_rule_and_the_adr_gives_its_numbers() -> None:
     import json
 
-    path = ROOT / "reports/adr082_p4_power/run_53176702969.json"
-    rep = json.loads(path.read_text(encoding="utf-8"))
-    false = rep["false_passes_by_the_last_look"]
-    assert rep["may_merge"] is True and len(false) == 24 and max(false.values()) <= 0.05
-    used = {int(n): tuple(b) for n, b in rep["settings"]["looks_and_boundaries"].items()}
-    assert used == lk.P4_BOUNDS
+    path = ROOT / "reports/adr082_p4_power/run_53260812759.json"
+    one = json.loads(path.read_text(encoding="utf-8"))["single_window"]
+    assert {int(n): p for n, p in one["boundaries"].items()} == lk.P4_BOUNDS
+    false = one["false_passes_by_look"]
+    assert one["adopt"] is True and len(false) == 8
+    assert all(f["150"] <= 0.05 for f in false.values())  # no tolerance
     text = ADR.read_text(encoding="utf-8")
-    assert f"at most {100 * rep['highest_false_pass_rate']:.1f}% of paths" in text
-    power = rep["power_by_look"]["blocks of 4"]["after_us_close"]
-    for n in lk.P4_LOOKS:
-        assert f"| **{100 * power[str(n)]:.1f}%** |" in text
+    for f in false.values():
+        assert f"| {100 * f['60']:.2f}% | {100 * f['100']:.2f}% | {100 * f['150']:.2f}% |" in text
+    full, half = one["power_by_look"], one["power_by_look_half_the_effect"]
+    for n in map(str, lk.P4_LOOKS):
+        power = f"| {100 * full['blocks of 4'][n]:.1f}% | {100 * half['blocks of 4'][n]:.1f}% |"
+        assert power in text, n

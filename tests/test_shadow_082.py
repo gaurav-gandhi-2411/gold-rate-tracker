@@ -121,9 +121,9 @@ def test_p4_look_comparators_equal_the_live_models_at_each_entry_slot() -> None:
         seen.add(live["window"])
         assert o["pl"] == pytest.approx(live["base"], abs=0.01)
         if live["window"] == "after_morning_rate":
-            mine = o["pl"] * np.exp(lk.HOURLY_BETA * o["wpre"])
+            mine = o["pl"] * np.exp(0.5 * o["wpre"])
             assert mine == pytest.approx(live["pred"]["beta_0.5"], abs=0.01)
-    assert seen == {"after_us_close", "after_morning_rate"}  # both tested windows were exercised
+    assert seen == {"after_us_close", "after_morning_rate"}  # both windows were exercised
 
 
 def test_p4_look_constants_match_ml_nextfix() -> None:
@@ -132,7 +132,6 @@ def test_p4_look_constants_match_ml_nextfix() -> None:
 
     assert lk.US_CLOSE_UTC == nextfix.US_CLOSE_UTC
     assert "{:02d}:{:02d}".format(*nextfix.IBJA_AM_PUBLISH_UTC) == lk.AM_PUBLISH_HHMM
-    assert lk.HOURLY_BETA == 0.5
 
 
 def _run_at(monkeypatch, now: datetime, rec=None, events=None, world=None):

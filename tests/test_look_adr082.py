@@ -190,7 +190,7 @@ def test_a_later_run_scores_the_same_days_and_gives_the_same_answer() -> None:
     assert lk.band_look(rec, folds) == on_the_day
 
 
-def test_the_p4_look_day_waits_for_both_windows_and_ignores_later_days() -> None:
+def test_the_p4_look_day_ignores_later_days() -> None:
     assert lk.cutoff_day([{"1", "2", "3"}, {"2", "4", "5"}], 2) == "4"
     assert lk.cutoff_day([{"1", "2"}, {"2"}], 2) is None
     rec, folds = p4_world(n_days=70)
@@ -198,7 +198,7 @@ def test_the_p4_look_day_waits_for_both_windows_and_ignores_later_days() -> None
     kept = {**rec, "entries": [e for e in rec["entries"] if e["target_date"] <= out["look_day"]]}
     assert lk.p4_look(kept, folds) == out
     assert len(kept["entries"]) < len(rec["entries"])
-    assert min(w["paired_days"] for w in out["windows"].values()) == lk.P4_LOOKS[0]
+    assert out["windows"]["after_us_close"]["paired_days"] == lk.P4_LOOKS[0]
 
 
 # --- P4 look (ADR 082 Interpretation 2, GG 2026-12-20) ------------------------------------------------
@@ -271,7 +271,7 @@ def test_an_entry_belongs_to_the_window_live_at_its_slot(
     assert lk.window_of({"last_fix_at": last_fix_at, "issued_for": issued_for}) == want
 
 
-def test_p4_refuses_before_60_days_in_every_window_without_reading_a_price() -> None:
+def test_p4_refuses_before_60_days_without_reading_a_price() -> None:
     rec, folds = p4_world(n_days=59)
     for e in rec["entries"]:
         del e["last_fix"]  # any scoring would raise KeyError, not TooEarlyError
@@ -288,12 +288,12 @@ def test_p4_rejects_a_record_for_another_rule_hash() -> None:
 
 def test_p4_pairs_only_pm_targets_and_live_p3_folds_in_the_close_window() -> None:
     rec, folds = p4_world()
-    folds[0]["retro"] = True  # its target loses its after-close comparator only
+    folds[0]["retro"] = True  # its target loses its comparator
     by = lk.p4_rows(rec, lk.p4_live_point(folds))
-    assert set(by) == set(lk.P4_WINDOWS)
+    assert set(by) == set(lk.P4_WINDOWS) == {"after_us_close"}
     assert all(e["kind"] == "PM" for w in by for e in by[w])
     assert {e["target_date"] for e in by["after_us_close"]} == {f["d1"] for f in folds[1:]}
-    assert len(by["after_morning_rate"]) == 62 * 3
+    assert {e["slot"] for e in by["after_us_close"]} == {0}
 
 
 def test_band_dm_n_is_distinct_target_fixes_not_entries() -> None:
@@ -302,103 +302,104 @@ def test_band_dm_n_is_distinct_target_fixes_not_entries() -> None:
         assert out["bands"][name]["dm"]["n"] == 15
 
 
-def test_a_morning_entry_off_an_earlier_days_am_fix_has_no_comparator() -> None:
+def test_an_entry_issued_off_a_morning_fix_is_not_tested_even_at_the_evening_slot() -> None:
     rec, folds = p4_world()
     late = next(e for e in rec["entries"] if e["slot"] == 0 and e["kind"] == "PM")
     late["last_fix_at"] = late["issued_for"][:10] + "T06:30:00Z"  # day before: its PM was missing
     assert lk.window_of(late) == "after_morning_rate"
-    by = lk.p4_rows(rec, lk.p4_live_point(folds))
-    assert late not in by["after_morning_rate"] and late not in by["after_us_close"]
+    assert late not in lk.p4_rows(rec, lk.p4_live_point(folds))["after_us_close"]
 
 
-def test_p4_n_is_distinct_target_fixes_per_window() -> None:
-    out = lk.p4_look(*p4_world())
-    for w in lk.P4_WINDOWS:
-        assert out["windows"][w]["paired_days"] == 60  # the look day, not the 62 on record
-        assert out["windows"][w]["dm"]["n"] == 60  # the 3 morning entries of a fix count once
-    assert out["windows"]["after_morning_rate"]["paired_entries"] == 180
-
-
-def test_p4_comparators_are_p3_after_the_close_and_the_hourly_model_in_the_morning() -> None:
+def test_p4_n_is_distinct_target_fixes() -> None:
     rec, folds = p4_world()
-    p3 = lk.p4_live_point(folds)
+    first = next(e for e in rec["entries"] if e["slot"] == 0 and e["kind"] == "PM")
+    rec["entries"].append({**first})  # a second entry of one fix counts once
+    out = lk.p4_look(rec, folds)["windows"]
+    assert list(out) == ["after_us_close"]
+    w = out["after_us_close"]
+    assert (w["paired_days"], w["dm"]["n"], w["paired_entries"]) == (60, 60, 61)  # not the 62 days
+
+
+def test_p4s_comparator_is_p3() -> None:
+    rec, folds = p4_world()
     close = next(e for e in rec["entries"] if e["slot"] == 0 and e["kind"] == "PM")
     f = next(f for f in folds if f["d1"] == close["target_date"])
-    s = lk.p4_score(close, "after_us_close", p3)
-    assert s["ae_live"] == pytest.approx(
-        abs(math.log(close["target"]) - math.log(f["pm0"]) - f["ret"])
+    s = lk.p4_score(close, lk.p4_live_point(folds))
+    ln_y = math.log(close["target"])
+    assert s["ae_live"] == pytest.approx(abs(ln_y - math.log(f["pm0"]) - f["ret"]))
+    assert s["ae_p4"] == pytest.approx(
+        abs(ln_y - math.log(close["last_fix"]) - close["centre_logret"])
     )
-    morning = next(e for e in rec["entries"] if e["slot"] == 2)
-    s = lk.p4_score(morning, "after_morning_rate", p3)
-    ln_move = math.log(morning["target"] / morning["last_fix"])
-    assert s["ae_live"] == pytest.approx(abs(ln_move - 0.5 * morning["w_pre"]))
-    assert s["ae_p4"] == pytest.approx(abs(ln_move - morning["centre_logret"]))
 
 
-def test_a_clearly_better_p4_is_promoted_in_both_windows_and_a_worse_one_in_none() -> None:
-    good = lk.p4_look(*p4_world(p4_better=True))
-    assert good["promoted_in"] == list(lk.P4_WINDOWS)
-    for w in lk.P4_WINDOWS:
-        assert good["windows"][w]["mae_ln_p4"] < good["windows"][w]["mae_ln_live"]
+def test_a_clearly_better_p4_passes_after_the_us_close_only_and_a_worse_one_nowhere() -> None:
+    good = lk.p4_look(*p4_world(p4_better=True))  # P4 is the better one in the morning too
+    assert good["promoted_in"] == ["after_us_close"]
+    w = good["windows"]["after_us_close"]
+    assert w["mae_ln_p4"] < w["mae_ln_live"]
     bad = lk.p4_look(*p4_world(p4_better=False))
     assert bad["promoted_in"] == []
-    assert "after_afternoon_rate" in bad["not_testable"]
+    assert {"after_morning_rate", "after_afternoon_rate"} < set(bad["not_tested"])
 
 
-@pytest.mark.parametrize(("need", "alone", "both"), [(n, *lk.P4_BOUNDS[n]) for n in lk.P4_LOOKS])
-def test_each_look_has_one_boundary_for_a_window_alone_and_one_for_both(need, alone, both) -> None:
-    a, b = lk.P4_WINDOWS
-    nan, over = float("nan"), 1e-6
-    for pa, pb, want in (
-        (alone, 0.9, [a]),
-        (alone + over, 0.9, []),
-        (both, both, [a, b]),
-        (alone + over, both + over, []),
-        (0.9, alone, [b]),
-        (nan, alone, [b]),  # undefined never passes, and the other still needs the stricter one
-        (alone + over, nan, []),
-    ):
-        assert lk.p4_passes({a: pa, b: pb}, need) == want, (pa, pb)
-    # one window left after the other passed: only the stricter boundary
-    assert lk.p4_passes({b: alone}, need) == [b] and lk.p4_passes({b: both}, need) == []
+def test_the_after_morning_entries_cannot_change_the_result() -> None:
+    rec, folds = p4_world()
+    out = lk.p4_look(rec, folds)
+    for e in rec["entries"]:
+        if lk.window_of(e) == "after_morning_rate":
+            e.update(target=1.0, last_fix=2.0, centre_logret=9.0, w_pre=9.0)
+    assert lk.p4_look(rec, folds) == out
+    rec["entries"] = [e for e in rec["entries"] if lk.window_of(e) == "after_us_close"]
+    assert lk.p4_look(rec, folds) == out
 
 
-def test_one_look_with_the_plain_levels_is_benjamini_hochberg(monkeypatch) -> None:
-    monkeypatch.setitem(lk.P4_BOUNDS, 60, (lk.BH_Q / 2, lk.BH_Q))
-    a, b = lk.P4_WINDOWS
-    for pa, pb in np.random.default_rng(42).uniform(0, 0.1, (500, 2)):
-        order = sorted([(pa, a), (pb, b)])
-        cut = max([i for i, (p, _) in enumerate(order, 1) if p <= lk.BH_Q * i / 2], default=0)
-        assert set(lk.p4_passes({a: pa, b: pb}, 60)) == {w for _, w in order[:cut]}
+@pytest.mark.parametrize("need", lk.P4_LOOKS)
+def test_each_look_has_one_boundary(need) -> None:
+    at = lk.P4_BOUNDS[need]
+    assert lk.p4_passes(at, need) and not lk.p4_passes(at + 1e-6, need)
+    assert not lk.p4_passes(float("nan"), need)
 
 
-def test_the_boundaries_spend_alpha_as_obrien_fleming_type_and_are_rounded_down() -> None:
-    from scipy.stats import multivariate_normal, norm
+def _p_values(d: np.ndarray) -> np.ndarray:
+    """lk.dm_one_sided's p-value for every row of ``d`` at once."""
+    from scipy.stats import t as student
 
-    looks = lk.P4_LOOKS
-    for column, alpha in ((0, lk.BH_Q / 2), (1, lk.BH_Q)):
-        z = norm.isf([lk.P4_BOUNDS[n][column] for n in looks])
-        for k, n in enumerate(looks, 1):
-            cov = [[math.sqrt(min(i, j) / max(i, j)) for j in looks[:k]] for i in looks[:k]]
-            mvn = multivariate_normal(np.zeros(k), cov, abseps=1e-9, releps=1e-9, maxpts=10**6)
-            used = 1 - mvn.cdf(z[:k])
-            spend = 2 * norm.sf(norm.isf(alpha / 2) / math.sqrt(n / looks[-1]))
-            assert spend - 4e-5 < used <= spend + 1e-6, (alpha, n, used, spend)
+    n = d.shape[1]
+    lag = int(4 * (n / 100) ** (2 / 9))
+    c = d - d.mean(axis=1, keepdims=True)
+    lrv = (c * c).sum(axis=1) / n
+    for k in range(1, lag + 1):
+        lrv += 2 * (1 - k / (lag + 1)) * (c[:, k:] * c[:, :-k]).sum(axis=1) / n
+    stat = d.mean(axis=1) / np.sqrt(lrv / n) * math.sqrt((n - 1) / n)
+    return student.sf(stat, n - 1)
 
 
-def test_a_later_look_tests_only_the_window_that_is_still_open() -> None:
-    a, b = lk.P4_WINDOWS
+def test_the_boundaries_spend_five_percent_on_days_that_depend_on_each_other() -> None:
+    """Interpretation 6's law: normal days, each depending on the day before by 0.302, no edge."""
+    from scipy.stats import norm
+
+    rng, paths, phi = np.random.default_rng(42), 40_000, 0.302
+    x = rng.standard_normal((paths, 150))
+    for i in range(1, 150):
+        x[:, i] = phi * x[:, i - 1] + math.sqrt(1 - phi**2) * x[:, i]
+    for row in x[:20]:
+        assert lk.dm_one_sided(row)["p"] == pytest.approx(_p_values(row[None])[0], rel=1e-9)
+    passed = np.zeros(paths, dtype=bool)
+    for n in lk.P4_LOOKS:
+        passed |= _p_values(x[:, :n]) <= lk.P4_BOUNDS[n]
+        spend = 2 * norm.sf(norm.isf(0.025) / math.sqrt(n / 150))
+        noise = 4 * math.sqrt(spend * (1 - spend) / paths)
+        assert abs(passed.mean() - spend) < noise, (n, passed.mean(), spend)
+
+
+def test_only_the_three_looks_exist() -> None:
     rec, folds = p4_world(n_days=105)
     with pytest.raises(lk.TooEarlyError, match="the P4 look needs 150"):
-        lk.p4_look(rec, folds, 150, (a,))
-    for f in folds:
-        f["retro"] = True  # the window that passed no longer pairs: the other does not wait for it
-    out = lk.p4_look(rec, folds, 100, (a,))
-    assert list(out["windows"]) == [b] and out["passed_before"] == [a] and out["look"] == 100
-    assert out["windows"][b]["dm"]["n"] == 100 and out["promoted_in"] == [b]
-    for need, passed in ((80, ()), (100, (a, b)), (100, ("after_afternoon_rate",))):
+        lk.p4_look(rec, folds, 150)
+    assert lk.p4_look(rec, folds, 100)["windows"]["after_us_close"]["dm"]["n"] == 100
+    for need in (20, 80):
         with pytest.raises(ValueError, match="no such P4 look"):
-            lk.p4_look(rec, folds, need, passed)
+            lk.p4_look(rec, folds, need)
 
 
 def test_the_look_tool_needs_an_explicit_look_choice() -> None:

@@ -63,8 +63,7 @@ BANDS_COUNT = re.compile(
     re.M,
 )
 P4_COUNT = re.compile(
-    r"adr082-look: p4: counts only, ((?:after_(?:us_close|morning_rate): [0-9]{1,3} paired days(?:, )?){1,2})"
-    r"; the P4 look needs ([0-9]{1,3}) in every tested window\s*$",
+    r"adr082-look: p4: counts only, after_us_close: ([0-9]{1,3}) paired days; the P4 look needs ([0-9]{1,3})\s*$",
     re.M,
 )
 # exactly what the ADR 088 writer logs (its count_summary, as JSON)
@@ -130,9 +129,8 @@ def counts_line(log: str, taken: datetime, now: datetime) -> str | None:
     parts = []
     if m := BANDS_COUNT.search(log):
         parts.append(f"narrower range {m[1]} of {m[2]} days")
-    if m := P4_COUNT.search(log):  # it lists the windows still short; the lower one counts
-        low = min(int(n) for n in re.findall(r": ([0-9]{1,3}) paired", m[1]))
-        parts.append(f"P4 forecast {low} of {m[2]} days")
+    if m := P4_COUNT.search(log):
+        parts.append(f"P4 forecast {m[1]} of {m[2]} days")
     if m := SILVER_COUNT.search(log):
         parts.append(f"silver forecast {m[1]} of {m[2]} days")
     if m := SHOP_COUNT.search(log):

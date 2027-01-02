@@ -24,14 +24,15 @@ What it computes (ADR 082 "Promotion" + "Interpretation 1"):
   (``cutoff_day``, from counts alone). A run on a later day gives the same answer unless an earlier
   target was resolved only in between; the first run that finds enough days is the look.
 
-The P4 look (ADR 082 "Interpretation 2"): P4 replaces only the point forecast, per window.
+The P4 looks (ADR 082 "Interpretation 2" and "Interpretation 6"): P4 replaces only the point forecast, and only
+after the US close.
 - Each entry belongs to the ml.nextfix window that holds at its issue slot. after_us_close is compared
-  with P3's live fold for the same PM fix; after_morning_rate with the hourly model (beta 0.5).
-  AM-target entries and after_afternoon_rate have no comparable live model on this registration.
-- Loss: absolute ln-price error, averaged within each target fix. The same one-sided HLN DM per
-  window, Benjamini-Hochberg at q 0.05 across the tested windows.
-- Three looks, at 60, 100 and 150 paired fixes in every window still open, with O'Brien-Fleming-type
-  boundaries (Interpretation 6; it was one look at 20). A pass is final at any look, a fail only at 150.
+  with P3's live fold for the same PM fix. Nothing else is tested: the after-morning entries are a descriptive
+  record since Interpretation 6, and AM targets and after_afternoon_rate have no comparable live model here.
+- Loss: absolute ln-price error, averaged within each target fix. The same one-sided HLN DM.
+  One window, so Benjamini-Hochberg has one level, 0.05.
+- Three looks, at 60, 100 and 150 paired fixes, with O'Brien-Fleming-type boundaries (Interpretation 6; it was
+  one look at 20). A pass is final at any look, a fail only at 150.
 """
 
 from __future__ import annotations
@@ -62,19 +63,13 @@ DM_P_MAX = 0.025  # 0.05 one-sided, Bonferroni over the 2 bands
 BANDS = {"E3c": "half_e3c", "R4c": "half_r4c"}
 
 INTERPRETATION_2_SHA256 = "1aa9c560ad475251c6641b9de9485aec80b0e355b79b35af37a260c3de4e1c5a"
-INTERPRETATION_6_SHA256 = "29ffc915742089d76aa3dedfc03f9651bca52e2cc27c0435ecd1150c9788a139"
-P4_LOOKS = (
-    60,
-    100,
-    150,
-)  # paired days per open window (Interpretation 6; Interpretation 2 had one at 20)
-BH_Q = 0.05  # Benjamini-Hochberg level across the windows (ADR 081's level), over all three looks
-# look -> the p-value one window needs alone (BH_Q / 2), the one both need together (BH_Q); O'Brien-Fleming type
-P4_BOUNDS = {60: (0.00039, 0.00194), 100: (0.00591, 0.01574), 150: (0.0231, 0.04497)}
-HOURLY_BETA = 0.5  # ADR 083's live hourly model
+INTERPRETATION_6_SHA256 = "a2dcef2d37dd37d39809845a7af19291812432e48d825dc89dd99803b42945ec"
+P4_LOOKS = (60, 100, 150)  # paired days (Interpretation 6; Interpretation 2 had one look at 20)
+# look -> the p-value P4 needs. Together they spend 0.05, O'Brien-Fleming type, on days that depend on each other
+P4_BOUNDS = {60: 0.00022, 100: 0.00673, 150: 0.02901}
 US_CLOSE_UTC = (22, 15)  # ml.nextfix.US_CLOSE_UTC; a test pins the copies
 AM_PUBLISH_HHMM = "06:30"  # ml.nextfix.IBJA_AM_PUBLISH_UTC, the clock of every AM fix event
-P4_WINDOWS = ("after_us_close", "after_morning_rate")  # the windows ADR 082 entries can test
+P4_WINDOWS = ("after_us_close",)  # the one window P4 is tested in (Interpretation 6)
 
 
 class TooEarlyError(Exception):
@@ -306,90 +301,67 @@ def p4_rows(
         if e["kind"] != "PM" or e["void"] or e["target"] is None:
             continue
         w = window_of(e)
-        if w == "after_us_close" and e["target_date"] not in p3:
-            continue  # no live P3 fold for this fix (retro or missing): nothing to compare with
-        if w == "after_morning_rate" and e["last_fix_at"][:10] != e["target_date"]:
-            # an AM fix of an earlier day (that day's PM missing): the live hourly model forecasts
-            # that day's PM from it, not this target, so there is no comparable live forecast
-            continue
-        if w in by:
+        if w in by and e["target_date"] in p3:  # no live P3 fold: nothing to compare with
             by[w].append(e)
     return by
 
 
-def p4_score(e: dict[str, Any], window: str, p3: dict[str, dict[str, float]]) -> dict[str, float]:
+def p4_score(e: dict[str, Any], p3: dict[str, dict[str, float]]) -> dict[str, float]:
     ln_y = math.log(e["target"])
     ln_last = math.log(e["last_fix"])
-    if window == "after_us_close":
-        live = p3[e["target_date"]]["ln_point"]
-    else:  # after_morning_rate: ml.nextfix_intraday.forecast_at's beta 0.5 forecast at the slot
-        live = ln_last + HOURLY_BETA * float(e["w_pre"])
+    live = p3[e["target_date"]]["ln_point"]
     p4 = ln_last + float(e["centre_logret"])
     return {"ae_live": abs(ln_y - live), "ae_p4": abs(ln_y - p4)}
 
 
-def p4_passes(pvals: dict[str, float], need: int) -> list[str]:
-    """The windows that pass at the look with ``need`` days, from the p-values of the windows still open.
-
-    Benjamini-Hochberg's two levels, each with its own boundary (Interpretation 6): a window alone, or both
-    windows at this look. One window still open has only the first. An undefined p-value never passes."""
-    alone, both = P4_BOUNDS[need]
-    p = {w: v if math.isfinite(v) else 1.0 for w, v in pvals.items()}
-    if len(p) == len(P4_WINDOWS) and max(p.values()) <= both:
-        return [w for w in P4_WINDOWS if w in p]
-    return [w for w in P4_WINDOWS if w in p and p[w] <= alone]
+def p4_passes(p: float, need: int) -> bool:
+    """Interpretation 6's boundary of the look at ``need`` days. An undefined p-value never passes."""
+    return math.isfinite(p) and p <= P4_BOUNDS[need]
 
 
 def p4_look(
-    rec: dict[str, Any],
-    folds: list[dict[str, Any]],
-    need: int = P4_LOOKS[0],
-    passed: tuple[str, ...] = (),
+    rec: dict[str, Any], folds: list[dict[str, Any]], need: int = P4_LOOKS[0]
 ) -> dict[str, Any]:
-    """The look at ``need`` days. ``passed``: windows that passed at an earlier look; they are not tested again."""
+    """The look at ``need`` paired days."""
     if rec.get("rule_sha256") != RULE_SHA256:
         raise ValueError("not an ADR 082 record for the registered rule hash")
-    todo = [w for w in P4_WINDOWS if w not in passed]
-    if need not in P4_LOOKS or not todo or not set(passed) <= set(P4_WINDOWS):
+    if need not in P4_LOOKS:
         raise ValueError("no such P4 look")
     p3 = p4_live_point(folds)
-    by = p4_rows(rec, p3)
-    days = {w: len({e["target_date"] for e in by[w]}) for w in todo}
-    short = {w: n for w, n in days.items() if n < need}
-    if short:  # counted before any price is read
-        raise TooEarlyError(
-            ", ".join(f"{w}: {n} paired days" for w, n in short.items())
-            + f"; the P4 look needs {need} in every tested window"
-        )
-    last = cutoff_day([{e["target_date"] for e in by[w]} for w in todo], need)
-    assert last is not None
-    by = {w: [e for e in by[w] if e["target_date"] <= last] for w in todo}
-    days = {w: len({e["target_date"] for e in by[w]}) for w in todo}
-    out: dict[str, Any] = {
+    (window,) = P4_WINDOWS
+    entries = p4_rows(rec, p3)[window]
+    n = len({e["target_date"] for e in entries})
+    last = cutoff_day([{e["target_date"] for e in entries}], need)
+    if last is None:  # counted before any price is read
+        raise TooEarlyError(f"{window}: {n} paired days; the P4 look needs {need}")
+    rows = [
+        {"target_date": e["target_date"], **p4_score(e, p3)}
+        for e in entries
+        if e["target_date"] <= last
+    ]
+    for r in rows:
+        r["d"] = r["ae_live"] - r["ae_p4"]
+    dm = dm_one_sided(_per_fix_mean(rows, "d"))
+    return {
         "rule_sha256": RULE_SHA256,
         "interpretation_2_sha256": INTERPRETATION_2_SHA256,
         "interpretation_6_sha256": INTERPRETATION_6_SHA256,
         "look": need,
         "look_day": last,
-        "passed_before": [w for w in P4_WINDOWS if w in passed],
-        "boundaries": dict(zip(("alone", "both"), P4_BOUNDS[need], strict=True)),
-        "windows": {},
-        "not_testable": ["after_afternoon_rate", "AM-target entries"],
+        "boundary": P4_BOUNDS[need],
+        "windows": {
+            window: {
+                "comparator": "P3",
+                "paired_days": len({r["target_date"] for r in rows}),
+                "paired_entries": len(rows),
+                "mae_ln_live": float(np.mean(_per_fix_mean(rows, "ae_live"))),
+                "mae_ln_p4": float(np.mean(_per_fix_mean(rows, "ae_p4"))),
+                "dm": dm,
+            }
+        },
+        "not_tested": ["after_morning_rate", "after_afternoon_rate", "AM-target entries"],
+        "promoted_in": [window] if p4_passes(dm["p"], need) else [],
     }
-    for w in todo:
-        rows = [{"target_date": e["target_date"], **p4_score(e, w, p3)} for e in by[w]]
-        for r in rows:
-            r["d"] = r["ae_live"] - r["ae_p4"]
-        out["windows"][w] = {
-            "comparator": "P3" if w == "after_us_close" else f"hourly beta {HOURLY_BETA}",
-            "paired_days": days[w],
-            "paired_entries": len(rows),
-            "mae_ln_live": float(np.mean(_per_fix_mean(rows, "ae_live"))),
-            "mae_ln_p4": float(np.mean(_per_fix_mean(rows, "ae_p4"))),
-            "dm": dm_one_sided(_per_fix_mean(rows, "d")),
-        }
-    out["promoted_in"] = p4_passes({w: out["windows"][w]["dm"]["p"] for w in todo}, need)
-    return out
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -401,7 +373,6 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--folds", type=Path, default=nextfix.P3_OOS_PATH)
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--days", type=int, choices=P4_LOOKS, default=P4_LOOKS[0], help="which P4 look")
-    ap.add_argument("--passed", nargs="*", choices=P4_WINDOWS, default=[], help="passed before")
     args = ap.parse_args(argv)
     rec = json.loads(args.record.read_text(encoding="utf-8"))
     folds = nextfix.load_oos(args.folds)
@@ -409,7 +380,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.look == "bands":
             res = band_look(rec, folds)
         else:
-            res = p4_look(rec, folds, args.days, tuple(args.passed))
+            res = p4_look(rec, folds, args.days)
     except TooEarlyError as exc:
         print(f"ADR 082 {args.look} look refused: {exc}")
         return 2
