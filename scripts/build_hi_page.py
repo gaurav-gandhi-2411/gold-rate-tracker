@@ -268,6 +268,8 @@ def build(code: str, index_html: str, strings: str, page: str = "") -> str:
     if code != "en":
         out = _sub_once(r'<html lang="en"', f'<html lang="{code}" data-forced-lang="{code}"', out)
         out = fill_text(code, strings, out)
+        # the language list names the page's own language before (or without) the scripts
+        out = _sub_once(rf'<option value="{code}"', f'<option value="{code}" selected', out)
     out = _between("    <!-- The site's name for search", "</script>\n\n", "", out)
     out = _sub_once(
         r'<meta charset="utf-8" />',
