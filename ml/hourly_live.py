@@ -413,7 +413,7 @@ def prepare(data_dir: Path, full: pd.DataFrame, bars: pd.Series | None, now: dat
         loaded = load_record(data_dir)
         settled = settle_shown(loaded, nextfix._page(data_dir))
         unseen = [
-            str(e["base_date"])
+            str(e.get("base_date"))
             for was, e in zip(loaded, settled, strict=True)
             if e.get("shown") is False and was.get("shown") is None
         ]

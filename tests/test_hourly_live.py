@@ -556,6 +556,34 @@ def test_inference_confirms_the_daytime_forecast_after_it_has_written_the_page()
     assert src.index("hourly_live.confirm_shown(") < src.index('"forecast.json").write_text')
 
 
+def test_while_the_page_cannot_be_read_a_forecast_goes_on_waiting(tmp_path):
+    hl.save_record(tmp_path, [{**_entry(0), "shown": None}])
+    (tmp_path / "forecast.json").write_text("{cut off", encoding="utf-8")
+    hl.confirm_shown(tmp_path)
+    assert hl.load_record(tmp_path)[0]["shown"] is None
+    (tmp_path / "forecast.json").write_text(json.dumps(_carried(_entry(0))), encoding="utf-8")
+    hl.confirm_shown(tmp_path)
+    assert hl.load_record(tmp_path)[0]["shown"] is True
+
+
+def test_a_waiting_entry_without_its_day_does_not_stop_the_model(world):
+    tmp, full, _events, g = world
+    hl.save_record(tmp, [{"shown": None, "window": "after_morning_rate"}])
+    (tmp / "forecast.json").write_text(json.dumps({"next_fix": {"active": False}}), "utf-8")
+    assert hl.prepare(tmp, full, g, NOW)["failed"] is False
+
+
+def test_a_window_p4_has_taken_over_has_no_saved_hourly_series(monkeypatch):
+    from ml import adr082_live
+    from ml import live_accuracy as la
+
+    w = "after_morning_rate"
+    rows = [{**_entry(i), "shown": i > 0} for i in range(12)]
+    assert w in la.saved_daytime(rows)
+    monkeypatch.setattr(adr082_live, "PROMOTED_P4", (w,))
+    assert la.saved_daytime(rows) == {}
+
+
 def test_an_unseen_day_is_logged_once(world, caplog):
     tmp, full, _events, g = world
     hl.save_record(tmp, [{**_entry(0), "shown": None}])
