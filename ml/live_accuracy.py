@@ -50,6 +50,30 @@ def window_summary(misses: list[tuple[float, float]], hits: list[bool]) -> dict[
     }
 
 
+def _as_shown(folds: list[dict]) -> dict[str, int] | None:
+    """A window whose folds carry the forecast and the range that were shown."""
+    from ml import hourly_live
+
+    return window_summary(
+        [(abs(f["pm1"] - f["pred"]), abs(f["pm1"] - f["pm0"])) for f in folds],
+        hourly_live.range_hits(folds),
+    )
+
+
+def saved_daytime(entries: list[dict]) -> dict[str, dict[str, int]]:
+    """The hourly model's windows over every saved forecast, where that differs from the ones shown."""
+    from ml import adr082_live, hourly_live
+
+    out = {}
+    for w in hourly_live.WINDOWS:
+        every = hourly_live.build_folds(entries, w, saved=True)
+        if w in adr082_live.PROMOTED_P4 or every == hourly_live.build_folds(entries, w):
+            continue
+        if one := _as_shown(every):
+            out[w] = one
+    return out
+
+
 def summary(live_folds: list[dict], entries: list[dict]) -> dict[str, dict[str, int]]:
     """Every window with enough live days. ``live_folds``: the evening model's record; ``entries``: the live record
     of the hourly model and of P4, which takes over a window once it is promoted there (ADR 082)."""
@@ -71,11 +95,7 @@ def summary(live_folds: list[dict], entries: list[dict]) -> dict[str, dict[str, 
             if one:
                 out[window] = one
             continue
-        one = window_summary(
-            [(abs(f["pm1"] - f["pred"]), abs(f["pm1"] - f["pm0"])) for f in folds],
-            hourly_live.range_hits(folds),
-        )
-        if one:
+        if one := _as_shown(folds):
             out[window] = one
     return out
 
@@ -102,6 +122,11 @@ def public_block(
             out["recomputed_series"] = {
                 "note": "the evening forecast computed again from the 13:30 New York price (ADR 091)",
                 **(summary(recomputed, []).get("after_us_close") or {}),
+            }
+        if saved := saved_daytime(ctx.get("entries") or []):
+            out["saved_daytime_series"] = {
+                "note": "every daytime forecast saved, also those the page never showed (ADR 091)",
+                **saved,
             }
         return out
     except Exception as exc:

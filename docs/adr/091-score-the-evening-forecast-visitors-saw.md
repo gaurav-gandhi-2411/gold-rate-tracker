@@ -32,9 +32,8 @@ On the 49 evenings to 2026-12-31 with a published forecast (run 53145548667, `do
 
 - The monitors judge the thing they protect. On the 49 evenings the shown forecast did better, so the same rules are a little less likely to switch it off. If it does worse, they are more likely to.
 - ADR 075's allowance for chance was set on the re-computed series. The shown one has not been simulated.
-- The two daytime forecasts are not affected. Their record already scores what was shown, but the **last** forecast of the window, not the first.
+- The two daytime forecasts are not affected by points 1 to 9. Their record scores the **last** forecast of the window, not the first. See the addition below.
 - If P4 takes over the evening (ADR 082), its own record scores it, and P3 then has no live evenings.
-- The two daytime records (ADR 083) save a forecast before the page's file is written, so they could still hold one nobody saw. Not changed here.
 - If the whole file is ever lost and rebuilt, the block starts again from that day and the evenings before it fall back to the re-computed figures. The encrypted history in git is the way back.
 - The stored live flag of the re-computed series still follows `data/unpublished_decision_days.json`, which a person fills in.
 
@@ -43,3 +42,16 @@ On the 49 evenings to 2026-12-31 with a published forecast (run 53145548667, `do
 - **The last forecast of the evening.** Rejected by GG's wording. It missed by 110.7 on the same evenings.
 - **Rewrite the past** from the commits of `data/forecast.json`. Rejected by GG: no retroactive rewriting.
 - **A separate file.** Rejected: one more encrypted file to register and sync, which could reach master without the other.
+
+## Addition: the two daytime records (GG's decision of 2027-01-01, for forecasts whose official rate is dated 2027-01-06 or later)
+
+> Apply the ADR 091 mechanism (propose, confirm once the page's file carries the same forecast, drop otherwise) to the after-morning and after-afternoon records, forward only from a stated date, old series kept and labelled.
+
+The hourly model's record (ADR 083) also saved a forecast before the page's file was written. If a later step failed, it kept one that nobody saw.
+
+1. **Each daytime forecast is saved as waiting.** It counts when `data/forecast.json` carries the same forecast: the same window, official rate day and value. Otherwise it is marked as not shown. That is settled right after the page's file is written, or at the next run. While the file cannot be read, the forecast stays waiting and does not count. If a run dies between writing the page and confirming, and the next run replaces the page without reaching the record, a forecast that was shown is dropped: one day lost, never one added.
+2. **A forecast that was not shown does not count** for the demotion checks of its window or for "How accurate is it?". The run log names its day once.
+3. **Which forecast is scored does not change:** still the last one of the window, now the last one shown. This differs from the evening, where the first one shown is scored. GG's decision names only the confirmation step, and moving to the first one would change what the demotion rules measure.
+4. **The old series stays.** Every saved forecast remains in the record. When the two series differ and the window has 10 days, `data/forecast.json` carries the old one as `saved_daytime_series`, labelled, next to the accuracy figures (so only while that section is on).
+5. **Forward only.** Forecasts made from an official rate dated before 2027-01-06 are not marked and count as before.
+6. **No look or shadow reads this record.** Searched on all branches on 2027-01-01: only the hourly model's own monitor, the accuracy section, the daily summary's counts, and the live path of P4 (ADR 082), which is off. The looks read the shadow records. P4's live forecasts would share the file and are not marked here, because P4's protections are frozen; if P4 ever goes live, it needs the same step.
