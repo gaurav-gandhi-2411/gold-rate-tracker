@@ -44,6 +44,7 @@ on:
           - silver_088b
           - shop_fallback
           - unpublished_evenings
+          - range_coverage
 
 permissions:
   contents: read

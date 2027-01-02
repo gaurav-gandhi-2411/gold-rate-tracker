@@ -21,6 +21,7 @@ SCRIPTS = [
     "analysis_unpublished_evenings.py",
     "analysis_r4c_scale.py",
     "analysis_band_monitor.py",
+    "analysis_range_coverage.py",
 ]
 
 
