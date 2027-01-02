@@ -81,17 +81,29 @@ def summary(live_folds: list[dict], entries: list[dict]) -> dict[str, dict[str, 
 
 
 def public_block(
-    live_folds: list[dict], ctx: dict[str, Any] | None, flags_js: Path = FLAGS_JS
+    live_folds: list[dict] | None,
+    ctx: dict[str, Any] | None,
+    flags_js: Path = FLAGS_JS,
+    recomputed: list[dict] | None = None,
 ) -> dict[str, Any] | None:
-    """What ``forecast.json`` carries, or None: flag off, an unreadable live record, or any error. Never raises."""
+    """What ``forecast.json`` carries, or None: flag off, an unreadable live record, or any error. Never raises.
+
+    ``live_folds``: the evening model's record as visitors saw it (ADR 091). ``recomputed``: the same days
+    computed again from the settlement price, published beside it under its own name and not shown on the page."""
     try:
-        if not flag_on(flags_js) or ctx is None or ctx.get("failed"):
+        if live_folds is None or not flag_on(flags_js) or ctx is None or ctx.get("failed"):
             return None
-        return {
+        out = {
             "schema": 1,
             "min_days": MIN_DAYS,
             "windows": summary(live_folds, ctx.get("entries") or []),
         }
+        if recomputed is not None and recomputed != live_folds:
+            out["recomputed_series"] = {
+                "note": "the evening forecast computed again from the 13:30 New York price (ADR 091)",
+                **(summary(recomputed, []).get("after_us_close") or {}),
+            }
+        return out
     except Exception as exc:
         logger.error("live accuracy not published (%s)", type(exc).__name__)
         return None
