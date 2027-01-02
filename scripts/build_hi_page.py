@@ -228,6 +228,9 @@ def sub_page(page: str, index_html: str) -> str:
     nav = re.search(r'\n    <nav class="bottom-nav"(?s:.*?)\n    </nav>\n', out)
     if nav is None:
         raise ValueError("index.html: the section bar was not found")
+    out = _between(
+        "    <!-- The files the main text needs", "</script>\n", "", out
+    )  # the gold page's own
     body = spec["body"] + (nav.group(0) if spec.get("nav") else "")
     out = _between("    <!-- First-glance orientation strip", "\n    </nav>\n", body, out)
     if not spec.get("chart"):
