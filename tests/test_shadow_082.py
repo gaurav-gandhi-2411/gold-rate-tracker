@@ -337,3 +337,26 @@ def test_paired_day_counts_read_no_price_or_error() -> None:
 )
 def test_projected_look_day_counts_weekdays_only(have, need, today, want) -> None:
     assert sh.projected_look_day(have, need, today) == want
+
+
+@pytest.mark.parametrize(
+    ("days", "need"), [(9, 60), (59, 60), (60, 100), (99, 100), (100, 150), (150, 150), (151, 150)]
+)
+def test_the_log_counts_p4s_days_towards_its_next_look(
+    monkeypatch, tmp_path, caplog, days, need
+) -> None:
+    """Interpretation 6 has looks at 60, 100 and 150 days; the old 20-day look must not show up again."""
+    (tmp_path / sh.nextfix.IBJA_PATH.name).write_bytes(b"")
+    rec = {"entries": [], "skipped": {}, "gvz": {}}
+    monkeypatch.setattr(sh.nextfix, "load_ibja_full", lambda path: None)
+    monkeypatch.setattr(sh.nextfix, "fix_events", lambda ibja: [])
+    monkeypatch.setattr(sh.nextfix, "load_oos", lambda path: [])
+    monkeypatch.setattr(sh.nextfix_intraday, "load_bars", lambda data_dir: None)
+    monkeypatch.setattr(sh, "load_record", lambda path: rec)
+    monkeypatch.setattr(sh, "fetch_gvz", lambda cache: cache)
+    monkeypatch.setattr(sh, "update", lambda *a: rec)
+    counts = {"band_days": [], "p4_days": ["d"] * days, "entries_by_kind": {"AM": 0, "PM": 0}}
+    monkeypatch.setattr(sh, "paired_day_counts", lambda rec, folds: counts)
+    with caplog.at_level("INFO"):
+        sh.run(datetime(2027, 1, 4, 12, 0, tzinfo=UTC), tmp_path)
+    assert f"P4 {days}/{need};" in caplog.text

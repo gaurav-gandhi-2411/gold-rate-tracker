@@ -269,7 +269,7 @@ SHA-256 of `INTERPRETATION_6` (sorted-key compact JSON): `a2dcef2d37dd37d3980984
 
 ## Consequences
 
-- Earliest look (as registered; for P4 see Interpretation 6): about 15 paired forward days for a band and 20 real days for P4, counting weekdays with a published PM fix from 2026-12-15:
+- Earliest look as first registered (P4's 20-day look no longer exists: its looks are at 60, 100 and 150 days, earliest 2027-03-12, Interpretation 6): about 15 paired forward days for a band and 20 real days for P4, counting weekdays with a published PM fix from 2026-12-15:
   15 days is 2027-01-04 and 20 days is 2027-01-11 with no IBJA holidays; each holiday (Dec 25, Jan 1 are candidates) moves them one day later.
 - The backtest wins are not live evidence; E3c is expected to need no change but may over-cover again (it did in the backtest) and then fail the Wilson
   gate; that result would be final for this registration.
