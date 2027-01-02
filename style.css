@@ -3009,6 +3009,8 @@ html[lang="hi"] .nr-live-record { font-size: 0.875rem; }
   .sub-page[data-loading] > :not(#section-home) { visibility: hidden; animation: sub-page-show 0s 3s forwards; }
 }
 @keyframes sub-page-show { to { visibility: visible; } }
+/* tools.js fills this box after the first paint: until then it holds a screen's height, so the footer does not jump. */
+@media screen and (scripting: enabled) { #tools:empty { min-height: 100vh; } }
 .sub-page h1 { font-family: var(--display); font-weight: 600; font-size: clamp(26px, 6.5vw, 34px); line-height: 1.25; margin: var(--space-2) 0 var(--space-7); }
 .sub-page .calculator-section h2 { font-size: 20px; }
 .back-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--cream-dim); font-size: 14px; }

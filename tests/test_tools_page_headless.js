@@ -47,6 +47,21 @@ const atTop = (page, id) => page.evaluate((i) => {
   return top >= header - 1 && (top < header + 40 || (end && top < innerHeight / 2));
 }, id);
 
+for (const lang of ["", "hi/"]) { // the forms arrive after the first paint: nothing already on the screen may move for them
+  const { ctx, page } = await open(412);
+  await page.addInitScript(() => {
+    window.__shift = 0;
+    new PerformanceObserver((l) => l.getEntries().forEach((e) => (window.__shift += e.value))).observe({ type: "layout-shift", buffered: true });
+  });
+  await page.route(/\/tools\.js/, async (r) => { await new Promise((ok) => setTimeout(ok, 1500)); await r.fallback(); });
+  await page.goto(`${base}${lang}tools/`, { waitUntil: "load" });
+  await page.waitForSelector("#tools input");
+  await page.waitForTimeout(500);
+  const shift = await page.evaluate(() => window.__shift);
+  check(`/${lang}tools/: the page keeps still while its forms arrive (${shift.toFixed(3)})`, shift < 0.02, shift);
+  await ctx.close();
+}
+
 const NAME = { "": ["Check a jeweller's bill", "Today's gold rate"], "hi/": ["ज्वेलर का बिल", "सोने का भाव"] };
 for (const lang of ["", "hi/"]) {
   const { ctx, page, errors } = await open(360);
