@@ -1,0 +1,8 @@
+{
+ "days": 64,
+ "median_abs_bp_close_vs_price_at_settlement_hour": 10.7,
+ "median_abs_bp_close_vs_last_price_of_day": 17.2,
+ "evenings_with_two_forecasts": 45,
+ "corr_first_minus_last_forecast_with_price_after_settlement": 0.76,
+ "same_sign": 26
+}

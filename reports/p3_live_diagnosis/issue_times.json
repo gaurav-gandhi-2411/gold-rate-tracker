@@ -1,0 +1,359 @@
+{
+ "source": "git history of data/forecast.json, origin/master",
+ "commits": 811,
+ "unreadable": 0,
+ "days": {
+  "2026-10-05": {
+   "published_at": "2026-10-06T01:02Z",
+   "model_version": "nextfix_ridge_mlp_v1",
+   "ret": -0.0001,
+   "n_published": 4,
+   "last_ret": -0.001021
+  },
+  "2026-10-07": {
+   "published_at": "2026-10-07T22:28Z",
+   "model_version": "nextfix_p3_v1",
+   "ret": -0.002145,
+   "n_published": 8,
+   "last_ret": -0.002848
+  },
+  "2026-10-08": {
+   "published_at": "2026-10-09T00:02Z",
+   "model_version": "nextfix_p3_v1",
+   "ret": 0.00263,
+   "n_published": 1
+  },
+  "2026-10-09": {
+   "published_at": "2026-10-09T23:32Z",
+   "model_version": "nextfix_p3_v1",
+   "ret": 0.004047,
+   "n_published": 28,
+   "last_ret": 0.003915
+  },
+  "2026-10-12": {
+   "published_at": "2026-10-13T02:17Z",
+   "model_version": "nextfix_p3_v1",
+   "ret": -0.001702,
+   "n_published": 4,
+   "last_ret": -0.001585
+  },
+  "2026-10-13": {
+   "published_at": "2026-10-14T01:27Z",
+   "model_version": "nextfix_p3_v1",
+   "ret": -0.003618,
+   "n_published": 1
+  },
+  "2026-10-15": {
+   "published_at": "2026-10-15T22:46Z",
+   "model_version": "nextfix_p3_v1",
+   "ret": 0.004377,
+   "n_published": 4,
+   "last_ret": 0.003511
+  },
+  "2026-10-16": {
+   "published_at": "2026-10-17T00:50Z",
+   "model_version": "nextfix_p3_v1",
+   "ret": -0.000679,
+   "n_published": 27,
+   "last_ret": -0.001025
+  },
+  "2026-10-19": {
+   "published_at": "2026-10-20T01:22Z",
+   "model_version": "nextfix_p3_v1",
+   "ret": -0.000812,
+   "n_published": 10,
+   "last_ret": -6.6e-05
+  },
+  "2026-10-21": {
+   "published_at": "2026-10-21T22:48Z",
+   "model_version": "nextfix_p3_v1",
+   "ret": -0.000791,
+   "n_published": 2,
+   "last_ret": -0.000294
+  },
+  "2026-10-22": {
+   "published_at": "2026-10-23T00:01Z",
+   "model_version": "nextfix_p3_v1",
+   "ret": -0.008026,
+   "n_published": 5,
+   "last_ret": -0.006749
+  },
+  "2026-10-23": {
+   "published_at": "2026-10-23T22:41Z",
+   "model_version": "nextfix_p3_v1",
+   "ret": -0.001544,
+   "n_published": 27,
+   "last_ret": -0.002277
+  },
+  "2026-10-26": {
+   "published_at": "2026-10-27T01:45Z",
+   "model_version": "nextfix_p3_v1",
+   "ret": 0.00123,
+   "n_published": 4,
+   "last_ret": 0.002577
+  },
+  "2026-10-27": {
+   "published_at": "2026-10-27T23:15Z",
+   "model_version": "nextfix_p3_v1",
+   "ret": 0.002934,
+   "n_published": 2,
+   "last_ret": 0.0022
+  },
+  "2026-10-28": {
+   "published_at": "2026-10-29T00:13Z",
+   "model_version": "nextfix_p3_v1",
+   "ret": -0.000419,
+   "n_published": 5,
+   "last_ret": -0.001491
+  },
+  "2026-10-30": {
+   "published_at": "2026-10-30T23:17Z",
+   "model_version": "nextfix_p3_v1",
+   "ret": -0.010385,
+   "n_published": 26,
+   "last_ret": -0.008865
+  },
+  "2026-11-02": {
+   "published_at": "2026-11-03T00:14Z",
+   "model_version": "nextfix_p3_v1",
+   "ret": 0.003337,
+   "n_published": 6,
+   "last_ret": 0.004105
+  },
+  "2026-11-03": {
+   "published_at": "2026-11-04T02:46Z",
+   "model_version": "nextfix_p3_v1",
+   "ret": -0.001921,
+   "n_published": 1
+  },
+  "2026-11-04": {
+   "published_at": "2026-11-05T02:20Z",
+   "model_version": "nextfix_p3_v1",
+   "ret": 0.01249,
+   "n_published": 3,
+   "last_ret": 0.008664
+  },
+  "2026-11-05": {
+   "published_at": "2026-11-06T00:22Z",
+   "model_version": "nextfix_p3_v1",
+   "ret": 0.001756,
+   "n_published": 5,
+   "last_ret": -0.000557
+  },
+  "2026-11-06": {
+   "published_at": "2026-11-06T23:41Z",
+   "model_version": "nextfix_p3_v1",
+   "ret": -0.003911,
+   "n_published": 17,
+   "last_ret": -0.002634
+  },
+  "2026-11-13": {
+   "published_at": "2026-11-14T01:24Z",
+   "model_version": "nextfix_p3_v1",
+   "ret": 0.00112,
+   "n_published": 26,
+   "last_ret": 0.00103
+  },
+  "2026-11-16": {
+   "published_at": "2026-11-17T02:10Z",
+   "model_version": "nextfix_p3_v1",
+   "ret": -0.000956,
+   "n_published": 4,
+   "last_ret": -0.001728
+  },
+  "2026-11-17": {
+   "published_at": "2026-11-18T01:56Z",
+   "model_version": "nextfix_p3_v1",
+   "ret": -0.003099,
+   "n_published": 1
+  },
+  "2026-11-18": {
+   "published_at": "2026-11-19T02:12Z",
+   "model_version": "nextfix_p3_v1",
+   "ret": -0.009212,
+   "n_published": 4,
+   "last_ret": -0.010052
+  },
+  "2026-11-19": {
+   "published_at": "2026-11-19T23:15Z",
+   "model_version": "nextfix_p3_v1",
+   "ret": -0.008255,
+   "n_published": 19,
+   "last_ret": -0.004138
+  },
+  "2026-11-25": {
+   "published_at": "2026-11-26T00:42Z",
+   "model_version": "nextfix_p3_v1",
+   "ret": 0.002511,
+   "n_published": 4,
+   "last_ret": -0.002308
+  },
+  "2026-11-26": {
+   "published_at": "2026-11-27T02:10Z",
+   "model_version": "nextfix_p3_v1",
+   "ret": 0.004218,
+   "n_published": 4,
+   "last_ret": -0.001649
+  },
+  "2026-11-27": {
+   "published_at": "2026-11-28T00:16Z",
+   "model_version": "nextfix_p3_v1",
+   "ret": 0.010355,
+   "n_published": 23,
+   "last_ret": 0.00732
+  },
+  "2026-11-30": {
+   "published_at": "2026-11-30T23:42Z",
+   "model_version": "nextfix_p3_v1",
+   "ret": 0.000567,
+   "n_published": 4,
+   "last_ret": 0.002923
+  },
+  "2026-12-01": {
+   "published_at": "2026-12-02T02:12Z",
+   "model_version": "nextfix_p3_v1",
+   "ret": -0.005386,
+   "n_published": 3,
+   "last_ret": -0.004094
+  },
+  "2026-12-03": {
+   "published_at": "2026-12-04T06:16Z",
+   "model_version": "nextfix_p3_v1",
+   "ret": 0.006777,
+   "n_published": 1
+  },
+  "2026-12-04": {
+   "published_at": "2026-12-05T02:07Z",
+   "model_version": "nextfix_p3_v1",
+   "ret": 0.001097,
+   "n_published": 23,
+   "last_ret": -0.001006
+  },
+  "2026-12-07": {
+   "published_at": "2026-12-07T23:05Z",
+   "model_version": "nextfix_p3_v1",
+   "ret": 0.002335,
+   "n_published": 5,
+   "last_ret": 0.001752
+  },
+  "2026-12-08": {
+   "published_at": "2026-12-08T23:04Z",
+   "model_version": "nextfix_p3_v1",
+   "ret": -0.001099,
+   "n_published": 5,
+   "last_ret": 0.000128
+  },
+  "2026-12-09": {
+   "published_at": "2026-12-09T23:05Z",
+   "model_version": "nextfix_p3_v1",
+   "ret": 0.002747,
+   "n_published": 5,
+   "last_ret": -0.000162
+  },
+  "2026-12-10": {
+   "published_at": "2026-12-10T23:06Z",
+   "model_version": "nextfix_p3_v1",
+   "ret": -0.005214,
+   "n_published": 4,
+   "last_ret": -0.003268
+  },
+  "2026-12-11": {
+   "published_at": "2026-12-11T23:05Z",
+   "model_version": "nextfix_p3_v1",
+   "ret": 1.8e-05,
+   "n_published": 24,
+   "last_ret": 0.000459
+  },
+  "2026-12-14": {
+   "published_at": "2026-12-14T23:07Z",
+   "model_version": "nextfix_p3_v1",
+   "ret": -0.004668,
+   "n_published": 5,
+   "last_ret": -0.003994
+  },
+  "2026-12-15": {
+   "published_at": "2026-12-15T23:05Z",
+   "model_version": "nextfix_p3_v1",
+   "ret": 0.001111,
+   "n_published": 5,
+   "last_ret": 0.002345
+  },
+  "2026-12-16": {
+   "published_at": "2026-12-16T23:05Z",
+   "model_version": "nextfix_p3_v1",
+   "ret": -0.003782,
+   "n_published": 6,
+   "last_ret": -0.006143
+  },
+  "2026-12-17": {
+   "published_at": "2026-12-17T23:05Z",
+   "model_version": "nextfix_p3_v1",
+   "ret": 0.00488,
+   "n_published": 4,
+   "last_ret": 0.005596
+  },
+  "2026-12-18": {
+   "published_at": "2026-12-18T23:05Z",
+   "model_version": "nextfix_p3_v1",
+   "ret": -0.002826,
+   "n_published": 33,
+   "last_ret": -0.002671
+  },
+  "2026-12-21": {
+   "published_at": "2026-12-21T23:05Z",
+   "model_version": "nextfix_p3_v1",
+   "ret": -0.002262,
+   "n_published": 3,
+   "last_ret": -0.002315
+  },
+  "2026-12-22": {
+   "published_at": "2026-12-22T23:07Z",
+   "model_version": "nextfix_p3_v1",
+   "ret": -7.9e-05,
+   "n_published": 3,
+   "last_ret": -0.001452
+  },
+  "2026-12-23": {
+   "published_at": "2026-12-23T23:07Z",
+   "model_version": "nextfix_p3_v1",
+   "ret": 0.002928,
+   "n_published": 3,
+   "last_ret": 0.001457
+  },
+  "2026-12-24": {
+   "published_at": "2026-12-24T23:05Z",
+   "model_version": "nextfix_p3_v1",
+   "ret": 0.00176,
+   "n_published": 43,
+   "last_ret": 0.001808
+  },
+  "2026-12-28": {
+   "published_at": "2026-12-28T23:07Z",
+   "model_version": "nextfix_p3_v1",
+   "ret": -0.000851,
+   "n_published": 6,
+   "last_ret": -0.002474
+  },
+  "2026-12-29": {
+   "published_at": "2026-12-29T23:07Z",
+   "model_version": "nextfix_p3_v1",
+   "ret": -0.001079,
+   "n_published": 5,
+   "last_ret": -0.000767
+  },
+  "2026-12-30": {
+   "published_at": "2026-12-30T23:06Z",
+   "model_version": "nextfix_p3_v1",
+   "ret": -0.001184,
+   "n_published": 7,
+   "last_ret": -0.001605
+  },
+  "2026-12-31": {
+   "published_at": "2026-12-31T23:07Z",
+   "model_version": "nextfix_p3_v1",
+   "ret": 0.003183,
+   "n_published": 8,
+   "last_ret": 0.003847
+  }
+ }
+}
