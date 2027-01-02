@@ -1,0 +1,65 @@
+{
+ "generated_at": "2027-01-02T10:42:13.652278+00:00",
+ "windows": {
+  "after_us_close": {
+   "live_days": 49,
+   "distinct_target_rates": 49,
+   "inside": 40,
+   "share_inside": 0.8163,
+   "wilson95": [
+    0.6864,
+    0.9002
+   ],
+   "target": 0.8,
+   "target_inside_interval": true,
+   "mean_width_rs_per_g": 367.5,
+   "mean_width_pct_of_rate": 3.063,
+   "first_day": "2026-10-07",
+   "last_day": "2026-12-31",
+   "page_section": {
+    "range_days": 49,
+    "range_held": 40
+   }
+  },
+  "after_morning_rate": {
+   "live_days": 10,
+   "distinct_target_rates": 10,
+   "inside": 9,
+   "share_inside": 0.9,
+   "wilson95": [
+    0.5958,
+    0.9821
+   ],
+   "target": 0.8,
+   "target_inside_interval": true,
+   "mean_width_rs_per_g": 141.6,
+   "mean_width_pct_of_rate": 1.24,
+   "first_day": "2026-12-17",
+   "last_day": "2026-12-31",
+   "page_section": {
+    "range_days": 10,
+    "range_held": 9
+   }
+  },
+  "after_afternoon_rate": {
+   "live_days": 10,
+   "distinct_target_rates": 10,
+   "inside": 10,
+   "share_inside": 1.0,
+   "wilson95": [
+    0.7225,
+    1.0
+   ],
+   "target": 0.8,
+   "target_inside_interval": true,
+   "mean_width_rs_per_g": 416.3,
+   "mean_width_pct_of_rate": 3.653,
+   "first_day": "2026-12-16",
+   "last_day": "2026-12-31",
+   "page_section": {
+    "range_days": 10,
+    "range_held": 10
+   }
+  }
+ }
+}
