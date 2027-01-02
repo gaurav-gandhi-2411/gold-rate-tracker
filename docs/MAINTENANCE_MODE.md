@@ -10,7 +10,7 @@ For GG. What runs by itself, what reaches you, what you must do and when, and wh
 | The Worker starts a price run if none has started | Daily 22:45, 06:40, 11:40, 17:15. Mon-Fri 05:30, 08:30, 10:30 | Cloudflare | GitHub's own schedule remains, hours late on some days |
 | Tanishq's price (`scrape-tanishq-selfhosted.yml`) | 20:10, 02:00, 05:10, 05:40, 10:05, 14:20 | **Your laptop** | The top price ages, then the page shows the estimate from IBJA's rate |
 | Background tests | Hourly model with each price run; ADR 082, 085, 086 and 088 on their own schedules | GitHub | A test needs more days. Nothing a visitor sees changes |
-| Dated looks (`adr076-look`, `adr077-look`, `adr082-look`, `w2-read`) | Daily; each prints counts until its day comes | GitHub | The look is later, never lost |
+| Dated looks (`adr076-look`, `adr077-look`, `adr082-look`; `w2-read` is done) | Daily; each prints counts until its day comes | GitHub | The look is later, never lost |
 | Model scoring and the weekly tables | Sunday and Monday | GitHub | `docs/MODEL_STATUS.md` keeps its old date |
 | Checks of the live site (`ci-health.yml`, `render-smoke.yml`) | Hourly, and every 6 hours | GitHub | The Worker still checks the forecast's age |
 | Bot pull requests and package updates | Hourly sweep | GitHub | Pull requests wait. The site is not affected |
@@ -42,7 +42,6 @@ A look reads a background test once, exactly as its frozen rule says. Dates move
 | Look | Expected | If it passes |
 |---|---|---|
 | Hourly model after the afternoon rate, first live check | At 10 live days (8 on 2026-12-30) | It stays. If it fails its limit, the model before it returns by itself |
-| W2 range (ADR 074) | From 2027-01-03 | A result to read. The live range does not change |
 | Narrower ranges (ADR 082) | About 2027-01-06 | Live, and the narrowing card turns on (you approved this) |
 | Forecast P4 (ADR 082) | About 2027-01-18 | It replaces the live forecast in the window where it passed. For the forecast made after the morning rate this one look decides alone (GG, 2026-12-31); ADR 087's test is only reported |
 | Silver forecast (ADR 088) | About 2027-01-27 to 29 | The silver page shows it (you approved this) |
