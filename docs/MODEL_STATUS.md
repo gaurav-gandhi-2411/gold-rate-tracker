@@ -28,7 +28,7 @@ Pattern check, Live model re-fitted on the last 60 days only (50 days): the dail
 
 Pattern check, Live model with its own Monday setting (50 days): the daily differences repeat from one day to the next by -0.10 (1 day) to +0.10 (4 days).
 
-Range test W2 (ADR 074; background only, it never changes the live range): the live model's forecast with a range sized by how big the forecast move is. Real days: **35** since 2026-10-30. Its range is judged only after 40 real days, earliest 2026-12-30; nothing is read before that.
+Range test W2 (ADR 074): closed on 2027-01-01. It passed its rule, but it was not better than the live range on the same 40 days: the live range held the rate on 31, W2 on 30, and W2 was 4% wider. The live range stays.
 
 ## Were the inputs on time?
 

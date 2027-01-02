@@ -39,6 +39,9 @@ _MAX_ANNOTATION = 900  # GitHub truncates long annotation messages; keep the one
 OPS_BRANCH = "ops-log"
 OPS_FILE = "ops_log.jsonl"
 RETENTION_DAYS = 120
+# A dated look is taken once, and this entry is what says it was (scripts/adr082_look_run.py and its siblings).
+# ADR 082's looks can lie more than RETENTION_DAYS apart, so these lines are never dropped.
+KEEP_TITLE = "look taken: "
 MAX_BODY = 500
 MAX_FIELD = 200  # source and title
 MAX_TRIES = 5  # conflict retries
@@ -111,8 +114,16 @@ def entry_json(source: str, title: str, body: str, env: Mapping[str, str], now: 
     return json.dumps(entry, ensure_ascii=False, separators=(", ", ": "))
 
 
+def _is_look(line: str) -> bool:
+    try:
+        entry = json.loads(line)
+    except ValueError:
+        return False
+    return isinstance(entry, dict) and str(entry.get("title", "")).startswith(KEEP_TITLE)
+
+
 def prune(lines: list[str], now: datetime, days: int = RETENTION_DAYS) -> list[str]:
-    """Drop lines whose ts is older than `days`; a line that cannot be parsed is kept, not lost."""
+    """Drop lines whose ts is older than `days`, except looks; a line that cannot be parsed is kept, not lost."""
     cutoff = (now - timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ")
     kept = []
     for line in lines:
@@ -121,13 +132,14 @@ def prune(lines: list[str], now: datetime, days: int = RETENTION_DAYS) -> list[s
         except (ValueError, KeyError, TypeError):
             kept.append(line)
             continue
-        if not isinstance(ts, str) or ts >= cutoff:
+        if not isinstance(ts, str) or ts >= cutoff or _is_look(line):
             kept.append(line)
     return kept
 
 
 def cap_size(lines: list[str]) -> list[str]:
-    """Over FILE_CAP_BYTES, drop the oldest lines (by position) down to FILE_TARGET_BYTES; keep the last."""
+    """Over FILE_CAP_BYTES, drop the oldest lines (by position) down to FILE_TARGET_BYTES; keep the last
+    and every look."""
     size = sum(len(x.encode("utf-8")) + 1 for x in lines)
     if size <= FILE_CAP_BYTES:
         return lines
@@ -135,7 +147,7 @@ def cap_size(lines: list[str]) -> list[str]:
     while size > FILE_TARGET_BYTES and start < len(lines) - 1:
         size -= len(lines[start].encode("utf-8")) + 1
         start += 1
-    return lines[start:]
+    return [x for x in lines[:start] if _is_look(x)] + lines[start:]
 
 
 def _is_missing(stderr: str) -> bool:

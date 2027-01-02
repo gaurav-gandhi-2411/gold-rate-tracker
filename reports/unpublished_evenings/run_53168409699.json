@@ -1,0 +1,199 @@
+{
+ "evenings_changed": [
+  "2026-10-29",
+  "2026-11-11",
+  "2026-11-12",
+  "2026-11-20",
+  "2026-11-23",
+  "2026-12-02"
+ ],
+ "other_fields_changed": 0,
+ "before": {
+  "live_days": 55,
+  "accuracy_section": {
+   "days": 55,
+   "miss": 126,
+   "miss_no_change": 127,
+   "range_days": 55,
+   "range_held": 42
+  },
+  "live_only_monitor": {
+   "n_live": 55,
+   "first_look_days": 10,
+   "breach": false,
+   "mean_diff": -1.09,
+   "mae_model": 125.6,
+   "mae_hold": 126.69,
+   "lower_bound": -32.13
+  },
+  "live_range_monitor": {
+   "n_live": 55,
+   "first_look_days": 10,
+   "breach": false,
+   "coverage": 0.764,
+   "target": 0.8,
+   "e_value": 0.426
+  },
+  "window_rules": {
+   "error": {
+    "breach": false,
+    "n": 40,
+    "mae_model": 143.36723525943768,
+    "mae_hold": 140.2174999999999,
+    "p_model_worse": 0.37726294534694355
+   },
+   "direction": {
+    "breach": false,
+    "n": 40,
+    "hits": 21,
+    "p_below_floor": 0.43494635026098327
+   },
+   "range": {
+    "breach": false,
+    "n": 60,
+    "covered": 47,
+    "p_below_nominal": 0.7684423663119441
+   }
+  },
+  "would_demote": {
+   "error": false,
+   "direction": false,
+   "range": false,
+   "live_vs_hold": false
+  },
+  "challengers": {
+   "ensemble": {
+    "n": 55,
+    "lower_bound": -0.0955,
+    "gain_estimate": 0.0039,
+    "lower_bound_clears": false,
+    "status": "scored"
+   },
+   "p3_roll60": {
+    "n": 55,
+    "lower_bound": -0.123,
+    "gain_estimate": 0.0283,
+    "lower_bound_clears": false,
+    "status": "scored"
+   },
+   "p3_monday": {
+    "n": 55,
+    "lower_bound": -0.0397,
+    "gain_estimate": 0.0153,
+    "lower_bound_clears": false,
+    "status": "scored"
+   }
+  }
+ },
+ "after": {
+  "live_days": 49,
+  "accuracy_section": {
+   "days": 49,
+   "miss": 112,
+   "miss_no_change": 115,
+   "range_days": 49,
+   "range_held": 40
+  },
+  "live_only_monitor": {
+   "n_live": 49,
+   "first_look_days": 10,
+   "breach": false,
+   "mean_diff": -2.44,
+   "mae_model": 112.25,
+   "mae_hold": 114.69,
+   "lower_bound": -29.53
+  },
+  "live_range_monitor": {
+   "n_live": 49,
+   "first_look_days": 10,
+   "breach": false,
+   "coverage": 0.816,
+   "target": 0.8,
+   "e_value": 0.179
+  },
+  "window_rules": {
+   "error": {
+    "breach": false,
+    "n": 40,
+    "mae_model": 143.36723525943768,
+    "mae_hold": 140.2174999999999,
+    "p_model_worse": 0.37726294534694355
+   },
+   "direction": {
+    "breach": false,
+    "n": 40,
+    "hits": 21,
+    "p_below_floor": 0.43494635026098327
+   },
+   "range": {
+    "breach": false,
+    "n": 60,
+    "covered": 47,
+    "p_below_nominal": 0.7684423663119441
+   }
+  },
+  "would_demote": {
+   "error": false,
+   "direction": false,
+   "range": false,
+   "live_vs_hold": false
+  },
+  "challengers": {
+   "ensemble": {
+    "n": 49,
+    "lower_bound": -0.1239,
+    "gain_estimate": -0.0076,
+    "lower_bound_clears": false,
+    "status": "scored"
+   },
+   "p3_roll60": {
+    "n": 49,
+    "lower_bound": -0.105,
+    "gain_estimate": 0.0424,
+    "lower_bound_clears": false,
+    "status": "scored"
+   },
+   "p3_monday": {
+    "n": 49,
+    "lower_bound": -0.0528,
+    "gain_estimate": 0.0107,
+    "lower_bound_clears": false,
+    "status": "scored"
+   }
+  }
+ },
+ "range_test_w2": {
+  "of_its_days_unpublished": [
+   "2026-11-11",
+   "2026-11-12",
+   "2026-11-20",
+   "2026-11-23",
+   "2026-12-02"
+  ],
+  "all_days": {
+   "n": 40,
+   "coverage_w2": 0.75,
+   "wilson95_w2": [
+    0.5981,
+    0.8581
+   ],
+   "coverage_p3": 0.775,
+   "width_ratio_w2_over_p3": 1.0365
+  },
+  "published_days_only": {
+   "n": 35,
+   "coverage_w2": 0.8,
+   "wilson95_w2": [
+    0.6411,
+    0.8996
+   ],
+   "coverage_p3": 0.8286,
+   "width_ratio_w2_over_p3": 1.0493
+  }
+ },
+ "provenance": {
+  "run_id": "53168409699",
+  "sha": "baffe5494c3f49edecca7d6c78c4098852a9d6f1",
+  "script": "scripts/analysis_unpublished_evenings.py"
+ }
+}
