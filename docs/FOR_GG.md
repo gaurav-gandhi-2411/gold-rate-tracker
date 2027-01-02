@@ -2,6 +2,17 @@
 
 Open items only, most urgent first. What runs by itself and your dated duties are in `docs/MAINTENANCE_MODE.md`. Items that are done were removed on 2026-12-30; they are in this file's git history.
 
+## Before 2027-01-08: P4's boundaries (pull request #5513, on hold)
+
+You asked for three looks at P4 (60, 100 and 150 days), and for a stop if false passes exceed the allowed 5%. With the boundaries first written they do: 6.0% to 8.0% in the stress cases (run 53182251306).
+
+| | As first written | Strict (recommended) |
+|---|---|---|
+| False passes, stress cases | 6.0% to 8.0% | 3.2% to 4.5% |
+| Chance to see the backtest's effect by day 150 | 86.6% | 79.8% |
+
+Reply "strict" and CC writes them into the rule with a new hash and merges #5513 when its checks are green. Until it merges, the old look at 20 days still stands and could run in the second half of January (INFERRED from the pace). Without an answer by 2027-01-08, CC prepares a stopgap that allows no P4 look before 60 days.
+
 ## Any time: send IBJA the permission request, or not
 
 The letter is ready in `docs/IBJA_PERMISSION_LETTER.md`, with the addresses and how each statement was checked. CC has sent nothing and will not. Until IBJA answers, the silver history is published without permission, which you decided on 2026-12-28 (ADR 059).

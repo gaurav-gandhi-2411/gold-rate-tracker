@@ -210,6 +210,25 @@ def test_inference_no_backtest(tmp_path, monkeypatch):
     assert "headline" not in fc
 
 
+def test_a_page_without_a_forecast_settles_the_last_one_before_replacing_it(tmp_path, monkeypatch):
+    """ADR 091: a daytime forecast that was shown is not lost when the next run has too little history."""
+    import ml.inference as inf
+    from ml import hourly_live as hl
+
+    monkeypatch.setattr(inf, "DATA_DIR", tmp_path)
+    _disable_fusion(monkeypatch)
+    (tmp_path / "prices.json").write_text(json.dumps(_make_prices(30)))
+    e = {"window": "after_morning_rate", "base_date": "2027-01-06", "pred": 100.5, "shown": None}
+    hl.save_record(tmp_path, [e])
+    page = {"active": True, "mode": e["window"], "base_date": e["base_date"]}
+    (tmp_path / "forecast.json").write_text(
+        json.dumps({"next_fix": {**page, "predicted_ibja": e["pred"]}})
+    )
+    inf.main()
+    assert "next_fix" not in json.loads((tmp_path / "forecast.json").read_text())
+    assert hl.load_record(tmp_path) == [{**e, "shown": True}]
+
+
 @pytest.mark.smoke
 def test_inference_valid_calibration_writes_no_companion(tmp_path, monkeypatch):
     """With calibration.valid=True the forecast is still written and carries no companion block (the

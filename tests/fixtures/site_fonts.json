@@ -1,0 +1,130 @@
+{
+ "notosans-devanagari-variable.woff2": {
+  "sha256": "e97de27f9cd5c3a16b3ab43ecca206638bfc63992b36afbb8791a3a566240d92",
+  "characters": [
+   "0020-0020",
+   "0900-097F",
+   "200C-200D",
+   "25CC-25CC"
+  ],
+  "weights": [
+   400.0,
+   700.0
+  ],
+  "features": [
+   "abvm",
+   "abvs",
+   "akhn",
+   "blwf",
+   "blwm",
+   "blws",
+   "cjct",
+   "dist",
+   "half",
+   "locl",
+   "mark",
+   "nukt",
+   "pres",
+   "psts",
+   "rkrf",
+   "rphf"
+  ]
+ },
+ "notoserif-devanagari-variable.woff2": {
+  "sha256": "04b6252dfbc9dd2011e1fcf9419d4c9016254b951144167c29d277bc0ed4d8ee",
+  "characters": [
+   "0020-0020",
+   "0900-097F",
+   "200C-200D",
+   "25CC-25CC"
+  ],
+  "weights": [
+   400.0,
+   700.0
+  ],
+  "features": [
+   "abvm",
+   "abvs",
+   "akhn",
+   "blwf",
+   "blwm",
+   "blws",
+   "cjct",
+   "dist",
+   "half",
+   "locl",
+   "mark",
+   "nukt",
+   "pres",
+   "psts",
+   "rclt",
+   "rkrf",
+   "rphf"
+  ]
+ },
+ "fraunces-variable-latin.woff2": {
+  "sha256": "b7ed21d901fe266e57fa3582b4f719897c72cb995920597c3f53e56c27b44716",
+  "characters": [
+   "0020-007E",
+   "00A0-00A0",
+   "00A7-00A7",
+   "00A9-00A9",
+   "00B0-00B1",
+   "00B7-00B7",
+   "00BD-00BD",
+   "00D7-00D7",
+   "2013-2014",
+   "2018-2019",
+   "201C-201D",
+   "2022-2022",
+   "2026-2026",
+   "2039-203A",
+   "2212-2212"
+  ],
+  "weights": [
+   400.0,
+   700.0
+  ],
+  "features": [
+   "kern",
+   "liga",
+   "rvrn"
+  ]
+ },
+ "dmsans-variable-latin.woff2": {
+  "sha256": "601baf214bedeb015f08a211348b87b484998d173dea965ea621d6e9f6f88f09",
+  "characters": [
+   "0020-007E",
+   "00A0-00A0",
+   "00A7-00A7",
+   "00A9-00A9",
+   "00B0-00B1",
+   "00B7-00B7",
+   "00BD-00BD",
+   "00D7-00D7",
+   "2013-2014",
+   "2018-2019",
+   "201C-201D",
+   "2022-2022",
+   "2026-2026",
+   "2039-203A",
+   "2191-2191",
+   "2193-2193",
+   "2212-2212"
+  ],
+  "weights": [
+   400.0,
+   700.0
+  ],
+  "features": [
+   "calt",
+   "ccmp",
+   "dnom",
+   "frac",
+   "kern",
+   "liga",
+   "locl",
+   "numr"
+  ]
+ }
+}

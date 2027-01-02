@@ -99,3 +99,20 @@ W1 is not built yet (no PR). Its forward days still count from its own merge.
 - **Context at build time (descriptive, not a W2 result):** P3's live range held the rate on 10 of 13 days, 0.769.
   The 95% Wilson interval is [0.50, 0.92], which contains 0.80 (`data/forecast.json` at a904868b,
   2026-10-28). Nothing yet says the live range is too narrow.
+
+**W2 read and closed 2027-01-01 (GG): passed its rule, not better than the live range on the same days.**
+
+The one read was taken at 16:42 UTC by `w2-read.yml`, run 53167686847, exactly as frozen: 40 forward days.
+
+| | W2 | The live range, same days |
+|---|---|---|
+| Held the rate, all 40 days | 30 (75%), 95% Wilson interval 59.8% to 85.8% | 31 (77.5%) |
+| Average width | 1.04 times the live range (limit 1.10) | 1 |
+| Held it, days with a large forecast move (19) | 73.7% | not split in this read |
+| Held it, the other days (21) | 76.2% | not split in this read |
+| Held the rate, the 35 days whose evening forecast was published | 28 (80%), interval 64.1% to 90.0% | 29 (82.9%) |
+
+- **The rule was met:** the interval contains 80% and the width is within 10%. That made W2 eligible, not chosen.
+- **It is not adopted.** W2 was built to hold more often where the model forecasts a large move. It is wider and held the rate one day less. One day in 40 is no difference in itself; there is simply nothing in its favour.
+- The second comparison is a description, not a second read. It comes from run 53168409699, after the read, because five of the 40 evenings turned out to have no published forecast.
+- Nothing live changed. The background record is still written by each price run; nothing reads it any more. Trying W2 again would need a new registration and new forward days.

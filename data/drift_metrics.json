@@ -1,21 +1,5 @@
 [
   {
-    "ts": "2026-12-02T10:11:00.369657+00:00",
-    "target_time": "2026-12-03T00:00:00+00:00",
-    "actual_ts": "2026-12-02T10:06:08.110Z",
-    "residual": 173.0,
-    "model_version": "nextfix_p3_v1",
-    "baseline_mae": 247.97
-  },
-  {
-    "ts": "2026-12-02T14:28:27.873683+00:00",
-    "target_time": "2026-12-03T00:00:00+00:00",
-    "actual_ts": "2026-12-02T14:21:28.351Z",
-    "residual": 0.0,
-    "model_version": "hold_latest_fix_am_to_pm",
-    "baseline_mae": 247.97
-  },
-  {
     "ts": "2026-12-03T06:41:05.477315+00:00",
     "target_time": "2026-12-03T00:00:00+00:00",
     "actual_ts": "2026-12-03T06:33:47.346Z",
@@ -1109,6 +1093,30 @@
     "actual_ts": "2027-01-01T06:12:36.864Z",
     "residual": -44.0,
     "model_version": "nextfix_p3_v1",
+    "baseline_mae": 240.05
+  },
+  {
+    "ts": "2027-01-01T10:13:33.192417+00:00",
+    "target_time": "2027-01-02T00:00:00+00:00",
+    "actual_ts": "2027-01-01T10:06:16.820Z",
+    "residual": -38.0,
+    "model_version": "hold_latest_fix_am_to_pm",
+    "baseline_mae": 240.05
+  },
+  {
+    "ts": "2027-01-01T14:30:38.587975+00:00",
+    "target_time": "2027-01-02T00:00:00+00:00",
+    "actual_ts": "2027-01-01T14:21:48.124Z",
+    "residual": -16.0,
+    "model_version": "hold_latest_fix_pm_to_am",
+    "baseline_mae": 240.05
+  },
+  {
+    "ts": "2027-01-01T20:19:29.206989+00:00",
+    "target_time": "2027-01-02T00:00:00+00:00",
+    "actual_ts": "2027-01-01T20:11:30.894Z",
+    "residual": 0.0,
+    "model_version": "hold_latest_fix_pm_to_am",
     "baseline_mae": 240.05
   }
 ]
