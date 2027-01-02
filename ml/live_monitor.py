@@ -154,11 +154,20 @@ def coverage_status(live_hits: list[bool], rule: dict[str, Any] = LIVE_RULE) -> 
 
 
 def live_range_hits(folds: list[dict]) -> list[bool]:
-    """Walk-forward 80% range hit for each LIVE day (each range uses only earlier folds)."""
+    """80% range hit for each LIVE day: the range that was shown where the record holds it (ADR 091), else
+    the walk-forward one (each range uses only earlier folds)."""
     from ml.promotion import range_hits
+    from ml.published_record import shown_hit
 
     hits = range_hits(folds)
-    return [hits[f["d0"]] for f in live_days(folds) if f["d0"] in hits]
+    out = []
+    for f in live_days(folds):
+        shown = shown_hit(f)
+        if shown is not None:
+            out.append(shown)
+        elif f["d0"] in hits:
+            out.append(hits[f["d0"]])
+    return out
 
 
 def live_status(folds: list[dict], rule: dict[str, Any] = LIVE_RULE) -> dict[str, Any]:

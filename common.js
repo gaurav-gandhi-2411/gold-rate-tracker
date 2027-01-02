@@ -125,9 +125,18 @@ async function loadJSON(url, timeoutMs = LOAD_TIMEOUT_MS) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const res = await fetch(`${url}?t=${Date.now()}`, { signal: controller.signal });
-    if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
-    return await res.json();
+    const ask = () => fetch(`${url}?t=${Date.now()}`, { signal: controller.signal });
+    const read = async (answer) => {
+      const res = await answer;
+      if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
+      return await res.json();
+    };
+    const early = window.earlyData?.[url]; // asked for in <head> (index.html), used once: a refresh asks again
+    if (!early) return await read(ask());
+    delete window.earlyData[url];
+    // The time limit starts here, not in <head>: on a slow line the scripts alone can take longer than that.
+    const limit = new Promise((_, stop) => controller.signal.addEventListener("abort", () => stop(controller.signal.reason)));
+    return await Promise.race([read(early.catch(ask)), limit]);
   } catch (err) {
     if (err.name === "AbortError") throw new Error(`Timed out after ${timeoutMs}ms loading ${url}`);
     throw err;

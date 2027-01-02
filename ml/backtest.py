@@ -231,13 +231,15 @@ def p3_past_errors() -> dict | None:
     """P3's daily error and range hit for the past-days chart, or None when its record or the
     calibration slope cannot be read (the chart then hides itself; it never falls back to a
     different model)."""
-    from ml import nextfix
+    from ml import nextfix, published_record
 
     try:
         cal = json.loads((DATA_DIR / "calibration.json").read_text())
         now, hist = float(cal["slope"]), cal.get("slope_history") or []
+        folds = nextfix.load_oos(nextfix.P3_OOS_PATH)
+        seen = published_record.live_series(folds, published_record.load(nextfix.P3_OOS_PATH))
         return nextfix.past_error_series(
-            nextfix.load_oos(nextfix.P3_OOS_PATH), lambda day: nextfix.slope_on(hist, day, now)
+            folds, lambda day: nextfix.slope_on(hist, day, now), seen=seen
         )
     except Exception as exc:  # fail closed: no series rather than a wrong one
         logger.warning("p3 past-error series unavailable: %s", exc)

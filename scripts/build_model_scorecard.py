@@ -591,6 +591,26 @@ def _gate_from_forecast(row: dict[str, Any], data_dir: Path) -> None:
         )
 
 
+def _as_shown_text(data_dir: Path) -> str | None:
+    """P3 on the evenings recorded as visitors saw them (ADR 091), beside the re-computed series of the row."""
+    sys.path.insert(0, str(ROOT))
+    from ml import published_record as pr
+
+    try:
+        pub = pr.load(data_dir / P3_FILE)
+    except (KeyError, TypeError, ValueError):
+        return "the forecasts as shown to visitors: record unreadable (ADR 091)"
+    shown = [f for f in pr.live_series(_p3_split(data_dir)[1], pub) if "half_width" in f]
+    if not shown:
+        return None
+    n = len(shown)
+    return (
+        f"as first shown to visitors since {pub['from']} (n={n}): error "
+        f"{sum(map(_fold_err, shown)) / n:.1f} vs hold {sum(map(_hold_err, shown)) / n:.1f} Rs/g; this row's "
+        "own numbers are the re-computed series (ADR 091)"
+    )
+
+
 def row_p3(data_dir: Path) -> dict[str, Any]:
     """The LIVE next-fix model (ADR 069): P3, forward only from decision day 2026-10-07."""
     cid, _ = live_champion(data_dir)
@@ -618,6 +638,8 @@ def row_p3(data_dir: Path) -> dict[str, Any]:
         extra = _direction_extra(fwd)
         if extra:
             row["forward"]["extras"].append(extra)
+        if seen := _as_shown_text(data_dir):
+            row["forward"]["extras"].append(seen)
     if old:
         text, mark = _retro_text(old, "P3 history")
         row["retrospective"].update(text=text, marking=mark)

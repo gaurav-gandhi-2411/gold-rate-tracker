@@ -536,12 +536,13 @@ def update_variants(
     out: dict[str, list[dict]] = {}
     for name, fn_name in VARIANT_PREDICTORS.items():
         try:
-            out[name] = update_oos(
+            new = update_oos(
                 pairs,
                 list(old.get(name, [])),
                 globals()[fn_name],
                 forward_from=P3_FORWARD_FROM,
             )
+            out[name] = mark_unpublished(new, unpublished_days())
         except Exception as exc:
             logger.warning("variant %s failed: %s", name, exc)
             out[name] = list(old.get(name, []))
@@ -635,14 +636,20 @@ def load_oos(path: Path = OOS_PATH) -> list[dict]:
 
 
 def save_oos(
-    folds: list[dict], path: Path = OOS_PATH, model_version: str = ENSEMBLE_VERSION
+    folds: list[dict],
+    path: Path = OOS_PATH,
+    model_version: str = ENSEMBLE_VERSION,
+    published: dict | None = None,
 ) -> None:
+    """``published``: ml.published_record's block. When omitted, the one on disk is kept."""
     # The audit trail is the union of: what this process set aside on load, what the file already
     # holds (a path never loaded here, or spelled differently, must not drop it), and any invalid fold
     # handed in now. Nothing is deleted; every entry is kept once.
     kept: list[dict] = list(_QUARANTINED.get(str(path), []))
     try:
-        on_disk = json.loads(path.read_text()).get("quarantined_invalid", [])
+        disk = json.loads(path.read_text())
+        published = disk.get("published") if published is None else published
+        on_disk = disk.get("quarantined_invalid", [])
         kept = [f for f in on_disk if isinstance(f, dict)] + kept
     except (OSError, ValueError, AttributeError):
         pass
@@ -659,6 +666,8 @@ def save_oos(
     }
     if quarantine:
         payload["quarantined_invalid"] = quarantine
+    if published is not None:
+        payload["published"] = published
     path.write_text(json.dumps(payload, indent=1) + "\n")
 
 
@@ -701,6 +710,21 @@ def flag_unflagged(
                 f = {**f, "retro": d0 < forward_from or d0 in unpublished}
         out.append(f)
     return out
+
+
+def mark_unpublished(folds: list[dict], unpublished: set[str] | None) -> list[dict]:
+    """Days whose forecast never reached users stop counting as live: not shown = not live (GG, 2027-01-01).
+
+    ``update_oos`` reads the unpublished-days file only when it adds a day, so a day listed later kept its
+    live flag. This follows the file on every run. One way only: a day is never turned live here, and
+    an unreadable file (``None``) changes nothing. Only the flag changes; the day stays in the record
+    and in every window that counts all days."""
+    if not unpublished:
+        return folds
+    return [
+        {**f, "retro": True} if f.get("retro") is False and str(f.get("d0")) in unpublished else f
+        for f in folds
+    ]
 
 
 def report_unflagged(records: dict[str, list[dict]]) -> dict[str, int]:
@@ -854,7 +878,9 @@ def slope_on(history: list[dict], day: str, default: float) -> float:
     return use
 
 
-def past_error_series(folds: list[dict], slope, last: int = 30) -> dict | None:
+def past_error_series(
+    folds: list[dict], slope, last: int = 30, seen: list[dict] | None = None
+) -> dict | None:
     """The page's "test on past days" chart: P3's own daily error and range hit, scores only.
 
     For each resolved decision day, in order: the estimate the page would have shown for the next
@@ -868,6 +894,8 @@ def past_error_series(folds: list[dict], slope, last: int = 30) -> dict | None:
     ``retro`` marks days re-run on past data rather than issued live. Only a fold flagged
     ``retro`` False is live: a fold with no flag, or a non-boolean one, is published as a re-run
     (fail closed, as ``evaluate``'s n_forward, ml/live_monitor.py and the page's caption read it).
+    ``seen``: the same days as visitors saw them (ml.published_record.live_series); a day it holds as
+    published is scored on the forecast and the range that were shown.
     None when no day qualifies.
     """
     rows: list[dict] = []
@@ -875,6 +903,10 @@ def past_error_series(folds: list[dict], slope, last: int = 30) -> dict | None:
         q = conformal_q(folds[:i])
         if q is None or not f.get("vol", 0) > 0:
             continue
+        half = q * f["vol"] * f["pm0"]
+        if seen is not None:
+            f = seen[i]
+            half = f.get("half_width", half)
         err = f["pm0"] * math.exp(f["ret"]) - f["pm1"]
         if not math.isfinite(
             err
@@ -884,7 +916,7 @@ def past_error_series(folds: list[dict], slope, last: int = 30) -> dict | None:
             {
                 "day": f["d0"],
                 "err": round((slope(f["d0"]) if callable(slope) else slope) * err, 1),
-                "in_range": bool(abs(err) <= q * f["vol"] * f["pm0"]),
+                "in_range": bool(abs(err) <= half),
                 "retro": f.get("retro") is not False,
             }
         )
@@ -1226,6 +1258,8 @@ def run(
         if not pairs.empty
         else p3_old
     )
+    unpublished = unpublished_days()
+    folds = mark_unpublished(folds, unpublished)
     save_oos(folds, p3_path, MODEL_VERSION)
     p3_ev = evaluate(folds, MODEL_VERSION)
     if not pairs.empty:
@@ -1245,7 +1279,6 @@ def run(
         # Explicit retro flags, copied from P3's record (FOR_GG item 10): rule v7 reads a missing
         # flag as live, every other reader as not live. Copying P3's stored flag per day keeps the
         # days both records count live (all rule v7 compares) unchanged while P3 is champion.
-        unpublished = unpublished_days()
         shadow_old = flag_unflagged(load_oos(oos_path), folds, P3_FORWARD_FROM, unpublished)
         shadow_new = (
             update_oos(pairs, shadow_old, forward_from=P3_FORWARD_FROM)
@@ -1254,6 +1287,7 @@ def run(
         )
         added = {f["d0"] for f in shadow_new} - {f["d0"] for f in shadow_old}
         shadow_folds = flag_unflagged(shadow_new, folds, P3_FORWARD_FROM, unpublished, added)
+        shadow_folds = mark_unpublished(shadow_folds, unpublished)
         save_oos(shadow_folds, oos_path, ENSEMBLE_VERSION)
         shadow_ev = evaluate(shadow_folds, ENSEMBLE_VERSION)
     except Exception as exc:
@@ -1281,7 +1315,10 @@ def run(
         sh_folds, sh_ev, sh_version, sh_predictor = folds, p3_ev, MODEL_VERSION, predict_p3
     since = ev.get("first_d0") if ev.get("ready") else None
     windows = {k: flat_record(flat_pairs(full, k), since) for k in ("am_to_pm", "pm_to_am")}
-    demotion = _demotion(data_dir, live_folds, ev, now, live_version)
+    # ADR 091: from 2027-01-04 P3's live days are scored on the forecast visitors saw. ``seen`` is None when
+    # that record cannot be read: the monitor then fails closed to the hold figure.
+    pub, seen = _published(p3_path, folds, now) if cid == "p3" else (None, live_folds)
+    demotion = _demotion(data_dir, seen, ev, now, live_version)
     # ADR 083: the hourly pass-through in the two hold windows. prepare() never raises (a failure
     # means every window holds); it reads/updates only its own record and its own state files.
     from ml import hourly_live, live_accuracy
@@ -1307,6 +1344,8 @@ def run(
     from ml import adr082_live
 
     fc = adr082_live.apply(fc, hl_ctx, now, lg, data_dir)
+    if pub is not None:
+        _propose_published(p3_path, folds, pub, fc, now)
     hourly_live.record_decision(data_dir, hl_ctx, fc, now)
     adr082_live.record_decision(data_dir, hl_ctx, fc, now)
     champion = _promotion_step(data_dir, cstate, records, now)
@@ -1320,9 +1359,66 @@ def run(
         "demotion": demotion,
         "champion": champion,
         "hourly_live": hourly_live.public_block(hl_ctx, fc.get("mode"), now),
-        "accuracy": live_accuracy.public_block(live_folds, hl_ctx),  # None while its flag is off
+        # None while its flag is off
+        "accuracy": live_accuracy.public_block(seen, hl_ctx, recomputed=live_folds),
         "ibja": full,
     }
+
+
+def _published(
+    path: Path, folds: list[dict], now: datetime
+) -> tuple[dict | None, list[dict] | None]:
+    """(what the page showed each evening, P3's record as visitors saw it), or (None, None) when it is unreadable."""
+    from ml import published_record as pr
+
+    try:
+        pub = pr.confirm(pr.start(pr.load(path), now), _page(path.parent))
+        seen = pr.live_series(folds, pub)
+        gaps = pr.missing(folds, pub)
+        logger.info("published record: from %s, %d evenings", pub["from"], len(pub["entries"]))
+        if (
+            gaps
+        ):  # dates only; each belongs in data/unpublished_decision_days.json with its evidence
+            logger.warning("evenings with no published forecast: %s", ", ".join(gaps))
+        return pub, seen
+    except Exception as exc:
+        logger.error("published record unreadable (%s); failing closed", type(exc).__name__)
+        return None, None
+
+
+def _page(data_dir: Path) -> Any:
+    """data/forecast.json as it stands, or None: what the page shows."""
+    try:
+        return json.loads((data_dir / "forecast.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def confirm_published(data_dir: Path) -> None:
+    """After forecast.json is written: the proposed forecast counts as shown only if the page carries it (ADR
+    091). Never raises; what is missed here is settled by the next run."""
+    from ml import published_record as pr
+
+    path = data_dir / P3_OOS_PATH.name
+    try:
+        pub = pr.load(path)
+        if "pending" in pub:
+            save_oos(load_oos(path), path, MODEL_VERSION, pr.confirm(pub, _page(data_dir)))
+    except Exception as exc:
+        logger.error(
+            "published forecast not confirmed (%s); the next run settles it", type(exc).__name__
+        )
+
+
+def _propose_published(path: Path, folds: list[dict], pub: dict, fc: dict, now: datetime) -> None:
+    """Put the evening's first forecast forward. Never raises: a failed write loses one evening's live score,
+    never the forecast."""
+    from ml import published_record as pr
+
+    try:
+        save_oos(folds, path, MODEL_VERSION, pr.propose(pub, fc, MODEL_VERSION, now))
+    except Exception as exc:
+        logger.error("published forecast not recorded (%s); the forecast is unaffected", exc)
 
 
 def _load_champion(data_dir: Path) -> dict:
@@ -1449,7 +1545,11 @@ def _last_change(history: list) -> dict | None:
 
 
 def _demotion(
-    data_dir: Path, folds: list[dict], ev: dict, now: datetime, model_version: str = MODEL_VERSION
+    data_dir: Path,
+    folds: list[dict] | None,
+    ev: dict,
+    now: datetime,
+    model_version: str = MODEL_VERSION,
 ) -> dict:
     """Run ADR 068's rules on the live model's record and keep the sticky state file.
 
@@ -1463,17 +1563,19 @@ def _demotion(
     """
     from ml import demotion as dm
     from ml import live_monitor as lmon
+    from ml import published_record as pr
 
     path = data_dir / demotion_state_file(model_version)
     iso_now = now.astimezone(UTC).isoformat()
     state: dict = {}
     try:
         state = dm.load_state(path, model_version)
+        if folds is None:
+            raise ValueError("the published record is unreadable")
         # ADR 075: the live-only check against hold (days issued live only), beside ADR 068's windows
         live = lmon.live_status(folds)
-        status = dm.demotion_status(
-            folds, ev.get("range_hits") if ev.get("ready") else None, live=live["error"]
-        )
+        hits = pr.window_hits(folds, ev.get("range_hits") if ev.get("ready") else None)
+        status = dm.demotion_status(folds, hits, live=live["error"])
         keep_file = bool(state.get("unreadable"))  # never overwrite an unreadable original
         state, newly = dm.apply_status(state, status, iso_now)
         if not keep_file:

@@ -2,26 +2,16 @@
 
 Open items only, most urgent first. What runs by itself and your dated duties are in `docs/MAINTENANCE_MODE.md`. Items that are done were removed on 2026-12-30; they are in this file's git history.
 
-## DECISION: which price to show when the laptop is off
+## Before 2027-01-08: P4's boundaries (pull request #5513, on hold)
 
-Built and switched off in https://github.com/gaurav-gandhi-2411/gold-rate-tracker/pull/5415. When Tanishq's price is old, the page can show Malabar's listed 22K rate, named and dated, with our estimate beside it.
+You asked for three looks at P4 (60, 100 and 150 days), and for a stop if false passes exceed the allowed 5%. With the boundaries first written they do: 6.0% to 8.0% in the stress cases (run 53182251306).
 
-Measured on stored history (run 52827361032; rupees per gram, average miss against Tanishq's next price):
-
-| Tanishq's price is older than | Malabar's rate | Our estimate, shown today |
+| | As first written | Strict (recommended) |
 |---|---|---|
-| 12 h | 61.2 | 59.8 |
-| 24 h | 61.1 | 60.1 |
-| 48 h | 60.7 | 60.3 |
-| 72 h | 60.1 | 60.8 |
+| False passes, stress cases | 6.0% to 8.0% | 3.2% to 4.5% |
+| Chance to see the backtest's effect by day 150 | 86.6% | 79.8% |
 
-No difference was found between the two at any age. GitHub could read Malabar's rate on every one of 165 days. Its terms are not known: the usual terms addresses answered "Maintenance page" on 2026-12-30 and "404" on 2026-12-31. None found is not permission.
-
-Merging #5415 changes nothing on the page; it only puts the switched-off code in place.
-
-- (a) **Leave it off. CC's recommendation:** it adds a real shop's name, not accuracy, and the terms are unread. Leave #5415 open, or merge it if you may want the switch later.
-- (b) Switch it on. Merge #5415 and reply "shop price: on"; CC opens a one-line pull request (`gold_shop_fallback: true` in `flags.js`) for you to merge. The takedown is one line in `config/retailers.json`.
-- (c) Test something better first. Tanishq's last price, moved by Malabar's change since then, missed by 40.1 at 24 h. That figure was found after looking at the results, so it is only a lead: it needs a rule fixed in advance and new days. It can run next to (a). Reply "shop price: test" and CC registers it.
+Reply "strict" and CC writes them into the rule with a new hash and merges #5513 when its checks are green. Until it merges, the old look at 20 days still stands and could run in the second half of January (INFERRED from the pace). Without an answer by 2027-01-08, CC prepares a stopgap that allows no P4 look before 60 days.
 
 ## Any time: send IBJA the permission request, or not
 
@@ -62,10 +52,10 @@ CC cannot read its data without your Google login. New properties usually show l
 | # | Item | Exact steps |
 |---|---|---|
 | 1 | The 8 contested Hindi strings | All Hindi wording is LLM consensus, not native review, and it is live. `docs/HINDI_CONTESTED.md`, "START HERE" table: the 8 strings that most need a native speaker. Reply with the choices (or "keep") and CC applies them. |
-| 2 | Optional: merge claude-config #74 (the trailer-strip hook fix) | https://github.com/gaurav-gandhi-2411/claude-config/pull/74. The hook amended local master when a commit and a branch switch ran in one command (three times on 2026-10-22/23). It now amends only a commit that command just made on the same branch. Selftest 538/538 with the fix; the old hook fails the new bug case. CC does not merge claude-config PRs. |
-| 3 | Optional: merge claude-config #75 (merge-gate gate 1b) | https://github.com/gaurav-gandhi-2411/claude-config/pull/75. #2790 passed every merge gate, because its title said "5 to 6" (an upgrade) and the downgrade showed only in the diff (`# v7.0.0` to `# v6.3.0`). `classify_semver_bump` already refuses a downgrade in a title, and gate 3b never ran (0 generated lines). The new gate 1b reads the version direction from a Dependabot PR's diff and fails if any pin goes down; it also fails if the diff cannot be fetched. Selftest 546/546; on the real patches it finds 23 downgrades in #2790 and none in #2791 or #2789. CC does not merge claude-config PRs. |
-| 4 | Optional: merge claude-config #78 (let CC delete its own scratch) | https://github.com/gaurav-gandhi-2411/claude-config/pull/78 (draft). On 2026-10-30 auto mode denied CC's deletes of its own scratch (about 1 GB of throwaway test clones and verifier copies stayed on disk). A plain allow rule is unsafe: `rm -rf <scratch>/*` would also match extra arguments outside it. The PR adds a hook that allows a delete only when it is one plain command and every path resolves strictly inside the current session's own scratchpad (`%TEMP%\claude\<project>\<session>\scratchpad\`, taken from the hook's own session_id and transcript_path). It never allows another session's or another project's files. Anything else gets no opinion, so the existing guards and deny rules still decide; a hook allow cannot override a deny. Selftest 615/615, including the cases that must stay unallowed: another session's scratchpad, another project, the session folder outside `scratchpad`, paths outside, `..`, globs, chained commands, wrappers, and junctions pointing out. Subagents likely get no allow (safe; their transcript path has a different shape). It is 480 reviewable lines, over the ~400 limit, so it needs a human merge anyway. Unverified until merged: whether a hook allow also skips auto mode's own judgment. Try one scratch delete after merging. CC does not merge claude-config PRs. |
-| 5 | Optional: review claude-config #88 (no branch switch over unsaved edits) | https://github.com/gaurav-gandhi-2411/claude-config/pull/88 (draft). A hook that stops `git switch` or `git checkout <branch>` while files have uncommitted changes. CC does not merge claude-config PRs. |
+| 2 | Optional: close claude-config #74 | https://github.com/gaurav-gandhi-2411/claude-config/pull/74. Your #82 already fixes the same hook, more strictly. With main merged in, #74 changes nothing. Click **Close pull request**. |
+| 3 | Optional: claude-config #75 (the merge gate refuses a downgrade) | https://github.com/gaurav-gandhi-2411/claude-config/pull/75. A Dependabot pull request that lowered a version once passed every gate. CC merged main into it on the laptop (selftest 639/639) but may not push there. Run `git -C C:/Users/gaura/ml-projects/claude-config-wt-work push origin fix/gate-1b-dependabot-downgrade:fix/gate-1b-dependabot-downgrade`, then merge it. |
+| 4 | Optional: claude-config #78 (CC may delete its own scratch) | https://github.com/gaurav-gandhi-2411/claude-config/pull/78. Allows a delete only when it is one plain command and every path is inside the session's own scratchpad; anything else is decided as before. Main merged in on the laptop, selftest 708/708. Run `git -C C:/Users/gaura/ml-projects/claude-config-wt-work push origin feat/scratch-delete-allow:feat/scratch-delete-allow`, then merge it. Not known until merged: whether it also skips auto mode's own judgment. |
+| 5 | Optional: claude-config #88 (no branch switch over unsaved edits) | https://github.com/gaurav-gandhi-2411/claude-config/pull/88. Main merged in on the laptop, selftest 646/646. Run `git -C C:/Users/gaura/ml-projects/claude-config-wt-work push origin feat/hook-guard-dirty-branch-switch:feat/hook-guard-dirty-branch-switch`, then merge it. |
 | 6 | Price alerts for visitors: allow the speed test | On 2026-12-20 you chose Web Push if it fits the Worker's 10 ms limit, otherwise Telegram. That has to be measured on Cloudflare with a small test Worker, which needs your go-ahead. Reply "alerts test: yes" and CC prepares the exact deploy command. Nothing is built. `docs/design/PRICE_ALERTS.md`. |
 | 7 | Old secret names in the Worker | In `worker-deadman/` run `npx wrangler secret list` and delete any name that is not one of these: `GITHUB_DISPATCH_TOKEN`, `GITHUB_PR_HEALTH_PAT`, `NTFY_TOPIC`, `TRIGGER_TOKEN`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`. (Before 2026-12-31 this list lacked `GITHUB_DISPATCH_TOKEN`, which the Worker's windows need.) |
 | 8 | Visitor counter | Open https://gold-rate-tracker.goatcounter.com: each visit should count once, with where it came from. Your own Edge sends "Do Not Track", so it is not counted. |

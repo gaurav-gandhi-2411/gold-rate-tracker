@@ -228,6 +228,9 @@ def sub_page(page: str, index_html: str) -> str:
     nav = re.search(r'\n    <nav class="bottom-nav"(?s:.*?)\n    </nav>\n', out)
     if nav is None:
         raise ValueError("index.html: the section bar was not found")
+    out = _between(
+        "    <!-- The files the main text needs", "</script>\n", "", out
+    )  # the gold page's own
     body = spec["body"] + (nav.group(0) if spec.get("nav") else "")
     out = _between("    <!-- First-glance orientation strip", "\n    </nav>\n", body, out)
     if not spec.get("chart"):
@@ -265,6 +268,8 @@ def build(code: str, index_html: str, strings: str, page: str = "") -> str:
     if code != "en":
         out = _sub_once(r'<html lang="en"', f'<html lang="{code}" data-forced-lang="{code}"', out)
         out = fill_text(code, strings, out)
+        # the language list names the page's own language before (or without) the scripts
+        out = _sub_once(rf'<option value="{code}"', f'<option value="{code}" selected', out)
     out = _between("    <!-- The site's name for search", "</script>\n\n", "", out)
     out = _sub_once(
         r'<meta charset="utf-8" />',

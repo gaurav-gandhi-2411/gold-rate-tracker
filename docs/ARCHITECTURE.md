@@ -106,6 +106,7 @@ A candidate for the live forecast or range is written down first (an ADR with it
 | Issue times near the rate (ADR 085) | `shadow-085.yml` | its first read, early February 2027 |
 | Shop price when the laptop is off (ADR 086) | `shadow-086.yml` | at 30 cases, or 2027-04-30 |
 | Silver forecast (ADR 088) | `shadow-088.yml` | about 2027-01-27 |
+| Tanishq's last price moved by Malabar's change (ADR 090) | `shadow-090.yml` | about the middle of May 2027, at the latest 2027-07-31 |
 
 Their records are encrypted or on the `shadow-data` branch, and nobody reads them early. A live model that keeps missing is taken off by itself (ADR 068).
 

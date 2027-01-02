@@ -104,6 +104,13 @@ def test_the_page_is_served_cached_and_build_tagged(code: str) -> None:
     assert not re.search(rf"^\s*-\s*(?:{code}/?|i18n-{code}\.js)\s*$", config, re.M)  # published
 
 
+def test_the_language_list_names_the_pages_own_language_without_scripts() -> None:
+    for name, page in hp.outputs().items():
+        if name.endswith(".html"):
+            chosen = re.findall(r'<option value="(\w+)" selected', page)
+            assert chosen == (["hi"] if name.startswith("hi/") else []), name
+
+
 def test_the_language_list_offers_every_page() -> None:
     m = re.search(r'<select class="lang-toggle" id="lang-toggle".*?</select>', EN, re.S)
     assert m is not None
