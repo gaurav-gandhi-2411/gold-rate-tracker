@@ -60,6 +60,19 @@
         }
       })();
     </script>
+    <!-- The files the main text needs are asked for now, not after every script has arrived (common.js loadJSON
+         takes them over). Any failure here leaves it to loadJSON to ask, as before. -->
+    <script>
+      try {
+        window.earlyData = {};
+        ["prices", "forecast", "ibja_derived_prices", "long_history_monthly"].forEach(function (name) {
+          var url = "data/" + name + ".json";
+          var answer = fetch(url + "?t=" + Date.now());
+          answer.catch(function () {}); // loadJSON asks again
+          window.earlyData[url] = answer;
+        });
+      } catch (e) { /* an older browser: loadJSON asks */ }
+    </script>
 
     <title>आज सोने का भाव · क्या यह सही भाव है?</title>
     <!-- U1 audit (2026-09-23, docs/PLAIN_LANGUAGE_AUDIT.md): was "an IBJA-calibrated
@@ -152,7 +165,7 @@
     <link rel="preload" href="fonts/fraunces-variable-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="fonts/dmsans-variable-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="fonts/rupee-sign.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="style.css?v=v146-20270102-smaller-fonts" />
+    <link rel="stylesheet" href="style.css?v=v147-20270102-early-prices" />
   </head>
   <body>
     <div class="grain" aria-hidden="true"></div>
@@ -686,16 +699,16 @@
             onload="if (window.__onChartReady) window.__onChartReady()"></script>
     <!-- flags.js must execute before app.js (both deferred; document order preserves this) --
          renderFlaggedFeatures() reads FEATURE_FLAGS/isFeatureOn() from it. -->
-    <script src="flags.js?v=v146-20270102-smaller-fonts" defer></script>
+    <script src="flags.js?v=v147-20270102-early-prices" defer></script>
     <!-- i18n.js must execute before app.js (both deferred; document order preserves this) --
          app.js calls t()/getLang()/setLang() at its own top level (currentLang = getLang()). -->
-    <script src="i18n.js?v=v146-20270102-smaller-fonts" defer></script>
-    <script src="theme.js?v=v146-20270102-smaller-fonts" defer></script>
-    <script src="common.js?v=v146-20270102-smaller-fonts" defer></script>
-    <script src="app.js?v=v146-20270102-smaller-fonts" defer></script>
+    <script src="i18n.js?v=v147-20270102-early-prices" defer></script>
+    <script src="theme.js?v=v147-20270102-early-prices" defer></script>
+    <script src="common.js?v=v147-20270102-early-prices" defer></script>
+    <script src="app.js?v=v147-20270102-early-prices" defer></script>
     <!-- analytics.js: inert (no request, no DOM, no storage) unless FEATURE_FLAGS.analytics is on
          AND its endpoint is set. After app.js so it can never delay first render. -->
-    <script src="analytics.js?v=v146-20270102-smaller-fonts" defer></script>
+    <script src="analytics.js?v=v147-20270102-early-prices" defer></script>
     <script>
       if ("serviceWorker" in navigator) {
         window.addEventListener("load", () => {
