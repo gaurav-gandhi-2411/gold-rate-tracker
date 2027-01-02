@@ -92,7 +92,7 @@ pluggy==1.6.0
     # via pytest
 protobuf==7.34.1
     # via yfinance
-pyarrow==26.0.1
+pyarrow==27.0.0
     # via -r ml/requirements.txt
 pycparser==3.0
     # via cffi
