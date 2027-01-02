@@ -23,6 +23,15 @@ interval (never below zero). Each case is run with the boundaries of the look an
 function, but solved for the law the test statistic really has on 60, 100 and 150 independent normal days.
 - SUPPORTED means every case of ``may_merge`` AND every stress case is at most NOMINAL plus two simulation errors (STRESS_TOL).
 
+One window, GG's decision of 2027-01-02, fixed before its first run: P4 is tested after the US close only, so the family
+is one window and Benjamini-Hochberg has one level, NOMINAL. SINGLE is the strict set for that family: the same spending
+function and the same dependence (0.302). It is the second column of STRICT, which was solved for one series at NOMINAL.
+- cases, no edge: the window's own days in blocks of each length; its days with random signs; normal days; normal days
+  that depend on the day before, as measured and at the upper end. PATHS paths each, seed 42.
+- ADOPT means every case is at most NOMINAL, with no tolerance. One case above it: the two-window STRICT set, unchanged.
+- SINGLE was solved to spend all of NOMINAL at dependence 0.302, so that case lands close to the limit by design. The
+  same case with PRECISE paths is reported next to it. It does not decide.
+
 CI only (analysis.yml option p4_power). Output: means, counts and shares; no price.
 """
 
@@ -63,6 +72,8 @@ CALIBRATED = {60: (0.0001, 0.00082), 100: (0.00364, 0.01143), 150: (0.01921, 0.0
 # As CALIBRATED, but solved for normal days that depend on the day before by 0.302: the upper end of the 95% interval
 # measured after the US close in run 53181666109. Added after that run; the cases and the rule did not change.
 STRICT = {60: (0.00001, 0.00022), 100: (0.00174, 0.00673), 150: (0.01256, 0.02901)}
+SINGLE = {n: b[1] for n, b in STRICT.items()}
+PRECISE = 1_000_000
 STRESS_PATHS = 100_000
 STRESS_TOL = 0.0014  # 2 * sqrt(0.05 * 0.95 / STRESS_PATHS)
 
@@ -203,6 +214,74 @@ def compare(
     return out
 
 
+def first_pass(p: list[np.ndarray], bounds: dict[int, float]) -> np.ndarray:
+    """One window: per path the look (1, 2, 3) at which it first passes, or 0."""
+    hit = np.stack(
+        [np.nan_to_num(q, nan=1.0) <= bounds[m] for q, m in zip(p, P4_LOOKS, strict=True)], 1
+    )
+    return np.where(hit.any(1), hit.argmax(1) + 1, 0)
+
+
+def single_window(x: np.ndarray) -> dict[str, Any]:
+    """The one-window design on ``x``, the daily differences after the US close: false passes per case, and power."""
+    n, c, s = P4_LOOKS[-1], x - x.mean(), shape(x)
+    first = s["autocorrelation_days_1_to_5"][0]
+    measured = max(0.0, first)
+    top = max(0.0, first + s["autocorrelation_95_margin"])
+
+    def blocks(k: int, mean: float = 0.0) -> Any:
+        def draw(rng: np.random.Generator, size: int) -> np.ndarray:
+            start = rng.integers(0, len(c), (size, math.ceil(n / k), 1))
+            return mean + c[((start + np.arange(k)) % len(c)).reshape(size, -1)[:, :n]]
+
+        return draw
+
+    def signs(rng: np.random.Generator, size: int) -> np.ndarray:
+        return c[rng.integers(0, len(c), (size, n))] * rng.choice([-1.0, 1.0], (size, n))
+
+    def normal(phi: float) -> Any:
+        def draw(rng: np.random.Generator, size: int) -> np.ndarray:
+            z = rng.standard_normal((size, n + 50))
+            for t in range(1, n + 50):
+                z[:, t] += phi * z[:, t - 1]
+            return z[:, 50:]
+
+        return draw
+
+    def passed(draw: Any, paths: int = PATHS) -> dict[str, float]:
+        rng, at = np.random.default_rng(SEED), []
+        for _ in range(paths // 5000):
+            y = draw(rng, 5000)
+            at.append(first_pass([p_values(y[:, :m]) for m in P4_LOOKS], SINGLE))
+        won = np.concatenate(at)
+        return {
+            str(m): round(float(((won > 0) & (won <= i)).mean()), 5)
+            for i, m in enumerate(P4_LOOKS, 1)
+        }
+
+    cases = {f"resampled, blocks of {k}": blocks(k) for k in BLOCKS} | {
+        "real days, random signs": signs,
+        "normal days": normal(0.0),
+        "normal days, dependence as measured": normal(measured),
+        "normal days, dependence at its upper end": normal(top),
+    }
+    by_look = {k: passed(v) for k, v in cases.items()}
+    false = {k: v[str(n)] for k, v in by_look.items()}
+    return {
+        "boundaries": {str(m): SINGLE[m] for m in P4_LOOKS},
+        "days": len(x),
+        "dependence_used": {"as measured": measured, "at its upper end": round(top, 3)},
+        "false_passes_by_look": by_look,
+        "highest_false_pass_rate": max(false.values()),
+        "adopt": may_merge(false),
+        "upper_end_with_more_paths": {"paths": PRECISE, **passed(normal(top), PRECISE)},
+        "power_by_look": {f"blocks of {k}": passed(blocks(k, float(x.mean()))) for k in BLOCKS},
+        "power_by_look_half_the_effect": {
+            f"blocks of {k}": passed(blocks(k, float(x.mean()) / 2)) for k in BLOCKS
+        },
+    }
+
+
 def may_merge(false_passes: dict[str, float]) -> bool:
     return bool(false_passes) and all(v <= NOMINAL for v in false_passes.values())
 
@@ -264,6 +343,7 @@ def report(by: dict[str, dict[str, float]]) -> dict[str, Any]:
         "highest_false_pass_rate": max(false.values()),
         "may_merge": may_merge(false),
         "stress": compare(d, full, means),
+        "single_window": single_window(full[WINDOWS[0]]),
         "no_edge_by_look": none,
         "power_by_look": {f"blocks of {b}": simulate(d, means, b) for b in BLOCKS},
         "power_by_look_half_the_effect": simulate(d, (means[0] / 2, means[1] / 2)),

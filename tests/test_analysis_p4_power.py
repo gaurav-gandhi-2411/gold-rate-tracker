@@ -106,3 +106,27 @@ def test_shape_measures_skew_and_dependence():
         y[t] += 0.5 * y[t - 1]
     assert pw.shape(y)["autocorrelation_days_1_to_5"][0] == pytest.approx(0.5, abs=0.05)
     assert pw.shape(np.exp(z))["skew"] > 2 and abs(pw.shape(z)["skew"]) < 0.2
+
+
+def test_one_window_uses_the_strict_set_solved_for_one_series_and_counts_the_first_pass():
+    assert {n: pw.STRICT[n][1] for n in pw.P4_LOOKS} == pw.SINGLE
+    p = [
+        np.array(v)
+        for v in ([0.0002, 0.5, 0.5, np.nan], [0.9, 0.006, 0.9, 0.9], [0.9, 0.9, 0.03, 0.02])
+    ]
+    assert list(pw.first_pass(p, pw.SINGLE)) == [1, 2, 0, 3]
+
+
+def test_one_window_report_adopts_only_when_every_case_is_within_the_limit(monkeypatch):
+    monkeypatch.setattr(pw, "PATHS", 10_000)
+    monkeypatch.setattr(pw, "PRECISE", 10_000)
+    x = np.random.default_rng(3).normal(0.25, 1, 147)
+    out = pw.single_window(x)
+    worst = max(v["150"] for v in out["false_passes_by_look"].values())
+    assert len(out["false_passes_by_look"]) == 8 and out["highest_false_pass_rate"] == worst
+    assert out["adopt"] is (worst <= pw.NOMINAL) and worst < 0.07
+    power = out["power_by_look"]["blocks of 1"]
+    half = out["power_by_look_half_the_effect"]["blocks of 1"]
+    assert power["60"] < power["100"] < power["150"] and half["150"] < power["150"]
+    monkeypatch.setattr(pw, "SINGLE", {60: 0.05, 100: 0.05, 150: 0.05})
+    assert pw.single_window(x)["adopt"] is False
